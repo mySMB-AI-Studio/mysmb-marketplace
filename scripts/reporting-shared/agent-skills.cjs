@@ -14,8 +14,11 @@ const PLATFORMS = {
   xero: {
     name: 'Xero', plugin: 'xero-reporting-studio', prefix: 'xero',
     example: 'xero-profit-and-loss', example2: 'xero-aged-receivables', examples: '`xero-profit-and-loss`, `xero-aged-receivables`, `xero-report-pack`',
-    client: 'the organisation: the template\'s `org` input takes its tenant id from `list_connections`. With one organisation, leave `org` out.',
+    client: 'the organisation: the template\'s `org` input takes its tenant id from `get_connected_tenants` (Xero Official), matched by `tenantName`. With one organisation, leave `org` out.',
     clientCall: 'the organisation (`xero_tenant_id`)', clientInput: '"org": "<tenant id>"',
+    // The reports read Xero through the Xero API connector (xero-api), which you cannot call; in the chat only Xero
+    // Official's tools are yours (verified live 27-28 Nov 2026: renamed reports, no `where`, camelCase, Demo Company only on the free plan).
+    figures: 'read them with Xero Official\'s tools for the organisation (`xeroTenantId`, from `get_connected_tenants`) and the period the report used. Its names differ for reports (`get_profit_and_loss` → `list_profit_and_loss`, `get_balance_sheet` → `list_report_balance_sheet`, `get_trial_balance` → `list_trial_balance`, `get_aged_*_by_contact` → `list_aged_*_by_contact`); its list tools have no `where` filter, so page through them and filter yourself; it returns camelCase fields (`amountDue`, `invoiceNumber`). If it has no tool for the data, or Xero refuses the organisation (its free plan allows only the Demo Company), say so and offer a single item that links the report instead. Never copy figures out of the report page.',
   },
   myob: {
     name: 'MYOB', plugin: 'myob-reporting-studio', prefix: 'myob',
@@ -70,7 +73,7 @@ description: Turn what a ${p.name} report flags (overdue invoices, unpaid bills,
 Use when the user wants follow-up work from a ${p.name} report in WorkQ. A report can't create items itself; you do it with \`todo_list\` and \`todo_create\`. If you don't have those tools, say so.
 
 1. **The report:** the one you just made, or the saved report the user names (\`artifact_list\`, then \`artifact_get\` for its title, its inputs, such as the client and the period, and its link).
-2. **The figures:** call the same ${p.name} tools the report's skill names, for ${p.clientCall} and the period the report used. Never copy figures out of the report page.
+2. **The figures:** ${p.figures || `call the same ${p.name} tools the report's skill names, for ${p.clientCall} and the period the report used. Never copy figures out of the report page.`}
 3. **Propose the items:** one line per follow-up (what to do, who or what it's about, the amount, why), at most 20. Ask the user to confirm the list and a due date. Combine many small items into one item with a checklist in its description.
 4. **No duplicates:** \`todo_list\` with \`labels: ["report:<template slug>"]\`; skip anything already open for the same client and subject, and say so.
 5. **Create** each with \`todo_create\`:

@@ -4,13 +4,13 @@ description: Build a live, validated Xero GST reconciliation on the tested repor
 ---
 # GST Reconciliation (GR)
 
-Use when the user asks for a GST reconciliation or GST detail, to reconcile the GST account, or whether the GST account balance matches. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero GST Reconciliation**. Template: `xero-reporting-studio` / `xero-gst-reconciliation-detail` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `xero-accounting` connector (`list_invoices`, `list_credit_notes`, `list_bank_transactions`, `list_tax_rates`, `list_accounts`, `get_balance_sheet`, `get_organisation`, `list_connections`).
+Use when the user asks for a GST reconciliation or GST detail, to reconcile the GST account, or whether the GST account balance matches. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero GST Reconciliation**. Template: `xero-reporting-studio` / `xero-gst-reconciliation-detail` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`list_invoices`, `list_credit_notes`, `list_bank_transactions`, `list_tax_rates`, `list_accounts`, `get_balance_sheet`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → GST Reconciliation / Tax → Activity statements (not a lodgeable BAS). Library: Xero Reports Prompt Library v1.2 → Prompts → GR. Delivery: Added skill (not in the P01–P15 library).
 
-## Discovery call
+## Before creating the report
 
-Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. The report says plainly that it is a GST reconciliation, not a lodgeable BAS (lodge from Xero → Tax → Activity statements) and not tax advice. An error is a failed call: report its message.
+Find the organisation as the foundation's step 1 says (`get_connected_tenants`), and call no other Xero tool: the report reads its own data through the Xero API connector when it opens. The report says plainly that it is a GST reconciliation, not a lodgeable BAS (lodge from Xero → Tax → Activity statements), and not tax advice.
 
 ## Date defaults
 
@@ -38,7 +38,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
 
 ## QA test script (golden set)
 
-1. On the golden-set organisation, ask for this report at the library's example period; confirm the discovery call succeeded and the report saved.
+1. On the golden-set organisation, ask for this report at the library's example period; confirm the report saved and opens on the right organisation.
 2. Compare the headline figures: Not in the library, so no golden-set figures. On Irvine Jackson Pty Ltd in QA, GST collected and paid equal Xero → GST Reconciliation (or the Activity Statement) for the same period.
 3. Validation banner: every check passes (the independent tie included), or shows N/A / information with a stated reason.
 4. Change every control and confirm the report refetches and still validates; switch every tab / Report view; toggle Branding and the dark theme.
@@ -103,7 +103,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "invoices",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_invoices"
       },
       "params": {
@@ -128,7 +128,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "credit_notes",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_credit_notes"
       },
       "params": {
@@ -149,7 +149,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "bank_tx",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_bank_transactions"
       },
       "params": {
@@ -170,7 +170,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "tax_rates",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_tax_rates"
       },
       "params": {
@@ -183,7 +183,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "accounts",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_accounts"
       },
       "params": {
@@ -196,7 +196,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "bs_end",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_balance_sheet"
       },
       "params": {
@@ -221,7 +221,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "bs_start",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_balance_sheet"
       },
       "params": {
@@ -246,7 +246,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "org",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_organisation"
       },
       "params": {
@@ -259,7 +259,7 @@ Call `get_organisation` and `list_connections` once, and `list_tax_rates` once. 
     {
       "id": "connections",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_connections"
       },
       "params": {}
@@ -448,10 +448,10 @@ rows.map(function(r){return"<tr>"+spec.columns.map(function(c){return cell(c,r,"
 function(){var k=thEl.getAttribute("data-k");st.dir=st.key===k?-st.dir:1,st.key=k,draw()})});var f=el.querySelector(".xk-filter");f&&f.addEventListener("input",function(){st.q=f.value;var pos=f.selectionStart;draw();var g=el.querySelector(".xk-filter");g.focus(),g.setSelectionRange(pos,pos)})}draw()}function kpis(items,ctx){return'<div class="xk-kpis">'+items.map(function(k){var v=k.text!=null?h(k.text):k.money===!1?h(k.value==null?"N/A":k.value):k.value==null?"N/A \u2014 not in source":money(k.value,ctx.currency,ctx.display),chip=k.delta==null||!isFinite(k.delta)?"":'<span class="chip '+(k.delta>=
 0?"up":"down")+'">'+(k.delta>=0?"\u25B2 ":"\u25BC ")+pct(Math.abs(k.delta),0)+"</span>";return'<div class="xk-kpi"><div class="lbl">'+h(k.label)+'</div><div class="val'+(k.red?" neg":negCls(k.value,ctx.display))+'">'+v+"</div>"+chip+(k.sub?'<div class="sub">'+h(k.sub)+"</div>":"")+"</div>"}).join("")+
 "</div>"}var FRIENDLY={needs_connection:"Connect Xero (Settings \u2192 Connections) to see this data.",connection_unavailable:"Xero is temporarily unavailable \u2014 press Refresh to try again.",tool_not_found:"This Xero report is not available on the connected connector.",tool_error:"Xero returned \
-an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="xero-accounting connector \u2014 mySMB custom MCP on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.
-assign({},cfg.defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.
-display]=writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(
-co().org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
+an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="Xero API connector (xero-api) on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.assign({},cfg.
+defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.display]=
+writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(co().
+org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
 sc.quiet(Object.assign({},S.inputs)))}function err(id){var e=S.errors[id],sc=srcOf(id);return e?e.code==="needs_connection"&&sc?sc.name+" is not connected \u2014 add the "+sc.name+" extension and connect it (Settings \u2192 Connections) to include this.":(FRIENDLY[e.code]||e.message||"Unavailable")+
 (e.code==="tool_error"&&e.message?" ("+e.message+")":""):null}function announce(){MH&&live&&MH.setInputs(Object.assign({},S.inputs))}function status(t){var el=$("xk-status");el&&(el.textContent=t||"")}var RATE=/\b429\b|rate.?limit|too many requests/i;function limited(){return Object.keys(S.errors).filter(
 function(id){var e=S.errors[id];return e&&RATE.test(String(e.message||""))})}function fetchOne(id,inputs){S.req=S.req||{};var tok=S.req[id]=(S.req[id]||0)+1,latest=function(){return S.req[id]===tok};return MH.getData(id,inputs).then(function(v){latest()&&absorb(id,v)},function(e){latest()&&(S.errors[id]=
@@ -614,7 +614,7 @@ render()}),{state:S,change,render,exportXlsx,ctx,retryLimited}):(status("Open th
     return [{ name: 'GST reconciliation', rows: a, widths: [34, 8, 16, 16, 16, 16, 16] }, { name: 'Tax lines', rows: l, widths: [12, 22, 26, 10, 22, 12, 14, 14] }];
   }
 });</script>
-<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="baa9f14f"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
+<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="5f9b9d9e"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
 </body>
 </html>
 ```

@@ -1,4 +1,4 @@
-// Xero-shaped test data (Accounting API /Reports and /Organisation, as the xero-accounting connector passes them through).
+// Xero-shaped test data (Accounting API /Reports and /Organisation, as the Xero API connector (xero-api) returns them).
 // Two organisations on one connection: Northwind Trading Pty Ltd (AU, year ends 30 June, AUD — the default tenant) and
 // Southgate Services Ltd (NZ, year ends 31 March, NZD). Base figures = Northwind 1 Jul – 25 Sep 2026 (accrual):
 // Income 60,650.00 · Cost of Sales 19,450.50 · Gross Profit 41,199.50 · Other Income 212.35 · Operating Expenses 30,324.35 ·

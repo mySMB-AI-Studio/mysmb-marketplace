@@ -181,6 +181,31 @@ const retryFast = (h) => h.replace("XK.app({\n  title:", "XK.app({\n  retryMs: 1
   await set(g, 'xk-branding', 'xero');
   ok('branding: back to Xero', !root.classList.contains('style-mysmb') && /Prepared from Xero/.test(text(g.doc, '#xk-head')) && /^Accrual basis/.test(text(g.doc, '#xk-foot')), text(g.doc, '#xk-foot'));
 
+  // ---------------- P&L parts: Xero's newer layout ("Non-operating Income" / "Non-operating Expenses") ----------------
+  // Xero's Demo Company (AU) titles its other income "Non-operating Income". It must count as other income, and
+  // "Non-operating Expenses" as other expenses and NOT as operating expenses, so Net profit = GP + OI − opex − OE ties.
+  {
+    const XK = require('./xk-kit.js');
+    const row = (l, v) => ({ RowType: 'Row', Cells: [{ Value: l }, { Value: v }] }), tot = (l, v) => ({ RowType: 'SummaryRow', Cells: [{ Value: l }, { Value: v }] });
+    const sec = (t, rows) => ({ RowType: 'Section', Title: t, Rows: rows });
+    const nonOp = { Reports: [{ ReportID: 'ProfitAndLoss', ReportName: 'Profit and Loss', ReportTitles: ['Profit and Loss', 'Demo Company (AU)', '1 July 2026 to 30 September 2026'], Rows: [
+      { RowType: 'Header', Cells: [{ Value: '' }, { Value: '30 Sep 26' }] },
+      sec('Trading Income', [row('Sales', '1000.00'), tot('Total Trading Income', '1000.00')]),
+      sec('Less Cost of Sales', [row('Purchases', '400.00'), tot('Total Cost of Sales', '400.00')]),
+      sec('', [row('Gross Profit', '600.00')]),
+      sec('Non-operating Income', [row('Interest Income', '97.05'), tot('Total Non-operating Income', '97.05')]),
+      sec('Less Operating Expenses', [row('Rent', '300.00'), tot('Total Operating Expenses', '300.00')]),
+      sec('Less Non-operating Expenses', [row('Loss on Disposal', '50.00'), tot('Total Non-operating Expenses', '50.00')]),
+      sec('', [row('Net Profit', '347.05')]),
+    ] }] };
+    const pn = XK.plParts(XK.walk(nonOp));
+    ok('plParts: "Non-operating Income" counts as other income', pn.otherIncome === 97.05, pn);
+    ok('plParts: "Non-operating Expenses" are other expenses, not operating expenses', pn.otherExpenses === 50 && pn.opex === 300, pn);
+    ok('plParts: Net profit = Gross profit + Other income − Operating expenses − Other expenses (non-operating layout)', XK.near(pn.np, Math.round((pn.gp + pn.otherIncome - pn.opex - pn.otherExpenses) * 100) / 100), pn);
+    const po = XK.plParts(XK.walk(F.pnl({ fromDate: '2026-07-01', toDate: '2026-09-30' })));
+    ok('plParts: the classic layout is unchanged ("Other Income", "Less Operating Expenses")', po.otherIncome === 224.55 && po.otherExpenses === 0 && po.opex > 0 && XK.near(po.np, Math.round((po.gp + po.otherIncome - po.opex) * 100) / 100), po);
+  }
+
   console.log(fails ? `\n${fails}/${total} checks FAILED` : `\nALL ${total} checks passed`);
   process.exit(fails ? 1 : 0);
 })();

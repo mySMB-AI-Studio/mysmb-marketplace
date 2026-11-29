@@ -11,8 +11,8 @@ var XK = (function () {
   function sum(arr) { var s = 0; arr.forEach(function (v) { if (v != null) s += v; }); return Math.round(s * 100) / 100; }
 
   // ---------- Xero responses ----------
-  // Tool results are Xero's own JSON, passed through unchanged by the xero-accounting connector. A failed call arrives as a
-  // binding error (the connector throws an MCP error); an {"__error"} object is still absorbed in case a proxy returns one.
+  // Tool results are Xero's own JSON, returned unchanged by the Xero API connector (xero-api). A failed call arrives as a
+  // binding error (the connector throws); an {"__error"} object is still absorbed in case a proxy returns one.
   function errorOf(v) { return v && typeof v === 'object' && !Array.isArray(v) && v.__error != null ? String(v.__error) : null; }
   // Xero dates: '/Date(1519593468971+0000)/' (API JSON) or ISO 'YYYY-MM-DDThh:mm:ss' → 'YYYY-MM-DD'.
   function isoDate(v) {
@@ -133,8 +133,9 @@ var XK = (function () {
     var o = v && !errorOf(v) && Array.isArray(v.Organisations) ? v.Organisations[0] : null; if (!o) return null;
     return { name: o.Name || o.LegalName || null, currency: o.BaseCurrency || null, country: o.CountryCode || null, fyEndMonth: Number(o.FinancialYearEndMonth) || null, fyEndDay: Number(o.FinancialYearEndDay) || null, shortCode: o.ShortCode || null, id: o.OrganisationID || null };
   }
-  // Connections (list_connections): {activeTenantId, tenants:[{tenantId, tenantName, tenantType}]} — the organisations this Xero
-  // connection can access. The organisation input carries a tenantId ('' = the connection's default organisation).
+  // Connections (list_connections): Xero's own /connections array [{tenantId, tenantName, tenantType, …}] on xero-api (the
+  // retired xero-accounting MCP wrapped it as {activeTenantId, tenants:[…]}; both are read) — the organisations this Xero
+  // connection can access. The organisation input carries a tenantId ('' = the connector's default: the first organisation).
   function connections(v) {
     var t = !v || errorOf(v) ? [] : Array.isArray(v.tenants) ? v.tenants : Array.isArray(v) ? v : [];
     return { active: (v && v.activeTenantId) || null, list: t.map(function (x) { return { id: String(x.tenantId || ''), name: x.tenantName || '', type: x.tenantType || '' }; }).filter(function (x) { return x.id; }) };
@@ -371,7 +372,8 @@ var XK = (function () {
     var calcL = function (re) { var l = find(w.lines, null, re, 'total'); return l ? l.values[i] : null; };
     var inc = sum(w.sections.filter(function (x) { return !isDeduction(x.title); }).map(function (x) { return sectionTotal(x, i); })), exp = sum(w.sections.filter(function (x) { return isDeduction(x.title); }).map(function (x) { return sectionTotal(x, i); }));
     var trading = tot(/^(trading )?income$|^revenue$|^sales$/i);
-    return { income: inc, expenses: exp, trading: trading == null ? inc : trading, cos: tot(/cost of sales/i) || 0, otherIncome: tot(/^other income$/i) || 0, opex: tot(/operating expenses|^(less )?expenses$/i) || 0, otherExpenses: tot(/other expenses/i) || 0,
+    // Xero's newer layout (e.g. the Demo Company) says "Non-operating Income" / "Non-operating Expenses" for other income / expenses.
+    return { income: inc, expenses: exp, trading: trading == null ? inc : trading, cos: tot(/cost of sales/i) || 0, otherIncome: tot(/^(other|non[- ]?operating) income$/i) || 0, opex: tot(/^(?!.*non[- ]?operating).*operating expenses|^(less )?expenses$/i) || 0, otherExpenses: tot(/other expenses|non[- ]?operating expenses/i) || 0,
       gp: calcL(/^gross profit$/i), np: calcL(/^net (profit|loss)$/i) };
   }
   // Balance Sheet: bank, current assets (every asset section except fixed / non-current), AR, AP, current liabilities, totals, CYE.
@@ -647,7 +649,7 @@ var XK = (function () {
   //       uses:{bindingId:[declared input names]}, primary:'bindingId', org:'org' (get_organisation binding), conns:'connections' (list_connections binding), fyMonth, tools:{bindingId:'tool name'},
   //       columnsBy:[[value,label]], compare:true, enums:[{input,label,options:[[v,l]]}], views:[[key,label]], render(ctx)->{checks,na,notes,title,period}, excel(ctx)->[sheets]}
   var FRIENDLY = { needs_connection: 'Connect Xero (Settings → Connections) to see this data.', connection_unavailable: 'Xero is temporarily unavailable — press Refresh to try again.', tool_not_found: 'This Xero report is not available on the connected connector.', tool_error: 'Xero returned an error for this section.', invalid_inputs: 'One of the report controls has an invalid value.' };
-  var MECHANISM = 'xero-accounting connector — mySMB custom MCP on the Xero Accounting API (AGT-001)';
+  var MECHANISM = 'Xero API connector (xero-api) on the Xero Accounting API (AGT-001)';
   function app(cfg) {
     var MH = window.MyHubReport, live = !!(MH && MH.mode !== 'snapshot');
     var I = cfg.inputs || {}, S = { inputs: Object.assign({}, cfg.defaults), data: {}, errors: {}, fetchedAt: null, first: true, busy: 0, pages: {}, trunc: {} };

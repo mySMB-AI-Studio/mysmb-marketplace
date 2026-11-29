@@ -4,13 +4,13 @@ description: Build a live, validated Xero Aged Receivables Summary (P08) on the 
 ---
 # Aged Receivables (P08)
 
-Use when the user asks for aged receivables, aged debtors, a debtors ageing, who owes the business money, or overdue sales invoices by customer. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Aged Receivables**. Template: `xero-reporting-studio` / `xero-aged-receivables` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `xero-accounting` connector (`list_invoices`, `list_payments`, `list_credit_notes`, `list_overpayments`, `list_prepayments`, `get_trial_balance`, `get_organisation`, `list_connections`).
+Use when the user asks for aged receivables, aged debtors, a debtors ageing, who owes the business money, or overdue sales invoices by customer. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Aged Receivables**. Template: `xero-reporting-studio` / `xero-aged-receivables` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`list_invoices`, `list_payments`, `list_credit_notes`, `list_overpayments`, `list_prepayments`, `get_trial_balance`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Aged Receivables Summary. Library: Xero Reports Prompt Library v1.2 → Prompts → P08. Delivery: Wave 1 (delivery order 3).
 
-## Discovery call
+## Before creating the report
 
-Call `get_organisation` and `list_connections` once, and `list_invoices` once with `where` = `Type=="ACCREC"`, `statuses` = `AUTHORISED`, `page` = 1. Expect `{Invoices:[{Type, Contact{Name}, DateString, DueDateString, AmountDue, CurrencyCode, CurrencyRate, …}]}` (100 per page — the kit loads the rest). Xero's own aged report needs a contact ID, so there is no all-customers ageing endpoint: the kit builds it from open documents, as Xero does. An error is a failed call: report its message.
+Find the organisation as the foundation's step 1 says (`get_connected_tenants`), and call no other Xero tool: the report reads its own data through the Xero API connector when it opens. Xero's own aged report needs a contact, so there is no all-customers ageing endpoint: the report builds the ageing from open documents, as Xero does.
 
 ## Date defaults
 
@@ -40,7 +40,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
 
 ## QA test script (golden set)
 
-1. On the golden-set organisation, ask for this report at the library's example period; confirm the discovery call succeeded and the report saved.
+1. On the golden-set organisation, ask for this report at the library's example period; confirm the report saved and opens on the right organisation.
 2. Compare the headline figures: Hammerjack Pty Limited — the library's payables twin shows the structure: buckets 101,950.51 / 82,598.01 / 85,680.00 / 1,180,403.46, total 1,450,632, % row 7.03 / 5.69 / 5.91 / 81.37. On Irvine Jackson Pty Ltd in QA, every check passes and the total equals Xero → Reporting → Aged Receivables Summary for the same date and settings.
 3. Validation banner: every check passes (the independent tie included), or shows N/A / information with a stated reason.
 4. Change every control and confirm the report refetches and still validates; switch Detail level to Summary, then Detail; toggle Branding and the dark theme.
@@ -112,7 +112,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "invoices",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_invoices"
       },
       "params": {
@@ -141,7 +141,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "paid_after",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_invoices"
       },
       "params": {
@@ -166,7 +166,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "pays_after",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_payments"
       },
       "params": {
@@ -187,7 +187,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "credit_notes",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_credit_notes"
       },
       "params": {
@@ -208,7 +208,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "overpayments",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_overpayments"
       },
       "params": {
@@ -229,7 +229,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "prepayments",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_prepayments"
       },
       "params": {
@@ -250,7 +250,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "tb",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_trial_balance"
       },
       "params": {
@@ -271,7 +271,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "org",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_organisation"
       },
       "params": {
@@ -284,7 +284,7 @@ Call `get_organisation` and `list_connections` once, and `list_invoices` once wi
     {
       "id": "connections",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_connections"
       },
       "params": {}
@@ -490,10 +490,10 @@ var mx=(P+gw*o.mark.at+gw/2).toFixed(1);svg+='<line x1="'+mx+'" x2="'+mx+'" y1="
 el.innerHTML=svg+"</svg>"+legend(o.series)}function kpis(items,ctx){return'<div class="xk-kpis">'+items.map(function(k){var v=k.text!=null?h(k.text):k.money===!1?h(k.value==null?"N/A":k.value):k.value==null?"N/A \u2014 not in source":money(k.value,ctx.currency,ctx.display),chip=k.delta==null||!isFinite(k.delta)?"":'<span class="chip '+(k.delta>=
 0?"up":"down")+'">'+(k.delta>=0?"\u25B2 ":"\u25BC ")+pct(Math.abs(k.delta),0)+"</span>";return'<div class="xk-kpi"><div class="lbl">'+h(k.label)+'</div><div class="val'+(k.red?" neg":negCls(k.value,ctx.display))+'">'+v+"</div>"+chip+(k.sub?'<div class="sub">'+h(k.sub)+"</div>":"")+"</div>"}).join("")+
 "</div>"}var FRIENDLY={needs_connection:"Connect Xero (Settings \u2192 Connections) to see this data.",connection_unavailable:"Xero is temporarily unavailable \u2014 press Refresh to try again.",tool_not_found:"This Xero report is not available on the connected connector.",tool_error:"Xero returned \
-an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="xero-accounting connector \u2014 mySMB custom MCP on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.
-assign({},cfg.defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.
-display]=writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(
-co().org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
+an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="Xero API connector (xero-api) on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.assign({},cfg.
+defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.display]=
+writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(co().
+org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
 sc.quiet(Object.assign({},S.inputs)))}function err(id){var e=S.errors[id],sc=srcOf(id);return e?e.code==="needs_connection"&&sc?sc.name+" is not connected \u2014 add the "+sc.name+" extension and connect it (Settings \u2192 Connections) to include this.":(FRIENDLY[e.code]||e.message||"Unavailable")+
 (e.code==="tool_error"&&e.message?" ("+e.message+")":""):null}function announce(){MH&&live&&MH.setInputs(Object.assign({},S.inputs))}function status(t){var el=$("xk-status");el&&(el.textContent=t||"")}var RATE=/\b429\b|rate.?limit|too many requests/i;function limited(){return Object.keys(S.errors).filter(
 function(id){var e=S.errors[id];return e&&RATE.test(String(e.message||""))})}function fetchOne(id,inputs){S.req=S.req||{};var tok=S.req[id]=(S.req[id]||0)+1,latest=function(){return S.req[id]===tok};return MH.getData(id,inputs).then(function(v){latest()&&absorb(id,v)},function(e){latest()&&(S.errors[id]=
@@ -675,7 +675,7 @@ ro data."),{state:S})}window.XK={ageingCols,app,asOfLine,bars,byContact,footerSt
     return [{ name: 'Aged Receivables', rows: rows, widths: [36].concat(x.cols.map(function () { return 14; })).concat([16]) }, { name: 'Documents', rows: docs, widths: [32, 14, 14, 12, 12, 12, 16, 10] }];
   }
 });</script>
-<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="3584a712"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
+<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="4b366a77"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
 </body>
 </html>
 ```

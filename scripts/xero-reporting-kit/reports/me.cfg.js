@@ -1,6 +1,6 @@
 XK.app({
   title: 'Month-End Task List', primary: 'bs', dated: ['bs'], org: 'org', conns: 'connections', noBasis: true,
-  mechanism: 'xero-accounting, xero-payroll-au and xero-assets connectors — mySMB custom MCPs on the Xero Accounting, Payroll AU and Assets APIs (AGT-001)',
+  mechanism: 'xero-api, xero-payroll-au and xero-assets connectors — the Xero API connector on the Xero Accounting API, and mySMB custom MCPs on the Payroll AU and Assets APIs (AGT-001)',
   inputs: { start: 'period_start', end: 'period_end', org: 'org', display: 'display' },
   defaults: { period_start: '2026-08-01', period_end: '2026-08-31', mj_where: 'Date>=DateTime(2026,08,01) AND Date<=DateTime(2026,08,31)', org: '', page: 1,
     display: '{"cents":1,"k":0,"zeros":1,"neg":"paren","red":1,"hdr":1,"ftr":1,"style":"xero","dens":"100","p":"last_month","a":"custom","c":"none","v":"","o":"f=all"}' },
