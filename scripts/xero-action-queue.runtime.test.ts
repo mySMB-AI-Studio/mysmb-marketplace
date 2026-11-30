@@ -51,35 +51,23 @@ function Stub({ element, children, emit }: { element: { type: string; props: Rec
 }
 
 // ── synthetic Xero organisation ──────────────────────────────────────
-const BANK = 'acc-bank-1';
-const SAVINGS = 'acc-bank-2';
-const CLEARING = 'acc-clearing';
-
+// get_xero_unreconciled_by_account does the counting server-side
+// (myhub-mcp-servers); the tile shows its summary.
 const XERO: Record<string, unknown> = {
   list_invoices: {
     Invoices: [{ Type: 'ACCREC' }, { Type: 'ACCREC' }, { Type: 'ACCPAY' }],
   },
-  list_bank_transactions: {
-    BankTransactions: [
-      { Type: 'SPEND', IsReconciled: false, Status: 'AUTHORISED', BankAccount: { AccountID: BANK } },
-      { Type: 'RECEIVE', IsReconciled: false, Status: 'AUTHORISED', BankAccount: { AccountID: SAVINGS } },
-      { Type: 'SPEND-TRANSFER', IsReconciled: false, Status: 'AUTHORISED', BankAccount: { AccountID: BANK } },
-    ],
-  },
-  list_payments: {
-    Payments: [
-      { IsReconciled: false, Status: 'AUTHORISED', Account: { AccountID: BANK } },
-      { IsReconciled: false, Status: 'AUTHORISED', Account: { AccountID: BANK }, BatchPaymentID: 'batch-1' },
-      { IsReconciled: false, Status: 'AUTHORISED', Account: { AccountID: BANK }, BatchPaymentID: 'batch-1' },
-      { IsReconciled: false, Status: 'AUTHORISED', Account: { AccountID: SAVINGS }, BatchPayment: { BatchPaymentID: 'batch-2' } },
-      { IsReconciled: false, Status: 'AUTHORISED', Account: { AccountID: CLEARING } },
-    ],
-  },
-  list_accounts: {
-    Accounts: [
-      { AccountID: BANK, Type: 'BANK', Name: 'Business Account' },
-      { AccountID: SAVINGS, Type: 'BANK', Name: 'Business Savings' },
-    ],
+  get_xero_unreconciled_by_account: {
+    summary: {
+      count: 6,
+      reconciledAccountsCount: 4,
+      idleAccountsCount: 2,
+      reconciledAccounts: 1,
+      idleAccounts: 1,
+      lookbackDays: 90,
+      truncated: false,
+    },
+    accounts: [],
   },
   list_expense_claims: { ExpenseClaims: [{ Status: 'SUBMITTED' }] },
   get_organisation: { Organisations: [{ Name: 'Demo Company (AU)', ShortCode: '!aB3cD' }] },
@@ -198,27 +186,28 @@ describe('Xero Action Queue in the real widget runtime', () => {
     expect(text(tile, 'headSub')).toBe('Waiting for Xero…');
   });
 
-  it('reads the org, bank transactions, payments, bank accounts and expense claims with the right filters', async () => {
+  it('reads the org, unreconciled entries and expense claims with the right filters', async () => {
     const tile = await mount();
     await loadInvoices(tile);
     await settle();
     const params = Object.fromEntries(tile.calls.map((c) => [c.tool, c.params]));
     expect(Object.keys(params).sort()).toEqual(
-      ['get_organisation', 'list_accounts', 'list_bank_transactions', 'list_expense_claims', 'list_payments'].sort(),
+      ['get_organisation', 'get_xero_unreconciled_by_account', 'list_expense_claims'].sort(),
     );
-    expect(params.list_bank_transactions).toEqual({ where: 'Status=="AUTHORISED"&&IsReconciled==false', order: 'Date DESC' });
-    expect(params.list_payments).toEqual({ where: 'Status=="AUTHORISED"&&IsReconciled==false' });
-    expect(params.list_accounts).toEqual({ where: 'Type=="BANK"' });
+    expect(params.get_xero_unreconciled_by_account).toEqual({});
     expect(params.list_expense_claims).toEqual({ where: 'Status=="SUBMITTED"' });
   });
 
-  it('counts unreconciled bank transactions plus bank-account payments, a batch once, and names the org', async () => {
+  it('shows the unreconciled count split by accounts reconciled lately, says it is not Xero\'s number, and names the org', async () => {
     const tile = await mount();
     await loadInvoices(tile);
     await settle();
-    // 3 bank transactions + 1 single payment + 2 batches; the clearing-account payment is left out
+    expect(text(tile, 'recLabel')).toBe('Unreconciled in Xero');
     expect(text(tile, 'recCount')).toBe('6');
-    expect(text(tile, 'recSub')).toBe('Entered in Xero, not yet reconciled');
+    expect(text(tile, 'recSub')).toBe(
+      '4 on accounts reconciled in the last 90 days · 2 on 1 account with nothing reconciled lately',
+    );
+    expect(text(tile, 'recNote')).toBe("Not Xero's Reconcile count, which counts bank feed lines");
     expect(text(tile, 'recBadge')).toBe('To Review');
     expect(text(tile, 'invCount')).toBe('2');
     expect(text(tile, 'billCount')).toBe('1');
@@ -250,12 +239,31 @@ describe('Xero Action Queue in the real widget runtime', () => {
     ]);
   });
 
-  it('falls back to bank transactions alone, and says so, when Xero does not return payments', async () => {
-    const tile = await mount({ fail: ['list_payments'] });
+  it('shows a dash and says so when the unreconciled entries cannot be read', async () => {
+    const tile = await mount({ fail: ['get_xero_unreconciled_by_account'] });
     await loadInvoices(tile);
     await settle();
-    expect(text(tile, 'recCount')).toBe('3');
-    expect(text(tile, 'recSub')).toBe('Bank transactions only: Xero did not return payments');
+    expect(text(tile, 'recCount')).toBe('—');
+    expect(text(tile, 'recSub')).toBe("Couldn't read unreconciled entries from Xero");
+    expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 4 items need your attention');
+  });
+
+  it('says everything is matched when nothing is unreconciled', async () => {
+    const original = XERO.get_xero_unreconciled_by_account;
+    XERO.get_xero_unreconciled_by_account = {
+      summary: { count: 0, reconciledAccountsCount: 0, idleAccountsCount: 0, reconciledAccounts: 0, idleAccounts: 0, lookbackDays: 90 },
+      accounts: [],
+    };
+    try {
+      const tile = await mount();
+      await loadInvoices(tile);
+      await settle();
+      expect(text(tile, 'recCount')).toBe('0');
+      expect(text(tile, 'recSub')).toBe('All matched to the bank');
+      expect(text(tile, 'recBadge')).toBe('All Clear');
+    } finally {
+      XERO.get_xero_unreconciled_by_account = original;
+    }
   });
 
   it('uses plain Xero links until the organisation is known', async () => {
@@ -304,7 +312,7 @@ describe('Xero Action Queue in the real widget runtime', () => {
   });
 
   it('shows a dash, not 0, for a count Xero has not answered yet', async () => {
-    const tile = await mount({ skip: ['list_payments'] });
+    const tile = await mount({ skip: ['get_xero_unreconciled_by_account'] });
     await loadInvoices(tile);
     await settle();
     expect(text(tile, 'recCount')).toBe('—');
