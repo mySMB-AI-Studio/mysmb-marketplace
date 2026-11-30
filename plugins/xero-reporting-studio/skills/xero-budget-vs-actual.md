@@ -4,13 +4,13 @@ description: Build a live, validated Xero Budget vs Actual on the tested report 
 ---
 # Budget vs Actual (BV)
 
-Use when the user asks for budget vs actual, a budget variance, how the business is tracking against budget, or a budget report. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Budget vs Actual**. Template: `xero-reporting-studio` / `xero-budget-vs-actual` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `xero-accounting` connector (`get_budget_summary`, `get_profit_and_loss`, `list_budgets`, `get_organisation`, `list_connections`).
+Use when the user asks for budget vs actual, a budget variance, how the business is tracking against budget, or a budget report. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Budget vs Actual**. Template: `xero-reporting-studio` / `xero-budget-vs-actual` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_budget_summary`, `get_profit_and_loss`, `list_budgets`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Budget Variance / Budget Summary. Library: Xero Reports Prompt Library v1.2 → Prompts → BV. Delivery: Added skill (not in the P01–P15 library).
 
-## Discovery call
+## Before creating the report
 
-Call `get_organisation` and `list_connections` once, and `list_budgets` once. If there is no budget, say so: the report then says to set one up under Business → Budget manager. If there are several, say that Xero's Budget Summary returns the overall budget only. An error is a failed call: report its message.
+Find the organisation as the foundation's step 1 says (`get_connected_tenants`), and call no other Xero tool: the report reads its own data through the Xero API connector when it opens. The report shows Xero's overall budget (Xero's Budget Summary returns the overall budget only), and says when there is no budget to set one up under Business → Budget manager.
 
 ## Date defaults
 
@@ -38,7 +38,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
 
 ## QA test script (golden set)
 
-1. On the golden-set organisation, ask for this report at the library's example period; confirm the discovery call succeeded and the report saved.
+1. On the golden-set organisation, ask for this report at the library's example period; confirm the report saved and opens on the right organisation.
 2. Compare the headline figures: Not in the library, so no golden-set figures. On Irvine Jackson Pty Ltd in QA, the budget figures equal Xero → Budget Summary for the same months, and the actuals equal the Profit and Loss.
 3. Validation banner: every check passes (the independent tie included), or shows N/A / information with a stated reason.
 4. Change every control and confirm the report refetches and still validates; switch every tab / Report view; toggle Branding and the dark theme.
@@ -96,7 +96,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "budget_fwd",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_budget_summary"
       },
       "params": {
@@ -121,7 +121,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "budget_back",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_budget_summary"
       },
       "params": {
@@ -146,7 +146,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "actual",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_profit_and_loss"
       },
       "params": {
@@ -175,7 +175,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "actual_m",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_profit_and_loss"
       },
       "params": {
@@ -212,7 +212,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "budgets",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_budgets"
       },
       "params": {
@@ -233,7 +233,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "org",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "get_organisation"
       },
       "params": {
@@ -246,7 +246,7 @@ Call `get_organisation` and `list_connections` once, and `list_budgets` once. If
     {
       "id": "connections",
       "tool": {
-        "mcp": "xero-accounting",
+        "mcp": "xero-api",
         "name": "list_connections"
       },
       "params": {}
@@ -405,7 +405,7 @@ sy+"\u2013"+e.getUTCDate()+" "+m(e)+" "+ey}function asOfLine(d){var x=parse(d);r
 " "+MON[t.getMonth()]+", "+t.getFullYear(),hm=t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",hour12:!0}),off=-t.getTimezoneOffset(),sign=off>=0?"+":"-",a=Math.abs(off),tz="GMT"+sign+String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");return(basis==null?cur||"":(basis===
 "Cash"?"Cash basis":"Accrual basis")+(cur?" \xB7 "+cur:""))+" | "+wd+", "+dm+" "+hm+" "+tz}function plParts(w,col){var i=col||0,tot=function(re){var s=w.sections.filter(function(x){return re.test(x.title)});return s.length?sum(s.map(function(x){return sectionTotal(x,i)})):null},calcL=function(re){var l=find(w.lines,null,re,"total");return l?l.values[i]:null},inc=sum(w.sections.filter(function(x){
 return!isDeduction(x.title)}).map(function(x){return sectionTotal(x,i)})),exp=sum(w.sections.filter(function(x){return isDeduction(x.title)}).map(function(x){return sectionTotal(x,i)})),trading=tot(/^(trading )?income$|^revenue$|^sales$/i);return{income:inc,expenses:exp,trading:trading==null?inc:trading,
-cos:tot(/cost of sales/i)||0,otherIncome:tot(/^other income$/i)||0,opex:tot(/operating expenses|^(less )?expenses$/i)||0,otherExpenses:tot(/other expenses/i)||0,gp:calcL(/^gross profit$/i),np:calcL(/^net (profit|loss)$/i)}}var MS3=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];function monthKey(label){var m=/([A-Za-z]{3})[a-z]*\.?[\s-]+(\d{2,4})\b/.exec(String(label||""));if(!m)return null;var mi=MS3.indexOf(m[1].toLowerCase());if(mi<0)return null;var y=+m[2];return y<100&&(y+=2e3),y+"-"+String(
+cos:tot(/cost of sales/i)||0,otherIncome:tot(/^(other|non[- ]?operating) income$/i)||0,opex:tot(/^(?!.*non[- ]?operating).*operating expenses|^(less )?expenses$/i)||0,otherExpenses:tot(/other expenses|non[- ]?operating expenses/i)||0,gp:calcL(/^gross profit$/i),np:calcL(/^net (profit|loss)$/i)}}var MS3=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];function monthKey(label){var m=/([A-Za-z]{3})[a-z]*\.?[\s-]+(\d{2,4})\b/.exec(String(label||""));if(!m)return null;var mi=MS3.indexOf(m[1].toLowerCase());if(mi<0)return null;var y=+m[2];return y<100&&(y+=2e3),y+"-"+String(
 mi+1).padStart(2,"0")}function monthLabel(key){var p=String(key).split("-");return MON[+p[1]-1].slice(0,3)+" "+p[0]}function monthCols(w){var keys=w.columns.map(monthKey);if(!keys.length||keys.some(function(k){return!k}))return null;var idx={};return keys.forEach(function(k,i){idx[k]=i}),{keys:keys.slice().sort(),idx}}var CRC=(function(){var t=[],c,n,k;for(n=0;n<256;n++){for(c=n,k=0;k<8;k++)c=c&1?3988292384^c>>>1:c>>>1;t[n]=c>>>0}return t})();function crc32(b){for(var c=4294967295,i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^c>>>8;return(c^4294967295)>>>0}function utf8(s){return new TextEncoder().encode(s)}function zip(files){
 var parts=[],central=[],off=0;function u16(v){return[v&255,v>>>8&255]}function u32(v){return[v&255,v>>>8&255,v>>>16&255,v>>>24&255]}files.forEach(function(f){var name=utf8(f.name),data=utf8(f.data),crc=crc32(data),head=[].concat([80,75,3,4],u16(20),u16(2048),u16(0),u16(0),u16(33),u32(crc),u32(data.length),
 u32(data.length),u16(name.length),u16(0));parts.push(new Uint8Array(head),name,data),central.push(new Uint8Array([].concat([80,75,1,2],u16(20),u16(20),u16(2048),u16(0),u16(0),u16(33),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))),name),off+=
@@ -448,10 +448,10 @@ var mx=(P+gw*o.mark.at+gw/2).toFixed(1);svg+='<line x1="'+mx+'" x2="'+mx+'" y1="
 el.innerHTML=svg+"</svg>"+legend(o.series)}function kpis(items,ctx){return'<div class="xk-kpis">'+items.map(function(k){var v=k.text!=null?h(k.text):k.money===!1?h(k.value==null?"N/A":k.value):k.value==null?"N/A \u2014 not in source":money(k.value,ctx.currency,ctx.display),chip=k.delta==null||!isFinite(k.delta)?"":'<span class="chip '+(k.delta>=
 0?"up":"down")+'">'+(k.delta>=0?"\u25B2 ":"\u25BC ")+pct(Math.abs(k.delta),0)+"</span>";return'<div class="xk-kpi"><div class="lbl">'+h(k.label)+'</div><div class="val'+(k.red?" neg":negCls(k.value,ctx.display))+'">'+v+"</div>"+chip+(k.sub?'<div class="sub">'+h(k.sub)+"</div>":"")+"</div>"}).join("")+
 "</div>"}var FRIENDLY={needs_connection:"Connect Xero (Settings \u2192 Connections) to see this data.",connection_unavailable:"Xero is temporarily unavailable \u2014 press Refresh to try again.",tool_not_found:"This Xero report is not available on the connected connector.",tool_error:"Xero returned \
-an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="xero-accounting connector \u2014 mySMB custom MCP on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.
-assign({},cfg.defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.
-display]=writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(
-co().org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
+an error for this section.",invalid_inputs:"One of the report controls has an invalid value."},MECHANISM="Xero API connector (xero-api) on the Xero Accounting API (AGT-001)";function app(cfg){var MH=window.MyHubReport,live=!!(MH&&MH.mode!=="snapshot"),I=cfg.inputs||{},S={inputs:Object.assign({},cfg.
+defaults),data:{},errors:{},fetchedAt:null,first:!0,busy:0,pages:{},trunc:{}},$=function(id){return document.getElementById(id)};function disp(){return readDisplay(I.display?S.inputs[I.display]:"")}function setDisp(patch){if(I.display){var d=disp(),k;for(k in patch)d[k]=patch[k];S.inputs[I.display]=
+writeDisplay(d)}}function co(){return companyOf(S.data[cfg.org],S.data[cfg.conns],I.org?S.inputs[I.org]:"",(reportOf(S.data[cfg.primary])||{}).ReportTitles)}function fy(){var e=+disp().fy;return e>=1&&e<=12?{month:e%12+1,source:"set in this report \u2014 year ends "+MONTHS[e-1],set:!0}:fiscalStart(co().
+org,cfg.fyMonth)}function absorb(id,v){var e=errorOf(v);S.pages[id]=null,S.trunc[id]=!1,e?(delete S.data[id],S.errors[id]={code:"tool_error",message:e}):(S.data[id]=v,delete S.errors[id])}function srcOf(id){return(cfg.sources||{})[id]||null}function quiet(id){var sc=srcOf(id);return!!(sc&&sc.quiet&&
 sc.quiet(Object.assign({},S.inputs)))}function err(id){var e=S.errors[id],sc=srcOf(id);return e?e.code==="needs_connection"&&sc?sc.name+" is not connected \u2014 add the "+sc.name+" extension and connect it (Settings \u2192 Connections) to include this.":(FRIENDLY[e.code]||e.message||"Unavailable")+
 (e.code==="tool_error"&&e.message?" ("+e.message+")":""):null}function announce(){MH&&live&&MH.setInputs(Object.assign({},S.inputs))}function status(t){var el=$("xk-status");el&&(el.textContent=t||"")}var RATE=/\b429\b|rate.?limit|too many requests/i;function limited(){return Object.keys(S.errors).filter(
 function(id){var e=S.errors[id];return e&&RATE.test(String(e.message||""))})}function fetchOne(id,inputs){S.req=S.req||{};var tok=S.req[id]=(S.req[id]||0)+1,latest=function(){return S.req[id]===tok};return MH.getData(id,inputs).then(function(v){latest()&&absorb(id,v)},function(e){latest()&&(S.errors[id]=
@@ -631,7 +631,7 @@ kpis,money,monthCols,monthKey,monthLabel,near,pct,periodLine,plParts,rangeLabel,
     return [{ name: 'Budget vs Actual', rows: a, widths: [36, 16, 16, 16, 12] }, { name: 'By month', rows: m, widths: [16, 16, 16, 16] }];
   }
 });</script>
-<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="4835d230"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
+<script data-xk-check>(function(){var s=document.scripts,k="",f="",i,t;for(i=0;i<s.length;i++){t=s[i].text;if(s[i].type||s[i].hasAttribute("data-xk-check"))continue;if(!k&&t.indexOf("window.XK")>=0)k=t;else if(t.indexOf("XK.app(")>=0)f=t}var r=f.indexOf("render: function"),x=(k+(r<0?f:f.slice(r))).replace(/\s+/g,""),h=2166136261;for(i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619)>>>0;window.__xkIntegrity={ok:h.toString(16)=="75e6a60a"};if(!window.__xkIntegrity.ok){var d=document.createElement("div");d.className="xk-banner fail";d.setAttribute("role","alert");d.textContent="This copy of the report is damaged (its code differs from the tested version), so its figures can't be trusted. Create it again from Reports → From your plugins.";document.body.prepend(d)}})()</script>
 </body>
 </html>
 ```
