@@ -12,11 +12,11 @@ Xero filters such as `invoiceNumbers`, `contactIDs`, `statuses` and `ids` are te
 ## 1. Read the bill and the client
 1. `records_get` with `slug: "ap_bill"` and `id` = the job input `billRecordId`. If it isn't found, ask for help: the bill row is missing.
 2. The bill came by email when the row has no `xero_bill_id` (source `email`). Otherwise Hubdoc, Dext or a person put it in Xero (source `xero`).
-3. Read the client from the bill's `client` field with `records_get` (`slug: "client"`). Use its `ap_*` fields: `ap_enabled`, `ap_xero_tenant_id`, `ap_approval_route`, `ap_gst_registered`, `ap_tracking_category`, `ap_coding_notes`.
+3. Read the client from the bill's `client` field with `records_get` (`slug: "client"`). Use its `ap_*` fields: `ap_enabled`, `ap_xero_tenant_id`, `ap_approval_route`, `ap_gst_registered`, `ap_tracking_category`, `ap_coding_notes`, `ap_contact_emails`.
 4. Take the Xero organisation ID from the bill's `xero_tenant_id`, else the client's `ap_xero_tenant_id`. Take the route from the bill's `approval_route`, else the client's `ap_approval_route`.
 5. For a bill already in Xero, read it with `get_invoice` (`invoiceId` = `xero_bill_id`). If it is now PAID, VOIDED or DELETED, or already AUTHORISED, the problem is `alreadyHandled`.
 6. The problem is:
-   - `clientUnknown` when the bill has no client;
+   - `clientUnknown` when the bill has no client. For an email bill, name the sender (`email_from`) in the help request and ask the bookkeeper to choose the client and add that address to the client's "Client contacts who email bills", so the next bill from them is matched by itself;
    - `clientNotSetUp` when the client's `ap_enabled` is not true, or there is no Xero organisation ID;
    - `notABill` when the reading notes say the document isn't a tax invoice (statement, quote, order, remittance, receipt), or (email bills only) it has no invoice number and no total;
    - `noInvoiceNumber` when (email bills only) it has a total but no invoice number: Xero needs one, so a person must supply it;
