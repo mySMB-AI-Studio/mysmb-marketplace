@@ -8,7 +8,8 @@ There is no agent in this extension. People open the reports from **Reports → 
 
 ### Connectors
 
-- **xero-accounting** (the mySMB Xero connector). Every report reads from its tools.
+- **xero-api** (the Xero API connector, shipped by the **Xero Official** extension). Every report reads from its operations, so Xero Official must be installed and its **Xero Api** connection connected. This extension ships no connector of its own.
+- **xero-official** (also from Xero Official). mySidekick only calls its `get_connected_tenants` to find the organisation a report should open on. It reads no figures in the chat; each report reads its own data when it opens.
 - **Xero GST Summary (BAS)** also reads Xero Payroll (AU) when that connector is installed and connected. Without it, those sections say "not connected" and the rest of the report still works.
 - **Xero Month-End Task List** also reads Xero Payroll (AU) and Xero Assets when those connectors are installed and connected. Without them, those sections say "not connected" and the rest of the report still works.
 
@@ -62,4 +63,4 @@ No configuration variables are required.
 
 The templates and skills are generated from `scripts/xero-reporting-kit` (see its README): change the kit, run its tests, regenerate, then open a PR. Publish from `dev` in the Console. Don't edit this extension in the Developer Instance: its copy is older than `dev`, and a save there would put the old copy back on `dev`.
 
-**Exception:** `unpaid-aged-accounts-xero` is a hand-authored one-off, not part of the generator's family list (same pattern as `myob-reporting-studio`'s `unpaid-aged-accounts-myob`, which also has no generator). `gen-xero.js` deletes any `reports/` folder it doesn't recognize, so **running `npm run gen` in `scripts/xero-reporting-kit` will silently delete this report** unless it's added to the kit's family config first.
+**Exception:** `unpaid-aged-accounts-xero` is a hand-authored one-off, not part of the generator's family list (same pattern as `myob-reporting-studio`'s `unpaid-aged-accounts-myob`, which also has no generator). `gen-xero.js` deletes any `reports/` folder it doesn't recognize except those in its `HAND_AUTHORED` list, which names this report. Add any new hand-authored report there, or `npm run gen` will delete it.

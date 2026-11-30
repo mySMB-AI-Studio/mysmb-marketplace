@@ -524,7 +524,7 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('tb: the P&L\'s Net Profit differs → the independent tie fails', /✗ Revenue − Expenses/.test(banner(t4)), banner(t4).slice(0, 400));
   }
   if (!only || only === 'me') {
-    // ---------------- Month-end task list (added skill; xero-accounting + xero-payroll-au + xero-assets) ----------------
+    // ---------------- Month-end task list (added skill; xero-api + xero-payroll-au + xero-assets) ----------------
     const ME = (extra) => Object.assign({ bank: L.bankSummary, receivables: L.listInvoices, payables: L.listInvoices, journals: L.listManualJournals, bs: L.bs, pay_runs: L.listPayRuns, timesheets: L.listTimesheets, assets: L.listAssets, org: L.organisation, connections: L.connections }, extra || {});
     const m = await run('me', man('me'), ME());
     const taskText = (k) => [...k.children].map((e) => e.textContent.replace(/\s+/g, ' ').trim()).join(' '), tasks = () => [...m.doc.querySelectorAll('#xk-body .xk-card .xk-kpi')].map(taskText);
@@ -544,7 +544,7 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('me: GST balance → Review; depreciation → Information-required (2 registered assets); lock dates → Optional', has(tl, 'Review', /GST balance at the period end/) && has(tl, 'Information-required', /Confirm August 2026 depreciation is posted 2 registered asset\(s\)/) && has(tl, 'Optional', /Lock the period in Xero/), tl);
     ok('me: Required tasks do not turn the banner red — checks pass (bank tie, figures cited, lists loaded), green', green(m) && /✓ Bank closing balances = Total Bank on the Balance Sheet at 2026-08-31/.test(banner(m)) && /✓ Every Required and Review task cites its figure and threshold/.test(banner(m)) && m.errs.length === 0, banner(m));
     ok('me: payroll and assets get the selected organisation (xero_tenant_id)', ['pay_runs', 'timesheets', 'assets'].every((id) => m.calls.some((x) => x.id === id && 'xero_tenant_id' in x.params)) && m.calls.some((x) => x.id === 'assets' && x.params.status === 'Registered'));
-    ok('me: sources line names all three connectors', /xero-accounting, xero-payroll-au and xero-assets connectors/.test(text(m.doc, '#xk-sources')));
+    ok('me: sources line names all three connectors', /xero-api, xero-payroll-au and xero-assets connectors/.test(text(m.doc, '#xk-sources')));
     const fbtn = m.doc.querySelector('button[data-f="Required"]'); fbtn.click(); await m.settle();
     ok('me: category filter shows only Required tasks (display only)', tasks().length > 0 && tasks().every((t) => t.startsWith('Required')), tasks());
     // an organisation without AU payroll (Xero returns its error) → N/A + Information-required, never red
@@ -555,7 +555,7 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('me: payroll not connected → names the Xero Payroll (Australia) extension, no top "Connect Xero" banner', /Xero Payroll \(Australia\) is not connected — add the Xero Payroll \(Australia\) extension and connect it \(Settings → Connections\)/.test(body(m3) + banner(m3)) && !m3.doc.querySelector('#xk-body > .xk-banner.fail') && green(m3), [body(m3).slice(0, 300), banner(m3).slice(0, 300)]);
     ok('me: payroll not connected → the task says "not connected in this workspace" (not "not available for this organisation")', /Rule: Xero Payroll \(Australia\) is not connected in this workspace/.test(body(m3)) && !/Payroll \(Australia\) is not available/.test(body(m3)), body(m3).slice(0, 400));
     ok('me: an optional source that is not connected is never red in Sources & limitations', !m3.doc.querySelector('#xk-sources .xk-err') && /list_pay_runs \(xero-payroll-au\) — Xero Payroll \(Australia\) is not connected/.test(text(m3.doc, '#xk-sources')) && /is not connected/.test(text(m3.doc, '#xk-sources .muted')), m3.doc.querySelector('#xk-sources').innerHTML.slice(0, 600));
-    const m4 = await run('me', man('me'), ME(), { fail: { bank: { code: 'needs_connection', message: 'Connect xero-accounting to see this data' } } });
+    const m4 = await run('me', man('me'), ME(), { fail: { bank: { code: 'needs_connection', message: 'Connect xero-api to see this data' } } });
     ok('me: Xero accounting not connected → "Connect Xero" shown and the banner red', /Connect Xero \(Settings → Connections\)/.test(body(m4)) && red(m4) && /✗ Data loaded: get_bank_summary/.test(banner(m4)), body(m4).slice(0, 200));
     ok('me: a failed main Xero source stays red in Sources & limitations', !!m4.doc.querySelector('#xk-sources .xk-err'), m4.doc.querySelector('#xk-sources').innerHTML.slice(0, 400));
     const m5 = await run('me', man('me'), ME({ pay_runs: busy(L.listPayRuns, 1), assets: busy(L.listAssets, 1) }), { htmlPatch: (h) => h.replace("XK.app({\n  title: 'Month-End Task List',", "XK.app({\n  retryMs: 1, title: 'Month-end task list',") }); await wait(80);

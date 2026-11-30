@@ -106,12 +106,12 @@ for (const [id, K] of Object.entries(KINDS)) {
   fs.writeFileSync(path.join(R, id + '.cfg.js'), cfg);
   const display = JSON.parse(/display: '(\{[^']+)'/.exec(cfg)[1]);
   const extra = id === 'so'
-    ? [{ id: 'linked', tool: { mcp: 'xero-accounting', name: 'list_linked_transactions' }, params: { status: st('APPROVED'), page: inp('page'), xero_tenant_id: inp('org') } },
-      { id: 'repeating', tool: { mcp: 'xero-accounting', name: 'list_repeating_invoices' }, params: { where: st('Type=="ACCREC" AND Status=="AUTHORISED"'), xero_tenant_id: inp('org') } },
-      { id: 'bill', tool: { mcp: 'xero-accounting', name: 'get_invoice' }, params: { invoiceId: inp('src_id'), xero_tenant_id: inp('org') } }]
-    : [{ id: 'purchase_orders', tool: { mcp: 'xero-accounting', name: 'list_purchase_orders' }, params: { page: inp('page'), xero_tenant_id: inp('org') } },
-      { id: 'repeating', tool: { mcp: 'xero-accounting', name: 'list_repeating_invoices' }, params: { where: st('Type=="ACCPAY" AND Status=="AUTHORISED"'), xero_tenant_id: inp('org') } },
-      { id: 'paid', tool: { mcp: 'xero-accounting', name: 'list_invoices' }, params: { where: st('Type=="ACCPAY"'), statuses: st('PAID'), order: st('Date DESC'), xero_tenant_id: inp('org') } }];
+    ? [{ id: 'linked', tool: { mcp: 'xero-api', name: 'list_linked_transactions' }, params: { status: st('APPROVED'), page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'repeating', tool: { mcp: 'xero-api', name: 'list_repeating_invoices' }, params: { where: st('Type=="ACCREC" AND Status=="AUTHORISED"'), xero_tenant_id: inp('org') } },
+      { id: 'bill', tool: { mcp: 'xero-api', name: 'get_invoice' }, params: { invoiceId: inp('src_id'), xero_tenant_id: inp('org') } }]
+    : [{ id: 'purchase_orders', tool: { mcp: 'xero-api', name: 'list_purchase_orders' }, params: { page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'repeating', tool: { mcp: 'xero-api', name: 'list_repeating_invoices' }, params: { where: st('Type=="ACCPAY" AND Status=="AUTHORISED"'), xero_tenant_id: inp('org') } },
+      { id: 'paid', tool: { mcp: 'xero-api', name: 'list_invoices' }, params: { where: st('Type=="ACCPAY"'), statuses: st('PAID'), order: st('Date DESC'), xero_tenant_id: inp('org') } }];
   const m = {
     inputs: [
       { name: 'as_at', label: 'As at', type: 'date', default: 'today' },
@@ -121,14 +121,14 @@ for (const [id, K] of Object.entries(KINDS)) {
       { name: 'display', label: 'Display settings', type: 'string', maxLength: 300, default: JSON.stringify(display) },
     ].concat(id === 'so' ? [{ name: 'src_id', label: 'Source bill', type: 'string', maxLength: 64, default: '' }] : []),
     bindings: [
-      { id: 'invoices', tool: { mcp: 'xero-accounting', name: 'list_invoices' }, params: { where: st('Type=="' + K.INV + '"'), statuses: st('DRAFT,SUBMITTED,AUTHORISED'), order: st('DueDate ASC'), page: inp('page'), xero_tenant_id: inp('org') } },
-      { id: 'credit_notes', tool: { mcp: 'xero-accounting', name: 'list_credit_notes' }, params: { where: st('Type=="' + K.CN + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
-      { id: 'overpayments', tool: { mcp: 'xero-accounting', name: 'list_overpayments' }, params: { where: st('Type=="' + K.OP + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
-      { id: 'prepayments', tool: { mcp: 'xero-accounting', name: 'list_prepayments' }, params: { where: st('Type=="' + K.PP + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'invoices', tool: { mcp: 'xero-api', name: 'list_invoices' }, params: { where: st('Type=="' + K.INV + '"'), statuses: st('DRAFT,SUBMITTED,AUTHORISED'), order: st('DueDate ASC'), page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'credit_notes', tool: { mcp: 'xero-api', name: 'list_credit_notes' }, params: { where: st('Type=="' + K.CN + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'overpayments', tool: { mcp: 'xero-api', name: 'list_overpayments' }, params: { where: st('Type=="' + K.OP + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
+      { id: 'prepayments', tool: { mcp: 'xero-api', name: 'list_prepayments' }, params: { where: st('Type=="' + K.PP + '" AND Status=="AUTHORISED"'), page: inp('page'), xero_tenant_id: inp('org') } },
     ].concat(extra).concat([
-      { id: 'tb', tool: { mcp: 'xero-accounting', name: 'get_trial_balance' }, params: { date: inp('as_at'), paymentsOnly: st(false), xero_tenant_id: inp('org') } },
-      { id: 'org', tool: { mcp: 'xero-accounting', name: 'get_organisation' }, params: { xero_tenant_id: inp('org') } },
-      { id: 'connections', tool: { mcp: 'xero-accounting', name: 'list_connections' }, params: {} },
+      { id: 'tb', tool: { mcp: 'xero-api', name: 'get_trial_balance' }, params: { date: inp('as_at'), paymentsOnly: st(false), xero_tenant_id: inp('org') } },
+      { id: 'org', tool: { mcp: 'xero-api', name: 'get_organisation' }, params: { xero_tenant_id: inp('org') } },
+      { id: 'connections', tool: { mcp: 'xero-api', name: 'list_connections' }, params: {} },
     ]),
   };
   const out = '{\n  "inputs": [\n' + m.inputs.map((i) => '    ' + fmt(i)).join(',\n') + '\n  ],\n  "bindings": [\n' + m.bindings.map((b) => '    ' + fmt(b)).join(',\n') + '\n  ]\n}\n';

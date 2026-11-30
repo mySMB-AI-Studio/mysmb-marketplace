@@ -10,19 +10,19 @@
     "bindings": [
       {
         "id": "connections",
-        "tool": { "mcp": "xero-accounting", "name": "list_connections" },
+        "tool": { "mcp": "xero-api", "name": "list_connections" },
         "params": {}
       },
       {
         "id": "organisation",
-        "tool": { "mcp": "xero-accounting", "name": "get_organisation" },
+        "tool": { "mcp": "xero-api", "name": "get_organisation" },
         "params": {
           "xero_tenant_id": { "kind": "input", "input": "org" }
         }
       },
       {
         "id": "ar_invoices",
-        "tool": { "mcp": "xero-accounting", "name": "list_invoices" },
+        "tool": { "mcp": "xero-api", "name": "list_invoices" },
         "params": {
           "xero_tenant_id": { "kind": "input", "input": "org" },
           "where": { "kind": "static", "value": "Type==\"ACCREC\"" },
@@ -32,7 +32,7 @@
       },
       {
         "id": "ap_invoices",
-        "tool": { "mcp": "xero-accounting", "name": "list_invoices" },
+        "tool": { "mcp": "xero-api", "name": "list_invoices" },
         "params": {
           "xero_tenant_id": { "kind": "input", "input": "org" },
           "where": { "kind": "static", "value": "Type==\"ACCPAY\"" },

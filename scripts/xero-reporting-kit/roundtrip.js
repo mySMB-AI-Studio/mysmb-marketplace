@@ -10,10 +10,12 @@ console.log('2. tests on the extracted copy'); for (const t of ['test-ledger.js'
 console.log('3. build every report'); for (const f of FAM) run('node', ['build.js', f.report], { KIT_DIR: OUT });
 console.log('4. platform validators'); run('npx', ['tsx', 'check-reports.mts', OUT]);
 console.log('5. templates = the skills: reports/<skill>/report.html and report.json dataBindings equal the extracted blocks');
+// Key order is ignored: a Studio Pull rewrites report.json with sorted keys, which changes nothing the platform reads.
+const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v;
 for (const f of FAM) {
   const T = path.resolve(K, '..', '..', 'plugins', 'xero-reporting-studio', 'reports', f.skill), rdx = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   const same = fs.existsSync(T) && rdx(path.join(T, 'report.html')) === rdx(path.join(OUT, 'reports', f.report + '.doc.html')) &&
-    JSON.stringify(JSON.parse(rdx(path.join(T, 'report.json'))).dataBindings) === JSON.stringify(JSON.parse(rdx(path.join(OUT, 'reports', f.report + '.manifest.json'))));
+    JSON.stringify(canon(JSON.parse(rdx(path.join(T, 'report.json'))).dataBindings)) === JSON.stringify(canon(JSON.parse(rdx(path.join(OUT, 'reports', f.report + '.manifest.json')))));
   if (!same) { console.log('  TEMPLATE DIFFERS FROM SKILL', f.skill, '(run npm run gen)'); process.exit(1); }
 }
 console.log('  all', FAM.length, 'templates match their skills');
