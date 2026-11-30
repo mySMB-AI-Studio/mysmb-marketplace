@@ -209,8 +209,6 @@ const AQ_PATHS = {
 const aqXeroLink = (shortCode, path) => shortCode
     ? `https://go.xero.com/organisationlogin/default.aspx?shortcode=${encodeURIComponent(shortCode)}&redirecturl=${encodeURIComponent(path)}`
     : `https://go.xero.com${path}`;
-const aqNotReconciled = (v) => v === false || v === 'false';
-const aqAuthorised = (v) => v === undefined || v === 'AUTHORISED';
 const aqFailed = (v) => typeof v === 'string' && v.length > 0;
 const aqRow = (count, sub, activePill, activeTone, url) => {
     if (count === '—')
@@ -275,9 +273,6 @@ const aqDueRow = (docs, url, today) => {
 const action_queue_view = (args) => {
     const list = (v) => (Array.isArray(v) ? v : null);
     const invoices = list(args.invoices);
-    const bankTransactions = list(args.bankTransactions);
-    const payments = list(args.payments);
-    const bankAccounts = list(args.bankAccounts);
     const expenseClaims = list(args.expenseClaims);
     const org = (args.organisation ?? {});
     const orgName = String(org.Name ?? '').trim();
@@ -287,34 +282,28 @@ const action_queue_view = (args) => {
     const sales = invoices ? invoices.filter((i) => i.Type === 'ACCREC') : null;
     const bills = invoices ? invoices.filter((i) => i.Type === 'ACCPAY') : null;
     let recCount = '—';
-    let recSub = 'Entered in Xero, not yet reconciled';
-    if (bankTransactions) {
-        const unmatchedTx = bankTransactions.filter((t) => aqNotReconciled(t.IsReconciled) && aqAuthorised(t.Status)).length;
-        if (payments && bankAccounts) {
-            const bankIds = new Set(bankAccounts
-                .filter((a) => a.Type === undefined || a.Type === 'BANK')
-                .map((a) => String(a.AccountID ?? ''))
-                .filter(Boolean));
-            let single = 0;
-            const batches = new Set();
-            for (const p of payments) {
-                if (!aqNotReconciled(p.IsReconciled) || !aqAuthorised(p.Status))
-                    continue;
-                const accountId = String(p.Account?.AccountID ?? '');
-                if (!bankIds.has(accountId))
-                    continue;
-                const batchId = String(p.BatchPaymentID ?? p.BatchPayment?.BatchPaymentID ?? '');
-                if (batchId)
-                    batches.add(batchId);
-                else
-                    single += 1;
-            }
-            recCount = unmatchedTx + single + batches.size;
+    let recSub = 'Entered in Xero, not yet matched to the bank';
+    // The tool's `summary` object (see get_xero_unreconciled_by_account).
+    const recSummary = args.unreconciled;
+    if (recSummary && typeof recSummary.count === 'number') {
+        recCount = recSummary.count;
+        const onReconciled = Number(recSummary.reconciledAccountsCount ?? 0);
+        const onIdle = Number(recSummary.idleAccountsCount ?? 0);
+        const idleAccounts = Number(recSummary.idleAccounts ?? 0);
+        const days = Number(recSummary.lookbackDays ?? 90);
+        const parts = [];
+        if (onReconciled > 0 || onIdle === 0)
+            parts.push(`${onReconciled.toLocaleString('en-AU')} on accounts reconciled in the last ${days} days`);
+        if (onIdle > 0) {
+            parts.push(`${onIdle.toLocaleString('en-AU')} on ${idleAccounts} ${idleAccounts === 1 ? 'account' : 'accounts'} with nothing reconciled lately`);
         }
-        else if (aqFailed(args.paymentsError) || aqFailed(args.bankAccountsError)) {
-            recCount = unmatchedTx;
-            recSub = 'Bank transactions only: Xero did not return payments';
-        }
+        recSub =
+            recCount === 0
+                ? 'All matched to the bank'
+                : `${recSummary.truncated === true ? 'At least: ' : ''}${parts.join(' · ')}`;
+    }
+    else if (aqFailed(args.unreconciledError)) {
+        recSub = "Couldn't read unreconciled entries from Xero";
     }
     const expCount = expenseClaims ? expenseClaims.length : '—';
     const rows = {
@@ -331,6 +320,7 @@ const action_queue_view = (args) => {
         orgName,
         headline: ready ? (orgName ? `${orgName} · ${attention}` : attention) : 'Waiting for Xero…',
         homeUrl: shortCode ? link(AQ_PATHS.home) : 'https://go.xero.com/',
+        recNote: "Not Xero's Reconcile count, which counts bank feed lines",
         rows,
     };
 };

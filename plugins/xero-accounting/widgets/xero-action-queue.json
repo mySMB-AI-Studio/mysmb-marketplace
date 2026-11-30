@@ -1,7 +1,7 @@
 {
   "id": "xero-action-queue",
   "title": "Action Queue",
-  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay, unreconciled transactions and expense claims awaiting approval, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
+  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay, unreconciled transactions and expense claims awaiting approval, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once), split between accounts with something reconciled in the last 90 days and accounts with nothing reconciled lately (usually no bank feed). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
   "category": "finance",
   "tags": [
     "xero",
@@ -60,11 +60,8 @@
         ],
         "watch": {
           "/xero-accounting/list_invoices": {
-            "action": "xero-accounting.list_bank_transactions",
-            "params": {
-              "where": "Status==\"AUTHORISED\"&&IsReconciled==false",
-              "order": "Date DESC"
-            }
+            "action": "xero-accounting.get_xero_unreconciled_by_account",
+            "params": {}
           }
         }
       },
@@ -103,14 +100,6 @@
         "props": {
           "text": "Action Queue",
           "level": "h1"
-        },
-        "watch": {
-          "/xero-accounting/list_bank_transactions": {
-            "action": "xero-accounting.list_payments",
-            "params": {
-              "where": "Status==\"AUTHORISED\"&&IsReconciled==false"
-            }
-          }
         }
       },
       "headSub": {
@@ -137,32 +126,23 @@
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   },
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
                   }
                 }
               }
             }
           },
-          "/xero-accounting/list_bank_transactions": {
+          "/xero-accounting/get_xero_unreconciled_by_account": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -172,96 +152,17 @@
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   },
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
-                  }
-                }
-              }
-            }
-          },
-          "/xero-accounting/list_payments": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
-                  },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
-                  }
-                }
-              }
-            }
-          },
-          "/xero-accounting/list_accounts": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
-                  },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
                   }
                 }
               }
@@ -277,26 +178,17 @@
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   },
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
                   }
                 }
               }
@@ -312,32 +204,23 @@
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   },
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
                   }
                 }
               }
             }
           },
-          "/_errors/xero-accounting.list_payments": {
+          "/_errors/xero-accounting.get_xero_unreconciled_by_account": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -347,61 +230,17 @@
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   },
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
-                  }
-                }
-              }
-            }
-          },
-          "/_errors/xero-accounting.list_accounts": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
-                  },
-                  "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
-                  },
-                  "bankAccounts": {
-                    "$state": "/xero-accounting/list_accounts/Accounts"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "paymentsError": {
-                    "$state": "/_errors/xero-accounting.list_payments"
-                  },
-                  "bankAccountsError": {
-                    "$state": "/_errors/xero-accounting.list_accounts"
                   }
                 }
               }
@@ -415,15 +254,7 @@
           "loading",
           "rows",
           "footer"
-        ],
-        "watch": {
-          "/xero-accounting/list_bank_transactions": {
-            "action": "xero-accounting.list_accounts",
-            "params": {
-              "where": "Type==\"BANK\""
-            }
-          }
-        }
+        ]
       },
       "loading": {
         "type": "Skeleton",
@@ -752,13 +583,14 @@
         "children": [
           "recLabel",
           "recSub",
+          "recNote",
           "recOpen"
         ]
       },
       "recLabel": {
         "type": "Text",
         "props": {
-          "text": "Unreconciled Transactions",
+          "text": "Unreconciled in Xero",
           "size": "sm",
           "weight": "medium"
         }
@@ -775,6 +607,17 @@
             },
             "$else": "—"
           }
+        }
+      },
+      "recNote": {
+        "type": "Caption",
+        "props": {
+          "text": {
+            "$state": "/ui/aq/recNote"
+          }
+        },
+        "visible": {
+          "$state": "/ui/aq/ready"
         }
       },
       "recOpen": {
