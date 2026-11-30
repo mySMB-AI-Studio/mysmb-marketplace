@@ -6,25 +6,7 @@ protected-resource metadata at `https://api.xero.com/.well-known/oauth-protected
 
 ## Configuration
 
-Xero's hosted server uses Xero's normal OAuth 2.0 sign-in (`identity.xero.com`) and does not support dynamic
-client registration, so every client needs an app registered in the Xero developer portal. This plugin uses
-**mySMB's** registered Xero app through `connection.serverClientEnv`:
-
-| Tenant env var | Meaning |
-| --- | --- |
-| `XERO_MCP_OAUTH_CLIENT_ID` | Client ID of mySMB's Xero app for this environment |
-| `XERO_MCP_OAUTH_CLIENT_SECRET` | Its client secret (Container App secret `xero-mcp-oauth-client-secret`) |
-
-When both are set on the tenant, **Connect** goes straight to Xero's sign-in. When they are not, the user is
-asked for their own app's Client ID and Secret (bring-your-own-app fallback).
-
-The Xero app must list each Workspace environment's callback as a redirect URI:
-
-- QA: `https://qa-workspace.myimpact.group/api/user/connections/oauth/callback`
-- UAT: `https://uat-workspace.myimpact.group/api/user/connections/oauth/callback`
-- Production: `https://workspace.myimpact.group/api/user/connections/oauth/callback`
-
-Shared (admin) connections use `/api/admin/service-connections/oauth/callback` on the same hosts.
+No configuration variables are required.
 
 ## Scopes and tools
 
