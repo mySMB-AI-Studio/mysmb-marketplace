@@ -311,6 +311,16 @@ function parseIsoUTC(s) {
   return isNaN(d.getTime()) ? null : d;
 }
 
+// Xero's API JSON sends dates as '/Date(1732924800000+0000)/' (midnight UTC), with an ISO copy in DateString / DueDateString → 'YYYY-MM-DD'.
+function xeroDate(v) {
+  var s = String(v || '');
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  var m = /\/Date\((-?\d+)/.exec(s);
+  if (!m) return '';
+  var d = new Date(+m[1]);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+}
+
 function auDate(iso) {
   var d = parseIsoUTC(iso);
   if (!d) return '—';
@@ -394,8 +404,8 @@ function normaliseRecord(raw, ap, org, today) {
   var amt = Number(raw.AmountDue);
   if (!(amt > 0)) return null;
   var contact = raw.Contact || {};
-  var date = String(raw.Date || '').slice(0, 10);
-  var due = String(raw.DueDate || '').slice(0, 10) || date;
+  var date = xeroDate(raw.DateString) || xeroDate(raw.Date);
+  var due = xeroDate(raw.DueDateString) || xeroDate(raw.DueDate) || date;
   var party = contact.Name || (ap ? '(no supplier)' : '(no customer)');
   return {
     date: date, due: due,
