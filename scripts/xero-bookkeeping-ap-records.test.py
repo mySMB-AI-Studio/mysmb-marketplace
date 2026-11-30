@@ -14,7 +14,7 @@ CLIENT = "11111111-1111-4111-8111-111111111111"
 
 def scripts():
     for path in (PACKAGE / "automations").glob("*.json"):
-        document = json.loads(path.read_text())
+        document = json.loads(path.read_text(encoding="utf-8"))
         for node in document["flowIr"]["nodes"]:
             if "code" in node:
                 yield document, node["code"]
