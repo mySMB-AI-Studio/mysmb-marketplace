@@ -12,6 +12,18 @@ MK.app({
   roll: function () { return { as_at: MK.asAt('today') }; }, // MYOB's API gives today's open balances, so the report is always as at today
   views: [['contacts', 'By contact'], ['items', 'Invoices and bills']],
   render: function (c) {
+    // this report's own styles (the Draft email buttons and dialog, in the kit's colours), added once before the first draw
+    if (!document.getElementById('ua-css')) {
+      var st = document.createElement('style'); st.id = 'ua-css';
+      st.textContent = '.ua-draft{font:inherit;font-size:12px;font-weight:600;border-radius:4px;padding:3px 10px;cursor:pointer;border:1px solid var(--btn);background:var(--card);color:var(--btn);white-space:nowrap}' +
+      '.ua-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.ua-mask[hidden]{display:none}' +
+      '.ua-box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:18px 20px}' +
+      '.ua-box h3{margin:0 0 4px;font-size:16px}.ua-box label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 0}' +
+      '.ua-box input,.ua-box textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px}' +
+      '.ua-box textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:240px;resize:vertical}.ua-box .btns{display:flex;flex-wrap:wrap;margin-top:14px}' +
+      '.ua-box .btns button.pri{background:var(--btn);color:var(--btn-ink)}@media print{.ua-draft,.ua-mask{display:none!important}}';
+      document.head.appendChild(st);
+    }
     var self = this, body = c.body, money = function (v) { return MK.money(v, c.currency, c.display); }, r2 = function (v) { return Math.round(v * 100) / 100; }, asAt = c.inputs.as_at;
     var show = c.inputs.show || 'Receivables and payables', COLS = ['Not due', '1 - 30', '31 - 60', '61 - 90', '90+'];
     var PRE = { 'This month': 'this_month', 'Last month': 'last_month', 'This quarter': 'this_quarter', 'Last quarter': 'last_quarter', 'This financial year': 'this_fy', 'Last financial year': 'last_fy' };
@@ -109,15 +121,6 @@ MK.app({
     };
     var $ = function (id) { return document.getElementById(id); }, dlg = $('ua-dlg');
     if (!dlg) {
-      var st = document.createElement('style');
-      st.textContent = '.ua-draft{font:inherit;font-size:12px;font-weight:600;border-radius:4px;padding:3px 10px;cursor:pointer;border:1px solid var(--btn);background:var(--card);color:var(--btn);white-space:nowrap}' +
-        '.ua-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.ua-mask[hidden]{display:none}' +
-        '.ua-box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:18px 20px}' +
-        '.ua-box h3{margin:0 0 4px;font-size:16px}.ua-box label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 0}' +
-        '.ua-box input,.ua-box textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 8px}' +
-        '.ua-box textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:240px;resize:vertical}.ua-box .btns{display:flex;flex-wrap:wrap;margin-top:14px}' +
-        '.ua-box .btns button.pri{background:var(--btn);color:var(--btn-ink)}@media print{.ua-draft,.ua-mask{display:none!important}}';
-      document.head.appendChild(st);
       dlg = document.createElement('div'); dlg.id = 'ua-dlg'; dlg.className = 'ua-mask noprint'; dlg.hidden = true;
       dlg.innerHTML = '<div class="ua-box" role="dialog" aria-modal="true" aria-labelledby="ua-dlg-t"><h3 id="ua-dlg-t"></h3><p class="muted" id="ua-dlg-s"></p>' +
         '<label>To<input type="email" id="ua-to" placeholder="Type the email address"></label><label>Subject<input type="text" id="ua-sub"></label><label>Message<textarea id="ua-body" spellcheck="true"></textarea></label>' +
