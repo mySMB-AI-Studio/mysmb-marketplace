@@ -92,3 +92,18 @@ These are irreversible or semi-irreversible in Xero — the agent will warn you,
 ## See also
 
 - [Xero Accounting API docs](https://developer.xero.com/documentation/api/accounting/overview)
+
+## Inbound door recipe: Xero events
+
+`door-recipes/events.json` lets a workspace Inbound door receive what Xero sends when
+an invoice or a contact is created or changed in an organisation. Xero signs every
+call with one key that belongs to the mySMB app, so the platform receives for every
+workspace at its own address and hands each event to the right door: the one whose
+connected Xero account reaches the organisation the event is about (`tenantId`). A
+manager only picks a connected account on Admin, Inbound; nothing is set up in Xero
+by the customer. An event says what changed and where (`resourceId`, `eventCategory`,
+`eventType`); a job reads the record itself with this connector. mySMB sets the
+webhook key for each environment and registers the platform's address in the Xero
+developer portal. The format and rules live in
+`myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
+`myHubV2/architecture/technical/inbound.md` section 14.
