@@ -12,7 +12,7 @@ Teamwork's own docs describe the resulting access token as **permanent** (no `re
 
 ## Configuration
 
-No configuration variables are required — this plugin uses a single mySMB-owned Teamwork OAuth app (`TEAMWORK_CLIENT_ID`/`TEAMWORK_CLIENT_SECRET`, held server-side) shared across every customer portal. No bring-your-own client ID.
+No configuration variables are required.
 
 ## Tools
 

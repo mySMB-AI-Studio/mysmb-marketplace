@@ -1,148 +1,469 @@
 {
-  "id": "teamwork-projects",
-  "title": "Teamwork — Projects",
-  "description": "Active Teamwork.com projects, with status, date range and the project owner. Client/company name isn't shown — Teamwork's API returns only a company id with no name-resolving tool available yet.",
+  "branding": {
+    "color": "#0b5fff"
+  },
   "category": "productivity",
-  "tags": ["teamwork", "projects", "project-management"],
-  "keywords": ["teamwork", "projects", "client", "date range", "owner"],
-  "connectorsUsed": ["teamwork"],
+  "connectorsUsed": [
+    "teamwork"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "teamwork",
+    "params": {
+      "page": 1,
+      "page_size": 50,
+      "project_statuses": [
+        "active"
+      ]
+    },
+    "tool": "list_projects"
+  },
+  "description": "Active Teamwork.com projects, with status, date range and the project owner. Client/company name isn't shown — Teamwork's API returns only a company id with no name-resolving tool available yet.",
+  "id": "teamwork-projects",
+  "keywords": [
+    "teamwork",
+    "projects",
+    "client",
+    "date range",
+    "owner"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 6 },
-    "min": { "colSpan": 5, "rowSpan": 4 },
-    "max": { "colSpan": 10, "rowSpan": 9 }
-  },
-  "branding": { "color": "#0b5fff" },
-  "dataProvider": {
-    "mcp": "teamwork",
-    "tool": "list_projects",
-    "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 9
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "errorBanner",
+          "loading",
+          "empty",
+          "list"
+        ],
         "props": {},
-        "children": ["header", "sub", "headerDivider", "body", "footerDivider", "footer"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "sub",
+          "headerDivider",
+          "body",
+          "footerDivider",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/teamwork/list_projects/projects": [
-            { "action": "teamwork.list_people", "params": { "page_size": 250 } }
+            {
+              "action": "teamwork.list_people",
+              "params": {
+                "page_size": 250
+              }
+            }
           ]
         }
-      },
-
-      "titleIcon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "brand", "size": "sm" } },
-      "title": { "type": "Heading", "props": { "text": "Projects", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Active projects" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
-      "refreshBtn": {
-        "type": "IconButton",
-        "props": { "name": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
-        "on": {
-          "click": {
-            "action": "teamwork.list_projects",
-            "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 }
-          }
-        }
-      },
-      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "refreshBtn"] },
-      "sub": { "type": "Text", "props": { "text": "By status and date range", "size": "xs", "tone": "muted" } },
-      "headerDivider": { "type": "Divider", "props": {} },
-
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load projects: ${/_errors/teamwork.list_projects}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/teamwork.list_projects" }
-      },
-      "loading1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "loading2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["loading1", "loading2"],
-        "visible": { "$state": "/_loading/teamwork.list_projects" }
       },
       "empty": {
+        "props": {
+          "message": "No active projects."
+        },
         "type": "Empty",
-        "props": { "message": "No active projects." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/teamwork.list_projects", "not": true },
-            { "$state": "/teamwork/list_projects/projects/0", "not": true }
+            {
+              "$state": "/_loading/teamwork.list_projects",
+              "not": true
+            },
+            {
+              "$state": "/teamwork/list_projects/projects/0",
+              "not": true
+            }
           ]
         }
       },
-
-      "pIcon": {
-        "type": "Icon",
+      "errorBanner": {
         "props": {
-          "name": "FolderKanban",
-          "size": "md",
-          "tone": {
-            "$cond": { "$item": "subStatus", "eq": "late" },
-            "$then": "destructive",
-            "$else": { "$cond": { "$item": "subStatus", "eq": "upcoming" }, "$then": "warning", "$else": { "$cond": { "$item": "subStatus", "eq": "completed" }, "$then": "success", "$else": "info" } }
-          }
-        }
-      },
-      "pName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "semibold" } },
-      "pStatusBadge": {
-        "type": "Badge",
-        "props": {
-          "text": { "$item": "subStatus" },
-          "variant": "soft",
-          "tone": {
-            "$cond": { "$item": "subStatus", "eq": "late" },
-            "$then": "destructive",
-            "$else": { "$cond": { "$item": "subStatus", "eq": "upcoming" }, "$then": "warning", "$else": { "$cond": { "$item": "subStatus", "eq": "completed" }, "$then": "success", "$else": "info" } }
-          }
-        }
-      },
-      "pNameStack": { "type": "Stack", "props": { "gap": "xs" }, "children": ["pName", "pStatusBadge"] },
-      "pLeft": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["pIcon", "pNameStack"] },
-      "pCalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
-      "pDates": {
+          "text": {
+            "$template": "Couldn't load projects: ${/_errors/teamwork.list_projects}"
+          },
+          "tone": "destructive"
+        },
         "type": "Caption",
+        "visible": {
+          "$state": "/_errors/teamwork.list_projects"
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Active projects"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "footerIcon",
+          "footerNote"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerIcon": {
+        "props": {
+          "name": "Info",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "footerNote": {
+        "props": {
+          "size": "xs",
+          "text": "Client/company name not shown — Teamwork's API doesn't expose a name for it yet.",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "header": {
+        "children": [
+          "titleGroup",
+          "refreshBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "list": {
+        "children": [
+          "pRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/teamwork/list_projects/projects"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/teamwork/list_projects/projects/0"
+        }
+      },
+      "loading": {
+        "children": [
+          "loading1",
+          "loading2"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/teamwork.list_projects"
+        }
+      },
+      "loading1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "loading2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "pCalIcon": {
+        "props": {
+          "name": "CalendarDays",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "pDates": {
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
+              "due": {
+                "$computed": "format_date",
+                "args": {
+                  "value": {
+                    "$item": "endAt"
+                  }
+                }
+              },
               "pattern": "{start} → Due {due}",
-              "start": { "$computed": "format_date", "args": { "value": { "$item": "startAt" } } },
-              "due": { "$computed": "format_date", "args": { "value": { "$item": "endAt" } } }
+              "start": {
+                "$computed": "format_date",
+                "args": {
+                  "value": {
+                    "$item": "startAt"
+                  }
+                }
+              }
             }
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
       },
-      "pDatesRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["pCalIcon", "pDates"] },
-      "pOwnerAvatar": {
-        "type": "Avatar",
+      "pDatesRow": {
+        "children": [
+          "pCalIcon",
+          "pDates"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "pIcon": {
+        "props": {
+          "name": "FolderKanban",
+          "size": "md",
+          "tone": {
+            "$cond": {
+              "$item": "subStatus",
+              "eq": "late"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "subStatus",
+                "eq": "upcoming"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "subStatus",
+                  "eq": "completed"
+                },
+                "$else": "info",
+                "$then": "success"
+              },
+              "$then": "warning"
+            },
+            "$then": "destructive"
+          }
+        },
+        "type": "Icon"
+      },
+      "pLeft": {
+        "children": [
+          "pIcon",
+          "pNameStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "pName": {
         "props": {
           "size": "sm",
-          "tone": "accent",
-          "imageUrl": { "$computed": "teamwork_person_avatar_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "ownedBy" } } },
-          "initials": { "$computed": "teamwork_person_initials_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "ownedBy" } } }
-        }
+          "text": {
+            "$item": "name"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
       },
-      "pRight": { "type": "Stack", "props": { "gap": "xs", "align": "end" }, "children": ["pDatesRow", "pOwnerAvatar"] },
-      "pRow": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["pLeft", "pRight"] },
-
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["pRow"],
-        "repeat": { "key": "id", "statePath": "/teamwork/list_projects/projects" },
-        "visible": { "$state": "/teamwork/list_projects/projects/0" }
+      "pNameStack": {
+        "children": [
+          "pName",
+          "pStatusBadge"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
       },
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "loading", "empty", "list"] },
-
-      "footerDivider": { "type": "Divider", "props": {} },
-      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
-      "footerNote": { "type": "Text", "props": { "text": "Client/company name not shown — Teamwork's API doesn't expose a name for it yet.", "size": "xs", "tone": "muted" } },
-      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
-    }
-  }
+      "pOwnerAvatar": {
+        "props": {
+          "imageUrl": {
+            "$computed": "teamwork_person_avatar_by_id",
+            "args": {
+              "id": {
+                "$item": "ownedBy"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "initials": {
+            "$computed": "teamwork_person_initials_by_id",
+            "args": {
+              "id": {
+                "$item": "ownedBy"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Avatar"
+      },
+      "pRight": {
+        "children": [
+          "pDatesRow",
+          "pOwnerAvatar"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "pRow": {
+        "children": [
+          "pLeft",
+          "pRight"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "pStatusBadge": {
+        "props": {
+          "text": {
+            "$item": "subStatus"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "subStatus",
+              "eq": "late"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "subStatus",
+                "eq": "upcoming"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "subStatus",
+                  "eq": "completed"
+                },
+                "$else": "info",
+                "$then": "success"
+              },
+              "$then": "warning"
+            },
+            "$then": "destructive"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "refreshBtn": {
+        "on": {
+          "click": {
+            "action": "teamwork.list_projects",
+            "params": {
+              "page": 1,
+              "page_size": 50,
+              "project_statuses": [
+                "active"
+              ]
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Refresh",
+          "name": "RefreshCw",
+          "size": "sm"
+        },
+        "type": "IconButton"
+      },
+      "sub": {
+        "props": {
+          "size": "xs",
+          "text": "By status and date range",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Projects"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "FolderKanban",
+          "size": "sm",
+          "tone": "brand"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "teamwork",
+    "projects",
+    "project-management"
+  ],
+  "title": "Teamwork — Projects"
 }

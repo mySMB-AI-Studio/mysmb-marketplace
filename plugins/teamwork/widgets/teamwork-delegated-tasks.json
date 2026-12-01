@@ -1,273 +1,922 @@
 {
-  "id": "teamwork-delegated-tasks",
-  "title": "Teamwork — Tasks",
-  "description": "Teamwork.com tasks grouped by due-date status (Late, Today, Upcoming, No due date, Completed), with priority and the first assignee. Defaults to every task the connection can see (Teamwork has no whoami tool); pick a person from the dropdown to scope it to their assigned tasks.",
+  "branding": {
+    "color": "#0b5fff"
+  },
   "category": "productivity",
-  "tags": ["teamwork", "tasks", "project-management"],
-  "keywords": ["teamwork", "tasks", "due date", "overdue", "priority", "assignee"],
-  "connectorsUsed": ["teamwork"],
+  "connectorsUsed": [
+    "teamwork"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "teamwork",
+    "params": {
+      "page": 1,
+      "page_size": 100,
+      "status": [
+        "late"
+      ]
+    },
+    "tool": "list_tasks"
+  },
+  "description": "Teamwork.com tasks grouped by due-date status (Late, Today, Upcoming, No due date, Completed), with priority and the first assignee. Defaults to every task the connection can see (Teamwork has no whoami tool); pick a person from the dropdown to scope it to their assigned tasks.",
+  "id": "teamwork-delegated-tasks",
+  "keywords": [
+    "teamwork",
+    "tasks",
+    "due date",
+    "overdue",
+    "priority",
+    "assignee"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 7 },
-    "min": { "colSpan": 5, "rowSpan": 5 },
-    "max": { "colSpan": 10, "rowSpan": 10 }
-  },
-  "branding": { "color": "#0b5fff" },
-  "dataProvider": {
-    "mcp": "teamwork",
-    "tool": "list_tasks",
-    "params": { "status": ["late"], "page_size": 100, "page": 1 }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 5
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "errorBanner",
+          "loading",
+          "empty",
+          "list"
+        ],
         "props": {},
-        "children": ["header", "sub", "whoAmIRow", "headerDivider", "tabBar", "tabDivider", "body", "footerDivider", "footer"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "sub",
+          "whoAmIRow",
+          "headerDivider",
+          "tabBar",
+          "tabDivider",
+          "body",
+          "footerDivider",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/teamwork/list_tasks/tasks": [
-            { "action": "teamwork.list_people", "params": { "page_size": 250 } },
-            { "action": "teamwork.list_projects", "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 } }
-          ]
-        }
-      },
-
-      "titleIcon": { "type": "Icon", "props": { "name": "ListChecks", "tone": "brand", "size": "sm" } },
-      "title": { "type": "Heading", "props": { "text": "Tasks", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Across every visible project" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
-      "headerIcon1": { "type": "Icon", "props": { "name": "ListFilter", "tone": "muted", "size": "sm" } },
-      "headerIcons": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["headerIcon1"] },
-      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerIcons"] },
-      "sub": { "type": "Text", "props": { "text": "Grouped by due date, with priority and assignee", "size": "xs", "tone": "muted" } },
-
-      "whoAmILabel": { "type": "Caption", "props": { "text": "Assigned to:", "tone": "muted" } },
-      "whoAmISelect": {
-        "type": "Select",
-        "props": {
-          "value": { "$bindState": "/ui/myPersonId" },
-          "options": { "$computed": "teamwork_people_options", "args": { "people": { "$state": "/teamwork/list_people/people" } } },
-          "placeholder": "Everyone",
-          "size": "sm"
-        }
-      },
-      "whoAmIClearBtn": {
-        "type": "Button",
-        "props": { "label": "Everyone", "size": "sm", "variant": "secondary" },
-        "visible": { "$state": "/ui/myPersonId" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/myPersonId", "value": null } } }
-      },
-      "whoAmIRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["whoAmILabel", "whoAmISelect", "whoAmIClearBtn"] },
-      "headerDivider": { "type": "Divider", "props": {} },
-
-      "lateTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Late",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "secondary", "$else": "primary" } } } },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "default", "$else": "info" } } } }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "late" } },
-            { "action": "teamwork.list_tasks", "params": { "status": ["late"], "page_size": 100, "page": 1 } }
-          ]
-        }
-      },
-      "todayTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Today",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "info", "$else": "default" }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "today" } },
-            { "action": "teamwork.list_tasks", "params": { "task_filter": "today", "page_size": 100, "page": 1 } }
-          ]
-        }
-      },
-      "upcomingTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Upcoming",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "info", "$else": "default" }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "upcoming" } },
-            { "action": "teamwork.list_tasks", "params": { "status": ["upcoming"], "page_size": 100, "page": 1 } }
-          ]
-        }
-      },
-      "noDueDateTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "No due date",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "info", "$else": "default" }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "noDueDate" } },
-            { "action": "teamwork.list_tasks", "params": { "page_size": 100, "page": 1 } }
-          ]
-        }
-      },
-      "completedTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Completed",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "info", "$else": "default" }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "completed" } },
-            { "action": "teamwork.list_tasks", "params": { "task_filter": "completed", "page_size": 100, "page": 1 } }
-          ]
-        }
-      },
-      "tabBar": { "type": "Row", "props": { "gap": "xs", "wrap": true }, "children": ["lateTabBtn", "todayTabBtn", "upcomingTabBtn", "noDueDateTabBtn", "completedTabBtn"] },
-      "tabDivider": { "type": "Divider", "props": {} },
-
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load tasks: ${/_errors/teamwork.list_tasks}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/teamwork.list_tasks" }
-      },
-      "loading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "loading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["loading1", "loading2"],
-        "visible": { "$state": "/_loading/teamwork.list_tasks" }
-      },
-
-      "tAvatar": {
-        "type": "Avatar",
-        "props": {
-          "size": "sm",
-          "tone": "accent",
-          "imageUrl": { "$computed": "teamwork_person_avatar_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "assigneeUserIds/0" } } },
-          "initials": { "$computed": "teamwork_person_initials_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "assigneeUserIds/0" } } }
-        }
-      },
-      "tName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "semibold" } },
-      "tPriorityBadge": {
-        "type": "Badge",
-        "props": {
-          "text": { "$item": "priority" },
-          "variant": "soft",
-          "tone": {
-            "$cond": { "$item": "priority", "eq": "high" },
-            "$then": "destructive",
-            "$else": { "$cond": { "$item": "priority", "eq": "medium" }, "$then": "warning", "$else": { "$cond": { "$item": "priority", "eq": "low" }, "$then": "success", "$else": "muted" } }
-          }
-        },
-        "visible": { "$item": "priority" }
-      },
-      "tNameRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["tName", "tPriorityBadge"] },
-      "tBreadcrumbIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "info", "size": "xs" } },
-      "tBreadcrumbText": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": { "$computed": "teamwork_project_name_by_id", "args": { "projects": { "$state": "/teamwork/list_projects/projects" }, "id": { "$item": "tasklist/meta/projectId" } } },
-            "$then": { "$computed": "teamwork_project_name_by_id", "args": { "projects": { "$state": "/teamwork/list_projects/projects" }, "id": { "$item": "tasklist/meta/projectId" } } },
-            "$else": { "$item": "tasklist/meta/name" }
-          },
-          "tone": "info"
-        }
-      },
-      "tBreadcrumb": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["tBreadcrumbIcon", "tBreadcrumbText"] },
-      "tLeft": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["tNameRow", "tBreadcrumb"] },
-      "tLeftRow": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["tAvatar", "tLeft"] },
-
-      "tFlagIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Flag",
-          "size": "xs",
-          "tone": {
-            "$cond": { "$item": "priority", "eq": "high" },
-            "$then": "destructive",
-            "$else": { "$cond": { "$item": "priority", "eq": "medium" }, "$then": "warning", "$else": { "$cond": { "$item": "priority", "eq": "low" }, "$then": "success", "$else": "muted" } }
-          }
-        }
-      },
-      "tCalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
-      "tStartDate": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "format_date", "args": { "value": { "$item": "startDate" } } }, "tone": "muted" },
-        "visible": { "$item": "startDate" }
-      },
-      "tArrow": { "type": "Caption", "props": { "text": "→", "tone": "muted" }, "visible": { "$item": "startDate" } },
-      "tDueDate": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": { "$item": "dueDate" },
-            "$then": { "$computed": "format_date", "args": { "value": { "$item": "dueDate" } } },
-            "$else": "No due date"
-          },
-          "tone": { "$cond": { "$item": "dueDate" }, "$then": "destructive", "$else": "muted" },
-          "weight": "semibold"
-        }
-      },
-      "tDateRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["tFlagIcon", "tCalIcon", "tStartDate", "tArrow", "tDueDate"] },
-      "tRow": {
-        "type": "Row",
-        "props": { "align": "center", "justify": "between", "gap": "sm" },
-        "children": ["tLeftRow", "tDateRow"],
-        "visible": {
-          "$and": [
             {
-              "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" },
-              "$then": { "$item": "dueDate", "eq": null },
-              "$else": true
+              "action": "teamwork.list_people",
+              "params": {
+                "page_size": 250
+              }
             },
             {
-              "$computed": "teamwork_is_assigned_to",
-              "args": { "assignee_id": { "$item": "assigneeUserIds/0" }, "person_id": { "$state": "/ui/myPersonId" } }
+              "action": "teamwork.list_projects",
+              "params": {
+                "page": 1,
+                "page_size": 50,
+                "project_statuses": [
+                  "active"
+                ]
+              }
             }
           ]
         }
       },
-
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["tRow"],
-        "repeat": { "key": "id", "statePath": "/teamwork/list_tasks/tasks" },
-        "visible": { "$state": "/teamwork/list_tasks/tasks/0" }
+      "completedTabBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": "completed"
+              }
+            },
+            {
+              "action": "teamwork.list_tasks",
+              "params": {
+                "page": 1,
+                "page_size": 100,
+                "task_filter": "completed"
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Completed",
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "completed"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "completed"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
       },
       "empty": {
+        "props": {
+          "message": "No tasks in this group."
+        },
         "type": "Empty",
-        "props": { "message": "No tasks in this group." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/teamwork.list_tasks", "not": true },
-            { "$state": "/teamwork/list_tasks/tasks/0", "not": true }
+            {
+              "$state": "/_loading/teamwork.list_tasks",
+              "not": true
+            },
+            {
+              "$state": "/teamwork/list_tasks/tasks/0",
+              "not": true
+            }
           ]
         }
       },
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "loading", "empty", "list"] },
-
-      "footerDivider": { "type": "Divider", "props": {} },
-      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
-      "footerNote": { "type": "Text", "props": { "text": "Live from your connected Teamwork.com account. Teamwork has no \"who am I\" lookup, so pick yourself above to scope this to just your tasks — it resets if you reload.", "size": "xs", "tone": "muted" } },
-      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
-    }
-  }
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load tasks: ${/_errors/teamwork.list_tasks}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/teamwork.list_tasks"
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Across every visible project"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "footerIcon",
+          "footerNote"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerIcon": {
+        "props": {
+          "name": "Info",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "footerNote": {
+        "props": {
+          "size": "xs",
+          "text": "Live from your connected Teamwork.com account. Teamwork has no \"who am I\" lookup, so pick yourself above to scope this to just your tasks — it resets if you reload.",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "header": {
+        "children": [
+          "titleGroup",
+          "headerIcons"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "headerIcon1": {
+        "props": {
+          "name": "ListFilter",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "headerIcons": {
+        "children": [
+          "headerIcon1"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "lateTabBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": "late"
+              }
+            },
+            {
+              "action": "teamwork.list_tasks",
+              "params": {
+                "page": 1,
+                "page_size": 100,
+                "status": [
+                  "late"
+                ]
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Late",
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": {
+              "$cond": {
+                "$state": "/ui/activeTab",
+                "eq": "upcoming"
+              },
+              "$else": {
+                "$cond": {
+                  "$state": "/ui/activeTab",
+                  "eq": "noDueDate"
+                },
+                "$else": {
+                  "$cond": {
+                    "$state": "/ui/activeTab",
+                    "eq": "completed"
+                  },
+                  "$else": "info",
+                  "$then": "default"
+                },
+                "$then": "default"
+              },
+              "$then": "default"
+            },
+            "$then": "default"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": {
+              "$cond": {
+                "$state": "/ui/activeTab",
+                "eq": "upcoming"
+              },
+              "$else": {
+                "$cond": {
+                  "$state": "/ui/activeTab",
+                  "eq": "noDueDate"
+                },
+                "$else": {
+                  "$cond": {
+                    "$state": "/ui/activeTab",
+                    "eq": "completed"
+                  },
+                  "$else": "primary",
+                  "$then": "secondary"
+                },
+                "$then": "secondary"
+              },
+              "$then": "secondary"
+            },
+            "$then": "secondary"
+          }
+        },
+        "type": "Button"
+      },
+      "list": {
+        "children": [
+          "tRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/teamwork/list_tasks/tasks"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/teamwork/list_tasks/tasks/0"
+        }
+      },
+      "loading": {
+        "children": [
+          "loading1",
+          "loading2"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/teamwork.list_tasks"
+        }
+      },
+      "loading1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "loading2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "noDueDateTabBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": "noDueDate"
+              }
+            },
+            {
+              "action": "teamwork.list_tasks",
+              "params": {
+                "page": 1,
+                "page_size": 100
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "No due date",
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "noDueDate"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "noDueDate"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "sub": {
+        "props": {
+          "size": "xs",
+          "text": "Grouped by due date, with priority and assignee",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "tArrow": {
+        "props": {
+          "text": "→",
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "startDate"
+        }
+      },
+      "tAvatar": {
+        "props": {
+          "imageUrl": {
+            "$computed": "teamwork_person_avatar_by_id",
+            "args": {
+              "id": {
+                "$item": "assigneeUserIds/0"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "initials": {
+            "$computed": "teamwork_person_initials_by_id",
+            "args": {
+              "id": {
+                "$item": "assigneeUserIds/0"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Avatar"
+      },
+      "tBreadcrumb": {
+        "children": [
+          "tBreadcrumbIcon",
+          "tBreadcrumbText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "tBreadcrumbIcon": {
+        "props": {
+          "name": "Folder",
+          "size": "xs",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "tBreadcrumbText": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$computed": "teamwork_project_name_by_id",
+              "args": {
+                "id": {
+                  "$item": "tasklist/meta/projectId"
+                },
+                "projects": {
+                  "$state": "/teamwork/list_projects/projects"
+                }
+              }
+            },
+            "$else": {
+              "$item": "tasklist/meta/name"
+            },
+            "$then": {
+              "$computed": "teamwork_project_name_by_id",
+              "args": {
+                "id": {
+                  "$item": "tasklist/meta/projectId"
+                },
+                "projects": {
+                  "$state": "/teamwork/list_projects/projects"
+                }
+              }
+            }
+          },
+          "tone": "info"
+        },
+        "type": "Caption"
+      },
+      "tCalIcon": {
+        "props": {
+          "name": "CalendarDays",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "tDateRow": {
+        "children": [
+          "tFlagIcon",
+          "tCalIcon",
+          "tStartDate",
+          "tArrow",
+          "tDueDate"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "tDueDate": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$item": "dueDate"
+            },
+            "$else": "No due date",
+            "$then": {
+              "$computed": "format_date",
+              "args": {
+                "value": {
+                  "$item": "dueDate"
+                }
+              }
+            }
+          },
+          "tone": {
+            "$cond": {
+              "$item": "dueDate"
+            },
+            "$else": "muted",
+            "$then": "destructive"
+          },
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "tFlagIcon": {
+        "props": {
+          "name": "Flag",
+          "size": "xs",
+          "tone": {
+            "$cond": {
+              "$item": "priority",
+              "eq": "high"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "priority",
+                "eq": "medium"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "priority",
+                  "eq": "low"
+                },
+                "$else": "muted",
+                "$then": "success"
+              },
+              "$then": "warning"
+            },
+            "$then": "destructive"
+          }
+        },
+        "type": "Icon"
+      },
+      "tLeft": {
+        "children": [
+          "tNameRow",
+          "tBreadcrumb"
+        ],
+        "props": {
+          "gap": "none",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "tLeftRow": {
+        "children": [
+          "tAvatar",
+          "tLeft"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "tName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "tNameRow": {
+        "children": [
+          "tName",
+          "tPriorityBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "tPriorityBadge": {
+        "props": {
+          "text": {
+            "$item": "priority"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "priority",
+              "eq": "high"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "priority",
+                "eq": "medium"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "priority",
+                  "eq": "low"
+                },
+                "$else": "muted",
+                "$then": "success"
+              },
+              "$then": "warning"
+            },
+            "$then": "destructive"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "priority"
+        }
+      },
+      "tRow": {
+        "children": [
+          "tLeftRow",
+          "tDateRow"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$and": [
+            {
+              "$cond": {
+                "$state": "/ui/activeTab",
+                "eq": "noDueDate"
+              },
+              "$else": true,
+              "$then": {
+                "$item": "dueDate",
+                "eq": null
+              }
+            },
+            {
+              "$computed": "teamwork_is_assigned_to",
+              "args": {
+                "assignee_id": {
+                  "$item": "assigneeUserIds/0"
+                },
+                "person_id": {
+                  "$state": "/ui/myPersonId"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "tStartDate": {
+        "props": {
+          "text": {
+            "$computed": "format_date",
+            "args": {
+              "value": {
+                "$item": "startDate"
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "startDate"
+        }
+      },
+      "tabBar": {
+        "children": [
+          "lateTabBtn",
+          "todayTabBtn",
+          "upcomingTabBtn",
+          "noDueDateTabBtn",
+          "completedTabBtn"
+        ],
+        "props": {
+          "gap": "xs",
+          "wrap": true
+        },
+        "type": "Row"
+      },
+      "tabDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Tasks"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "ListChecks",
+          "size": "sm",
+          "tone": "brand"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "todayTabBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": "today"
+              }
+            },
+            {
+              "action": "teamwork.list_tasks",
+              "params": {
+                "page": 1,
+                "page_size": 100,
+                "task_filter": "today"
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Today",
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "upcomingTabBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": "upcoming"
+              }
+            },
+            {
+              "action": "teamwork.list_tasks",
+              "params": {
+                "page": 1,
+                "page_size": 100,
+                "status": [
+                  "upcoming"
+                ]
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Upcoming",
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "upcoming"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "upcoming"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "whoAmIClearBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/myPersonId",
+              "value": null
+            }
+          }
+        },
+        "props": {
+          "label": "Everyone",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/ui/myPersonId"
+        }
+      },
+      "whoAmILabel": {
+        "props": {
+          "text": "Assigned to:",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "whoAmIRow": {
+        "children": [
+          "whoAmILabel",
+          "whoAmISelect",
+          "whoAmIClearBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "whoAmISelect": {
+        "props": {
+          "options": {
+            "$computed": "teamwork_people_options",
+            "args": {
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "placeholder": "Everyone",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/myPersonId"
+          }
+        },
+        "type": "Select"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "teamwork",
+    "tasks",
+    "project-management"
+  ],
+  "title": "Teamwork — Tasks"
 }
