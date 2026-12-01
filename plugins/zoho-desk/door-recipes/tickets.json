@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "recipe": {
+    "key": "tickets",
+    "name": "Zoho Desk tickets",
+    "description": "Each new ticket in Zoho Desk becomes one message, with its attachments.",
+    "itemName": "ticket",
+    "delivery": "fetched",
+    "connector": { "mcpServer": "zoho-desk" },
+    "options": [
+      {
+        "key": "department",
+        "label": "Department ID",
+        "help": "Leave empty to take new tickets from every department. The ID is the long number in the department's address in Zoho Desk."
+      }
+    ],
+    "fetch": {
+      "everySeconds": 60,
+      "list": {
+        "tool": "list_new_tickets",
+        "args": { "createdAfter": { "cursor": true }, "departmentId": { "option": "department" }, "limit": 25 },
+        "itemsPath": "data",
+        "idPath": "id",
+        "cursorPath": "createdTime"
+      },
+      "get": { "tool": "get_ticket", "args": { "ticketId": { "item": "id" }, "include": "contacts" } },
+      "files": {
+        "list": {
+          "tool": "list_ticket_attachments",
+          "args": { "ticketId": { "item": "id" } },
+          "itemsPath": "data",
+          "idPath": "id",
+          "namePath": "name",
+          "sizePath": "size",
+          "only": []
+        },
+        "get": {
+          "tool": "get_ticket_attachment",
+          "args": { "ticketId": { "item": "id" }, "attachmentId": { "file": "id" } },
+          "contentPath": "contentBase64",
+          "typePath": "contentType"
+        }
+      },
+      "message": {
+        "from": "email",
+        "fromName": "contact.lastName",
+        "subject": "subject",
+        "text": "description",
+        "textType": "html",
+        "threadId": "id",
+        "sentAt": "createdTime"
+      }
+    }
+  }
+}
