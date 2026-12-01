@@ -1,11 +1,7 @@
 #!/usr/bin/env node
-// WARNING (27 Nov 2026): plugins/client-report-analytics-agent on dev has drifted ahead of this kit (the Email
-// Management agent, its mail servers, capabilities and process were added outside it). Running this generator as is
-// DELETES them. The Xero official-MCP change was applied to the dev files directly (same edits as below, contentHash
-// recomputed) and here. Email Management moved to its own package (plugins/email-management) on 1 Dec 2026.
-// Also applied to dev directly (27 Nov 2026): the BAS checks moved from the xero.bas_checks.read capability on the
-// retiring xero-accounting server to the 'BAS readiness checks' automation (bas-checks/, xero-api), and the agent no
-// longer bundles xero-accounting. This generator still emits the old capability, slot and server.
+// In step with plugins/client-report-analytics-agent on dev as of 2 Dec 2026: Xero through Xero Official (27 Nov), the BAS
+// checks as an automation on Xero API (bas-checks/, 27 Nov), Email Management moved to plugins/email-management (1 Dec).
+// A fresh run gives no diff against dev. Change src/ (or this file) and re-run; never edit the package files directly.
 // Generates the client-report-analytics-agent package content (Agents 2.0) from src/.
 //
 //   node scripts/client-report-analytics-agent-kit/gen.mjs
@@ -25,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { basChecksAutomation } from './bas-checks/build.mjs';
 
 const SLUG = 'client-report-analytics-agent';
 const KIT = dirname(fileURLToPath(import.meta.url));
@@ -106,9 +103,6 @@ const setup = withHash({
       // Xero's official MCP (27 Nov 2026: our xero-accounting server is retiring). Connect it through the Xero Official
       // extension: its connection block holds mySMB's Xero app, and a sign-in is shared by server name.
       { key: 'xero', label: 'Xero', oneOf: ['xero-official'], required: true, scope: 'either' },
-      // Temporary: the BAS readiness checks still run on the retiring xero-accounting server until they move to an
-      // automation on the Xero API connector (computed tools stay up until the cut-over day).
-      { key: 'xero_bas', label: 'Xero BAS readiness checks (temporary connector)', oneOf: ['xero-accounting'], required: false, scope: 'either' },
       { key: 'abr', label: 'ABR Lookup (ABN register checks)', oneOf: ['abr'], required: false, scope: 'either' },
     ],
     // BAS review settings (19 Nov 2026): our own answers to the bookkeeper's open questions 5, 7 and 9, as defaults a
@@ -143,6 +137,7 @@ const setup = withHash({
       },
     },
     knowledge: [],
+    lists: [],
     people: [],
     tasks: [],
     tenantSettings: [],
@@ -207,16 +202,6 @@ const capabilities = [
   capability('abr.abn.read', 'Read one ABN record from the Australian Business Register', 'abr', 'abr_get_abn_details', [],
     { abn: str('The ABN (11 digits; spaces allowed).'), include_history: bool('Include past statuses, GST periods and names.') },
     ['abn'], []),
-  // TEMPORARY (27 Nov 2026): still on the retiring xero-accounting server; it moves to an automation on the Xero API
-  // connector before the cut-over (Xero's official MCP has no computed checks and no date filters).
-  // The BAS checks run on the Xero server for one period and come back as a short list of findings: a quarter of
-  // invoices with line items is too large for a job thread's tool result (myhub-mcp-servers #951).
-  capability('xero.bas_checks.read', 'Run the BAS readiness checks for one period', 'xero-accounting', 'get_xero_bas_readiness_checks',
-    ['accounting.transactions.read', 'accounting.contacts.read', 'accounting.settings.read', 'accounting.reports.read'],
-    { xero_tenant_id: TENANT, periodStart: str('First day of the BAS period, YYYY-MM-DD.'), periodEnd: str('Last day of the BAS period, YYYY-MM-DD.'),
-      gstRegistered: bool('Whether the client is registered for GST; leave out to infer it from the GST basis.'),
-      changedSince: str('When the previous BAS for this client was prepared (YYYY-MM-DD), for the prior-period adjustments check; leave out to use periodStart.') },
-    ['xero_tenant_id', 'periodStart', 'periodEnd'], ['findings', 'notRun', 'alsoSeen']),
   // Finds a client's Xero organisation by name (no tenant id needed): the BAS review step starts from a client name.
   capability('xero.connections.read', 'List the Xero organisations this connection can see', 'xero-official', 'get_connected_tenants',
     [], {}, [], ['tenants']),
@@ -231,11 +216,11 @@ const capabilityKey = Object.fromEntries(capabilities.map((c) => [c.definition.k
 // it lives in the step skill (the agent writes it to Files on its first job). Bump PROCESS_VERSION on any change
 // (a process version with runs is immutable).
 const PROCESS_KEY = 'bas-readiness-review';
-const PROCESS_VERSION = '0.4.3';
+const PROCESS_VERSION = '0.5.0';
 const PROCESS_CAPABILITIES = [
   'xero.connections.read', 'xero.organisation.read', 'xero.accounts.read', 'xero.tax_rates.read', 'xero.contacts.read',
   'xero.invoices.read', 'xero.credit_notes.read', 'xero.bank_transactions.read', 'xero.profit_and_loss.read',
-  'xero.trial_balance.read', 'xero.bas_checks.read', 'abr.abns.check',
+  'xero.trial_balance.read', 'abr.abns.check',
 ];
 for (const k of PROCESS_CAPABILITIES) if (!capabilityKey[k]) throw new Error(`process capability ${k} is not bundled`);
 
@@ -338,6 +323,8 @@ const recordAutomation = withHash({
   level: 'org',
   flowIr: recordFlow,
   declaredScopes: [],
+  // Added by the Developer Instance on save; generating it keeps a fresh run identical to dev.
+  practiceRun: { intendedActions: [], version: 2 },
   dependencies: [],
   tags: [],
 });
@@ -365,9 +352,9 @@ If you can't load the skill (no skill tool in this session, or it fails), don't 
 ${DEFAULT_CHECKLIST}
 
 - A row's marking can be a condition (for example "Stop on accrual basis, Note on cash basis"): apply it with the GST basis and the checks tool's detail, and say which way it went.
-- Checks: call get_xero_bas_readiness_checks once (xero_tenant_id, periodStart, periodEnd; add changedSince as the setting prior_period_from says: the approval date in the previous period's summary file in BAS reviews/, or the client's lock date). Keep only the groups the checklist lists; groups under notRun are "not checked" with the reason.
+- Checks: run the BAS readiness checks tool (Client Reporting Agent: BAS readiness checks) once (xero_tenant_id, period_start, period_end; add changed_since as the setting prior_period_from says: the approval date in the previous period's summary file in BAS reviews/, or the client's lock date). Keep only the groups the checklist lists; groups under notRun are "not checked" with the reason.
 - Settings from setup (when one isn't listed, use its default and say so in the summary; never ask for help over these): prior_period_from (default previous_review), material_question_amount (default 1000), bas_payg_labels (default gst_only).
-- Client questions from the last review: if the previous review lists client questions (whatever its outcome), call get_xero_bas_readiness_checks a second time for THAT review's period (its own periodStart and periodEnd, no changedSince) and compare each question with what that call still finds: the same document or contact still flagged = open; no longer flagged = "answered or fixed"; a question no check can answer (for example "were these invoices issued?") = open unless a person said on this job that it was answered. Mark EACH open question on its own line: Stop when it is about GST (GST claimed, an ABN or tax invoice for a GST claim, GST coding) or an amount at or above material_question_amount, Note otherwise. The open ones are clientQuestionsOpen findings (count = open questions).
+- Client questions from the last review: if the previous review lists client questions (whatever its outcome), run the BAS readiness checks tool a second time for THAT review's period (its own period_start and period_end, no changed_since) and compare each question with what that call still finds: the same document or contact still flagged = open; no longer flagged = "answered or fixed"; a question no check can answer (for example "were these invoices issued?") = open unless a person said on this job that it was answered. Mark EACH open question on its own line: Stop when it is about GST (GST claimed, an ABN or tax invoice for a GST claim, GST coding) or an amount at or above material_question_amount, Note otherwise. The open ones are clientQuestionsOpen findings (count = open questions).
 - ABR register checks: if the ABR Lookup tool (abr_lookup_abns) is in this job, look up the checks tool's abnsToCheck (up to 100 per call; retry only rows that timed out) and run gstFromUnregisteredSuppliers (GST claimed from an ABN the register shows as not registered for GST on the document dates) and cancelledAbn (any dealing in the period with an ABN the register shows as cancelled). gstStatusMismatch stays "not checked: needs each contact's GST setting in Xero". If abnsToCheck.more is above 0, say how many ABNs were not checked. If the tool isn't in this job, the reason is exactly "ABR Lookup isn't connected for this agent"; if a call fails, "ABR lookup failed: <the error>". Never "Xero doesn't hold ABR data".
 - Amounts: write every amount as dollars with two decimals ($1,234.50) in the summary, the decision card and stop_findings, and describe findings in plain words (the check name in words, not the group key).
 - PAYG: you check GST only. In "Not checked", always say "PAYG withholding (W1, W2) and PAYG instalments: not checked by this review", and when bas_payg_labels is not gst_only, add "this practice reports them on the BAS: check them in payroll before lodging".
@@ -426,7 +413,7 @@ const processDefinition = {
         { key: 'periodLabel', type: 'string' }, { key: 'gstRegistered', type: 'boolean' }, { key: 'gstBasis', type: 'string' },
       ] }),
     status('checking', 'Checking', 'working',
-      'Call get_xero_bas_readiness_checks ONCE for the period (xero_tenant_id, periodStart, periodEnd, and changedSince as the setting prior_period_from says, skill section 3): it runs the checks on the Xero side and returns only the findings, what came back clear and what could not run. Do not read invoices, bills or bank transactions one by one to redo its checks; use the list tools only to look closer at a specific finding (one supplier, one invoice number). Then run the lock-date check yourself against BAS readiness/Lock dates.md and update that file (skill section 3a), and carry over the previous review\'s open client questions (skill section 3b). Keep only the groups the checklist lists, and mark each Stop or Note from the checklist. Then write the summary (the layout is in the skill) to BAS reviews/<client name> <period>.md with files_write, and post a short job comment with the counts and the file\'s path. List, for the outputs: every finding (findings), the findings in groups the checklist marks Stop (stopFindings, one line each: check, what, count, amount), the drafted client questions (clientQuestions) and the summary file\'s path (summaryFile). Then move to Waiting for review with job_set_status. Do NOT call the record tool while the job is still in Checking: move first, then ask for approval.',
+      'Run the BAS readiness checks tool (Client Reporting Agent: BAS readiness checks) ONCE for the period (xero_tenant_id, period_start, period_end, and changed_since as the setting prior_period_from says, skill section 3; gst_registered only if a person told you): it reads Xero through the Xero API connector and returns, under result, only the findings, what came back clear and what could not run. Do not read invoices, bills or bank transactions one by one to redo its checks; use the list tools only to look closer at a specific finding (one supplier, one invoice number). Then run the lock-date check yourself against BAS readiness/Lock dates.md and update that file (skill section 3a), and carry over the previous review\'s open client questions (skill section 3b). Keep only the groups the checklist lists, and mark each Stop or Note from the checklist. Then write the summary (the layout is in the skill) to BAS reviews/<client name> <period>.md with files_write, and post a short job comment with the counts and the file\'s path. List, for the outputs: every finding (findings), the findings in groups the checklist marks Stop (stopFindings, one line each: check, what, count, amount), the drafted client questions (clientQuestions) and the summary file\'s path (summaryFile). Then move to Waiting for review with job_set_status. Do NOT call the record tool while the job is still in Checking: move first, then ask for approval.',
       { outputs: [
         { key: 'findings', type: 'array' }, { key: 'stopFindings', type: 'array' },
         { key: 'clientQuestions', type: 'array' }, { key: 'summaryFile', type: 'string' },
@@ -454,7 +441,8 @@ const processDefinition = {
     { from: 'waitingClient', to: 'checking' },
   ],
   tools: [
-    ...PROCESS_CAPABILITIES.map((capability) => ({ capability })),
+    // The BAS checks run as an automation on Xero API, in the place the old checks capability had (after the Trial Balance).
+    ...PROCESS_CAPABILITIES.flatMap((capability) => (capability === 'abr.abns.check' ? [{ automation: basChecksAutomation.originKey }, { capability }] : [{ capability }])),
     { automation: recordOriginKey, gate: { eligible: ['reviewer'] } },
   ],
   steps: [],
@@ -484,6 +472,7 @@ writeJson(join(PLUGIN, 'content', 'setups', `${setup.originKey}.json`), setup);
 for (const c of capabilities) writeJson(join(PLUGIN, 'content', 'capabilities', `${c.originKey}.json`), c);
 writeJson(join(PLUGIN, 'content', 'processes', `${processPayload.originKey}.json`), processPayload);
 writeJson(join(PLUGIN, 'content', 'automations', `${recordAutomation.originKey}.json`), recordAutomation);
+writeJson(join(PLUGIN, 'content', 'automations', `${basChecksAutomation.originKey}.json`), basChecksAutomation);
 // Prompted process: the summary is a file the agent writes in its own Files; no output-step template.
 
 mkdirSync(join(PLUGIN, 'skills'), { recursive: true });
@@ -497,22 +486,22 @@ for (const f of skillFiles) {
 }
 for (const s of agent.skills) if (!skillFiles.includes(`${s}.md`)) throw new Error(`agent skill ${s} is not in src/skills`);
 
-writeJson(join(PLUGIN, '.mcp.json'), {
+writeJson(join(PLUGIN, '.mcp.json'), sortKeys({
   mcpServers: {
     'xero-official': { type: 'http', url: 'https://api.xero.com/mcp/v1' },
-    // Temporary: only the BAS readiness checks capability uses it (see above).
-    'xero-accounting': { type: 'http', url: `${PROD_MCP}/xero-accounting/mcp` },
     abr: { type: 'http', url: `${PROD_MCP}/abr/mcp`, headers: { Authorization: 'Bearer ${ABR_ACCESS_KEY}' } },
   },
-});
+}));
 
 const content = {
   agents: [`content/agents/${agent.originKey}.json`],
-  automations: [`content/automations/${recordAutomation.originKey}.json`],
-  capabilities: capabilities.map((c) => `content/capabilities/${c.originKey}.json`),
+  automations: [`content/automations/${recordAutomation.originKey}.json`, `content/automations/${basChecksAutomation.originKey}.json`],
+  capabilities: [...capabilities].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map((c) => `content/capabilities/${c.originKey}.json`),
   formTemplates: [],
   forms: [],
+  pages: [],
   processes: [`content/processes/${processPayload.originKey}.json`],
+  recordTypes: [],
   setups: [`content/setups/${setup.originKey}.json`],
   workqTemplates: [],
 };
@@ -542,7 +531,7 @@ const entry = mp.plugins.find((p) => p.name === SLUG);
 if (!entry) throw new Error(`marketplace.json has no ${SLUG} entry (create the shell in AI Studio first)`);
 entry.content = content;
 entry.displayName = 'Client Reporting Agent';
-entry.listing = { ...(entry.listing ?? {}), agent: listingAgent };
+entry.listing = { ...(entry.listing ?? {}), agent: sortKeys(listingAgent) };
 writeFileSync(mpPath, JSON.stringify(mp, null, 2) + (mpText.endsWith('\n') ? '\n' : ''));
 
 const readme = `# Client Reporting Agent
@@ -553,16 +542,16 @@ An Agents 2.0 agent that turns client report requests into live, self-checking r
 - **No reports of its own.** It uses the Client Report Analytics extension's templates (\`artifact_from_template\`, plugin \`client-report-analytics\`), so that extension must be installed and up to date.
 - **BAS readiness review (a process).** Start it for one client and quarter: the agent runs the readiness checks (the CRA-10 GST Check rules plus general readiness checks), writes a summary, and a reviewer decides Ready to lodge, Ready once the client answers, or Not ready. Each practice marks which checks stop lodgement in the checklist file \`BAS readiness/Checklist.md\` on the agent's **Files** tab (the agent writes the default on its first review); the reviewer approves every outcome, and "Ready to lodge" is refused while a Stop check has findings. The summary of each review is saved under \`BAS reviews/\` in the same Files tab. Nothing is lodged and the client is never contacted by the agent.
 - **Reports load as the viewer.** A report fetches its data live as the person who opens it, from their own connections.
+- **Xero through Xero's official MCP (since Nov 2026).** The agent reads Xero with \`xero-official\` (https://api.xero.com/mcp/v1); our retiring \`xero-accounting\` server isn't used. Install the **Xero Official** extension and connect Xero there: that extension holds the connect settings (mySMB's Xero app) and the sign-in is shared by server name. Xero only returns data through its MCP for real organisations when mySMB's Xero app is on a paid Xero plan; on the free plan only Xero's Demo Company works.
+- **BAS readiness checks run in an automation.** *Client Reporting Agent: BAS readiness checks* reads the period from Xero through the **Xero API** connector (\`xero-api\`, shipped by Xero Official) and returns only the findings. Like every installed automation it arrives as a draft: an admin publishes it, and it runs with that admin's Xero API connection.
 
-Generated by \`scripts/client-report-analytics-agent-kit/gen.mjs\`; edit \`src/\` there and re-run it.
+Generated by \`scripts/client-report-analytics-agent-kit/gen.mjs\` (the BAS checks automation from its \`bas-checks/\`); edit \`src/\` there and re-run it.
 
 ## Configuration
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| \`ABR_ACCESS_KEY\` | No | The ABR Lookup access key mySMB issues to your workspace, sent as \`Authorization: Bearer\` to the \`abr\` server. Only needed for the optional ABR Lookup connection (ABN register checks); bind it in the agent's setup, ideally as a service connection (Admin → Service connections). |
-
-Xero connects with OAuth: bind a Xero connection in the agent's setup (a shared **service connection** for a team agent). No other configuration is required.
+| Variable | Used by |
+|---|---|
+| \`ABR_ACCESS_KEY\` | \`abr\` MCP server |
 `;
 writeFileSync(join(PLUGIN, 'README.md'), readme);
 

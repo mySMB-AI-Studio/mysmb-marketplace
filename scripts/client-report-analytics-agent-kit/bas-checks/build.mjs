@@ -1,6 +1,7 @@
 // node build.mjs: builds plugins/client-report-analytics-agent/content/automations/<originKey>.json for the Client Reporting Agent's BAS readiness checks automation:
 // one Python node = the verified port (bas_checks.py, 2,000/2,000 identical to the TS original) + a few lines of glue.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -51,7 +52,7 @@ const description =
   'nothing in Xero is changed. The Client Reporting Agent runs it during a BAS readiness review.';
 const name = 'Client Reporting Agent: BAS readiness checks';
 const originKey = deterministicUuid(`automation:${SLUG}:bas-readiness-checks`);
-const payload = withHash({
+export const basChecksAutomation = withHash({
   kind: 'automation',
   originKey,
   name,
@@ -83,5 +84,8 @@ const payload = withHash({
     }],
   },
 });
-writeFileSync(`${PKG}/content/automations/${originKey}.json`, JSON.stringify(payload, null, 2) + '\n');
-console.log(originKey);
+// gen.mjs imports basChecksAutomation and writes it with the rest of the package; run directly, this writes it alone.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  writeFileSync(`${PKG}/content/automations/${originKey}.json`, JSON.stringify(basChecksAutomation, null, 2) + '\n');
+  console.log(originKey);
+}
