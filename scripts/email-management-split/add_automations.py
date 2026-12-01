@@ -102,7 +102,14 @@ for item in em_items(params.get("messages"), 100):
     work_item_id = em_text(item.get("work_item_id"), 80)
     if work_item_id:
         record["links"] = {"work_item": [work_item_id]}
-    api.records.upsert(type_slug="email_messages", key={"field": "message_id", "value": message_id}, record=record)
+    # Not an upsert: that needs a required unique key field, and message_id is neither. Search (message_id is a
+    # searchable field), then match it exactly, so a message already on file is updated, never filed twice.
+    page = api.records.list(type_slug="email_messages", limit=50, q=message_id)
+    same = [r for r in (page.get("records") or []) if em_text(((r or {}).get("data") or {}).get("message_id"), 300) == message_id]
+    if same:
+        api.records.update(type_slug="email_messages", record_id=em_text(same[0].get("id"), 80), record=record)
+    else:
+        api.records.create(type_slug="email_messages", record=record)
     recorded += 1
 
 summary = f"{recorded} message(s) recorded"
@@ -193,7 +200,7 @@ MSG = automation(
     [{"name": "recorded", "type": "int", "description": "How many messages were filed or updated"},
      {"name": "skipped", "type": "int", "description": "How many entries could not be filed"},
      {"name": "summary", "type": "str", "description": "One line: recorded and skipped"}],
-    ["records:email_messages:read", "records:email_messages:write", "records:email_work_items:read"], "upsert")
+    ["records:email_messages:read", "records:email_messages:write", "records:email_work_items:read"], "create")
 
 LOG = automation(
     "log-activity", "Email Management: log activity",
