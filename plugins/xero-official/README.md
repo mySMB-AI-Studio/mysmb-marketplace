@@ -52,3 +52,12 @@ reports, journals, budgets and attachments.
 
 Only one extension can own an API connector, so every Xero extension binds to `xero-api` from here; this extension
 has to be installed wherever those tiles, reports and automations run.
+
+## Xero Projects API connector (tiles, reports, automations)
+
+A second API connector, **Xero Projects API** (name `xero-projects-api`), reads Xero Projects: `list_projects`,
+`get_project`, `list_project_users`, `list_tasks`, `get_task` and `list_time_entries` (plus `list_connections`).
+Names and inputs match the retiring `xero-projects` MCP tools, and responses are Xero's raw JSON, so a report moves
+over by changing its connector name only. It is read-only and has its own sign-in with just `projects.read`, so
+people who only need accounting reports are never asked for Projects access (and the reverse). Same mySMB Xero app
+and redirect URLs as above.

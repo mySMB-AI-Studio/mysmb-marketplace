@@ -2158,6 +2158,211 @@
         }
       },
       "verify": "list_connections"
+    },
+    "xero-projects-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "projects.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Projects (projects, tasks, time entries and project users).",
+        "scopes": [
+          "offline_access",
+          "projects.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Read-only. Operation names and inputs match the xero-projects connector.",
+      "displayName": "Xero Projects API",
+      "operations": {
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_projects": {
+          "description": "List Xero Projects with optional filters (state, contact, project ids, pagination).",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects",
+          "input": {
+            "projectIds": {
+              "in": "query",
+              "type": "string"
+            },
+            "contactId": {
+              "in": "query",
+              "type": "string"
+            },
+            "states": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          }
+        },
+        "get_project": {
+          "description": "Get a single Xero Project by ID.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          }
+        },
+        "list_project_users": {
+          "description": "List Xero users who can be assigned to projects.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projectsusers",
+          "input": {
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          }
+        },
+        "list_tasks": {
+          "description": "List the tasks of one Xero Project (with time estimates and totals).",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskIds": {
+              "in": "query",
+              "type": "string"
+            },
+            "chargeType": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          }
+        },
+        "get_task": {
+          "description": "Get one task of a Xero Project.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          }
+        },
+        "list_time_entries": {
+          "description": "List the time entries logged against one Xero Project, optionally by user, task or date range.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/time",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "userId": {
+              "in": "query",
+              "type": "string"
+            },
+            "taskId": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateAfterUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateBeforeUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "verify": "list_connections"
     }
   }
 }
