@@ -218,6 +218,12 @@ const retryFast = (h) => h.replace("XK.app({\n  title:", "XK.app({\n  retryMs: 1
     ok('plParts: a section title with a leading space (" Non-operating Income", as Xero sends it) still counts as other income', pl.otherIncome === 97.05, pl);
     ok('plParts: leading-space titles keep cost of sales and operating expenses (" Less Cost Of Sales", " Less Operating Expenses")', pl.cos === 763.64 && pl.opex === 62115.27, pl);
     ok('plParts: Net profit = Gross profit + Other income − Operating expenses with the leading-space titles Xero sends (59,180.68 + 97.05 − 62,115.27 = −2,837.54)', XK.near(pl.np, -2837.54) && XK.near(pl.np, Math.round((pl.gp + pl.otherIncome - pl.opex - pl.otherExpenses) * 100) / 100), pl);
+    // Xero API (what reports read through xero-api) titles the same Demo Company section "Plus Other Income" (seen in
+    // Reporting Studio's P&L on QA, 1 Dec 2026); the official MCP showed it as " Non-operating Income".
+    const api = JSON.parse(JSON.stringify(live).replace('" Non-operating Income"', '"Plus Other Income"').replace('Total Non-operating Income', 'Total Other Income'));
+    const pa = XK.plParts(XK.walk(api));
+    ok('plParts: "Plus Other Income" (Xero API wording) counts as other income', pa.otherIncome === 97.05, pa);
+    ok('plParts: Net profit ties with "Plus Other Income" (59,180.68 + 97.05 − 62,115.27 = −2,837.54)', XK.near(pa.np, Math.round((pa.gp + pa.otherIncome - pa.opex - pa.otherExpenses) * 100) / 100), pa);
     const po = XK.plParts(XK.walk(F.pnl({ fromDate: '2026-07-01', toDate: '2026-09-30' })));
     ok('plParts: the classic layout is unchanged ("Other Income", "Less Operating Expenses")', po.otherIncome === 224.55 && po.otherExpenses === 0 && po.opex > 0 && XK.near(po.np, Math.round((po.gp + po.otherIncome - po.opex) * 100) / 100), po);
   }
