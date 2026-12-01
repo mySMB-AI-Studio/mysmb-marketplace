@@ -1,0 +1,70 @@
+{
+  "id": "teamwork-projects",
+  "title": "Teamwork — Projects (Demo)",
+  "description": "Static demo of a Teamwork Projects tile — sample active projects with client, date range and the person responsible. All data shown is illustrative, not from a real account.",
+  "category": "productivity",
+  "tags": ["teamwork", "projects", "project-management", "demo"],
+  "keywords": ["teamwork", "projects", "client", "date range", "demo"],
+  "connectorsUsed": ["teamwork"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 6 },
+    "min": { "colSpan": 5, "rowSpan": 4 },
+    "max": { "colSpan": 10, "rowSpan": 9 }
+  },
+  "branding": { "color": "#0b5fff" },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": { "type": "Card", "props": {}, "children": ["header", "sub", "headerDivider", "body", "footerDivider", "footer"] },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Projects", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "sample data" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
+      "headerIcon1": { "type": "Icon", "props": { "name": "ListFilter", "tone": "muted", "size": "sm" } },
+      "headerIcon2": { "type": "Icon", "props": { "name": "MoreVertical", "tone": "muted", "size": "sm" } },
+      "headerIcons": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["headerIcon1", "headerIcon2"] },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerIcons"] },
+      "sub": { "type": "Text", "props": { "text": "Active projects, by client and date range", "size": "xs", "tone": "muted" } },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "p1Icon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "destructive", "size": "md" } },
+      "p1Name": { "type": "Text", "props": { "text": "(Retainer Sample Project) Digital Marketing Plan", "size": "sm", "weight": "semibold" } },
+      "p1ClientIcon": { "type": "Icon", "props": { "name": "Building2", "tone": "muted", "size": "xs" } },
+      "p1ClientText": { "type": "Caption", "props": { "text": "(Sample Client B)", "tone": "muted" } },
+      "p1Client": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["p1ClientIcon", "p1ClientText"] },
+      "p1NameStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["p1Name", "p1Client"] },
+      "p1Left": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["p1Icon", "p1NameStack"] },
+      "p1CalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
+      "p1Dates": { "type": "Caption", "props": { "text": "Tue, Oct 27 → Due Tue, Jan 26, 2027", "tone": "muted" } },
+      "p1DatesRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["p1CalIcon", "p1Dates"] },
+      "p1Avatar": { "type": "Avatar", "props": { "size": "sm", "tone": "accent", "initials": "NS" } },
+      "p1Right": { "type": "Stack", "props": { "gap": "xs", "align": "end" }, "children": ["p1DatesRow", "p1Avatar"] },
+      "p1Row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["p1Left", "p1Right"] },
+
+      "p2Icon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "warning", "size": "md" } },
+      "p2Name": { "type": "Text", "props": { "text": "(Time & Expenses Sample Project) Time & Expenses Plan", "size": "sm", "weight": "semibold" } },
+      "p2ClientIcon": { "type": "Icon", "props": { "name": "Building2", "tone": "muted", "size": "xs" } },
+      "p2ClientText": { "type": "Caption", "props": { "text": "MySMB", "tone": "muted" } },
+      "p2Client": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["p2ClientIcon", "p2ClientText"] },
+      "p2NameStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["p2Name", "p2Client"] },
+      "p2Left": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["p2Icon", "p2NameStack"] },
+      "p2CalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
+      "p2Dates": { "type": "Caption", "props": { "text": "Mon, Sep 28 → Due Thu, Feb 25, 2027", "tone": "muted" } },
+      "p2DatesRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["p2CalIcon", "p2Dates"] },
+      "p2Avatar": { "type": "Avatar", "props": { "size": "sm", "tone": "accent", "initials": "NS" } },
+      "p2Right": { "type": "Stack", "props": { "gap": "xs", "align": "end" }, "children": ["p2DatesRow", "p2Avatar"] },
+      "p2Row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["p2Left", "p2Right"] },
+
+      "rowDivider": { "type": "Divider", "props": {} },
+      "body": { "type": "Body", "props": {}, "children": ["p1Row", "rowDivider", "p2Row"] },
+
+      "footerDivider": { "type": "Divider", "props": {} },
+      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
+      "footerNote": { "type": "Text", "props": { "text": "Static demo data — will show live projects once Teamwork is connected", "size": "xs", "tone": "muted" } },
+      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
+    }
+  }
+}
