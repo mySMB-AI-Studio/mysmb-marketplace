@@ -12,13 +12,13 @@ Live, validated reports **across every client** the user's Xero and MYOB connect
 | PRA-05 | Banking Summary Metrics: cash in/out, net, unreconciled, per client | `practice-banking-summary` |
 | PRA-06 | Financial Overview: revenue, GP, NP, bank balances, AR/AP ageing, per client | `practice-financial-overview` |
 
-Each report fans out server-side across every client (new `get_practice_*` tools on the existing `xero-accounting` and `myob-accounting` connectors — **not** a separate connector; same OAuth connections users already have, no extra Connect step), recomputes its validation checks on every open, and has PDF/Excel downloads with the mySMB.com brand by default.
+Each report fans out across every client: MYOB through the `get_practice_*` tools on the `myob-accounting` connector, Xero inside the report itself (one `xero-api` call per organisation, from Xero Official's API connectors). It recomputes its validation checks on every open, and has PDF/Excel downloads with the mySMB.com brand by default.
 
 **QuickBooks is excluded** from every practice-wide report: it is one company per connection, so there is nothing to consolidate. Its one connected company has its own reports in the Client Report Analytics extension instead.
 
 ## Configuration
 
-No configuration variables are required. Users connect Xero and/or MYOB in Settings → Connections. The MYOB per-company-file fan-out needs the `myob-accounting` connector's company-file override (dev/staging only as of this writing — see the connector's own notes); MYOB practice reports are not yet production-ready for that reason.
+No configuration variables are required. Users connect Xero and/or MYOB in Settings → Connections: for Xero that is **Xero API** from the Xero Official extension. Client Summary's Employees column also reads **Xero Payroll AU API** (same extension, its own sign-in with just `payroll.employees.read`); without it, or for an organisation without Xero Payroll, that column shows N/A with the reason and the rest of the report is unaffected. The MYOB per-company-file fan-out needs the `myob-accounting` connector's company-file override (dev/staging only as of this writing — see the connector's own notes); MYOB practice reports are not yet production-ready for that reason.
 
 ## Maintaining it
 
