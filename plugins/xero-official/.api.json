@@ -878,19 +878,6 @@
           "method": "GET",
           "path": "/api.xro/2.0/CreditNotes/{creditNoteId}"
         },
-        "get_employee": {
-          "description": "Get a single Xero employee by ID.",
-          "effect": "read",
-          "input": {
-            "employeeId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/Employees/{employeeId}"
-        },
         "get_executive_summary": {
           "description": "Fetch Xero Executive Summary report.",
           "effect": "read",
@@ -902,19 +889,6 @@
           },
           "method": "GET",
           "path": "/api.xro/2.0/Reports/ExecutiveSummary"
-        },
-        "get_expense_claim": {
-          "description": "Get a single Xero expense claim by ID.",
-          "effect": "read",
-          "input": {
-            "expenseClaimId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/ExpenseClaims/{expenseClaimId}"
         },
         "get_invoice": {
           "description": "Get a single Xero invoice by ID.",
@@ -1097,19 +1071,6 @@
           },
           "method": "GET",
           "path": "/api.xro/2.0/Quotes/{quoteId}"
-        },
-        "get_receipt": {
-          "description": "Get a single Xero receipt by ID.",
-          "effect": "read",
-          "input": {
-            "receiptId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/Receipts/{receiptId}"
         },
         "get_repeating_invoice": {
           "description": "Get a single Xero repeating invoice template by ID.",
@@ -1371,42 +1332,6 @@
           "method": "GET",
           "path": "/api.xro/2.0/Currencies"
         },
-        "list_employees": {
-          "description": "List Xero employees with optional filters.",
-          "effect": "read",
-          "input": {
-            "order": {
-              "in": "query",
-              "type": "string"
-            },
-            "where": {
-              "in": "query",
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/Employees"
-        },
-        "list_expense_claims": {
-          "description": "List Xero expense claims with optional filters.",
-          "effect": "read",
-          "input": {
-            "order": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "where": {
-              "in": "query",
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/ExpenseClaims"
-        },
         "list_history": {
           "description": "List the history and notes on a Xero record.",
           "effect": "read",
@@ -1608,12 +1533,6 @@
           "method": "GET",
           "path": "/api.xro/2.0/Overpayments"
         },
-        "list_payment_services": {
-          "description": "List Xero payment services (online payment methods available on invoices).",
-          "effect": "read",
-          "method": "GET",
-          "path": "/api.xro/2.0/PaymentServices"
-        },
         "list_payments": {
           "description": "List Xero payments with optional filters.",
           "effect": "read",
@@ -1725,26 +1644,6 @@
           },
           "method": "GET",
           "path": "/api.xro/2.0/Quotes"
-        },
-        "list_receipts": {
-          "description": "List Xero receipts (spent-money records awaiting reimbursement via expense claim).",
-          "effect": "read",
-          "input": {
-            "order": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "where": {
-              "in": "query",
-              "type": "string"
-            }
-          },
-          "method": "GET",
-          "path": "/api.xro/2.0/Receipts"
         },
         "list_repeating_invoices": {
           "description": "List Xero repeating invoice templates.",
@@ -2358,6 +2257,103 @@
             "pageSize": {
               "in": "query",
               "type": "integer"
+            }
+          }
+        }
+      },
+      "verify": "list_connections"
+    },
+    "xero-payroll-au-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "payroll.employees.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Payroll (Australia) employees. Organisations without Xero Payroll set up have no employees to read.",
+        "scopes": [
+          "offline_access",
+          "payroll.employees.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero Payroll (Australia) employees straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
+      "displayName": "Xero Payroll AU API",
+      "operations": {
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_employees": {
+          "description": "List Xero Payroll AU employees, up to 100 per page. Filter with where (e.g. Status==\"ACTIVE\"). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
+          "effect": "read",
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Employees",
+          "input": {
+            "where": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            }
+          }
+        },
+        "get_employee": {
+          "description": "Get a single Xero Payroll AU employee by ID.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Employees/{employeeId}",
+          "input": {
+            "employeeId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
             }
           }
         }

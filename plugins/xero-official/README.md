@@ -61,3 +61,16 @@ Names and inputs match the retiring `xero-projects` MCP tools, and responses are
 over by changing its connector name only. It is read-only and has its own sign-in with just `projects.read`, so
 people who only need accounting reports are never asked for Projects access (and the reverse). Same mySMB Xero app
 and redirect URLs as above.
+
+## Xero Payroll AU API connector (tiles, reports, automations)
+
+A third API connector, **Xero Payroll AU API** (name `xero-payroll-au-api`), reads Australian payroll employees from the
+Xero Payroll AU API: `list_employees` (filter with `where`, e.g. `Status=="ACTIVE"`; 100 a page) and `get_employee`
+(plus `list_connections`). It replaces the Accounting API Employees endpoint, which Xero removed in November 2025.
+It is read-only and has its own sign-in with just `payroll.employees.read`, so people who never need payroll data are
+not asked for it. An organisation without Xero Payroll answers 404 "Payroll has not been provisioned"; callers should
+treat that as "no payroll", not as a failure. Same mySMB Xero app and redirect URLs as above.
+
+`xero-api` no longer lists operations Xero no longer serves to this app: employees (moved here), expense claims and
+receipts (Xero is retiring Classic Expenses; new Xero Expenses claims are bills, so read them with `list_invoices`),
+and payment services (certified payment partners only).
