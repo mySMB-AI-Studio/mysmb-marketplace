@@ -69,14 +69,35 @@
         "repeat": { "statePath": "/teamwork/list_projects/projects", "key": "id" },
         "visible": { "$state": "/_loading/teamwork.list_projects", "not": true }
       },
-      "row": {
-        "type": "ListItem",
+      "rowIcon": {
+        "type": "Icon",
         "props": {
-          "title": { "$item": "name" },
-          "subtitle": { "$item": "status" },
-          "value": { "$computed": "relative_time", "args": { "value": { "$item": "updatedAt" } } }
+          "name": "FolderKanban",
+          "size": "sm",
+          "tone": {
+            "$cond": { "$item": "subStatus", "eq": "late" },
+            "$then": "destructive",
+            "$else": { "$cond": { "$item": "subStatus", "eq": "upcoming" }, "$then": "warning", "$else": { "$cond": { "$item": "subStatus", "eq": "completed" }, "$then": "success", "$else": "info" } }
+          }
         }
       },
+      "rowTitle": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "semibold" } },
+      "rowUpdated": { "type": "Caption", "props": { "text": { "$computed": "relative_time", "args": { "value": { "$item": "updatedAt" } } }, "tone": "muted" } },
+      "rowTitleStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["rowTitle", "rowUpdated"] },
+      "rowLeft": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["rowIcon", "rowTitleStack"] },
+      "rowStatusBadge": {
+        "type": "Badge",
+        "props": {
+          "text": { "$item": "subStatus" },
+          "variant": "soft",
+          "tone": {
+            "$cond": { "$item": "subStatus", "eq": "late" },
+            "$then": "destructive",
+            "$else": { "$cond": { "$item": "subStatus", "eq": "upcoming" }, "$then": "warning", "$else": { "$cond": { "$item": "subStatus", "eq": "completed" }, "$then": "success", "$else": "info" } }
+          }
+        }
+      },
+      "row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["rowLeft", "rowStatusBadge"] },
       "countCaption": {
         "type": "Caption",
         "props": {
