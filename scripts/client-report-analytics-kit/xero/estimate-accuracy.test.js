@@ -30,7 +30,7 @@ const fan = (t) => t.calls.filter((x) => x.id === 'tasks' && x.requery && x.para
   const f = await run(REF, m, X.fixtures(m, { tasks: (q) => { if (q.projectId === 'p-2') throw new Error('Xero Projects API 500'); return X.fixtures(m).tasks(q); } })); await wait(250);
   ok('a project whose tasks fail is named, red, and its hours read "Failed", never 0', red(f) && /Failed: Website rebuild/.test(banner(f)) && /Website rebuild\s*In progress[^F]*Failed/.test(body(f)), banner(f).slice(0, 700));
 
-  const n = await run(REF, m, X.fixtures(m), { fail: { projects_open: { code: 'needs_connection', message: 'Connect xero-projects' }, projects_closed: { code: 'needs_connection', message: 'Connect xero-projects' } } }); await wait(150);
+  const n = await run(REF, m, X.fixtures(m), { fail: { projects_open: { code: 'needs_connection', message: 'Connect xero-projects-api' }, projects_closed: { code: 'needs_connection', message: 'Connect xero-projects-api' } } }); await wait(150);
   ok('without Xero Projects connected, it says to connect it and why — red, never zero', /Xero Projects is not connected/.test(body(n)) && /Projects switched on/.test(body(n)) && !/Estimated hours/.test(body(n)) && red(n), body(n).slice(0, 300));
 
   const s = await run(REF, m, X.fixtures(m), { mode: 'snapshot' }); await wait(150);

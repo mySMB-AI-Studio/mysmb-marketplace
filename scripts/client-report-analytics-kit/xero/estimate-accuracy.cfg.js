@@ -1,5 +1,5 @@
-// CRA-13 Estimate Accuracy (Xero): estimated vs actual from the organisation's Xero Projects (the Xero Projects extension,
-// myhub-mcp-servers xero-projects). Time: each task's estimate (estimateMinutes) against the time logged on it
+// CRA-13 Estimate Accuracy (Xero): estimated vs actual from the organisation's Xero Projects (the Xero Projects API connector,
+// xero-projects-api in Xero Official). Time: each task's estimate (estimateMinutes) against the time logged on it
 // (totalMinutes), from list_tasks, which needs one project per call, so it runs once per project (cfg.fan, after the
 // projects load; up to XE_CAP). Dollars: each project's estimate against its time and expenses to date (totalTaskAmount +
 // totalExpenseAmount), from list_projects. Xero holds these as running totals, so there is no period: closed projects are
@@ -17,7 +17,7 @@ XK.app({
   uses: { projects_open: ['org'], projects_closed: ['org'], tasks: ['project'], org: ['org'], connections: [] },
   sources: { projects_open: { name: 'Xero Projects' }, projects_closed: { name: 'Xero Projects' }, tasks: { name: 'Xero Projects', optional: true, quiet: function () { return true; } } },
   tools: { projects_open: 'list_projects (Xero Projects, in progress)', projects_closed: 'list_projects (Xero Projects, closed)', tasks: 'list_tasks (Xero Projects, one call per project)', org: 'get_organisation', connections: 'list_connections' },
-  mechanism: 'xero-projects connector (Xero Projects API) for the estimates, the Xero API connector for the organisation',
+  mechanism: 'Xero Projects API connector (xero-projects-api) for the estimates, the Xero API connector for the organisation',
   fan: {
     tasks: function (inp, c) { return xeProjects(c).slice(0, XE_CAP).map(function (p) { return { key: p.projectId, inputs: { project: p.projectId } }; }); }
   },

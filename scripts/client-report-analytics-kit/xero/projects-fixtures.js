@@ -1,4 +1,4 @@
-// Xero Projects answers for the CRA-12 / CRA-13 Xero tests (myhub-mcp-servers xero-projects: list_projects, list_tasks,
+// Xero Projects answers for the CRA-12 / CRA-13 Xero tests (Xero Official's xero-projects-api connector: list_projects, list_tasks,
 // list_time_entries, list_project_users), shaped like the Xero Projects API: { pagination, items }, amounts as
 // { currency, value }, durations in minutes, dates as UTC instants. One set per organisation (T1 / T2, the same tenants as
 // the ledger), so a client switch must replace every figure. Time-entry dates are local midnight stored in UTC (Xero's

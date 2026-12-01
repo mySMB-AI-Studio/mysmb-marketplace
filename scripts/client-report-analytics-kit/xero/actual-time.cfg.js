@@ -1,5 +1,5 @@
 // CRA-12 Actual Time (Xero): the time logged in the organisation's Xero Projects for a period, by person and month and by
-// project, with the hours not yet invoiced. Source: the Xero Projects extension (myhub-mcp-servers xero-projects):
+// project, with the hours not yet invoiced. Source: the Xero Projects API connector (xero-projects-api, in Xero Official):
 // list_projects (in progress and closed), list_project_users (names only), and list_time_entries, which needs one project
 // per call, so it runs once per project with time logged (cfg.fan, after the projects load; up to XT_CAP projects).
 // Xero holds each entry's date as a UTC instant (local midnight when no start time was entered); adding 13 hours puts it
@@ -22,7 +22,7 @@ XK.app({
   sources: { projects_open: { name: 'Xero Projects' }, projects_closed: { name: 'Xero Projects' }, users: { name: 'Xero Projects', optional: true },
     entries: { name: 'Xero Projects', optional: true, quiet: function () { return true; } } },
   tools: { projects_open: 'list_projects (Xero Projects, in progress)', projects_closed: 'list_projects (Xero Projects, closed)', users: 'list_project_users (names)', entries: 'list_time_entries (Xero Projects, one call per project with time logged)', org: 'get_organisation', connections: 'list_connections' },
-  mechanism: 'xero-projects connector (Xero Projects API) for the time, the Xero API connector for the organisation',
+  mechanism: 'Xero Projects API connector (xero-projects-api) for the time, the Xero API connector for the organisation',
   presets: [['this_month', 'This month'], ['last_month', 'Last month'], ['this_quarter', 'This quarter'], ['last_quarter', 'Last quarter'], ['this_fy_td', 'This financial year to date'], ['this_fy', 'This financial year'], ['last_fy', 'Last financial year'], ['custom', 'Custom']],
   fan: {
     entries: function (inp, c) {
