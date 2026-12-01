@@ -5,15 +5,15 @@ description: QuickBooks Online Unpaid & Aged Accounts (Q24, Q26) as a live, vali
 
 # Unpaid & Aged Accounts (Q24, Q26)
 
-Use when the user asks for unpaid and aged accounts, receivables and payables together, who owes them and who they owe, overdue invoices and bills by contact, or an email draft chasing a customer's unpaid invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Unpaid & Aged Accounts**. Template: `quickbooks-reporting-studio` / `unpaid-aged-accounts-quickbooks` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_invoice`, `list_bill`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`).
+Use when the user asks for unpaid and aged accounts, receivables and payables together, who owes them and who they owe, overdue invoices and bills by contact, or an email draft chasing a customer's unpaid invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Unpaid & Aged Accounts**. Template: `quickbooks-reporting-studio` / `unpaid-aged-accounts-quickbooks` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_invoice`, `list_bill`, `get_report_aged_receivable_detail`, `get_report_aged_payable_detail`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: No single QuickBooks report: Reports › Standard reports › Who owes you and What you owe, from the open invoices and bills, side by side. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q24, Q26. Delivery: Extra (not a library row: first built by Neil Simon on 19 Nov 2026, rebuilt on the kit 1 Dec 2026).
 
-Receivables and payables in one report: the open invoices and bills aged by days past the due date, with a review-only email draft per contact. It reads the invoice and bill lists, not the ageing reports, so a contact's draft can list each document.
+Receivables and payables in one report: the open invoices and bills aged by days past the due date, with a review-only email draft per contact. It reads the invoice and bill lists, so a contact's draft can list each document, and takes every other open item (credit memos, unapplied payments, supplier credits) from QuickBooks' ageing detail, so the totals tie to A/R and A/P.
 
 ## Discovery call
 
-`list_invoice` and `list_bill`, each with `where` = `Balance > '0'`, `orderBy` = `DueDate`, `maxResults` = 1000 — expect `QueryResponse.Invoice[]` / `QueryResponse.Bill[]` with `DocNumber`, `TxnDate`, `DueDate`, `Balance`, `CustomerRef` / `VendorRef` {value, name}, and for another currency `CurrencyRef`, `ExchangeRate` (and `HomeBalance`); invoices may carry `BillEmail.Address`. `get_report_balance_sheet` with `end_date` = today for the A/R and A/P totals.
+`list_invoice` and `list_bill`, each with `where` = `Balance > '0'`, `orderBy` = `DueDate`, `maxResults` = 1000 — expect `QueryResponse.Invoice[]` / `QueryResponse.Bill[]` with `DocNumber`, `TxnDate`, `DueDate`, `Balance`, `CustomerRef` / `VendorRef` {value, name}, and for another currency `CurrencyRef`, `ExchangeRate` (and `HomeBalance`); invoices may carry `BillEmail.Address`. `get_report_aged_receivable_detail` and `get_report_aged_payable_detail` (no parameters) for the open items that aren't invoices or bills (`Transaction Type` such as Credit Memo, Payment, Vendor Credit, Journal Entry; `Open Balance` negative for a credit). `get_report_balance_sheet` with `end_date` = today for the A/R and A/P totals.
 
 ## Date defaults
 
@@ -30,7 +30,7 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
 
 ## Validation checks (STEP 4 — shown in the banner)
 
-- Each contact's total = Σ its ageing bands, and each side's total = Σ its invoices or bills
+- Each contact's total = Σ its ageing bands, and each side's total = Σ its invoices or bills and credits (credit memos, unapplied payments and supplier credits from the ageing detail)
 - Receivables total = A/R on the balance sheet (today); payables total = A/P on the balance sheet (today) — N/A when Issued is not Any date
 - Every unpaid invoice and bill has a contact and a due date
 
@@ -145,6 +145,22 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
       }
     },
     {
+      "id": "ar_detail",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "get_report_aged_receivable_detail"
+      },
+      "params": {}
+    },
+    {
+      "id": "ap_detail",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "get_report_aged_payable_detail"
+      },
+      "params": {}
+    },
+    {
       "id": "bs_today",
       "tool": {
         "mcp": "quickbooks-accounting",
@@ -197,7 +213,7 @@ QB.app({
   defaults: { show: 'Receivables and payables', issued: 'Any date', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"contacts"}' },
   uses: {},
-  tools: { open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", bs_today: 'get_report_balance_sheet (today, for the A/R and A/P ties)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
+  tools: { open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", ar_detail: 'get_report_aged_receivable_detail (credit memos, unapplied payments and other open A/R items)', ap_detail: 'get_report_aged_payable_detail (supplier credits, bill payments and other open A/P items)', bs_today: 'get_report_balance_sheet (today, for the A/R and A/P ties)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   enums: [{ input: 'show', label: 'Show', options: [['Receivables and payables', 'Receivables and payables'], ['Receivables', 'Receivables (customers)'], ['Payables', 'Payables (suppliers)']] },
     { input: 'issued', label: 'Issued', options: [['Any date', 'Any date'], ['This month', 'This month'], ['Last month', 'Last month'], ['This quarter', 'This quarter'], ['Last quarter', 'Last quarter'], ['This financial year', 'This financial year'], ['Last financial year', 'Last financial year']] }],
   views: [['contacts', 'By contact'], ['items', 'Invoices and bills']],
@@ -220,8 +236,8 @@ QB.app({
     var show = c.inputs.show || 'Receivables and payables', COLS = ['Current', '1 - 30', '31 - 60', '61 - 90', '91 and over'];
     var PRE = { 'This month': 'this_month', 'Last month': 'last_month', 'This quarter': 'this_quarter', 'Last quarter': 'last_quarter', 'This financial year': 'this_fy', 'Last financial year': 'last_fy' };
     var issued = PRE[c.inputs.issued] ? c.inputs.issued : 'Any date', rng = PRE[issued] ? QB.preset(PRE[issued], c.fy.month, asAt) : null;
-    var SIDES = [{ key: 'ar', id: 'open_invoices', entity: 'Invoice', ref: 'CustomerRef', party: 'Customer', noun: 'invoice', nouns: 'invoices', label: 'Receivables', head: 'Receivables — who owes you', bsGroup: 'AR', bsRe: /^total accounts receivable/i, acct: 'A/R' },
-      { key: 'ap', id: 'open_bills', entity: 'Bill', ref: 'VendorRef', party: 'Supplier', noun: 'bill', nouns: 'bills', label: 'Payables', head: 'Payables — who you owe', bsGroup: 'AP', bsRe: /^total accounts payable/i, acct: 'A/P' }]
+    var SIDES = [{ key: 'ar', id: 'open_invoices', entity: 'Invoice', ref: 'CustomerRef', party: 'Customer', noun: 'invoice', nouns: 'invoices', label: 'Receivables', head: 'Receivables — who owes you', detail: 'ar_detail', docType: /^invoice$/i, bsGroup: 'AR', bsRe: /^total accounts receivable/i, acct: 'A/R' },
+      { key: 'ap', id: 'open_bills', entity: 'Bill', ref: 'VendorRef', party: 'Supplier', noun: 'bill', nouns: 'bills', label: 'Payables', head: 'Payables — who you owe', detail: 'ap_detail', docType: /^bill$/i, bsGroup: 'AP', bsRe: /^total accounts payable/i, acct: 'A/P' }]
       .filter(function (s) { return show === 'Receivables and payables' || show === s.label; });
     if (SIDES.some(function (s) { return !c.errors[s.id] && !c.data[s.id]; })) return {};
     var days = function (a) { return Math.round((QB.parse(asAt) - QB.parse(a)) / 86400000); };
@@ -239,25 +255,41 @@ QB.app({
         return { number: d.DocNumber || d.Id || '', date: d.TxnDate || '', due: due, name: p.name || '(no ' + s.party.toLowerCase() + ')', cid: p.value || p.name || '', balance: bal, own: own, cur: cur,
           email: ((d.BillEmail || {}).Address || '').trim(), age: age, b: bucket(age), noDue: !d.DueDate };
       });
+      // QuickBooks' own ageing detail lists every open A/R or A/P item. Invoices and bills come from the lists above (for the billing email and each
+      // document's currency); every other open item (credit memos, unapplied payments, supplier credits, bill payments, journal entries) comes from
+      // here, so the totals are what A/R and A/P carry. Those are in the home currency, aged by their due date (else their date), as QuickBooks ages them.
+      if (!s.err && !c.errors[s.detail] && c.data[s.detail]) {
+        var dc = QB.cols(c.data[s.detail]), at = function (re, d) { for (var i = 0; i < dc.length; i++) if (re.test(dc[i].title)) return i; return d; };
+        var iT = at(/transaction type/i, 1), iN = at(/^num/i, 2), iP = at(/customer|vendor|supplier/i, 3), iDue = at(/due date/i, 4), iD = at(/^date$/i, 0), iB = at(/open balance/i, dc.length - 1), ids = {};
+        all.forEach(function (x) { ids[x.name] = x.cid; });
+        (function rec(rows) { (rows || []).forEach(function (r) {
+          if (r.Rows && r.Rows.Row) rec(r.Rows.Row);
+          var cd = !r.Header && r.ColData; if (!cd) return;
+          var v = function (i) { return String((cd[i] || {}).value || '').trim(); }, type = v(iT), bal = r2(Number(v(iB).replace(/,/g, '')) || 0);
+          if (!type || s.docType.test(type) || !bal) return;
+          var name = v(iP) || '(no ' + s.party.toLowerCase() + ')', due = v(iDue) || v(iD) || asAt, age = days(due);
+          all.push({ number: v(iN) || type, kind: type, credit: true, date: v(iD), due: due, name: name, cid: (cd[iP] || {}).id || ids[name] || name, balance: bal, own: bal, cur: home, email: '', age: age, b: bucket(age), noDue: false });
+        }); })(c.data[s.detail].Rows && c.data[s.detail].Rows.Row);
+      }
       s.items = rng ? all.filter(function (x) { return x.date && x.date >= rng.start && x.date <= rng.end; }) : all;
       var byC = {};
       s.items.forEach(function (x) {
         var y = byC[x.cid] || (byC[x.cid] = { cid: x.cid, name: x.name, b: COLS.map(function () { return 0; }), total: 0, n: 0, oldest: null, items: [], email: '' });
-        y.b[x.b] = r2(y.b[x.b] + x.balance); y.total = r2(y.total + x.balance); y.n++; y.items.push(x); if (x.age > 0 && (y.oldest == null || x.age > y.oldest)) y.oldest = x.age; if (!y.email && x.email) y.email = x.email;
+        y.b[x.b] = r2(y.b[x.b] + x.balance); y.total = r2(y.total + x.balance); if (x.credit) y.nc = (y.nc || 0) + 1; else y.n++; y.items.push(x); if (!x.credit && x.age > 0 && (y.oldest == null || x.age > y.oldest)) y.oldest = x.age; if (!y.email && x.email) y.email = x.email;
       });
       // most overdue first, as a chase list reads
       s.contacts = Object.keys(byC).map(function (k) { return byC[k]; }).sort(function (a, b) { return ((b.oldest || 0) - (a.oldest || 0)) || a.name.localeCompare(b.name); });
       s.contacts.forEach(function (y) { y.items.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; }); });
       s.tot = COLS.map(function (_, j) { return QB.sum(s.contacts.map(function (x) { return x.b[j]; })); });
       s.total = QB.sum(s.items.map(function (x) { return x.balance; }));
-      s.late = s.items.filter(function (x) { return x.age > 0; }); s.overdue = QB.sum(s.late.map(function (x) { return x.balance; }));
+      s.late = s.items.filter(function (x) { return x.age > 0 && !x.credit; }); s.nDoc = s.items.length - s.items.filter(function (x) { return x.credit; }).length; s.nCr = s.items.length - s.nDoc; s.overdue = QB.sum(s.late.map(function (x) { return x.balance; }));
       s.fx = s.items.filter(function (x) { return x.cur !== home; }).length;
       s.control = QB.val(QB.find(bsl, s.bsGroup, s.bsRe));
     });
     var AR = SIDES.filter(function (s) { return s.key === 'ar'; })[0], AP = SIDES.filter(function (s) { return s.key === 'ap'; })[0], plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
     var k = [];
-    if (AR) k.push({ label: 'Owed to you', value: AR.err ? null : AR.total, sub: AR.err ? 'Receivables did not load' : plural(AR.items.length, 'invoice') + ' · ' + plural(AR.contacts.length, 'customer') });
-    if (AP) k.push({ label: 'You owe', value: AP.err ? null : AP.total, sub: AP.err ? 'Payables did not load' : plural(AP.items.length, 'bill') + ' · ' + plural(AP.contacts.length, 'supplier') });
+    if (AR) k.push({ label: 'Owed to you', value: AR.err ? null : AR.total, sub: AR.err ? 'Receivables did not load' : plural(AR.nDoc, 'invoice') + (AR.nCr ? ' · ' + plural(AR.nCr, 'credit') : '') + ' · ' + plural(AR.contacts.length, 'customer') });
+    if (AP) k.push({ label: 'You owe', value: AP.err ? null : AP.total, sub: AP.err ? 'Payables did not load' : plural(AP.nDoc, 'bill') + (AP.nCr ? ' · ' + plural(AP.nCr, 'credit') : '') + ' · ' + plural(AP.contacts.length, 'supplier') });
     if (AR && AP) k.push({ label: 'Net position', value: AR.err || AP.err ? null : r2(AR.total - AP.total), sub: 'Owed to you less what you owe' });
     if (AR) k.push({ label: 'Overdue receivables', value: AR.err ? null : AR.overdue, sub: AR.err ? '' : plural(AR.late.length, 'invoice') + ' past the due date' });
     if (AP) k.push({ label: 'Overdue payables', value: AP.err ? null : AP.overdue, sub: AP.err ? '' : plural(AP.late.length, 'bill') + ' past the due date' });
@@ -268,7 +300,7 @@ QB.app({
     var colObjs = COLS.map(function (t, j) { return { key: 'b' + j, title: t, money: true }; });
     SIDES.forEach(function (s) {
       var el = document.getElementById('ua-grid-' + s.key); if (!el) return;
-      if (view === 'items') QB.grid(el, { rows: s.items.map(function (x) { return Object.assign({}, x, { st: x.age > 0 ? plural(x.age, 'day') + ' overdue' : x.age === 0 ? 'Due today' : 'Current' }); }).sort(function (a, b) { return b.age - a.age; }), filter: true,
+      if (view === 'items') QB.grid(el, { rows: s.items.map(function (x) { return Object.assign({}, x, { st: x.credit ? x.kind : x.age > 0 ? plural(x.age, 'day') + ' overdue' : x.age === 0 ? 'Due today' : 'Current' }); }).sort(function (a, b) { return b.age - a.age; }), filter: true,
         columns: [{ key: 'name', title: s.party }, { key: 'number', title: 'Num' }, { key: 'date', title: 'Date' }, { key: 'due', title: 'Due date' }, { key: 'age', title: 'Days past due', num: true, fmt: function (v) { return v > 0 ? v : ''; } }, { key: 'st', title: 'Status' }, { key: 'balance', title: 'Open balance', money: true }],
         total: { name: 'TOTAL', balance: s.total }, empty: 'No unpaid ' + s.nouns + '.' }, c);
       else QB.grid(el, { rows: s.contacts.map(function (x) { var o = { name: x.name, n: x.n, total: x.total, oldest: x.oldest, cid: x.cid }; x.b.forEach(function (v, j) { o['b' + j] = v; }); return o; }), filter: true,
@@ -290,13 +322,14 @@ QB.app({
     SIDES.forEach(function (s) {
       if (s.err) { checks.push({ name: 'Open ' + s.nouns + ' loaded', pass: false, detail: s.err }); return; }
       var bad = s.contacts.filter(function (x) { return !QB.near(QB.sum(x.b), x.total); }), tie = s.label + ' total = ' + s.acct + ' on the balance sheet (today)';
-      checks.push({ name: 'Each ' + s.party.toLowerCase() + '\'s total = Σ its ageing bands, and the ' + s.label.toLowerCase() + ' total = Σ the ' + s.nouns, pass: bad.length === 0 && QB.near(QB.sum(s.tot), s.total), detail: bad.length ? bad.length + ' ' + s.party.toLowerCase() + '(s) differ' : money(s.total) + ' over ' + plural(s.items.length, s.noun) });
+      checks.push({ name: 'Each ' + s.party.toLowerCase() + '\'s total = Σ its ageing bands, and the ' + s.label.toLowerCase() + ' total = Σ the ' + s.nouns + ' and credits', pass: bad.length === 0 && QB.near(QB.sum(s.tot), s.total), detail: bad.length ? bad.length + ' ' + s.party.toLowerCase() + '(s) differ' : money(s.total) + ' over ' + plural(s.nDoc, s.noun) + (s.nCr ? ' and ' + plural(s.nCr, 'credit') : '') });
       if (rng) checks.push({ name: tie, pass: null, detail: 'N/A — Issued = ' + issued + ' leaves out ' + s.nouns + ' dated outside it; choose Any date for the tie' });
       else if (s.control == null) checks.push({ name: tie, pass: null, detail: c.errors.bs_today ? c.err('bs_today') : 'N/A — no ' + s.acct + ' total on the balance sheet' });
       else checks.push({ name: tie, pass: QB.near(s.total, s.control), detail: money(s.total) + ' vs balance sheet ' + money(s.control) + (QB.near(s.total, s.control) ? '' : ' — out of balance ' + money(r2(s.total - s.control)) + (s.capped ? ': QuickBooks returned the first 1,000 open ' + s.nouns + ' only' : '')) });
       checks.push({ name: 'Every unpaid ' + s.noun + ' has a ' + s.party.toLowerCase() + ' and a due date', pass: s.items.every(function (x) { return x.cid && !x.noDue; }), detail: s.items.filter(function (x) { return !x.cid || x.noDue; }).length + ' without' });
     });
     var notes = ['Open ' + SIDES.map(function (s) { return s.key === 'ar' ? 'invoices' : 'bills'; }).join(' and ') + ' with their open balance, aged by days past the due date (Current = not yet due).' + (rng ? ' Only those dated ' + QB.periodLine(rng.start, rng.end) + ' (Issued = ' + issued + ').' : ''),
+      'Credit memos, unapplied payments, supplier credits and other open items that aren\'t invoices or bills come from QuickBooks\' A/R and A/P ageing detail, in ' + home + ', so the totals are what A/R and A/P carry.',
       'Draft email writes a message for one contact listing their open items, for you to review and send from Outlook. Nothing is sent from this report, and nothing in QuickBooks changes.'];
     var fx = QB.sum(SIDES.map(function (s) { return s.fx || 0; }));
     if (fx) notes.push(plural(fx, 'invoice or bill') + ' in another currency: amounts are in ' + home + ' (QuickBooks\' home balance, or the open balance at the document\'s exchange rate); the email draft shows each one in its own currency.');
@@ -310,18 +343,18 @@ QB.app({
     // the contact's own currency when every item is in it (a USD customer is asked for USD); otherwise the home currency
     var one = ct.items.every(function (x) { return x.cur === ct.items[0].cur; }) ? ct.items[0].cur : null, cur = one || c.currency;
     var each = function (x) { return one ? amt(x.own, x.cur) : amt(x.balance, c.currency); }, total = one && one !== c.currency ? amt(QB.sum(ct.items.map(function (x) { return x.own; })), one) : amt(ct.total, c.currency);
-    var today = d2(asAt), n = ct.items.length, what = ar ? (n === 1 ? 'invoice' : 'invoices') : (n === 1 ? 'bill' : 'bills');
+    var today = d2(asAt), nc = ct.items.filter(function (x) { return x.credit; }).length, n = ct.items.length - nc, less = nc ? ', less ' + nc + ' credit' + (nc === 1 ? '' : 's') : '', what = ar ? (n === 1 ? 'invoice' : 'invoices') : (n === 1 ? 'bill' : 'bills');
     var table = function () {
       var head = ar ? ['Invoice', 'Date', 'Due date', 'Amount', 'Days overdue'] : ['Bill', 'Date', 'Due date', 'Amount'];
-      var rows = ct.items.map(function (x) { var r = [x.number || '—', d2(x.date), d2(x.due), each(x)]; if (ar) r.push(x.age > 0 ? String(x.age) : '—'); return r; });
+      var rows = ct.items.map(function (x) { var r = [(x.number || '—') + (x.credit ? ' (' + x.kind + ')' : ''), d2(x.date), d2(x.due), each(x)]; if (ar) r.push(!x.credit && x.age > 0 ? String(x.age) : '—'); return r; });
       var w = head.map(function (h, i) { return Math.max(h.length, Math.max.apply(null, rows.map(function (r) { return r[i].length; }).concat([0]))); });
       return [head].concat(rows).map(function (r) { return r.map(function (v, i) { return v + new Array(w[i] - v.length + 1).join(' '); }).join('  ').replace(/\s+$/, ''); }).join('\n');
     };
     var text = function (full) {
       var list = full ? table() : '[Paste the list of ' + what + ' here: press Copy email in the report. It was too long for an Outlook link.]';
-      return (ar ? ['Hi ' + ct.name + ',', '', 'Our records show the following ' + what + ' from ' + co + ' unpaid as at ' + today + ':', '', list, '', 'Total outstanding: ' + total + ' across ' + n + ' ' + what + '.', '',
+      return (ar ? ['Hi ' + ct.name + ',', '', 'Our records show the following ' + what + ' from ' + co + ' unpaid as at ' + today + ':', '', list, '', 'Total outstanding: ' + total + ' across ' + n + ' ' + what + less + '.', '',
         'Could you please arrange payment, or let us know when we can expect it? If you have already paid, please send the remittance details and we will update our records.']
-        : ['Hi ' + ct.name + ',', '', 'We are processing the following ' + what + ' from you, unpaid as at ' + today + ':', '', list, '', 'Total: ' + total + ' across ' + n + ' ' + what + '.', '',
+        : ['Hi ' + ct.name + ',', '', 'We are processing the following ' + what + ' from you, unpaid as at ' + today + ':', '', list, '', 'Total: ' + total + ' across ' + n + ' ' + what + less + '.', '',
         'Please let us know if anything here does not match your records.']).concat(['', 'Kind regards,', co]).join('\n');
     };
     var $ = function (id) { return document.getElementById(id); }, dlg = $('ua-dlg');
@@ -348,7 +381,7 @@ QB.app({
       });
     }
     $('ua-dlg-t').textContent = 'Email draft for ' + ct.name + ' (not sent)';
-    $('ua-dlg-s').textContent = n + ' ' + what + ' totalling ' + total + ', as filtered in the report. Review it, then open it in Outlook or copy it.';
+    $('ua-dlg-s').textContent = n + ' ' + what + less + ' totalling ' + total + ', as filtered in the report. Review it, then open it in Outlook or copy it.';
     // QuickBooks keeps the customer's billing email on each invoice (BillEmail): use it when there is one; bills carry none
     $('ua-to').value = ct.email || '';
     $('ua-sub').value = (ar ? 'Payment reminder: unpaid ' + what + ' – ' : 'Bills we are processing – ') + ct.name + ' – ' + today;
@@ -368,7 +401,7 @@ QB.app({
       sheets.push({ name: s.label + ' by contact', rows: rows, widths: [36, 10, 14, 14, 14, 14, 14, 16, 12] });
     });
     var items = [['Type', 'Contact', 'Num', 'Date', 'Due date', 'Days past due', 'Open balance', 'Currency', 'Balance in currency'].map(function (t) { return { v: t, s: 'bold' }; })];
-    x.sides.forEach(function (s) { s.contacts.forEach(function (ct) { ct.items.forEach(function (r) { items.push([s.key === 'ar' ? 'Invoice' : 'Bill', r.name, r.number, r.date, r.due, r.age > 0 ? r.age : '', { v: r.balance, s: 'money' }, r.cur, { v: r.own, s: 'money' }]); }); }); });
+    x.sides.forEach(function (s) { s.contacts.forEach(function (ct) { ct.items.forEach(function (r) { items.push([r.kind || (s.key === 'ar' ? 'Invoice' : 'Bill'), r.name, r.number, r.date, r.due, r.age > 0 ? r.age : '', { v: r.balance, s: 'money' }, r.cur, { v: r.own, s: 'money' }]); }); }); });
     sheets.push({ name: 'Invoices and bills', rows: items, widths: [10, 36, 12, 12, 12, 12, 16, 10, 16] });
     return sheets;
   }

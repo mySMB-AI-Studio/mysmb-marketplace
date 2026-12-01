@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const banner = (t) => text(t.doc, '#qb-banner'), body = (t) => text(t.doc, '#qb-body');
 const green = (t) => t.doc.querySelector('#qb-banner').className.includes('pass'), red = (t) => t.doc.querySelector('#qb-banner').className.includes('fail');
 const fmt = (v) => (v < 0 ? '-' : '') + 'A\\$' + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '\\.');
-const FX = (over) => Object.assign({ open_invoices: F.invoices, open_bills: F.billsTied, bs_today: F.bs, company_info: () => F.companyInfo, prefs: () => F.prefs }, over || {});
+const FX = (over) => Object.assign({ open_invoices: F.invoices, open_bills: F.billsTied, ar_detail: F.arDetail, ap_detail: F.apDetail, bs_today: F.bs, company_info: () => F.companyInfo, prefs: () => F.prefs }, over || {});
 const go = async (over, opts, set) => { const m = man(); Object.keys(set || {}).forEach((k) => { m.inputs.find((i) => i.name === k).default = set[k]; }); const t = await run('ua', m, FX(over), Object.assign({ bundleInputs: true }, opts || {})); await wait(60); return t; };
 const view = async (t, v) => { const el = t.doc.getElementById('qb-view'); el.value = v; el.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(20); };
 const pick = async (t, label, v) => { const el = [...t.doc.querySelectorAll('#qb-controls label.ctl')].find((l) => l.childNodes[0].textContent === label).querySelector('select'); el.value = v; el.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(20); };
@@ -85,6 +85,32 @@ const r2 = (v) => Math.round(v * 100) / 100;
   // tampered or failed sources
   const tt = await go({ bs_today: tamperBs(/^total accounts receivable/i, 50) });
   ok('ua: A/R on the balance sheet $50 off → the receivables tie fails with the out-of-balance amount, red', /✗ Receivables total = A\/R on the balance sheet/.test(banner(tt)) && /out of balance -A\$50\.00/.test(banner(tt)) && red(tt), banner(tt).slice(0, 500));
+
+  // Sandbox Company AU (QA, 1 Dec 2026): receivables were A$200.00 more than A/R, because a credit isn't an invoice. QuickBooks' A/R ageing detail
+  // lists every open A/R item; the report takes the credit memos, unapplied payments and journal entries from it, so the totals tie.
+  const civ = inv[0], dRow = (d) => ({ type: 'Data', ColData: d.map((v) => (v && typeof v === 'object' ? v : { value: v })) });
+  const detail = (rows) => () => ({ Header: { ReportName: 'AgedReceivableDetail' }, Columns: { Column: ['Date', 'Transaction Type', 'Num', 'Customer', 'Due Date', 'Amount', 'Open Balance'].map((t, i) => ({ ColTitle: t, ColType: i >= 5 ? 'Money' : 'String' })) },
+    Rows: { Row: [{ type: 'Section', Header: { ColData: [{ value: 'Current' }] }, Rows: { Row: rows.map(dRow) }, Summary: { ColData: [{ value: 'Total for Current' }] } }] } });
+  const credits = detail([
+    [civ.TxnDate, { value: 'Invoice', id: civ.Id }, civ.DocNumber, { value: civ.CustomerRef.name, id: civ.CustomerRef.value }, civ.DueDate, String(civ.TotalAmt), String(civ.Balance)],
+    ['2026-09-20', { value: 'Credit Memo', id: '501' }, 'CM-7', { value: civ.CustomerRef.name, id: civ.CustomerRef.value }, '2026-09-20', '-200.00', '-200.00'],
+    ['2026-09-22', { value: 'Payment', id: '502' }, '', { value: 'Walk-in Pty Ltd', id: '990' }, '', '-50.00', '-50.00']]);
+  const tc = await go({ ar_detail: credits, bs_today: tamperBs(/^total accounts receivable/i, -250) });
+  ok('ua: a credit memo and an unapplied payment from the A/R ageing detail count as credits — the receivables tie passes, green', green(tc) && new RegExp('Receivables total = A/R on the balance sheet \\(today\\) — ' + fmt(r2(AR - 250)) + ' vs balance sheet ' + fmt(r2(AR - 250))).test(banner(tc)), banner(tc).slice(0, 700));
+  ok('ua: the invoice in the ageing detail is not counted twice; the tiles count invoices and credits apart', new RegExp('Owed to you' + fmt(r2(AR - 250))).test(body(tc)) && new RegExp(inv.length + ' invoices? · 2 credits').test(body(tc)) && /and 2 credits/.test(banner(tc)), body(tc).slice(0, 300));
+  ok('ua: a customer with only an unapplied payment gets a row', [...tc.doc.querySelectorAll('#ua-grid-ar tbody tr')].some((r) => /Walk-in Pty Ltd/.test(r.textContent) && /-A\$50\.00/.test(r.textContent)));
+  await view(tc, 'items');
+  ok('ua: the Invoices and bills view names each credit by its QuickBooks type', /CM-7.*Credit Memo/.test(text(tc.doc, '#ua-grid-ar')) && /Payment/.test(text(tc.doc, '#ua-grid-ar')), text(tc.doc, '#ua-grid-ar').slice(0, 400));
+  await view(tc, 'contacts');
+  const cmb = [...tc.doc.querySelectorAll('#ua-grid-ar .ua-draft')].find((b) => b.closest('tr').textContent.includes(civ.CustomerRef.name));
+  cmb.dispatchEvent(new tc.w.MouseEvent('click', { bubbles: true })); await wait(10);
+  const cm = tc.doc.getElementById('ua-body').value;
+  ok('ua: the email draft lists the credit memo as its own line and says "less 1 credit"', /CM-7 \(Credit Memo\)/.test(cm) && /across 1 invoice, less 1 credit\./.test(cm), cm);
+  tc.doc.getElementById('ua-close').click();
+  const tn = await go({ bs_today: tamperBs(/^total accounts receivable/i, -200) });
+  ok('ua: a credit QuickBooks does not list leaves the tie out of balance by its amount (the Sandbox Company AU case), red', /✗ Receivables total = A\/R on the balance sheet/.test(banner(tn)) && /out of balance A\$200\.00/.test(banner(tn)) && red(tn), banner(tn).slice(0, 500));
+  const tfd = await go({}, { fail: { ar_detail: { code: 'tool_error', message: 'boom' } } });
+  ok('ua: the A/R ageing detail fails to load → the invoices still show and the banner says what is missing, red', /Receivables — who owes you/.test(body(tfd)) && /get_report_aged_receivable_detail/.test(banner(tfd)) && red(tfd), banner(tfd).slice(0, 500));
   const tp = await go({ bs_today: tamperBs(/^total accounts payable/i, -20) });
   ok('ua: A/P on the balance sheet $20 short → the payables tie fails, red', /✗ Payables total = A\/P on the balance sheet/.test(banner(tp)) && /out of balance A\$20\.00/.test(banner(tp)) && red(tp), banner(tp).slice(0, 500));
   const tb = await go({}, { fail: { open_bills: { code: 'tool_error', message: 'boom' } } });

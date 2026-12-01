@@ -8,6 +8,8 @@
   "bindings": [
     { "id": "open_invoices", "tool": { "mcp": "quickbooks-accounting", "name": "list_invoice" }, "params": { "where": { "kind": "static", "value": "Balance > '0'" }, "orderBy": { "kind": "static", "value": "DueDate" }, "maxResults": { "kind": "static", "value": 1000 } } },
     { "id": "open_bills", "tool": { "mcp": "quickbooks-accounting", "name": "list_bill" }, "params": { "where": { "kind": "static", "value": "Balance > '0'" }, "orderBy": { "kind": "static", "value": "DueDate" }, "maxResults": { "kind": "static", "value": 1000 } } },
+    { "id": "ar_detail", "tool": { "mcp": "quickbooks-accounting", "name": "get_report_aged_receivable_detail" }, "params": {} },
+    { "id": "ap_detail", "tool": { "mcp": "quickbooks-accounting", "name": "get_report_aged_payable_detail" }, "params": {} },
     { "id": "bs_today", "tool": { "mcp": "quickbooks-accounting", "name": "get_report_balance_sheet" }, "params": { "end_date": { "kind": "context", "source": "now.date" }, "accounting_method": { "kind": "static", "value": "Accrual" } } },
     { "id": "company_info", "tool": { "mcp": "quickbooks-accounting", "name": "qbo_query" }, "params": { "query": { "kind": "static", "value": "SELECT * FROM CompanyInfo" } } },
     { "id": "prefs", "tool": { "mcp": "quickbooks-accounting", "name": "get_preferences" }, "params": {} }

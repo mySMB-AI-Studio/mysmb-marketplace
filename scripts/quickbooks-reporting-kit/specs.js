@@ -16,7 +16,7 @@ module.exports = {
     contains: ['Civica Pty Ltd', '91 and over', 'TOTAL'], checks: ['Grand total = A/R on the balance sheet (today)', 'Ageing detail open balance = summary total'] },
   ap: { primary: 'aged_payables', fx: (F) => ({ aged_payables: F.ap, aged_payable_detail: (p) => { F.ap(); return F.apDetail(p); }, open_bills: F.bills, bs_today: F.bs, company_info: CI(F), prefs: PR(F) }),
     contains: ['Adaptovate Pty Ltd - AUD', 'Payment schedule', 'TOTAL'], checks: ['Grand total = A/P on the balance sheet (today)', 'Ageing detail open balance = summary total'] },
-  ua: { primary: 'bs_today', fx: (F) => ({ open_invoices: F.invoices, open_bills: F.billsTied, bs_today: F.bs, company_info: CI(F), prefs: PR(F) }),
+  ua: { primary: 'bs_today', fx: (F) => ({ open_invoices: F.invoices, open_bills: F.billsTied, ar_detail: F.arDetail, ap_detail: F.apDetail, bs_today: F.bs, company_info: CI(F), prefs: PR(F) }),
     contains: ['Receivables — who owes you', 'Payables — who you owe', 'Civica Pty Ltd', 'Draft email', 'TOTAL'], checks: ['Receivables total = A/R on the balance sheet (today)', 'Payables total = A/P on the balance sheet (today)'] },
   gst: { primary: 'gst_summary', fx: (F) => ({ gst_summary: F.taxSummaryByAgency, tax_agencies: F.taxAgencies, gst_probe: F.taxSummaryByAgency, bs_end: F.bs, company_info: CI(F), prefs: PR(F) }), contains: ['G1 TOTAL SALES', '1A GST ON SALES', '9 REFUND OR PAYMENT DUE', 'Refund due from the ATO'],
     checks: ['1A − 1B = 9', 'G1 = net amount + tax amount + GST-free sales'], snapshotInputs: { start_date: '2026-04-01', end_date: '2026-06-30' }, snapshotPeriod: 'April - June, 2026' },
