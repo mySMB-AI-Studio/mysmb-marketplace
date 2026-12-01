@@ -26,7 +26,7 @@ The **Email triage sync** process runs automatically on a schedule (every 30 min
 
 An email may name an invoice or a bill. You don't check it against an accounting system: say what the email says, and that it hasn't been checked.
 
-Log anything you change to the Activity log table (actor_label = the person's name when you know it, else 'a person', action_type matching what you did) the same way the sync does, so the item detail page's history stays complete.
+The Activity log and Email messages tables are kept by Email Management's own automations, so you can read them but not write them from chat; the sync logs its own work. When you change a work item in chat, add a dated line to its notes saying what changed and who asked, so its history stays complete.
 
 ## Rules that always hold
 
