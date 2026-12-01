@@ -1,0 +1,40 @@
+{
+  "contentHash": "f9d29a07b2a7ef7bc57de2659bc94f55fe9e32903eb29fa645016001f9f7f2c4",
+  "definition": {
+    "connections": [
+      {
+        "key": "outlook_read",
+        "label": "Outlook mailbox (read)",
+        "oneOf": [
+          "m365-mail-read"
+        ],
+        "required": true,
+        "scope": "either"
+      },
+      {
+        "key": "outlook_send",
+        "label": "Outlook draft replies",
+        "oneOf": [
+          "m365-mail-send"
+        ],
+        "required": false,
+        "scope": "either"
+      }
+    ],
+    "knowledge": [],
+    "lists": [],
+    "people": [],
+    "settings": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "tasks": [],
+    "tenantSettings": [],
+    "version": 2
+  },
+  "description": "Connect the Outlook mailbox to read (required) and, optionally, Outlook for saving draft replies. Email Management only drafts replies; a person reviews and sends them in Outlook.",
+  "kind": "setup",
+  "name": "Email Management setup",
+  "originKey": "3c82e4b6-1983-4e29-a9e9-d793b687244d"
+}
