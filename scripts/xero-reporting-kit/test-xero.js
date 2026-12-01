@@ -202,6 +202,22 @@ const retryFast = (h) => h.replace("XK.app({\n  title:", "XK.app({\n  retryMs: 1
     ok('plParts: "Non-operating Income" counts as other income', pn.otherIncome === 97.05, pn);
     ok('plParts: "Non-operating Expenses" are other expenses, not operating expenses', pn.otherExpenses === 50 && pn.opex === 300, pn);
     ok('plParts: Net profit = Gross profit + Other income − Operating expenses − Other expenses (non-operating layout)', XK.near(pn.np, Math.round((pn.gp + pn.otherIncome - pn.opex - pn.otherExpenses) * 100) / 100), pn);
+    // Xero's live response for the Demo Company (AU), 1 Jul to 1 Dec 2026 (seen on QA, 1 Dec 2026): section titles start
+    // with a space (" Income", " Less Cost Of Sales", " Less Operating Expenses", " Non-operating Income").
+    const live = { Reports: [{ ReportID: 'ProfitAndLoss', ReportName: 'Profit and Loss', ReportTitles: ['Profit & Loss', 'Demo Company (AU)', '1 July 2026 to 1 December 2026'], Rows: [
+      { RowType: 'Header', Cells: [{ Value: '' }, { Value: '1 Dec 26' }] },
+      sec(' Income', [row('Sales', '59944.32'), tot('Total Income', '59944.32')]),
+      sec(' Less Cost Of Sales', [row('Purchases', '763.64'), tot('Total Cost Of Sales', '763.64')]),
+      sec('', [row('GROSS PROFIT', '59180.68')]),
+      sec(' Less Operating Expenses', [row('Rent', '5573.86'), row('Wages and Salaries', '40200.00'), row('Advertising', '16341.41'), tot('Total Operating Expenses', '62115.27')]),
+      sec('', [row('OPERATING PROFIT', '-2934.59')]),
+      sec(' Non-operating Income', [row('Interest Income', '97.05'), tot('Total Non-operating Income', '97.05')]),
+      sec('', [row('NET PROFIT', '-2837.54')]),
+    ] }] };
+    const pl = XK.plParts(XK.walk(live));
+    ok('plParts: a section title with a leading space (" Non-operating Income", as Xero sends it) still counts as other income', pl.otherIncome === 97.05, pl);
+    ok('plParts: leading-space titles keep cost of sales and operating expenses (" Less Cost Of Sales", " Less Operating Expenses")', pl.cos === 763.64 && pl.opex === 62115.27, pl);
+    ok('plParts: Net profit = Gross profit + Other income − Operating expenses with the leading-space titles Xero sends (59,180.68 + 97.05 − 62,115.27 = −2,837.54)', XK.near(pl.np, -2837.54) && XK.near(pl.np, Math.round((pl.gp + pl.otherIncome - pl.opex - pl.otherExpenses) * 100) / 100), pl);
     const po = XK.plParts(XK.walk(F.pnl({ fromDate: '2026-07-01', toDate: '2026-09-30' })));
     ok('plParts: the classic layout is unchanged ("Other Income", "Less Operating Expenses")', po.otherIncome === 224.55 && po.otherExpenses === 0 && po.opex > 0 && XK.near(po.np, Math.round((po.gp + po.otherIncome - po.opex) * 100) / 100), po);
   }

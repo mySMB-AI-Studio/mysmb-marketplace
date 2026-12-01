@@ -39,7 +39,9 @@ var XK = (function () {
       var c = r.Cells || [];
       if (r.RowType === 'Header') { out.columns = c.slice(1).map(function (x) { return (x && x.Value) || ''; }); return; }
       if (r.RowType !== 'Section') { if (c.length) out.lines.push({ kind: 'total', depth: 0, label: lbl(c), group: lbl(c), parent: null, calc: true, fixed: true, values: vals(c), path: [] }); return; }
-      var title = String(r.Title || ''), kids = r.Rows || [];
+      // Xero sends some section titles with a leading space (" Income", " Non-operating Income"): trim once here so every
+      // exact title match (Less …, Other / Non-operating Income, Bank, Equity, Total <section>) sees the plain wording.
+      var title = String(r.Title || '').trim(), kids = r.Rows || [];
       if (title && !kids.length) { parent = title; out.lines.push({ kind: 'header', depth: 0, label: title, group: title, parent: null, values: [], path: [] }); return; }
       // An untitled section is computed lines (Gross Profit, Net Profit, Total Assets…) unless it holds account rows or a
       // SummaryRow (Bank Summary puts its accounts and Total in one untitled section).
