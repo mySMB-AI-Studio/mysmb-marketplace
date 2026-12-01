@@ -115,7 +115,7 @@ details>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand)
 </section>
 
 <section aria-label="Load status">
-  <div id="loadBanner" class="banner">Retrieving mail, Xero and folder data…</div>
+  <div id="loadBanner" class="banner">Retrieving mail and folder data…</div>
   <div id="errBanner" class="banner err hid"></div>
   <div id="workqNote" class="banner hid"></div>
 </section>
@@ -770,46 +770,9 @@ details>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand)
         }
       }
 
-      // Xero cross-check: one connection assumed (list_connections' first
-      // result), matching this report's single-organisation scope.
+      // Email Management is Outlook-only: invoice and bill numbers found in
+      // correspondence are listed as stated, not checked against an accounting system.
       var invoiceMatches = {};
-      try {
-        showLoad('Checking Xero for matching invoices and bills…');
-        var connections = await MyHubReport.getData('xero_connections', {});
-        if (connections && connections.length) {
-          var tenantId = connections[0].tenantId;
-          var org = await MyHubReport.getData('xero_organisation', { org: tenantId });
-          coverage.xeroOrg = (org && org.Organisations && org.Organisations[0] && org.Organisations[0].Name) || tenantId;
-          coverage.xeroAvailable = true;
-          var allNums = {};
-          allActionable.forEach(function(m){ invoiceNumbers((m.subject||'')+' '+(m.bodyPreview||'')).forEach(function(n){ allNums[n]=true; }); });
-          var numList = Object.keys(allNums).slice(0, 10); // bounded: avoid an unbounded run of sequential calls
-          if (Object.keys(allNums).length > numList.length) {
-            coverage.notes.push('Only the first '+numList.length+' invoice/bill-like numbers found in correspondence were checked against Xero in this run.');
-          }
-          for (var ni=0; ni<numList.length; ni++) {
-            var num = numList[ni];
-            try {
-              var res = await MyHubReport.getData('xero_invoice_lookup', { org: tenantId, where: 'InvoiceNumber=="'+num+'"' });
-              var inv = res && res.Invoices && res.Invoices[0];
-              if (inv) {
-                invoiceMatches[num] = {
-                  number: inv.InvoiceNumber, type: inv.Type, status: inv.Status,
-                  amount: inv.Total, amountDue: inv.AmountDue,
-                  dueDate: inv.DueDateString ? inv.DueDateString.slice(0,10) : (inv.DueDate || ''),
-                  onlineUrl: inv.Type==='ACCPAY'
-                    ? 'https://go.xero.com/AccountsPayable/View.aspx?InvoiceID='+inv.InvoiceID
-                    : 'https://go.xero.com/AccountsReceivable/View.aspx?InvoiceID='+inv.InvoiceID
-                };
-              }
-            } catch (err) { /* one missing number shouldn't stop the run */ }
-          }
-        } else {
-          coverage.notes.push('No Xero connection is available, so invoice and bill numbers in correspondence were not cross-checked.');
-        }
-      } catch (err) {
-        coverage.notes.push('Xero check failed: '+(err && err.message ? err.message : err)+'.');
-      }
 
       ITEMS = buildItems(allActionable, folders, invoiceMatches);
       EMAILS = emailsRaw.concat(carried).map(function(m){
@@ -857,7 +820,7 @@ details>summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand)
         '<b>Reconciliation:</b> '+coverage.actionable+' actionable + '+coverage.nonActionable+' non-actionable = '+coverage.analysed+' analysed.',
         '<b>Reporting window:</b> '+fromLabelDate+' 00:00 to '+toLabelDate+' 23:59 '+tz+', queried from '+esc(windowStartIso)+'.',
         '<b>Two most recent emails:</b> '+(coverage.evidenceEmails.map(function(e){ return '"'+esc(e.subj)+'" from '+esc(e.sender)+', '+esc(e.when)+'. Preview: '+esc(e.bodyPreview||'(empty)')+'.'; }).join(' ') || 'Not available.'),
-        '<b>Xero:</b> '+(coverage.xeroAvailable ? ('read in this run from the '+esc(coverage.xeroOrg)+' organisation (invoice/bill lookup by number).') : 'no Xero connection was available in this run, so no invoice or bill numbers were cross-checked.'),
+        '<b>Accounting system:</b> not read. Email Management works from Outlook only, so invoice and bill numbers in correspondence are not cross-checked.',
         '<b>Attachments:</b> listed where Microsoft Graph reports hasAttachments true; attachment contents were not read by this report.',
         '<b>Not accessible:</b> any folder requiring the m365-mail-shared connection (shared mailboxes), and anything list_mail_folders could not enumerate within its depth limit.',
         '<b>Message bodies:</b> full bodies were read only for the two most recent emails listed above (evidence anchor). Every other message is described from subject, sender and preview text only, and classification is marked unverified where that matters.',

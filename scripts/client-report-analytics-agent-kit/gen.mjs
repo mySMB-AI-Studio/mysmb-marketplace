@@ -2,7 +2,7 @@
 // WARNING (27 Nov 2026): plugins/client-report-analytics-agent on dev has drifted ahead of this kit (the Email
 // Management agent, its mail servers, capabilities and process were added outside it). Running this generator as is
 // DELETES them. The Xero official-MCP change was applied to the dev files directly (same edits as below, contentHash
-// recomputed) and here; bring the Email Management parts into this kit before regenerating.
+// recomputed) and here. Email Management moved to its own package (plugins/email-management) on 1 Dec 2026.
 // Also applied to dev directly (27 Nov 2026): the BAS checks moved from the xero.bas_checks.read capability on the
 // retiring xero-accounting server to the 'BAS readiness checks' automation (bas-checks/, xero-api), and the agent no
 // longer bundles xero-accounting. This generator still emits the old capability, slot and server.
