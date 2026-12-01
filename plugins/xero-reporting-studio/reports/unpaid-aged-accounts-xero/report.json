@@ -1,45 +1,310 @@
 {
-  "title": "Xero Unpaid & Aged Accounts",
-  "description": "Aged receivables and payables from Xero, grouped by organisation and contact, with aging-bucket tiles, a chart and a review-only email draft per contact.",
-  "tags": ["xero", "accounts-receivable", "accounts-payable", "ageing", "unpaid"],
-  "fileName": "unpaid-aged-accounts-xero.html",
   "dataBindings": {
-    "inputs": [
-      { "name": "org", "label": "Organisation", "type": "string", "default": "" }
-    ],
     "bindings": [
       {
-        "id": "connections",
-        "tool": { "mcp": "xero-api", "name": "list_connections" },
-        "params": {}
-      },
-      {
-        "id": "organisation",
-        "tool": { "mcp": "xero-api", "name": "get_organisation" },
+        "id": "ar_invoices",
         "params": {
-          "xero_tenant_id": { "kind": "input", "input": "org" }
+          "order": {
+            "kind": "static",
+            "value": "DueDate ASC"
+          },
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "statuses": {
+            "kind": "static",
+            "value": "AUTHORISED"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCREC\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
         }
       },
       {
-        "id": "ar_invoices",
-        "tool": { "mcp": "xero-api", "name": "list_invoices" },
+        "id": "ar_credit_notes",
         "params": {
-          "xero_tenant_id": { "kind": "input", "input": "org" },
-          "where": { "kind": "static", "value": "Type==\"ACCREC\"" },
-          "statuses": { "kind": "static", "value": "AUTHORISED" },
-          "order": { "kind": "static", "value": "DueDate ASC" }
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCRECCREDIT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_credit_notes"
+        }
+      },
+      {
+        "id": "ar_overpayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"RECEIVE-OVERPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_overpayments"
+        }
+      },
+      {
+        "id": "ar_prepayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"RECEIVE-PREPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_prepayments"
         }
       },
       {
         "id": "ap_invoices",
-        "tool": { "mcp": "xero-api", "name": "list_invoices" },
         "params": {
-          "xero_tenant_id": { "kind": "input", "input": "org" },
-          "where": { "kind": "static", "value": "Type==\"ACCPAY\"" },
-          "statuses": { "kind": "static", "value": "AUTHORISED" },
-          "order": { "kind": "static", "value": "DueDate ASC" }
+          "order": {
+            "kind": "static",
+            "value": "DueDate ASC"
+          },
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "statuses": {
+            "kind": "static",
+            "value": "AUTHORISED"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCPAY\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "ap_credit_notes",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCPAYCREDIT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_credit_notes"
+        }
+      },
+      {
+        "id": "ap_overpayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"SPEND-OVERPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_overpayments"
+        }
+      },
+      {
+        "id": "ap_prepayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"SPEND-PREPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_prepayments"
+        }
+      },
+      {
+        "id": "tb",
+        "params": {
+          "date": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "paymentsOnly": {
+            "kind": "static",
+            "value": false
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "get_trial_balance"
+        }
+      },
+      {
+        "id": "org",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "get_organisation"
+        }
+      },
+      {
+        "id": "connections",
+        "params": {},
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_connections"
         }
       }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "Receivables and payables",
+        "label": "Show",
+        "name": "show",
+        "options": [
+          "Receivables and payables",
+          "Receivables",
+          "Payables"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "Any date",
+        "label": "Issued",
+        "name": "issued",
+        "options": [
+          "Any date",
+          "This month",
+          "Last month",
+          "This quarter",
+          "Last quarter",
+          "This financial year",
+          "Last financial year"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "",
+        "label": "Organisation",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      },
+      {
+        "default": 1,
+        "label": "Page",
+        "max": 20,
+        "min": 1,
+        "name": "page",
+        "type": "number"
+      },
+      {
+        "default": "Bookkeeper",
+        "label": "View as",
+        "name": "persona",
+        "options": [
+          "Client",
+          "Bookkeeper",
+          "Practitioner",
+          "Executive"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":1,\"hdr\":1,\"ftr\":1,\"style\":\"xero\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"today\",\"c\":\"none\",\"v\":\"contacts\",\"o\":\"\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
     ]
-  }
+  },
+  "description": "Live, validated Xero Unpaid & Aged Accounts report — receivables and payables side by side by contact, aged by days past the due date, tied to Accounts Receivable and Accounts Payable, with a review-only email draft per contact.",
+  "fileName": "unpaid-aged-accounts-xero.html",
+  "tags": [
+    "xero",
+    "accounts-receivable",
+    "accounts-payable",
+    "ageing",
+    "unpaid"
+  ],
+  "title": "Xero Unpaid & Aged Accounts"
 }
