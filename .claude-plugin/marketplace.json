@@ -4655,10 +4655,75 @@
         }
       },
       "name": "client-report-analytics-agent",
-      "reports": "reports",
       "version": "0.0.0",
       "displayName": "Client Reporting Agent",
       "source": "./plugins/client-report-analytics-agent"
+    },
+    {
+      "branding": {
+        "logo": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwRjZDQkQiLz48cmVjdCB4PSIxMiIgeT0iMTgiIHdpZHRoPSI0MCIgaGVpZ2h0PSIyOCIgcng9IjQiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNMTMgMjFsMTkgMTQgMTktMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBGNkNCRCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48Y2lyY2xlIGN4PSI0NyIgY3k9IjQ0IiByPSI5IiBmaWxsPSIjMTNBMTBFIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41Ii8+PHBhdGggZD0iTTQyLjggNDQuMmwzIDMgNS42LTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==",
+        "tagline": "Your practice inbox, triaged into work items"
+      },
+      "category": "productivity",
+      "content": {
+        "agents": [
+          "content/agents/38df9dbd-d95d-46f2-a923-5cb01f3f2265.json"
+        ],
+        "automations": [],
+        "capabilities": [
+          "content/capabilities/3adfcb5c-e75a-49c3-9c71-7b3453d33adc.json",
+          "content/capabilities/945ba9e5-a472-4839-a352-f626b77b13ef.json",
+          "content/capabilities/28ec1d91-1c75-442f-b09f-fe093a352123.json",
+          "content/capabilities/5c7a46f7-69ee-4fc4-a5b4-94ba82b5c498.json"
+        ],
+        "formTemplates": [],
+        "forms": [],
+        "pages": [
+          "content/pages/d568ee97-4f56-47da-b7b3-8414afaf08d1.json",
+          "content/pages/51d93d02-4519-4a2f-9452-a67f6a88bf57.json"
+        ],
+        "processes": [
+          "content/processes/20221fb7-6622-43aa-bf15-9274f4e2da2d.json"
+        ],
+        "recordTypes": [
+          "content/record-types/92b96be0-d5b6-4463-a561-2d72b0d9752a.json",
+          "content/record-types/bc8a0e6c-2c7a-4832-a1de-db0206a42b36.json",
+          "content/record-types/0b46a3e5-dd0e-4f41-8619-4c38a7ead803.json",
+          "content/record-types/5ea4755c-98e7-437e-80aa-750d37dbc594.json"
+        ],
+        "setups": [
+          "content/setups/3c82e4b6-1983-4e29-a9e9-d793b687244d.json"
+        ],
+        "workqTemplates": []
+      },
+      "description": "Keeps a practice's Email work items board current from the connected Outlook mailbox: reads new mail every 30 minutes in business hours, files noise, groups real mail into work items, scores priority and suggests an owner. In chat it assigns, changes status, snoozes, drafts replies (never sent) and raises WorkQ items. Outlook only.",
+      "listing": {
+        "agent": {
+          "outcomes": [
+            "Every real client email ends up on one work item, never duplicated, with a priority and a suggested owner",
+            "Noise is filed out of the way, and a person can teach it which senders to ignore",
+            "Replies are drafted for a person to review and send; nothing is ever sent by the agent",
+            "A WorkQ item is raised for a work item at most once"
+          ],
+          "processes": [
+            "email-triage-sync"
+          ],
+          "requiredCapabilities": [
+            "m365.mail.list",
+            "m365.mail.search",
+            "m365.mail.get",
+            "m365.mail.draft_reply"
+          ],
+          "role": "Email triage and follow-up for a bookkeeping practice (Outlook)",
+          "setupEffort": "minutes"
+        }
+      },
+      "name": "email-management",
+      "reports": "reports",
+      "tags": [],
+      "version": "0.1.0",
+      "displayName": "Email Management",
+      "source": "./plugins/email-management"
     },
     {
       "branding": {

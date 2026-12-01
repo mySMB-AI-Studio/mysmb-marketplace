@@ -1,18 +1,19 @@
 {
-  "contentHash": "7613b7f593996c4482737898fef195c19c7327da12b44be20fa6672c224d8c88",
+  "contentHash": "e4310ba01b17125f19b975929075740bf6e9110a8b2dd7c7edab21449911e3a5",
   "definition": {
     "bindings": [
       {
         "argMap": {
-          "id": "id",
           "includeJunk": "includeJunk",
-          "mailbox": "mailbox"
+          "limit": "limit",
+          "mailbox": "mailbox",
+          "query": "query"
         },
         "scopes": [
           "Mail.Read"
         ],
         "server": "m365-mail-read",
-        "tool": "get_email"
+        "tool": "search_emails"
       }
     ],
     "idempotency": {
@@ -21,29 +22,41 @@
     "inputsSchema": {
       "additionalProperties": false,
       "properties": {
-        "id": {
-          "description": "Email message id.",
-          "type": "string"
-        },
         "includeJunk": {
           "description": "Include provider-designated Junk. Omit to exclude it.",
           "type": "boolean"
         },
+        "limit": {
+          "description": "Max messages to return.",
+          "type": "integer"
+        },
         "mailbox": {
-          "description": "A shared mailbox, if connected.",
+          "description": "A shared mailbox to search instead of the signed-in user's own, if connected.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Search text.",
           "type": "string"
         }
       },
       "required": [
-        "id"
+        "query"
       ],
       "type": "object"
     },
-    "key": "m365.mail.get",
+    "key": "m365.mail.search",
     "kind": "capability",
-    "originKey": "ed9233d2-1b7d-480e-815f-4000bcd46351",
+    "originKey": "5c7a46f7-69ee-4fc4-a5b4-94ba82b5c498",
     "outputsSchema": {
       "additionalProperties": true,
+      "properties": {
+        "messages": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "permissionRequirements": [
@@ -51,9 +64,9 @@
     ],
     "schemaVersion": 1,
     "sideEffectClass": "read",
-    "title": "Read one Outlook message"
+    "title": "Search Outlook mail"
   },
   "kind": "capability",
-  "name": "Read one Outlook message",
-  "originKey": "ed9233d2-1b7d-480e-815f-4000bcd46351"
+  "name": "Search Outlook mail",
+  "originKey": "5c7a46f7-69ee-4fc4-a5b4-94ba82b5c498"
 }
