@@ -16,8 +16,8 @@ const text = (t, sel) => (t.doc.querySelector(sel) || { textContent: '' }).textC
 // Xero rows are now computed in the report from raw Xero data (xero-fan.js), so their connector totals always match
 // their rows. The kit's integrity checks are still exercised with deliberately broken envelopes, fed through the
 // MYOB binding (which still returns a server-built envelope); case 1 also runs the real Xero fan-out.
-const { counted, accounts, orgs } = require('../xero-raw.js');
-const xc = (contacts) => ({ x_contacts: () => counted('Contacts', contacts), x_accounts: () => accounts(1, 9), x_invoices: () => counted('Invoices', 5), x_bills: () => counted('Invoices', 3), x_employees: () => counted('Employees', 1) });
+const { counted, employees, accounts, orgs } = require('../xero-raw.js');
+const xc = (contacts) => ({ x_contacts: () => counted('Contacts', contacts), x_accounts: () => accounts(1, 9), x_invoices: () => counted('Invoices', 5), x_bills: () => counted('Invoices', 3), x_employees: employees(1) });
 const xeroReal = () => orgs([{ tenantId: 'xt-1', tenantName: 'Northside Plumbing', fx: xc(42) }, { tenantId: 'xt-2', tenantName: 'Southgate Services', fx: xc(11) }]);
 // Everything through MYOB, with Xero connected but holding no organisations.
 const viaMyob = (rows, totals) => Object.assign(orgs([]), { myob: env(rows, totals) });

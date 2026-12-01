@@ -9,11 +9,12 @@ const REF = 'reports/client-summary', man = manifest(REF);
 
 // Xero side: raw Xero responses per organisation (xero-raw.js), read by the report's own fan-out (xero-fan.js) the way
 // the retired get_practice_client_summary did server-side: page-1 counts from Xero's pagination.itemCount, accounts
-// counted (bank accounts = Type BANK), employees soft (a failure is N/A, not an error).
-const { counted, accounts, orgs } = require('../xero-raw.js');
-const counts = (contacts, bank, other, invoices, bills, employees) => ({
+// counted (bank accounts = Type BANK). Employees come from the Xero Payroll AU API connector (xero-payroll-au-api):
+// active employees across pages, and when there are none to read the cell is N/A with the reason, never an error.
+const { counted, employees, accounts, orgs } = require('../xero-raw.js');
+const counts = (contacts, bank, other, invoices, bills, emps) => ({
   x_contacts: () => counted('Contacts', contacts), x_accounts: () => accounts(bank, other),
-  x_invoices: () => counted('Invoices', invoices), x_bills: () => counted('Invoices', bills), x_employees: () => counted('Employees', employees) });
+  x_invoices: () => counted('Invoices', invoices), x_bills: () => counted('Invoices', bills), x_employees: employees(emps) });
 const IRVINE = { tenantId: 'xt-1', tenantName: 'Irvine Jackson Pty Ltd', updatedDateUtc: '2026-10-07T09:12:46.7748050', fx: counts(42, 2, 66, 120, 54, 6) };
 const SOUTHGATE = { tenantId: 'xt-2', tenantName: 'Southgate Services Ltd', fx: counts(11, 1, 54, 30, 18, 2) };
 const xeroOk = () => orgs([IRVINE, SOUTHGATE]);
@@ -90,6 +91,33 @@ const myobOk = () => ({
   t = await run(REF, man, Object.assign(xeroOk(), { myob: myobOk }), { snapshotInputs: { clients: 'xt-2' } });
   ok('only the selected Xero organisation is read', t.calls.filter((c) => c.requery).every((c) => c.params.xero_tenant_id === 'xt-2'), t.calls.filter((c) => c.requery).map((c) => c.params.xero_tenant_id));
   ok('setting clients narrows Xero to just that id, MYOB (no filter requested of it) still shows its own client', t.doc.querySelectorAll('tbody tr').length === 2 && /Southgate/.test(text('tbody')) && !/Irvine Jackson/.test(text('tbody')) && /mySMB\.com/.test(text('tbody')));
+
+  // 10. employees: read from the Xero Payroll AU API connector, active only, every page; each "can't count" case is
+  // an N/A cell with its reason (tooltip), never a failed client or a report-wide notice.
+  const empBinding = man.bindings.find((b) => b.id === 'x_employees');
+  ok('employees binding reads xero-payroll-au-api list_employees, active only, paged', empBinding && empBinding.tool.mcp === 'xero-payroll-au-api' && empBinding.tool.name === 'list_employees' && empBinding.params.where.value === 'Status=="ACTIVE"' && empBinding.params.page.input === 'page', empBinding);
+  ok('no Xero report binding still asks xero-api for employees', !man.bindings.some((b) => b.tool.mcp === 'xero-api' && b.tool.name === 'list_employees'));
+  const fail = (msg) => () => { throw new Error(msg); };
+  const emp = (name, x) => ({ tenantId: 'xt-' + name, tenantName: name, fx: Object.assign(counts(5, 1, 9, 3, 2, 0), { x_employees: x }) });
+  const cellOf = (doc, name) => { const tr = [...doc.querySelectorAll('tbody tr')].find((r) => r.textContent.includes(name)); const th = [...doc.querySelectorAll('thead th')]; const i = th.findIndex((h) => h.getAttribute('data-k') === 'employees'); return tr ? tr.children[i] : null; };
+  t = await run(REF, man, Object.assign(orgs([
+    emp('Big Payroll', employees(150)),
+    emp('No Staff', employees(0)),
+    emp('No Payroll', fail('tool_error: xero-payroll-au-api.list_employees failed (404): <Response><ErrorNumber>0</ErrorNumber><Type>Error</Type><Message>Payroll has not been provisioned</Message></Response>')),
+    emp('Not Shared', fail('tool_error: xero-payroll-au-api.list_employees failed (403): {"Type":null,"Title":"Forbidden","Status":403,"Detail":"AuthenticationUnsuccessful"}')),
+    emp('Odd Error', fail('tool_error: xero-payroll-au-api.list_employees failed (500): boom'))
+  ]), { myob: myobOk }), { wait: 400 });
+  ok('no script errors (employees cases)', !t.errs.length, t.errs);
+  ok('every client still renders (no employees case fails the client)', ['Big Payroll', 'No Staff', 'No Payroll', 'Not Shared', 'Odd Error'].every((n) => cellOf(t.doc, n)) && !/Big Payroll:|No Payroll:|Not Shared:|Odd Error:/.test(text('#notices')), text('#notices'));
+  ok('150 active employees counted across 2 pages', /150/.test(cellOf(t.doc, 'Big Payroll').textContent) && t.calls.filter((c) => c.requery && c.id === 'x_employees' && c.params.xero_tenant_id === 'xt-Big Payroll').map((c) => c.params.page).join() === '1,2', t.calls.filter((c) => c.requery && c.id === 'x_employees').map((c) => c.params));
+  ok('payroll with no employees shows 0, not N/A', cellOf(t.doc, 'No Staff').textContent.trim() === '0', cellOf(t.doc, 'No Staff').outerHTML);
+  ok('no Xero Payroll: N/A with "not set up" reason', /N\/A/.test(cellOf(t.doc, 'No Payroll').textContent) && /Xero Payroll is not set up/.test(cellOf(t.doc, 'No Payroll').getAttribute('title')));
+  ok('organisation not shared with the payroll connection: N/A with reconnect reason', /not shared with the Xero Payroll AU API connection/.test(cellOf(t.doc, 'Not Shared').getAttribute('title') || ''));
+  ok('any other payroll error: N/A naming the error', /Xero Payroll employees were unavailable: .*500/.test(cellOf(t.doc, 'Odd Error').getAttribute('title') || ''));
+  t = await run(REF, man, Object.assign(xeroOk(), { myob: myobOk }), { fail: { x_employees: { code: 'needs_connection', message: 'Connect xero-payroll-au-api to see this data' } } });
+  ok('payroll connector not connected: other columns load, employees N/A says connect it, no report-wide notice', /42/.test(text('tbody')) && /Connect Xero Payroll AU API/.test(cellOf(t.doc, 'Irvine Jackson').getAttribute('title') || '') && !/connect xero/i.test(text('#notices')), text('#notices'));
+  t = await run(REF, man, Object.assign(xeroOk(), { myob: myobOk }), { fail: { x_employees: { code: 'needs_connection', message: 'Your xero-payroll-au-api sign-in has expired. Reconnect it in Settings > Connections to refresh this data' } } });
+  ok('payroll sign-in expired: same connect reason', /Connect Xero Payroll AU API/.test(cellOf(t.doc, 'Southgate').getAttribute('title') || ''));
 
   done();
 })();

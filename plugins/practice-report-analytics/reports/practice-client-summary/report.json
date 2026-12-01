@@ -28,6 +28,14 @@
         "type": "string",
         "maxLength": 64,
         "default": ""
+      },
+      {
+        "name": "page",
+        "label": "Page (set by the report: leave at 1)",
+        "type": "number",
+        "min": 1,
+        "max": 100,
+        "default": 1
       }
     ],
     "bindings": [
@@ -126,13 +134,21 @@
       {
         "id": "x_employees",
         "tool": {
-          "mcp": "xero-api",
+          "mcp": "xero-payroll-au-api",
           "name": "list_employees"
         },
         "params": {
           "xero_tenant_id": {
             "kind": "input",
             "input": "org"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Status==\"ACTIVE\""
+          },
+          "page": {
+            "kind": "input",
+            "input": "page"
           }
         }
       },
