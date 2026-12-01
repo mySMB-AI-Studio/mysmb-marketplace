@@ -6,7 +6,25 @@ protected-resource metadata at `https://api.xero.com/.well-known/oauth-protected
 
 ## Configuration
 
-No configuration variables are required.
+Xero's hosted server uses Xero's normal OAuth 2.0 sign-in (`identity.xero.com`) and does not support dynamic
+client registration, so every client needs an app registered in the Xero developer portal. This plugin uses
+**mySMB's** registered Xero app through `connection.serverClientEnv`:
+
+| Tenant env var | Meaning |
+| --- | --- |
+| `XERO_MCP_OAUTH_CLIENT_ID` | Client ID of mySMB's Xero app for this environment |
+| `XERO_MCP_OAUTH_CLIENT_SECRET` | Its client secret (Container App secret `xero-mcp-oauth-client-secret`) |
+
+When both are set on the tenant, **Connect** goes straight to Xero's sign-in. When they are not, the user is
+asked for their own app's Client ID and Secret (bring-your-own-app fallback).
+
+The Xero app must list each Workspace environment's callback as a redirect URI:
+
+- QA: `https://qa-workspace.myimpact.group/api/user/connections/oauth/callback`
+- UAT: `https://uat-workspace.myimpact.group/api/user/connections/oauth/callback`
+- Production: `https://workspace.myimpact.group/api/user/connections/oauth/callback`
+
+Shared (admin) connections use `/api/admin/service-connections/oauth/callback` on the same hosts.
 
 ## Scopes and tools
 
@@ -34,3 +52,12 @@ reports, journals, budgets and attachments.
 
 Only one extension can own an API connector, so every Xero extension binds to `xero-api` from here; this extension
 has to be installed wherever those tiles, reports and automations run.
+
+## Xero Projects API connector (tiles, reports, automations)
+
+A second API connector, **Xero Projects API** (name `xero-projects-api`), reads Xero Projects: `list_projects`,
+`get_project`, `list_project_users`, `list_tasks`, `get_task` and `list_time_entries` (plus `list_connections`).
+Names and inputs match the retiring `xero-projects` MCP tools, and responses are Xero's raw JSON, so a report moves
+over by changing its connector name only. It is read-only and has its own sign-in with just `projects.read`, so
+people who only need accounting reports are never asked for Projects access (and the reverse). Same mySMB Xero app
+and redirect URLs as above.
