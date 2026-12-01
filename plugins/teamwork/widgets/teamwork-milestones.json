@@ -28,7 +28,14 @@
         "watch": {
           "/teamwork/list_milestones/milestones": [
             { "action": "teamwork.list_people", "params": { "page_size": 250 } },
-            { "action": "teamwork.list_projects", "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 } }
+            { "action": "teamwork.list_projects", "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 } },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/activeTab",
+                "value": { "$cond": { "$state": "/ui/activeTab" }, "$then": { "$state": "/ui/activeTab" }, "$else": "upcoming" }
+              }
+            }
           ]
         }
       },
@@ -90,16 +97,8 @@
             }
           },
           "size": "sm",
-          "variant": {
-            "$cond": { "$state": "/ui/activeTab", "eq": "late" },
-            "$then": "secondary",
-            "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "secondary", "$else": "primary" } }
-          },
-          "tone": {
-            "$cond": { "$state": "/ui/activeTab", "eq": "late" },
-            "$then": "default",
-            "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "default", "$else": "info" } }
-          }
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "info", "$else": "default" }
         },
         "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "upcoming" } } }
       },
@@ -188,7 +187,7 @@
         "type": "Row",
         "props": { "align": "center", "justify": "between", "gap": "sm" },
         "children": ["mLeft", "mResponsibleAvatar"],
-        "visible": { "$item": "status", "eq": { "$cond": { "$state": "/ui/activeTab" }, "$then": { "$state": "/ui/activeTab" }, "$else": "upcoming" } }
+        "visible": { "$item": "status", "eq": { "$state": "/ui/activeTab" } }
       },
 
       "list": {
@@ -205,7 +204,7 @@
             { "$state": "/_loading/teamwork.list_milestones", "not": true },
             {
               "$computed": "count",
-              "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": { "$cond": { "$state": "/ui/activeTab" }, "$then": { "$state": "/ui/activeTab" }, "$else": "upcoming" }, "value": { "$state": "/teamwork/list_milestones/milestones" } } } },
+              "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": { "$state": "/ui/activeTab" }, "value": { "$state": "/teamwork/list_milestones/milestones" } } } },
               "eq": 0
             }
           ]
