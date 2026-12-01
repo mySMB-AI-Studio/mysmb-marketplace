@@ -1,10 +1,10 @@
 {
   "id": "myconnect-member",
   "title": "myConnect Member",
-  "description": "A member's view of their own myConnect community — pick which one from the dropdown if you belong to more than one. Analytics: your points, post and comment counts, your level, and your recent posts. Members: find a member by name — just their name and avatar, nothing else. Community Feed: the home feed across every channel, filterable by For you / Latest / Popular — click a post to preview it. Notifications: your notifications, unread count and status at a glance — click one to open what it's about.",
+  "description": "A member's view of their own myConnect community — pick which one from the dropdown if you belong to more than one. Community Feed: the home feed across every channel, filterable by For you / Latest / Popular — click a post to preview it. Events: the Events & Webinars channel's own feed. Notifications: your notifications, unread count and status at a glance — click one to open what it's about.",
   "category": "productivity",
   "connectorsUsed": ["myconnect"],
-  "keywords": ["myconnect", "community", "member", "feed", "notifications", "members", "analytics"],
+  "keywords": ["myconnect", "community", "member", "feed", "notifications", "events"],
   "tags": ["myconnect", "community", "member"],
   "popularity": 0,
   "sizing": {
@@ -19,7 +19,7 @@
       "card": {
         "type": "Card",
         "props": {},
-        "children": ["header", "tabBar", "tabDivider", "body", "infoOverlay", "memberDetailOverlay", "feedPreviewOverlay"],
+        "children": ["header", "tabBar", "tabDivider", "body", "infoOverlay", "feedPreviewOverlay"],
         "watch": {
           "/myconnect/list_communities": [
             {
@@ -40,27 +40,7 @@
       "titleGroup": {
         "type": "Row",
         "props": { "align": "center", "gap": "sm" },
-        "children": ["titleIcon", "titleStack"],
-        "watch": {
-          "/ui/selectedCommunity": [
-            {
-              "action": "myconnect.get_my_profile",
-              "params": { "community": { "$state": "/ui/selectedCommunity" } }
-            }
-          ],
-          "/ui/activeTab": [
-            {
-              "action": "myconnect.get_my_profile",
-              "params": { "community": { "$state": "/ui/selectedCommunity" } }
-            }
-          ],
-          "/myconnect/get_my_profile/id": [
-            {
-              "action": "myconnect.get_member",
-              "params": { "community": { "$state": "/ui/selectedCommunity" }, "memberId": { "$state": "/myconnect/get_my_profile/id" } }
-            }
-          ]
-        }
+        "children": ["titleIcon", "titleStack"]
       },
       "infoBtn": {
         "type": "IconButton",
@@ -89,12 +69,10 @@
             {
               "action": "myconnect.get_feed",
               "params": { "community": { "$state": "/ui/selectedCommunity" }, "mode": { "$state": "/ui/feedMode" }, "limit": 20 }
-            }
-          ],
-          "/ui/activeTab": [
+            },
             {
-              "action": "myconnect.get_feed",
-              "params": { "community": { "$state": "/ui/selectedCommunity" }, "mode": { "$state": "/ui/feedMode" }, "limit": 20 }
+              "action": "myconnect.list_channels",
+              "params": { "community": { "$state": "/ui/selectedCommunity" } }
             }
           ]
         }
@@ -119,38 +97,47 @@
         }
       },
 
-      "analyticsTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Analytics",
-          "leadingIcon": "BarChart3",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "analytics" }, "$then": "primary", "$else": { "$cond": { "$state": "/ui/activeTab", "not": true }, "$then": "primary", "$else": "secondary" } },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "analytics" }, "$then": "info", "$else": { "$cond": { "$state": "/ui/activeTab", "not": true }, "$then": "info", "$else": "default" } }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "analytics" } } }
-      },
-      "membersTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Members",
-          "leadingIcon": "Search",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "members" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "members" }, "$then": "info", "$else": "default" }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "members" } } }
-      },
       "communityFeedTabBtn": {
         "type": "Button",
         "props": {
           "label": "Community Feed",
           "leadingIcon": "MessageSquare",
           "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "communityFeed" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "communityFeed" }, "$then": "info", "$else": "default" }
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "communityFeed" }, "$then": "primary", "$else": { "$cond": { "$state": "/ui/activeTab", "not": true }, "$then": "primary", "$else": "secondary" } },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "communityFeed" }, "$then": "info", "$else": { "$cond": { "$state": "/ui/activeTab", "not": true }, "$then": "info", "$else": "default" } }
         },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "communityFeed" } } }
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "communityFeed" } },
+            { "action": "myconnect.get_feed", "params": { "community": { "$state": "/ui/selectedCommunity" }, "mode": { "$state": "/ui/feedMode" }, "limit": 20 } }
+          ]
+        }
+      },
+      "eventsTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Events",
+          "leadingIcon": "Calendar",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "events" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "events" }, "$then": "info", "$else": "default" }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "events" } },
+            {
+              "action": "myconnect.get_feed",
+              "params": {
+                "community": { "$state": "/ui/selectedCommunity" },
+                "channelId": {
+                  "$computed": "myconnect_channel_id_for_events",
+                  "args": { "channels": { "$state": "/myconnect/list_channels/channels" } }
+                },
+                "limit": 20
+              }
+            }
+          ]
+        }
       },
       "notificationsTabBtn": {
         "type": "Button",
@@ -166,20 +153,9 @@
       "tabBar": {
         "type": "Row",
         "props": { "gap": "xs", "wrap": true },
-        "children": ["analyticsTabBtn", "membersTabBtn", "communityFeedTabBtn", "notificationsTabBtn"]
+        "children": ["communityFeedTabBtn", "eventsTabBtn", "notificationsTabBtn"]
       },
-      "tabDivider": {
-        "type": "Divider",
-        "props": {},
-        "watch": {
-          "/ui/selectedCommunity": [
-            { "action": "myconnect.list_members", "params": { "community": { "$state": "/ui/selectedCommunity" }, "limit": 20 } }
-          ],
-          "/ui/activeTab": [
-            { "action": "myconnect.list_members", "params": { "community": { "$state": "/ui/selectedCommunity" }, "limit": 20 } }
-          ]
-        }
-      },
+      "tabDivider": { "type": "Divider", "props": {} },
 
       "infoOverlay": {
         "type": "Overlay",
@@ -201,7 +177,7 @@
       "infoWhatText": {
         "type": "Text",
         "props": {
-          "text": "The member's-eye view of a myConnect community you belong to. This tile acts only with your own access — it never shows other members' email, status, tags, role, join date or access groups, and it can't manage the community.",
+          "text": "The member's-eye view of a myConnect community you belong to. This tile acts only with your own access and can't manage the community.",
           "size": "sm"
         }
       },
@@ -209,240 +185,12 @@
       "infoHowText": {
         "type": "Text",
         "props": {
-          "text": "Analytics shows your own points, posts and comments. Members shows every active member of the community — name and avatar only — and you can search by name to jump straight to someone. Community Feed and Notifications work just like the myConnect app. This tile is read-only.",
+          "text": "Community Feed and Notifications work just like the myConnect app. Events shows the Events & Webinars channel's own feed — myConnect doesn't yet expose a dedicated events list with dates or RSVPs, so this is the channel's posts, not a calendar. This tile is read-only.",
           "size": "sm"
         }
       },
       "infoBody": { "type": "Stack", "props": { "gap": "md" }, "children": ["infoWhatLabel", "infoWhatText", "infoHowLabel", "infoHowText"] },
       "infoCard": { "type": "Card", "props": {}, "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"] },
-
-      "analyticsHeading": { "type": "Heading", "props": { "level": "h3", "text": "Analytics" } },
-      "analyticsSubtitle": { "type": "Caption", "props": { "text": "Your activity at a glance", "tone": "muted" } },
-      "analyticsHeadingStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["analyticsHeading", "analyticsSubtitle"] },
-
-      "analyticsErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load your activity: ${/_errors/myconnect.get_my_profile}${/_errors/myconnect.get_member}" }, "tone": "destructive" },
-        "visible": { "$or": [{ "$state": "/_errors/myconnect.get_my_profile" }, { "$state": "/_errors/myconnect.get_member" }] }
-      },
-      "analyticsLoading": {
-        "type": "Skeleton",
-        "props": { "height": "4rem", "rounded": "md" },
-        "visible": { "$state": "/_loading/myconnect.get_my_profile" }
-      },
-
-      "pointsStatIcon": { "type": "Icon", "props": { "name": "Star", "size": "sm", "tone": "accent" } },
-      "pointsStatLabel": { "type": "Caption", "props": { "text": "Points", "tone": "accent", "weight": "semibold" } },
-      "pointsStatHeader": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["pointsStatIcon", "pointsStatLabel"] },
-      "pointsStat": { "type": "Stat", "props": { "value": { "$state": "/myconnect/get_my_profile/pointsBalance" } } },
-      "pointsStatCard": { "type": "Card", "props": {}, "children": ["pointsStatHeader", "pointsStat"] },
-
-      "postsStatIcon": { "type": "Icon", "props": { "name": "FileText", "size": "sm", "tone": "info" } },
-      "postsStatLabel": { "type": "Caption", "props": { "text": "Posts", "tone": "info", "weight": "semibold" } },
-      "postsStatHeader": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["postsStatIcon", "postsStatLabel"] },
-      "postsStat": { "type": "Stat", "props": { "value": { "$state": "/myconnect/get_member/postCount" } } },
-      "postsStatCard": { "type": "Card", "props": {}, "children": ["postsStatHeader", "postsStat"] },
-
-      "commentsStatIcon": { "type": "Icon", "props": { "name": "MessageCircle", "size": "sm", "tone": "success" } },
-      "commentsStatLabel": { "type": "Caption", "props": { "text": "Comments", "tone": "success", "weight": "semibold" } },
-      "commentsStatHeader": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["commentsStatIcon", "commentsStatLabel"] },
-      "commentsStat": { "type": "Stat", "props": { "value": { "$state": "/myconnect/get_member/commentCount" } } },
-      "commentsStatCard": { "type": "Card", "props": {}, "children": ["commentsStatHeader", "commentsStat"] },
-
-      "analyticsStatsRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "wrap": true },
-        "children": ["pointsStatCard", "postsStatCard", "commentsStatCard"],
-        "visible": { "$state": "/_loading/myconnect.get_my_profile", "not": true }
-      },
-
-      "myLevelLabel": { "type": "Caption", "props": { "text": "Level", "tone": "muted", "weight": "semibold" } },
-      "myLevelValue": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "weight": "medium",
-          "text": { "$cond": { "$state": "/myconnect/get_member/level" }, "$then": { "$state": "/myconnect/get_member/level/name" }, "$else": "No level yet" }
-        }
-      },
-      "myLevelRow": {
-        "type": "Row",
-        "props": { "align": "center", "justify": "between", "gap": "sm" },
-        "children": ["myLevelLabel", "myLevelValue"],
-        "visible": { "$state": "/_loading/myconnect.get_my_profile", "not": true }
-      },
-
-      "recentPostsHeading": { "type": "Caption", "props": { "text": "My recent posts", "tone": "muted", "weight": "semibold" } },
-      "recentPostsEmpty": {
-        "type": "Empty",
-        "props": { "message": "You haven't posted yet." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/myconnect.get_my_profile", "not": true },
-            { "$state": "/myconnect/get_member/recentPosts/0", "not": true }
-          ]
-        }
-      },
-      "recentPostTitle": { "type": "Text", "props": { "size": "sm", "weight": "medium", "text": { "$item": "title" }, "truncate": true } },
-      "recentPostTime": { "type": "Caption", "props": { "text": { "$computed": "relative_time", "args": { "value": { "$item": "publishedAt" } } }, "tone": "muted" } },
-      "recentPostTopRow": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["recentPostTitle", "recentPostTime"] },
-      "recentPostExcerpt": { "type": "Caption", "props": { "text": { "$item": "excerpt" }, "tone": "muted" } },
-      "recentPostRow": { "type": "Stack", "props": { "gap": "none" }, "children": ["recentPostTopRow", "recentPostExcerpt"] },
-      "recentPostsList": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["recentPostRow"],
-        "repeat": { "key": "id", "statePath": "/myconnect/get_member/recentPosts" },
-        "visible": { "$state": "/myconnect/get_member/recentPosts/0" }
-      },
-
-      "analyticsPanel": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["analyticsHeadingStack", "analyticsErrorBanner", "analyticsLoading", "analyticsStatsRow", "myLevelRow", "recentPostsHeading", "recentPostsEmpty", "recentPostsList"],
-        "visible": { "$or": [{ "$state": "/ui/activeTab", "eq": "analytics" }, { "$state": "/ui/activeTab", "not": true }] }
-      },
-
-      "memberSearchInput": {
-        "type": "TextInput",
-        "props": { "value": { "$bindState": "/ui/memberSearchQuery" }, "placeholder": "Find a member by name…", "size": "sm" }
-      },
-      "memberSearchBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Search",
-          "leadingIcon": "Search",
-          "size": "sm",
-          "variant": "primary",
-          "tone": "info",
-          "disabled": { "$computed": "is_blank", "args": { "value": { "$state": "/ui/memberSearchQuery" } } }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/memberSearchActive", "value": true } },
-            {
-              "action": "myconnect.search_members",
-              "params": { "community": { "$state": "/ui/selectedCommunity" }, "query": { "$state": "/ui/memberSearchQuery" } }
-            }
-          ]
-        }
-      },
-      "memberClearSearchBtn": {
-        "type": "Button",
-        "props": { "label": "All members", "leadingIcon": "X", "size": "sm", "variant": "secondary" },
-        "visible": { "$state": "/ui/memberSearchActive" },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/memberSearchActive", "value": false } },
-            { "action": "setState", "params": { "statePath": "/ui/memberSearchQuery", "value": "" } }
-          ]
-        }
-      },
-      "memberSearchRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["memberSearchInput", "memberSearchBtn", "memberClearSearchBtn"] },
-      "memberSearchErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't search members: ${/_errors/myconnect.search_members}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/myconnect.search_members" }
-      },
-      "memberSearchLoading": {
-        "type": "Skeleton",
-        "props": { "height": "2.5rem", "rounded": "md" },
-        "visible": { "$state": "/_loading/myconnect.search_members" }
-      },
-      "memberSearchEmpty": {
-        "type": "Empty",
-        "props": { "message": "No members matched that name." },
-        "visible": {
-          "$and": [
-            { "$state": "/ui/memberSearchActive" },
-            { "$state": "/_loading/myconnect.search_members", "not": true },
-            { "$state": "/myconnect/search_members/0", "not": true },
-            { "$state": "/_errors/myconnect.search_members", "not": true }
-          ]
-        }
-      },
-      "memberBrowseErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load members: ${/_errors/myconnect.list_members}" }, "tone": "destructive" },
-        "visible": { "$and": [{ "$state": "/ui/memberSearchActive", "not": true }, { "$state": "/_errors/myconnect.list_members" }] }
-      },
-      "memberBrowseLoading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "memberBrowseLoading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "memberBrowseLoading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["memberBrowseLoading1", "memberBrowseLoading2"],
-        "visible": { "$and": [{ "$state": "/ui/memberSearchActive", "not": true }, { "$state": "/_loading/myconnect.list_members" }] }
-      },
-      "memberBrowseEmpty": {
-        "type": "Empty",
-        "props": { "message": "No members found." },
-        "visible": {
-          "$and": [
-            { "$state": "/ui/memberSearchActive", "not": true },
-            { "$state": "/_loading/myconnect.list_members", "not": true },
-            { "$state": "/myconnect/list_members/items/0", "not": true },
-            { "$state": "/_errors/myconnect.list_members", "not": true }
-          ]
-        }
-      },
-      "memberResultAvatar": {
-        "type": "Avatar",
-        "props": { "size": "sm", "tone": "accent", "imageUrl": { "$item": "avatarUrl" }, "initials": { "$computed": "initials", "args": { "value": { "$item": "name" } } } }
-      },
-      "memberResultName": { "type": "Text", "props": { "size": "sm", "weight": "medium", "text": { "$item": "name" } } },
-      "memberResultLeft": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["memberResultAvatar", "memberResultName"] },
-      "memberResultChevron": { "type": "Icon", "props": { "name": "ChevronRight", "size": "sm", "tone": "muted" } },
-      "memberResultRow": {
-        "type": "Row",
-        "props": { "align": "center", "justify": "between", "gap": "sm", "hover": true, "clickable": true },
-        "children": ["memberResultLeft", "memberResultChevron"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/showMemberDetail", "value": true } },
-            {
-              "action": "myconnect.get_member",
-              "params": { "community": { "$state": "/ui/selectedCommunity" }, "memberId": { "$bindItem": "id" } }
-            }
-          ]
-        }
-      },
-      "memberResultsList": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["memberResultRow"],
-        "repeat": { "key": "id", "statePath": "/myconnect/search_members" },
-        "visible": { "$and": [{ "$state": "/ui/memberSearchActive" }, { "$state": "/myconnect/search_members/0" }] }
-      },
-      "memberBrowseList": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["memberResultRow"],
-        "repeat": { "key": "id", "statePath": "/myconnect/list_members/items" },
-        "visible": { "$and": [{ "$state": "/ui/memberSearchActive", "not": true }, { "$state": "/myconnect/list_members/items/0" }] }
-      },
-      "memberBrowseMoreCaption": {
-        "type": "Caption",
-        "props": { "text": "Showing the first 20 — there are more.", "tone": "muted" },
-        "visible": { "$and": [{ "$state": "/ui/memberSearchActive", "not": true }, { "$state": "/myconnect/list_members/nextCursor" }] }
-      },
-      "membersPanel": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": [
-          "memberSearchRow",
-          "memberSearchErrorBanner",
-          "memberSearchLoading",
-          "memberSearchEmpty",
-          "memberBrowseErrorBanner",
-          "memberBrowseLoading",
-          "memberBrowseEmpty",
-          "memberResultsList",
-          "memberBrowseList",
-          "memberBrowseMoreCaption"
-        ],
-        "visible": { "$state": "/ui/activeTab", "eq": "members" }
-      },
 
       "feedForYouBtn": {
         "type": "Button",
@@ -570,7 +318,81 @@
         "type": "Stack",
         "props": { "gap": "sm" },
         "children": ["feedModeToggle", "feedErrorBanner", "feedLoading", "feedEmpty", "feedList", "feedMoreCaption"],
-        "visible": { "$state": "/ui/activeTab", "eq": "communityFeed" }
+        "visible": { "$or": [{ "$state": "/ui/activeTab", "eq": "communityFeed" }, { "$state": "/ui/activeTab", "not": true }] }
+      },
+
+      "eventsHeading": { "type": "Heading", "props": { "level": "h3", "text": "Events" } },
+      "eventsSubtitle": { "type": "Caption", "props": { "text": "Posts in the Events & Webinars channel", "tone": "muted" } },
+      "eventsHeadingStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["eventsHeading", "eventsSubtitle"] },
+      "eventsErrorBanner": {
+        "type": "Caption",
+        "props": { "text": { "$template": "Couldn't load events: ${/_errors/myconnect.get_feed}" }, "tone": "destructive" },
+        "visible": { "$state": "/_errors/myconnect.get_feed" }
+      },
+      "eventsLoading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "eventsLoading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "eventsLoading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["eventsLoading1", "eventsLoading2"],
+        "visible": { "$state": "/_loading/myconnect.get_feed" }
+      },
+      "eventsEmpty": {
+        "type": "Empty",
+        "props": { "message": "No posts in the Events & Webinars channel yet." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/myconnect.get_feed", "not": true },
+            { "$state": "/myconnect/get_feed/items/0", "not": true },
+            { "$state": "/_errors/myconnect.get_feed", "not": true }
+          ]
+        }
+      },
+      "eventsFeedItemContent": {
+        "type": "ActivityItem",
+        "props": {
+          "title": { "$cond": { "$item": "title" }, "$then": { "$item": "title" }, "$else": { "$item": "excerpt" } },
+          "subtitle": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{a} · {s}",
+              "a": { "$cond": { "$item": "author" }, "$then": { "$item": "author/name" }, "$else": "myConnect" },
+              "s": { "$item": "space/name" }
+            }
+          },
+          "timestamp": { "$computed": "relative_time", "args": { "value": { "$item": "publishedAt" } } },
+          "initials": { "$computed": "initials", "args": { "value": { "$cond": { "$item": "author" }, "$then": { "$item": "author/name" }, "$else": "myConnect" } } },
+          "tone": "info"
+        }
+      },
+      "eventsFeedItem": {
+        "type": "Row",
+        "props": { "clickable": true },
+        "children": ["eventsFeedItemContent"],
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/showFeedPreview", "value": true } },
+            { "action": "myconnect.get_post", "params": { "community": { "$state": "/ui/selectedCommunity" }, "postId": { "$bindItem": "id" } } }
+          ]
+        }
+      },
+      "eventsList": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": ["eventsFeedItem"],
+        "repeat": { "key": "id", "statePath": "/myconnect/get_feed/items" },
+        "visible": { "$state": "/myconnect/get_feed/items/0" }
+      },
+      "eventsMoreCaption": {
+        "type": "Caption",
+        "props": { "text": "Showing the first 20 — there are more.", "tone": "muted" },
+        "visible": { "$state": "/myconnect/get_feed/nextCursor" }
+      },
+      "eventsPanel": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["eventsHeadingStack", "eventsErrorBanner", "eventsLoading", "eventsEmpty", "eventsList", "eventsMoreCaption"],
+        "visible": { "$state": "/ui/activeTab", "eq": "events" }
       },
 
       "notificationsErrorBanner": {
@@ -640,92 +462,7 @@
       "body": {
         "type": "Stack",
         "props": { "gap": "sm" },
-        "children": ["analyticsPanel", "membersPanel", "communityFeedPanel", "notificationsPanel"]
-      },
-
-      "memberDetailOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["memberDetailCard"],
-        "visible": { "$state": "/ui/showMemberDetail" },
-        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showMemberDetail", "value": false } } }
-      },
-      "memberDetailCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showMemberDetail", "value": false } } }
-      },
-      "memberDetailLoading": {
-        "type": "Skeleton",
-        "props": { "height": "6rem", "rounded": "md" },
-        "visible": { "$state": "/_loading/myconnect.get_member" }
-      },
-      "memberDetailErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load member: ${/_errors/myconnect.get_member}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/myconnect.get_member" }
-      },
-      "memberDetailAvatar": {
-        "type": "Avatar",
-        "props": {
-          "size": "md",
-          "tone": "accent",
-          "imageUrl": { "$state": "/myconnect/get_member/avatarUrl" },
-          "initials": { "$computed": "initials", "args": { "value": { "$state": "/myconnect/get_member/displayName" } } }
-        }
-      },
-      "memberDetailName": { "type": "Heading", "props": { "level": "h3", "text": { "$state": "/myconnect/get_member/displayName" } } },
-      "memberDetailHeadline": {
-        "type": "Caption",
-        "props": { "text": { "$state": "/myconnect/get_member/headline" }, "tone": "muted" },
-        "visible": { "$state": "/myconnect/get_member/headline" }
-      },
-      "memberDetailNameStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["memberDetailName", "memberDetailHeadline"] },
-      "memberDetailHeaderRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["memberDetailAvatar", "memberDetailNameStack"] },
-      "memberDetailDivider": { "type": "Divider", "props": {} },
-      "memberDetailBio": {
-        "type": "Text",
-        "props": { "size": "sm", "preserveLines": true, "text": { "$state": "/myconnect/get_member/bio" } },
-        "visible": { "$state": "/myconnect/get_member/bio" }
-      },
-      "memberDetailLocation": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "📍 {l}", "l": { "$state": "/myconnect/get_member/location" } } }, "tone": "muted" },
-        "visible": { "$state": "/myconnect/get_member/location" }
-      },
-      "memberDetailJoined": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "Joined {d}", "d": { "$computed": "relative_time", "args": { "value": { "$state": "/myconnect/get_member/joinedAt" } } } } }, "tone": "muted" }
-      },
-      "memberDetailMetaRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["memberDetailLocation", "memberDetailJoined"] },
-      "memberDetailLevelBadge": {
-        "type": "Badge",
-        "props": { "text": { "$cond": { "$state": "/myconnect/get_member/level" }, "$then": { "$state": "/myconnect/get_member/level/name" }, "$else": "No level yet" }, "tone": "accent", "variant": "soft" }
-      },
-      "memberDetailPostsBadge": {
-        "type": "Badge",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "{n} post(s)", "n": { "$state": "/myconnect/get_member/postCount" } } }, "tone": "info", "variant": "soft" }
-      },
-      "memberDetailCommentsBadge": {
-        "type": "Badge",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "{n} comment(s)", "n": { "$state": "/myconnect/get_member/commentCount" } } }, "tone": "success", "variant": "soft" }
-      },
-      "memberDetailBadgeRow": { "type": "Row", "props": { "align": "center", "gap": "xs", "wrap": true }, "children": ["memberDetailLevelBadge", "memberDetailPostsBadge", "memberDetailCommentsBadge"] },
-      "memberDetailContent": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["memberDetailHeaderRow", "memberDetailDivider", "memberDetailBio", "memberDetailMetaRow", "memberDetailBadgeRow"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/myconnect.get_member", "not": true },
-            { "$state": "/_errors/myconnect.get_member", "not": true }
-          ]
-        }
-      },
-      "memberDetailCard": {
-        "type": "Card",
-        "props": {},
-        "children": ["memberDetailCloseBtn", "memberDetailLoading", "memberDetailErrorBanner", "memberDetailContent"]
+        "children": ["communityFeedPanel", "eventsPanel", "notificationsPanel"]
       },
 
       "feedPreviewOverlay": {
