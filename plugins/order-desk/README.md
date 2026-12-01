@@ -12,6 +12,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 - **Pages:** Orders (installed as Draft — publish in the installing workspace)
 - **Processes:** Order intake
 - **Capabilities:** Create draft in Pronto, Read from Pronto
+- **Evaluations:** Order intake, text orders (compact)
 - **Agent views:** Overview, Setup pages
 - **Inbound doors:** Orders (each is a private address other systems send messages to)
 - **Menu section:** Order Desk (its pages and tables are added to the sidebar under it on install)
