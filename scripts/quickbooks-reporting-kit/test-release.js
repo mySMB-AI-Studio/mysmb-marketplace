@@ -6,7 +6,8 @@ const { families, deferredFamilies } = require('./release-families.js');
 const plugin = path.resolve(__dirname, '../../plugins/quickbooks-reporting-studio');
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const templates = fs.readdirSync(path.join(plugin, 'reports'));
-assert.equal(templates.length, 30);
+assert.equal(templates.length, 31); // 30 library families plus Unpaid & Aged Accounts (an extra, 1 Dec 2026)
+assert(templates.includes('unpaid-aged-accounts-quickbooks'), 'Unpaid & Aged Accounts ships as a kit template');
 assert(templates.includes('quickbooks-employees-and-time'), 'Q31 remains available');
 // No agent since 2026-11-12: mySidekick loads the skills, and the foundation carries the routing list.
 assert(!fs.existsSync(path.join(plugin, 'agents')) && !fs.existsSync(path.join(plugin, 'content/agents')), 'plain extension: no agent');
@@ -29,4 +30,4 @@ const catalogue = readJson(path.join(__dirname, 'reports/catalogue.data.json'));
 assert.equal(catalogue.length, 37); // 35 families/guides plus Q38/Q39 delivery contracts.
 assert(!catalogue.some((r) => ['Q32', 'Q33', 'Q34'].includes(r.q)));
 assert.equal(readJson(path.join(__dirname, 'catalogue-index.json')).length, 40, 'full source index retained');
-console.log('PASS release package: 30 templates, no agent, foundation routes every family, 37 catalogue cards, deferred source retained');
+console.log('PASS release package: 31 templates, no agent, foundation routes every family, 37 catalogue cards, deferred source retained');

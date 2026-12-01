@@ -69,11 +69,11 @@ There is no agent in this extension. People open the reports from **Reports → 
 | MYOB Trial Balance | M03 | `trial-balance` |
 | MYOB Unpaid Bills | M40 | `unpaid-bills` |
 | MYOB Unpaid Invoices | M32 | `unpaid-invoices` |
-| MYOB Unpaid & Aged Accounts | Added | `unpaid-aged-accounts-myob` |
+| MYOB Unpaid & Aged Accounts | M32, M40 together | `unpaid-aged-accounts-myob` |
 
 Every report has a company-file picker (when the connection reaches several files), period and accounting-basis controls, a choice of detail level, MYOB or mySMB styling, Download PDF and Download Excel. The window's Download and Share save a frozen snapshot. At the Summary detail level, payroll reports leave each employee's pay out of the page and the Excel file.
 
-**MYOB Unpaid & Aged Accounts** is a hand-built template (not from the kit). It previously also shipped in the `myob-accounting` extension; that copy was removed so this is now the one canonical version.
+**MYOB Unpaid & Aged Accounts** puts what customers owe and what the business owes side by side, aged by days past the due date, with a review-only email draft per contact: nothing is sent from the report, and nothing in MYOB changes. Since 1 Dec 2026 it's a kit report like the others, rebuilt from Neil Simon's hand-built version. It no longer ships in `myob-accounting`.
 
 ### Without a template
 

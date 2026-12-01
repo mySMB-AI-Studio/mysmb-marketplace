@@ -1,11 +1,14 @@
 # QuickBooks reporting kit — source and tests
 
-This folder is the source for `plugins/quickbooks-reporting-studio`. The skills, the agent and the report templates are generated from it, so change the source here and regenerate rather than editing the generated files by hand. **Never Pull this extension into the Developer Instance**: change it here, then publish it from dev.
+This folder is the source for `plugins/quickbooks-reporting-studio`. The skills and the report templates are generated from it (the extension has had no agent since 2026-11-12), so change the source here and regenerate rather than editing the generated files by hand. Then publish it from dev.
+
+> **Don't save this extension in the Developer Instance until it has been Pulled after your change.** A save commits the Developer Instance's older copy over dev. Pull keeps `reports/` since myHubV2's report component kind (29 Oct 2026).
 
 - `qb-kit.js` holds the report kit: the `QB.app` controller, the QuickBooks report walker, presets, tables, charts and the .xlsx writer. `qb.css` is the stylesheet and `skeleton.html` is the page.
 - `reports/<id>.manifest.json` and `reports/<id>.cfg.js` hold each family's `dataBindings` and report config.
 - `families.js` (with `families-w2.js` … `families-w4.js`) holds the skill prose for each family (triggers, members, checks, golden-set figures).
 - `fixtures.js` contains QuickBooks-shaped fixtures, and `specs.js` holds the test expectations for each report.
+- `reports/ua.*` is **Unpaid & Aged Accounts** (`unpaid-aged-accounts-quickbooks`), an extra beside the library rows (Q24, Q26): receivables and payables from the open invoices and bills, aged by due date, each side tied to A/R or A/P on the balance sheet, with a review-only email draft per contact. Neil Simon first built it by hand on 19 Nov 2026; it has been a kit family since 1 Dec 2026, so a regeneration keeps it. `test-ua.js` tests it.
 - `gen-ext.js` writes the extension: the foundation skill, a skill per family, the agent and its blueprint, `plugin.json`, and **a report template per kit family** (`reports/<skill>/report.json` + `report.html`). A template is the same document the copy path assembles (skeleton + stylesheet + kit + config) with the family's `dataBindings`. The agent creates reports from it with `artifact_from_template`, and the workspace lists it under Reports → From your plugins (**Use this report**). The custom report builder has no template, because the agent picks its QuickBooks report tool.
 
 ## Platform facts the kit relies on
@@ -19,7 +22,7 @@ Run `npm i` once in this folder, then:
 
 ```bash
 npm test             # kit unit tests, every report end to end (live, every control, snapshot, needs_connection, Excel),
-                     # Wave 4 behaviour, P&L, catalogue, audit log, template conformance (bundle.inputs)
+                     # Wave 4 behaviour, Unpaid & Aged Accounts, P&L, catalogue, audit log, template conformance (bundle.inputs)
 npm run gen          # regenerate the catalogue data, ap.cfg.js and the extension (skills, agent + hash, plugin.json, templates)
 npm run roundtrip    # before a PR: extract the code from the generated skills, re-run the tests on it, build every report,
                      # run myHubV2's validators, check every template equals its skill, and check the skill size limits
@@ -33,6 +36,6 @@ Other helpers: `gen-variants.js` (the inventory and projects overview configs fr
 
 ## Initial release scope
 
-`release-families.js` excludes Q32 Payroll, Q33 Employee and Q34 ATO reports until Employment Hero Payroll is supported in production. Their family metadata, manifests, configs, fixtures and source tests remain here; generation removes their runtime skills and templates. The remaining 30 templates, catalogue cards, agent routing and connector declarations are generated from the same supported set. Q31 QuickBooks employee contacts and time activities stay available.
+`release-families.js` excludes Q32 Payroll, Q33 Employee and Q34 ATO reports until Employment Hero Payroll is supported in production. Their family metadata, manifests, configs, fixtures and source tests remain here; generation removes their runtime skills and templates. The remaining 31 templates (30 library families plus Unpaid & Aged Accounts), catalogue cards, agent routing and connector declarations are generated from the same supported set. Q31 QuickBooks employee contacts and time activities stay available.
 
 `catalogue-index.json` retains the full source index so `npm run gen` works without an external Windows Index.txt. Pass an Index.txt path to `gen-catalogue.js` only when refreshing that source.
