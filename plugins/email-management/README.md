@@ -8,6 +8,9 @@ connected Outlook mailbox, and helps people act on it.
   (p1 to p3), suggests an owner, logs every change and posts a run summary.
 - **In chat:** shows the board, assigns, changes status, adds notes, snoozes, adds ignore rules, drafts replies (never
   sends) and raises a WorkQ item at most once per work item.
+- **Automations:** *record email messages* and *log activity*. Email messages and Activity log are kept by the
+  package (only these automations write them); the sync calls both every run. They install as drafts: a workspace
+  admin publishes them, and they run as that admin.
 - **Tables:** Email work items, Email messages, Ignore rules, Activity log. **Pages:** Email Work Items, Ignore Rules.
   **Report:** Daily Email Management (read-only snapshot of the mailbox).
 - **Outlook only.** It doesn't read Xero or any accounting system; an invoice or bill number in an email is noted as
@@ -25,3 +28,7 @@ had it there starts with empty tables.
 | Outlook draft replies | `m365-mail-send` | Saving draft replies (optional) |
 
 No environment variables of its own; the Microsoft 365 mail servers use the Microsoft 365 sign-in.
+
+**One-off per workspace:** give the agent (its own identity, e.g. "<name>'s Email Management") access to the
+4 tables in Admin → Records → Permissions: Email work items and Email messages View/Create/Edit, Activity log and
+Ignore rules View/Create. A new table gives agents no access, and "Everyone in the workspace" doesn't include them.

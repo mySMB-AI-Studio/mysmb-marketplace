@@ -1,0 +1,85 @@
+{
+  "contentHash": "8c6622119d0c2a392e56bdae6d1dec80c81ffce08f2d497eb37ca927c7f64e15",
+  "declaredScopes": [
+    "records:email_messages:read",
+    "records:email_messages:write",
+    "records:email_work_items:read"
+  ],
+  "dependencies": [],
+  "description": "Files the emails one sync run read in the Email messages table, each linked to its work item (noise with no work item). A message already on file (same message_id) is updated, never filed twice. Uses no AI.",
+  "flowIr": {
+    "description": "Files the emails one sync run read in the Email messages table, each linked to its work item (noise with no work item). A message already on file (same message_id) is updated, never filed twice. Uses no AI.",
+    "irVersion": 1,
+    "name": "Email Management: record email messages",
+    "nodes": [
+      {
+        "code": "import re\nfrom datetime import datetime, timezone\nfrom typing import Any\n\nEM_ISO = re.compile(r\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}\")\n\n\ndef em_text(value: Any, limit: int) -> str:\n    return str(value).strip()[:limit] if value is not None else \"\"\n\n\ndef em_items(value: Any, cap: int) -> list[Any]:\n    return list(value)[:cap] if isinstance(value, list) else []\n\n\nEM_CLASSES = (\"real\", \"noise_newsletter\", \"noise_notification\", \"noise_no_reply\")\n\nrecorded = 0\nskipped = 0\nproblems: list[str] = []\nfor item in em_items(params.get(\"messages\"), 100):\n    if not isinstance(item, dict):\n        skipped += 1\n        continue\n    message_id = em_text(item.get(\"message_id\"), 300)\n    if not message_id:\n        skipped += 1\n        problems.append(\"a message without a message_id\")\n        continue\n    classification = em_text(item.get(\"classification\"), 40)\n    if classification not in EM_CLASSES:\n        classification = \"real\"\n    data: dict[str, Any] = {\n        \"message_id\": message_id,\n        \"classification\": classification,\n        \"is_ignored\": bool(item.get(\"is_ignored\")) or classification != \"real\",\n    }\n    for key, limit in ((\"thread_id\", 300), (\"from_address\", 300), (\"preview\", 2000)):\n        value = em_text(item.get(key), limit)\n        if value:\n            data[key] = value\n    direction = em_text(item.get(\"direction\"), 20)\n    if direction in (\"inbound\", \"outbound\"):\n        data[\"direction\"] = direction\n    received_at = em_text(item.get(\"received_at\"), 40)\n    if EM_ISO.match(received_at):\n        data[\"received_at\"] = received_at\n    record: dict[str, Any] = {\"title\": em_text(item.get(\"subject\"), 300) or \"(no subject)\", \"data\": data}\n    work_item_id = em_text(item.get(\"work_item_id\"), 80)\n    if work_item_id:\n        record[\"links\"] = {\"work_item\": [work_item_id]}\n    api.records.upsert(type_slug=\"email_messages\", key={\"field\": \"message_id\", \"value\": message_id}, record=record)\n    recorded += 1\n\nsummary = f\"{recorded} message(s) recorded\"\nif skipped:\n    summary += f\", {skipped} skipped\" + (f\" ({'; '.join(problems[:3])})\" if problems else \"\")\n",
+        "id": "record_email_messages",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "How many messages were filed or updated",
+            "name": "recorded",
+            "type": "int"
+          },
+          {
+            "description": "How many entries could not be filed",
+            "name": "skipped",
+            "type": "int"
+          },
+          {
+            "description": "One line: recorded and skipped",
+            "name": "summary",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.messages }}",
+            "control": "hidden",
+            "description": "One entry per email: message_id (required), thread_id, subject, from_address, direction (inbound or outbound), received_at (ISO date-time), preview, classification (real, noise_newsletter, noise_notification, noise_no_reply), is_ignored, work_item_id (the Email work items record it belongs to, for real correspondence).",
+            "label": "Messages",
+            "name": "messages",
+            "required": true,
+            "type": "list[dict]"
+          }
+        ],
+        "summary": "Files the emails one sync run read in the Email messages table, each linked to its work item (noise with no work item).",
+        "title": "Record email messages"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "One entry per email: message_id (required), thread_id, subject, from_address, direction (inbound or outbound), received_at (ISO date-time), preview, classification (real, noise_newsletter, noise_notification, noise_no_reply), is_ignored, work_item_id (the Email work items record it belongs to, for real correspondence).",
+        "label": "Messages",
+        "name": "messages",
+        "required": true,
+        "type": "list[dict]"
+      }
+    ],
+    "rootOrder": [
+      "record_email_messages"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Email Management: record email messages",
+  "originKey": "d12f74a1-58f1-40f8-9bb0-6e4851877527",
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "upsert",
+        "ns": "records",
+        "summary": "records.upsert"
+      }
+    ],
+    "version": 2
+  },
+  "tags": []
+}
