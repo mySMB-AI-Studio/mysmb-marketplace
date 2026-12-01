@@ -8,6 +8,12 @@ const inv = (amountDue, due, contact, status) => ({ Status: status || 'AUTHORISE
 const invoices = (list) => ({ Invoices: list });
 // A list endpoint answered with page=1: Xero's pagination block carries the full item count.
 const counted = (key, n) => ({ pagination: { page: 1, pageSize: 100, pageCount: Math.max(1, Math.ceil(n / 100)), itemCount: n }, [key]: [] });
+// Xero Payroll AU GET /Employees: a plain Employees array, 100 a page, no pagination block. Returns a fixture fn that
+// honours the `page` param, so n > 100 needs more than one call.
+const employees = (n) => (p) => {
+  const page = Number(p && p.page) || 1, start = (page - 1) * 100, len = Math.max(0, Math.min(100, n - start));
+  return { Employees: Array.from({ length: len }, (_, i) => ({ EmployeeID: 'emp-' + (start + i), Status: 'ACTIVE' })) };
+};
 const accounts = (bank, other) => ({ Accounts: [].concat(Array.from({ length: bank }, (_, i) => ({ Type: 'BANK', Name: 'Bank ' + (i + 1) })), Array.from({ length: other }, (_, i) => ({ Type: 'EXPENSE', Name: 'Expense ' + (i + 1) }))) });
 const cell = (v) => ({ Value: String(v) });
 // Bank Summary rows: [Name, Opening, CashReceived, CashSpent, Closing], with Xero's Total summary row.
@@ -49,4 +55,4 @@ function orgs(list, extra) {
   return Object.assign(fx, extra || {});
 }
 
-module.exports = { inv, invoices, counted, accounts, bankSummary, pl, bankTx, orgs };
+module.exports = { inv, invoices, counted, employees, accounts, bankSummary, pl, bankTx, orgs };

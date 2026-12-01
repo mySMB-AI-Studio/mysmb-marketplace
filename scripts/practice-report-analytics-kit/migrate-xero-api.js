@@ -10,8 +10,11 @@ const IN = (input) => ({ kind: 'input', input });
 const ST = (value) => ({ kind: 'static', value });
 const NOW = { kind: 'context', source: 'now.date' };
 const T = { xero_tenant_id: IN('org') };
-const tool = (name) => ({ mcp: 'xero-api', name });
-const b = (id, name, params) => ({ id, tool: tool(name), params: Object.assign({}, T, params || {}) });
+const tool = (name, mcp) => ({ mcp: mcp || 'xero-api', name });
+const b = (id, name, params, mcp) => ({ id, tool: tool(name, mcp), params: Object.assign({}, T, params || {}) });
+// Employees live in the Xero Payroll AU API (its own connector and sign-in in Xero Official): Xero removed the
+// Accounting API Employees endpoint in November 2025, so xero-api's list_employees only ever returned 404.
+const PAYROLL = 'xero-payroll-au-api';
 
 const ORG = { name: 'org', label: 'Xero organisation (set by the report, one per call: leave empty)', type: 'string', maxLength: 64, default: '' };
 const WHERE = { name: 'where', label: 'Xero filter (set by the report: leave empty)', type: 'string', maxLength: 500, default: '' };
@@ -20,12 +23,12 @@ const PAGE = { name: 'page', label: 'Page (set by the report: leave at 1)', type
 // The bindings per fan kind (ids must match xero-fan.js FAN_BINDINGS). Filters and options mirror
 // practice-aggregates.ts exactly.
 const KINDS = {
-  client: { inputs: [ORG], bindings: [
+  client: { inputs: [ORG, PAGE], bindings: [
     b('x_contacts', 'list_contacts', { page: ST(1), summaryOnly: ST(true) }),
     b('x_accounts', 'list_accounts'),
     b('x_invoices', 'list_invoices', { where: ST('Type=="ACCREC"'), page: ST(1), summaryOnly: ST(true) }),
     b('x_bills', 'list_invoices', { where: ST('Type=="ACCPAY"'), page: ST(1), summaryOnly: ST(true) }),
-    b('x_employees', 'list_employees')] },
+    b('x_employees', 'list_employees', { where: ST('Status=="ACTIVE"'), page: IN('page') }, PAYROLL)] },
   connections: { inputs: [], bindings: [] },
   sales: { inputs: [ORG], bindings: [
     b('x_open', 'list_invoices', { where: ST('Type=="ACCREC" AND Status=="AUTHORISED"') }),
@@ -59,7 +62,7 @@ function migrate(id, kind) {
   const file = path.join(__dirname, 'reports', id + '.manifest.json');
   const m = JSON.parse(fs.readFileSync(file, 'utf8'));
   const spec = KINDS[kind];
-  const others = m.bindings.filter((x) => x.tool.mcp !== 'xero-accounting' && x.tool.mcp !== 'xero-api');
+  const others = m.bindings.filter((x) => x.tool.mcp !== 'xero-accounting' && x.tool.mcp !== 'xero-api' && x.tool.mcp !== PAYROLL);
   m.bindings = [{ id: 'xero_connections', tool: tool('list_connections'), params: {} }].concat(spec.bindings, others);
   const have = new Set(m.inputs.map((i) => i.name));
   spec.inputs.forEach((i) => { if (!have.has(i.name)) m.inputs.push(i); });

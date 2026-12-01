@@ -166,16 +166,34 @@ var XF = (function () {
     }
     return page(1);
   }
+  // Active employees from the Xero Payroll AU API (100 a page). Resolves { count } or { na: reason }, never rejects:
+  // employees are a side figure, so a failure is N/A for that cell, not an error for the client.
+  function employeesNa(msg) {
+    if (/to see this data|sign-in has expired/i.test(msg)) return 'Connect Xero Payroll AU API (Settings → Connections) to count employees.';
+    if (/not been provisioned/i.test(msg)) return 'Xero Payroll is not set up for this organisation.';
+    if (/\b403\b|AuthenticationUnsuccessful|Forbidden/i.test(msg)) return 'This organisation is not shared with the Xero Payroll AU API connection (reconnect it and tick this organisation).';
+    return 'Xero Payroll employees were unavailable: ' + msg.slice(0, 200);
+  }
+  function activeEmployees(call) {
+    var count = 0;
+    function page(n) {
+      return call('x_employees', { page: n }).then(function (res) {
+        var rows = (res && res.Employees) || [];
+        count += rows.length;
+        return rows.length < 100 || n >= PAGE_MAX ? { count: count } : page(n + 1);
+      }, function (e) { return { na: employeesNa(errMsg(e)) }; });
+    }
+    return page(1);
+  }
   var NOTE = 'More than ' + (PAGE_MAX * 100) + ' unreconciled transactions: count and amount cover the first ' + (PAGE_MAX * 100) + '.';
   var W = {
     client: { totals: ['contactsCount', 'accountsCount', 'bankAccountsCount', 'invoicesCount', 'billsCount', 'employeesCount'],
       run: function (call, c) {
-        return Promise.all([call('x_contacts'), call('x_accounts'), call('x_invoices'), call('x_bills'), soft(call('x_employees'))]).then(function (r) {
+        return Promise.all([call('x_contacts'), call('x_accounts'), call('x_invoices'), call('x_bills'), activeEmployees(call)]).then(function (r) {
           var acc = (r[1] && r[1].Accounts) || [];
           var row = { contactsCount: listCount(r[0], 'Contacts'), accountsCount: acc.length, bankAccountsCount: acc.filter(function (a) { return a.Type === 'BANK'; }).length,
             invoicesCount: listCount(r[2], 'Invoices'), billsCount: listCount(r[3], 'Invoices'), connectionStatus: 'connected' };
-          if (r[4]) row.employeesCount = listCount(r[4], 'Employees');
-          else row.employeesCount_na = 'The Employees endpoint was unavailable (payroll not enabled for this org, or the token lacks the scope).';
+          if (typeof r[4].count === 'number') row.employeesCount = r[4].count; else row.employeesCount_na = r[4].na;
           if (c.updatedDateUtc) row.lastSync = c.updatedDateUtc; else row.lastSync_na = "Xero's /connections endpoint did not return an updatedDateUtc for this tenant.";
           return row;
         });
