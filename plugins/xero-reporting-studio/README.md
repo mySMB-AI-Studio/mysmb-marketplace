@@ -48,7 +48,9 @@ Every report has an organisation picker (when the connection reaches several org
 
 What the Xero API doesn't hold is shown as "N/A — not in source": for example the lodged activity statement (the GST Summary works it out from transactions instead), Xero's Analytics widgets and industry benchmarks.
 
-### Skills (28)
+**Xero Unpaid & Aged Accounts** puts receivables and payables side by side for one organisation, as at today: each contact's open invoices or bills (less unallocated credits, as in Xero) aged by days past the due date, tied to Accounts Receivable and Accounts Payable on the Trial Balance. Each contact has a **Draft email** button: a payment reminder (customers) or a note listing the bills being processed (suppliers), signed with the organisation's name, to review and open in Outlook or copy. Nothing is sent from the report.
+
+### Skills (29)
 
 - **`xero-report-foundation`**: how to make any of the reports, the controls, the validation rules and the connector facts. Load it first.
 - **One skill per report** (the template's name): its inputs, defaults, checks and tested document. mySidekick uses them to create a report from its template with `artifact_from_template`.
@@ -63,4 +65,4 @@ No configuration variables are required.
 
 The templates and skills are generated from `scripts/xero-reporting-kit` (see its README): change the kit, run its tests, regenerate, then open a PR. Publish from `dev` in the Console. Don't edit this extension in the Developer Instance: its copy is older than `dev`, and a save there would put the old copy back on `dev`.
 
-**Exception:** `unpaid-aged-accounts-xero` is a hand-authored one-off, not part of the generator's family list (same pattern as `myob-reporting-studio`'s `unpaid-aged-accounts-myob`, which also has no generator). `gen-xero.js` deletes any `reports/` folder it doesn't recognize except those in its `HAND_AUTHORED` list, which names this report. Add any new hand-authored report there, or `npm run gen` will delete it.
+Every template is a kit report, Unpaid & Aged Accounts included (it moved onto the kit on 1 Dec 2026, keeping its template name `unpaid-aged-accounts-xero`). `gen-xero.js` removes any `reports/` folder that isn't a kit family, so add a new report to the kit rather than by hand.

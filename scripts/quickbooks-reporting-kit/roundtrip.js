@@ -7,7 +7,7 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'qbo-rt-')), { families: FAM }
 const run = (cmd, args, env) => execFileSync(cmd, args, { cwd: K, stdio: 'inherit', env: Object.assign({}, process.env, env || {}), shell: process.platform === 'win32' });
 const rdx = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 console.log('1. extract from', SKILLS); run('node', ['extract-skills.js', SKILLS, OUT]);
-console.log('2. tests on the extracted copy'); for (const t of ['test-all.js', 'test-w4.js', 'test-pnl.js', 'test-conformance.js']) {
+console.log('2. tests on the extracted copy'); for (const t of ['test-all.js', 'test-w4.js', 'test-ua.js', 'test-pnl.js', 'test-conformance.js']) {
   const names = t === 'test-all.js' ? Object.entries(require('./specs.js')).filter(([n, s]) => KIT.some((f) => f.id === (s.report || n))).map(([n]) => n) : [];
   run('node', [t, ...names], { KIT_DIR: OUT });
 }
@@ -16,10 +16,12 @@ console.log('4. platform validators'); run('npx', ['tsx', 'check-reports.mts', O
 console.log('5. templates = the skills: reports/<skill>/report.html is the document the copy path assembles, report.json the skill\'s dataBindings');
 process.env.KIT_DIR = OUT; const build = require('./build.js'); // a template's page title is the report name; its library title adds the platform
 const tpl = KIT.filter((f) => !f.custom);
+// key order is not content: the Developer Instance writes report.json with keys sorted at every level (canonical-json.ts)
+const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((y) => [y, x[y]])) : x);
 for (const f of tpl) {
   const T = path.join(PLUGIN, 'reports', f.skill), meta = fs.existsSync(T) ? JSON.parse(rdx(path.join(T, 'report.json'))) : null;
   const same = meta && rdx(path.join(T, 'report.html')) === build(f.id, meta.title.replace(/^QuickBooks /, '')) &&
-    JSON.stringify(meta.dataBindings) === JSON.stringify(JSON.parse(rdx(path.join(OUT, 'reports', f.id + '.manifest.json'))));
+    canon(meta.dataBindings) === canon(JSON.parse(rdx(path.join(OUT, 'reports', f.id + '.manifest.json'))));
   if (!same) { console.log('  TEMPLATE DIFFERS FROM SKILL', f.skill, '(run npm run gen)'); process.exit(1); }
 }
 const extra = fs.readdirSync(path.join(PLUGIN, 'reports')).filter((d) => !tpl.some((f) => f.skill === d));

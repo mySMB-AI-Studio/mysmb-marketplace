@@ -10,6 +10,7 @@ const FAM = require('./families.js');
 const rd = (f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
 const { assemble } = require('./build.js');
+const deepSort = (v) => Array.isArray(v) ? v.map(deepSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, deepSort(v[k])])) : v;
 // prose = the rules for written-spec skills, kept verbatim from dev (they carry live-QA lessons); noReport = the rule for reports
 // this agent has no skill for. Written-spec skills = every skill file on the target that is not a kit family nor the foundation.
 const prose = rd('foundation-written-spec.md').trim(), noReport = rd('foundation-noreport.md').trim();
@@ -167,13 +168,13 @@ ${fence('html', doc)}
   const tdesc = f.description.replace(/^Build an? /, '').replace(/^Show the live/, 'Live').replace(' on the tested report kit', '').replace(/\. Use (for|when)[\s\S]*$/, '.');
   const meta = { title: 'Xero ' + f.title, description: tdesc[0].toUpperCase() + tdesc.slice(1), tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(manifest) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
-  w('reports/' + f.skill + '/report.json', JSON.stringify(meta, null, 2) + '\n');
+  // keys sorted at every level, as the Developer Instance writes JSON (canonical-json.ts), so a Pull or a save after a regeneration changes nothing
+  w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', doc + '\n');
 });
-// A template whose report is no longer a kit family would linger in Reports → Templates: remove it. Hand-authored templates
-// (not generated here; see the extension README) are kept.
-const HAND_AUTHORED = new Set(['unpaid-aged-accounts-xero']);
-for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!HAND_AUTHORED.has(d) && !FAM.some((f) => f.skill === d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });
+// A template whose report is no longer a kit family would linger in Reports → Templates: remove it. Every template is a kit
+// report (Unpaid & Aged Accounts moved onto the kit on 1 Dec 2026), so there is no hand-authored exception.
+for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!FAM.some((f) => f.skill === d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });
 // The schedule and report-to-WorkQ skills (scripts/reporting-shared/agent-skills.cjs). Xero Reporting Studio has no agent since 2026-11-12: mySidekick loads the skills.
 { const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'xero'); }
 console.log('generated', SLUG, '| foundation', foundation.length, 'characters | kit reports + templates:', FAM.map((f) => f.skill).join(', '));

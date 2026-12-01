@@ -1,0 +1,24 @@
+{
+  "inputs": [
+    { "name": "as_at", "label": "As at", "type": "date", "default": "today" },
+    { "name": "show", "label": "Show", "type": "enum", "options": ["Receivables and payables", "Receivables", "Payables"], "default": "Receivables and payables" },
+    { "name": "issued", "label": "Issued", "type": "enum", "options": ["Any date", "This month", "Last month", "This quarter", "Last quarter", "This financial year", "Last financial year"], "default": "Any date" },
+    { "name": "org", "label": "Organisation", "type": "string", "maxLength": 64, "default": "" },
+    { "name": "page", "label": "Page", "type": "number", "min": 1, "max": 20, "default": 1 },
+    { "name": "persona", "label": "View as", "type": "enum", "options": ["Client", "Bookkeeper", "Practitioner", "Executive"], "default": "Bookkeeper" },
+    { "name": "display", "label": "Display settings", "type": "string", "maxLength": 300, "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":1,\"hdr\":1,\"ftr\":1,\"style\":\"xero\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"today\",\"c\":\"none\",\"v\":\"contacts\",\"o\":\"\"}" }
+  ],
+  "bindings": [
+    { "id": "ar_invoices", "tool": { "mcp": "xero-api", "name": "list_invoices" }, "params": { "where": { "kind": "static", "value": "Type==\"ACCREC\"" }, "statuses": { "kind": "static", "value": "AUTHORISED" }, "order": { "kind": "static", "value": "DueDate ASC" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ar_credit_notes", "tool": { "mcp": "xero-api", "name": "list_credit_notes" }, "params": { "where": { "kind": "static", "value": "Type==\"ACCRECCREDIT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ar_overpayments", "tool": { "mcp": "xero-api", "name": "list_overpayments" }, "params": { "where": { "kind": "static", "value": "Type==\"RECEIVE-OVERPAYMENT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ar_prepayments", "tool": { "mcp": "xero-api", "name": "list_prepayments" }, "params": { "where": { "kind": "static", "value": "Type==\"RECEIVE-PREPAYMENT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ap_invoices", "tool": { "mcp": "xero-api", "name": "list_invoices" }, "params": { "where": { "kind": "static", "value": "Type==\"ACCPAY\"" }, "statuses": { "kind": "static", "value": "AUTHORISED" }, "order": { "kind": "static", "value": "DueDate ASC" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ap_credit_notes", "tool": { "mcp": "xero-api", "name": "list_credit_notes" }, "params": { "where": { "kind": "static", "value": "Type==\"ACCPAYCREDIT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ap_overpayments", "tool": { "mcp": "xero-api", "name": "list_overpayments" }, "params": { "where": { "kind": "static", "value": "Type==\"SPEND-OVERPAYMENT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "ap_prepayments", "tool": { "mcp": "xero-api", "name": "list_prepayments" }, "params": { "where": { "kind": "static", "value": "Type==\"SPEND-PREPAYMENT\" AND Status==\"AUTHORISED\"" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "tb", "tool": { "mcp": "xero-api", "name": "get_trial_balance" }, "params": { "date": { "kind": "input", "input": "as_at" }, "paymentsOnly": { "kind": "static", "value": false }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "org", "tool": { "mcp": "xero-api", "name": "get_organisation" }, "params": { "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "connections", "tool": { "mcp": "xero-api", "name": "list_connections" }, "params": {  } }
+  ]
+}

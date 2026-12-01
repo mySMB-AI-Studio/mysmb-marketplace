@@ -1306,4 +1306,15 @@ module.exports = [
     golden: '58 reports: Business 14 · Banking 5 · Payroll 12 · Sales 8 · Purchases 7 · Inventory 6 · Jobs 6, plus 6 more Reporting pages (64 prompt IDs)',
     fileName: 'myob-reports-catalogue.html', tags: ['myob', 'catalogue', 'M63'],
   },
+  {
+    m: 'M32, M40', skill: 'unpaid-aged-accounts-myob', name: 'MYOB Unpaid & Aged Accounts', report: 'ua', wave: 'Extra (not a library row: first built by Neil Simon on 11 Nov 2026, rebuilt on the kit 1 Dec 2026)',
+    title: 'Unpaid & Aged Accounts', menu: 'No single MYOB report: Reporting → Reports → Sales → Unpaid invoices and Purchases → Unpaid bills, both aged by due date, side by side',
+    trigger: 'the user asks for unpaid and aged accounts, receivables and payables together, who owes them and who they owe, overdue invoices and bills by contact, or an email draft chasing a customer\'s unpaid invoices',
+    discovery: 'Call `list_invoices` and `list_bills` once each with `status` = `Open`, `get_balance_sheet` once with `date` = today, `list_accounts` once and `list_company_files` once. A `{"__error": …}` result is a failed call: report its message',
+    dates: 'Always as at today — MYOB\'s API gives today\'s open balances (the kit sets `as_at`; leave it). Ageing is days past the due date. `show` = `Receivables and payables` | `Receivables` | `Payables`; `issued` keeps only invoices and bills dated in a period (`Any date` — the default — for the Balance Sheet ties). The view is display `v` (`contacts` | `items`).',
+    members: [['Receivables and payables by contact', 'Customer or supplier name | number | Invoices or Bills | Not due | 1 - 30 | 31 - 60 | 61 - 90 | 90+ | Total due | Oldest overdue | Draft email; one table per side with a totals row, most overdue first, KPI tiles and an ageing chart'], ['Invoices and bills', 'Report = Invoices and bills (each open invoice and bill with its days overdue)'], ['Email draft per contact', 'Draft email: a message listing that contact\'s open items, to review and open in Outlook or copy (nothing is sent from the report)'], ['As at an earlier date', 'N/A — MYOB\'s API gives today\'s open balances']],
+    checks: ['Each contact\'s total due = Σ its age buckets, and each side\'s total = Σ its invoices or bills', '**Independent ties:** receivables total = the receivables account, payables total = the payables account, on the Balance Sheet (N/A when Issued is not Any date)', 'Every unpaid invoice and bill has a contact and a due date'],
+    golden: 'Ledger (test-wave12.js) as at 28 Sep 2026: receivables total = the receivables account and payables total = the payables account; net position = the difference',
+    fileName: 'unpaid-aged-accounts-myob.html', tags: ['myob', 'accounts-receivable', 'accounts-payable', 'ageing', 'unpaid'],
+  },
 ];

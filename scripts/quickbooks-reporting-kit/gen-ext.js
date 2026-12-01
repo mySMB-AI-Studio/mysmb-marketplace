@@ -23,7 +23,7 @@ const NAME = { pnl: 'Profit and Loss', bs: 'Balance Sheet', scf: 'Statement of C
   expenses: 'Supplier Purchases', 'business-feed': 'Business Feed', budgets: 'Budget vs Actual', 'expenses-overview': 'Purchases Overview', 'sales-overview': 'Sales Overview',
   catalogue: 'Reports Catalogue', 'inventory-overview': 'Inventory Overview', inventory: 'Inventory Valuation', 'customer-hub': 'Customer Hub', 'projects-overview': 'Projects Overview',
   projects: 'Project Profit and Loss', fx: 'Exchange Gains and Losses', custom: 'Custom Report', forecast: 'Forecasts', 'employees-time': 'Employees and Time',
-  payroll: 'Payroll Reports', employees: 'Employee Reports', ato: 'ATO Reports' };
+  payroll: 'Payroll Reports', employees: 'Employee Reports', ato: 'ATO Reports', ua: 'Unpaid & Aged Accounts' };
 // The connectors a family's bindings call (payroll families: Employment Hero Payroll, where AU QuickBooks payroll runs).
 const mcpsOf = (f) => [...new Set(JSON.parse(rd('reports/' + f.id + '.manifest.json')).bindings.map((b) => b.tool.mcp))];
 const CONNECTORS = ['quickbooks-accounting'];
@@ -391,12 +391,14 @@ ${fence('js', cfg)}
 
 // ---------------------------------------------------------------- report templates
 // reports/<skill>/report.json + report.html. report.json holds only the keys myHubV2 reads (report-templates.ts, a strict
-// schema); the description is the reader's, shown in Reports → From your plugins.
-const memberList = (f) => { let l = f.members.filter((m) => !/^(N\/A|Not |Wave \d|Use )/i.test(String(m[1]))).map((m) => m[0]).join(', '); if (l.length > 260) l = l.slice(0, l.lastIndexOf(', ', 260)) + ' and more'; return l; };
+// schema); the description is the reader's, shown in Reports → From your plugins. Keys are sorted at every level, as the
+// Developer Instance writes JSON (canonical-json.ts), so a Pull or a save after a regeneration changes nothing.
+const deepSort = (v) => Array.isArray(v) ? v.map(deepSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, deepSort(v[k])])) : v;
+const memberList =(f) => { let l = f.members.filter((m) => !/^(N\/A|Not |Wave \d|Use )/i.test(String(m[1]))).map((m) => m[0]).join(', '); if (l.length > 260) l = l.slice(0, l.lastIndexOf(', ', 260)) + ' and more'; return l; };
 FAM.filter(templated).forEach((f) => {
   const meta = { title: 'QuickBooks ' + NAME[f.id], description: 'Live, validated QuickBooks Online ' + NAME[f.id] + ' (' + f.q + ')' + (memberList(f) ? ': ' + memberList(f) : '') + '.', tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.id + '.manifest.json')) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
-  w('reports/' + f.skill + '/report.json', JSON.stringify(meta, null, 2) + '\n');
+  w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', docOf(f));
 });
 // A template whose report no longer ships as one would linger in the Reports library: remove it.
@@ -421,7 +423,7 @@ w('README.md', `# QuickBooks Reporting Studio
 
 ${description}
 
-Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This initial release delivers **30 report templates** (${FAM.length} supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported.
+Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This release delivers **${FAM.filter(templated).length} report templates** (${FAM.length} supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported.
 
 ## What's in the box
 

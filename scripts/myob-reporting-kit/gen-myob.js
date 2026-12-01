@@ -231,12 +231,14 @@ ${fence('html', page)}
 `);
 });
 // ---- report templates: reports/<skill>/report.json + report.html. report.json holds only the keys myHubV2 reads (report-templates.ts,
-// a strict schema); the description is the reader's, shown in Reports → From your plugins.
+// a strict schema); the description is the reader's, shown in Reports → From your plugins. Keys are sorted at every level, as the
+// Developer Instance writes JSON (canonical-json.ts), so a Pull or a save after a regeneration changes nothing.
+const deepSort = (v) => Array.isArray(v) ? v.map(deepSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, deepSort(v[k])])) : v;
 FAM.forEach((f) => {
   const live = f.members.filter((m) => !/^(N\/A|Not |Wave \d)/i.test(String(m[1]))).map((m) => m[0]).join(', ');
   const meta = { title: 'MYOB ' + f.title, description: 'Live, validated MYOB ' + f.title + ' (' + f.m + ')' + (live ? ': ' + live : '') + '.', tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.report + '.manifest.json')) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
-  w('reports/' + f.skill + '/report.json', JSON.stringify(meta, null, 2) + '\n');
+  w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', docOf(f));
 });
 // Hand-built templates that ship beside the kit's own and must survive a regeneration (keep-templates.json).

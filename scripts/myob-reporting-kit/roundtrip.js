@@ -7,16 +7,18 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'myob-rt-')), FAM = require('.
 const run = (cmd, args, env) => execFileSync(cmd, args, { cwd: K, stdio: 'inherit', env: Object.assign({}, process.env, env || {}), shell: process.platform === 'win32' });
 const rdx = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 console.log('1. extract from', SKILLS); run('node', ['extract-skills.js', SKILLS, OUT]);
-console.log('2. tests on the extracted copy'); for (const t of ['test-myob.js', 'test-wave1.js', 'test-wave1b.js', 'test-wave2.js', 'test-wave3.js', 'test-wave4.js', 'test-wave5.js', 'test-wave6.js', 'test-wave7.js', 'test-wave8.js', 'test-wave9.js', 'test-wave10.js', 'test-wave11.js', 'test-conformance.js']) run('node', [t], { KIT_DIR: OUT });
+console.log('2. tests on the extracted copy'); for (const t of ['test-myob.js', 'test-wave1.js', 'test-wave1b.js', 'test-wave2.js', 'test-wave3.js', 'test-wave4.js', 'test-wave5.js', 'test-wave6.js', 'test-wave7.js', 'test-wave8.js', 'test-wave9.js', 'test-wave10.js', 'test-wave11.js', 'test-wave12.js', 'test-conformance.js']) run('node', [t], { KIT_DIR: OUT });
 console.log('3. build every kit report'); for (const f of KIT) run('node', ['build.js', f.report], { KIT_DIR: OUT });
 console.log('4. platform validators'); run('npx', ['tsx', 'check-reports.mts', OUT]);
 console.log('5. templates = the skills: reports/<skill>/report.html is the document the copy path assembles, report.json the skill\'s dataBindings');
 process.env.KIT_DIR = OUT; const build = require('./build.js'); // a template's page title is the report name; its library title adds the platform
 const tpl = KIT;
+// key order aside: report.json is written with sorted keys, as the Developer Instance writes JSON (gen-myob.js)
+const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((y) => [y, x[y]])) : x);
 for (const f of tpl) {
   const T = path.join(PLUGIN, 'reports', f.skill), meta = fs.existsSync(T) ? JSON.parse(rdx(path.join(T, 'report.json'))) : null;
   const same = meta && rdx(path.join(T, 'report.html')) === build(f.report, meta.title.replace(/^MYOB /, '')) &&
-    JSON.stringify(meta.dataBindings) === JSON.stringify(JSON.parse(rdx(path.join(OUT, 'reports', f.report + '.manifest.json'))));
+    canon(meta.dataBindings) === canon(JSON.parse(rdx(path.join(OUT, 'reports', f.report + '.manifest.json'))));
   if (!same) { console.log('  TEMPLATE DIFFERS FROM SKILL', f.skill, '(run npm run gen)'); process.exit(1); }
 }
 const KEEP_TEMPLATES = require('./keep-templates.json').templates; // hand-built, checked by the platform validators above
