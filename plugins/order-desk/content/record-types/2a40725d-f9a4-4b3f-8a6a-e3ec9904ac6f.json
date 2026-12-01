@@ -1,5 +1,5 @@
 {
-  "contentHash": "d3d0e06f36dd631cd2a6a608229c9b58079c0c97661a62e3d2194635261633fb",
+  "contentHash": "bc1c086bb5d3844846142781d0e599a629567a2af0d7f1ec2d17895719f1b6a5",
   "definition": {
     "color": null,
     "description": "Every order Order Desk has received, from arrival to release to the warehouse. This is the record the warehouse works from.",
@@ -142,14 +142,13 @@
       },
       {
         "config": {
-          "many": false,
-          "onTargetDelete": "unlink",
-          "target": "record:od_delivery_addresses"
+          "helpText": "The code of the delivery address in Pronto, when Order Desk matched one.",
+          "maxLength": 80
         },
         "groupLabel": null,
-        "key": "delivery_address",
-        "kind": "relation",
-        "label": "Delivery address",
+        "key": "delivery_address_code",
+        "kind": "text",
+        "label": "Delivery address code",
         "position": 7,
         "required": false,
         "searchable": true,
@@ -207,6 +206,21 @@
       },
       {
         "config": {
+          "helpText": "The number of the support ticket this order arrived on.",
+          "maxLength": 120
+        },
+        "groupLabel": null,
+        "key": "ticket_number",
+        "kind": "text",
+        "label": "Ticket number",
+        "position": 10,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
           "helpText": "The id of the message this order came from. Used to avoid creating the same order twice.",
           "maxLength": 300
         },
@@ -214,7 +228,7 @@
         "key": "message_ref",
         "kind": "text",
         "label": "Message reference",
-        "position": 10,
+        "position": 11,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -225,7 +239,7 @@
         "key": "received_on",
         "kind": "datetime",
         "label": "Received",
-        "position": 11,
+        "position": 12,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -240,7 +254,7 @@
         "key": "line_count",
         "kind": "number",
         "label": "Lines",
-        "position": 12,
+        "position": 13,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -295,7 +309,7 @@
         "key": "flags",
         "kind": "multi_select",
         "label": "Flags",
-        "position": 13,
+        "position": 14,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -322,7 +336,7 @@
         "key": "recommended_outcome",
         "kind": "select",
         "label": "Agent's recommendation",
-        "position": 14,
+        "position": 15,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -336,7 +350,7 @@
         "key": "agent_summary",
         "kind": "long_text",
         "label": "Agent's summary",
-        "position": 15,
+        "position": 16,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -347,7 +361,7 @@
         "key": "auto_confirmed",
         "kind": "boolean",
         "label": "Cleared without a person",
-        "position": 16,
+        "position": 17,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -358,7 +372,7 @@
         "key": "reviewed_by",
         "kind": "user",
         "label": "Reviewed by",
-        "position": 17,
+        "position": 18,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -372,7 +386,7 @@
         "key": "source_text",
         "kind": "long_text",
         "label": "Order as received",
-        "position": 18,
+        "position": 19,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -386,7 +400,7 @@
         "key": "source_file",
         "kind": "text",
         "label": "Source file",
-        "position": 19,
+        "position": 20,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -397,11 +411,26 @@
         "key": "released_on",
         "kind": "datetime",
         "label": "Released",
-        "position": 20,
+        "position": 21,
         "required": false,
         "searchable": true,
         "showInDetail": true,
         "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The number Pronto gave the sales order draft.",
+          "maxLength": 80
+        },
+        "groupLabel": null,
+        "key": "pronto_order_number",
+        "kind": "text",
+        "label": "Pronto order number",
+        "position": 22,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
       },
       {
         "config": {
@@ -412,7 +441,7 @@
         "key": "check_stamp",
         "kind": "text",
         "label": "Check stamp",
-        "position": 21,
+        "position": 23,
         "required": false,
         "searchable": false,
         "showInDetail": false,

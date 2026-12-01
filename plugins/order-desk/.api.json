@@ -1,0 +1,244 @@
+{
+  "apiConnectors": {
+    "pronto": {
+      "auth": {
+        "type": "api_key"
+      },
+      "baseUrl": "${PRONTO_URL}",
+      "connection": {
+        "authType": "api_key",
+        "fields": [
+          {
+            "helpText": "Starts with https://",
+            "label": "Pronto web address",
+            "name": "PRONTO_URL",
+            "placeholder": "https://pronto.example.com",
+            "type": "text"
+          },
+          {
+            "label": "API key",
+            "name": "PRONTO_API_KEY",
+            "type": "password"
+          }
+        ],
+        "instructions": "Enter the web address of your Pronto API and an API key for it. For the Pronto Simulator, both are on its **Settings** tab."
+      },
+      "description": "Customers, products and sales orders in Pronto. Each business hosts its own Pronto, so the connection asks for its web address and a key.",
+      "displayName": "Pronto",
+      "headers": {
+        "Authorization": "Bearer ${PRONTO_API_KEY}"
+      },
+      "operations": {
+        "cancel_sales_order": {
+          "description": "Cancel a sales order.",
+          "effect": "write",
+          "input": {
+            "order_number": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api/v1/sales-orders/{order_number}/cancel"
+        },
+        "create_sales_order_draft": {
+          "bodyFrom": "order",
+          "description": "Save a sales order draft. The order is { external_reference, account_code, customer_reference, delivery_date (YYYY-MM-DD), delivery_address_code or delivery_address, notes, lines: [{ item_code, quantity, unit, note }] }. Sending the same external_reference again returns the first order (already_existed true) instead of making a second.",
+          "effect": "write",
+          "input": {
+            "order": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api/v1/sales-orders"
+        },
+        "get_customer": {
+          "description": "One customer by account code.",
+          "effect": "read",
+          "input": {
+            "account_code": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/customers/{account_code}"
+        },
+        "get_product": {
+          "description": "One product by item code.",
+          "effect": "read",
+          "input": {
+            "item_code": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/products/{item_code}"
+        },
+        "get_sales_order": {
+          "description": "One sales order by its order number.",
+          "effect": "read",
+          "input": {
+            "order_number": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/sales-orders/{order_number}"
+        },
+        "list_customer_item_codes": {
+          "description": "A customer's own codes and names for products, each mapped to an item code.",
+          "effect": "read",
+          "input": {
+            "account_code": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "limit": {
+              "in": "query",
+              "type": "integer"
+            },
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/customers/{account_code}/item-codes"
+        },
+        "list_customers": {
+          "description": "Find customers by account code, name or other names, or by the email domain they order from.",
+          "effect": "read",
+          "input": {
+            "email_domain": {
+              "in": "query",
+              "type": "string"
+            },
+            "limit": {
+              "description": "At most 500. Default 100.",
+              "in": "query",
+              "type": "integer"
+            },
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            },
+            "search": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/customers"
+        },
+        "list_delivery_addresses": {
+          "description": "A customer's delivery addresses.",
+          "effect": "read",
+          "input": {
+            "account_code": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "limit": {
+              "in": "query",
+              "type": "integer"
+            },
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/customers/{account_code}/delivery-addresses"
+        },
+        "list_products": {
+          "description": "Find products by item code, name or category, or fetch a comma-separated list of item codes.",
+          "effect": "read",
+          "input": {
+            "active": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "codes": {
+              "description": "Comma-separated item codes.",
+              "in": "query",
+              "type": "string"
+            },
+            "limit": {
+              "description": "At most 500. Default 100.",
+              "in": "query",
+              "type": "integer"
+            },
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            },
+            "search": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/products"
+        },
+        "list_sales_orders": {
+          "description": "Find sales orders by customer, purchase order number, the sender's own reference or status.",
+          "effect": "read",
+          "input": {
+            "account_code": {
+              "in": "query",
+              "type": "string"
+            },
+            "customer_reference": {
+              "description": "The customer's purchase order number.",
+              "in": "query",
+              "type": "string"
+            },
+            "external_reference": {
+              "description": "The sender's own id for the order.",
+              "in": "query",
+              "type": "string"
+            },
+            "limit": {
+              "in": "query",
+              "type": "integer"
+            },
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            },
+            "status": {
+              "enum": [
+                "draft",
+                "entered",
+                "cancelled"
+              ],
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api/v1/sales-orders"
+        },
+        "ping": {
+          "description": "Check the address and key.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api/v1/ping"
+        }
+      },
+      "verify": "ping"
+    }
+  }
+}

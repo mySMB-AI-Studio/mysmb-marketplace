@@ -6,13 +6,17 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
 
-- **Automations:** Order Desk: find customer, Order Desk: match and convert, Order Desk: check order, Order Desk: release to warehouse, Order Desk: fix lines, Order Desk: import a list, Order Desk: register order, Order Desk: reject order, Order Desk: release clean order, Order Desk: change customer rules, Order Desk: take in order (installed as Draft — publish in the installing workspace)
-- **Custom tables:** Order Desk products, Customer order profiles, Delivery addresses, Customer catalogue, Orders, Order lines, Sales orders (demo) (review and publish during extension setup)
+- **Automations:** Order Desk: find customer, Order Desk: match and convert, Order Desk: check order, Order Desk: release to warehouse, Order Desk: fix lines, Order Desk: register order, Order Desk: reject order, Order Desk: release clean order, Order Desk: change customer rules, Order Desk: take in order (installed as Draft — publish in the installing workspace)
+- **Custom tables:** Customer memory, Orders, Order lines (review and publish during extension setup)
 - **Setup:** Order Desk setup (each person reviews their configuration and account bindings)
 - **Pages:** Orders (installed as Draft — publish in the installing workspace)
-- **Processes:** List import, Order intake
+- **Processes:** Order intake
+- **Capabilities:** Create draft in Pronto, Read from Pronto
+- **Evaluations:** Test Suite
 - **Agent views:** Overview, Setup pages
+- **Inbound doors:** Orders (each is a private address other systems send messages to)
 - **Menu section:** Order Desk (its pages and tables are added to the sidebar under it on install)
+- **API connectors:** pronto (for tiles, reports and automations; agents cannot use them)
 - **Skills:** 2
 - **Agents:** 1
 
