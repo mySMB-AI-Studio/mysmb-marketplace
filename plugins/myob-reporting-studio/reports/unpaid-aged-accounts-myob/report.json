@@ -1,34 +1,152 @@
 {
-  "title": "MYOB Unpaid & Aged Accounts",
-  "description": "Aged receivables and payables from MYOB, grouped by organisation and contact, with aging-bucket tiles, a chart and a review-only email draft per contact.",
-  "tags": ["myob", "accounts-receivable", "accounts-payable", "ageing", "unpaid"],
-  "fileName": "unpaid-aged-accounts-myob.html",
   "dataBindings": {
-    "inputs": [
-      { "name": "company_file", "label": "Company file", "type": "string", "default": "" }
-    ],
     "bindings": [
       {
-        "id": "companies",
-        "tool": { "mcp": "myob-accounting", "name": "list_company_files" },
-        "params": {}
-      },
-      {
         "id": "invoices",
-        "tool": { "mcp": "myob-accounting", "name": "list_invoices" },
         "params": {
-          "myob_company_file_id": { "kind": "input", "input": "company_file" },
-          "status": { "kind": "static", "value": "Open" }
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "status": {
+            "kind": "static",
+            "value": "Open"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_invoices"
         }
       },
       {
         "id": "bills",
-        "tool": { "mcp": "myob-accounting", "name": "list_bills" },
         "params": {
-          "myob_company_file_id": { "kind": "input", "input": "company_file" },
-          "status": { "kind": "static", "value": "Open" }
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "status": {
+            "kind": "static",
+            "value": "Open"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_bills"
+        }
+      },
+      {
+        "id": "bs",
+        "params": {
+          "date": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "reporting_basis": {
+            "kind": "static",
+            "value": "Accrual"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "get_balance_sheet"
+        }
+      },
+      {
+        "id": "accounts",
+        "params": {
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_accounts"
+        }
+      },
+      {
+        "id": "company_files",
+        "params": {},
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_company_files"
         }
       }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "Receivables and payables",
+        "label": "Show",
+        "name": "show",
+        "options": [
+          "Receivables and payables",
+          "Receivables",
+          "Payables"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "Any date",
+        "label": "Issued",
+        "name": "issued",
+        "options": [
+          "Any date",
+          "This month",
+          "Last month",
+          "This quarter",
+          "Last quarter",
+          "This financial year",
+          "Last financial year"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "",
+        "label": "Company file",
+        "maxLength": 64,
+        "name": "company_file",
+        "type": "string"
+      },
+      {
+        "default": "Bookkeeper",
+        "label": "View as",
+        "name": "persona",
+        "options": [
+          "Client",
+          "Bookkeeper",
+          "Practitioner",
+          "Executive"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":0,\"hdr\":1,\"ftr\":1,\"style\":\"myob\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"today\",\"c\":\"none\",\"v\":\"contacts\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
     ]
-  }
+  },
+  "description": "Live, validated MYOB Unpaid & Aged Accounts (M32, M40): Receivables and payables by contact, Invoices and bills, Email draft per contact.",
+  "fileName": "unpaid-aged-accounts-myob.html",
+  "tags": [
+    "myob",
+    "accounts-receivable",
+    "accounts-payable",
+    "ageing",
+    "unpaid"
+  ],
+  "title": "MYOB Unpaid & Aged Accounts"
 }
