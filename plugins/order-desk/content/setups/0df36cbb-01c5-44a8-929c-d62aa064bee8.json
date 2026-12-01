@@ -1,170 +1,19 @@
 {
-  "contentHash": "5b1f3b4bd335a1a62823ae6ce77aea048da72b449eabb7c87f55255433cff1e6",
+  "contentHash": "c98c57ad3d7b2adc9c4d8d91e2a7846521527c7249fd74d66ac48ec7fa6c0677",
   "definition": {
-    "connections": [],
-    "knowledge": [],
-    "lists": [
+    "connections": [
       {
-        "columns": [
-          {
-            "column": "Item code",
-            "example": "TOM-RND-10",
-            "field": "item_code",
-            "required": true
-          },
-          {
-            "column": "Product name",
-            "example": "Tomatoes round 10 kg",
-            "field": "name",
-            "required": true
-          },
-          {
-            "column": "Selling unit",
-            "example": "Carton",
-            "field": "sell_unit",
-            "required": true
-          },
-          {
-            "column": "Base unit",
-            "example": "Kilogram",
-            "field": "base_unit",
-            "required": false
-          },
-          {
-            "column": "Base units per selling unit",
-            "example": "10",
-            "field": "units_per_pack",
-            "required": false
-          },
-          {
-            "column": "Category",
-            "example": "Vegetables",
-            "field": "category",
-            "required": false
-          }
+        "key": "pronto",
+        "label": "Pronto",
+        "oneOf": [
+          "pronto"
         ],
-        "key": "products",
-        "label": "Your products",
-        "matchOn": "Item code",
-        "minRows": 1,
         "required": true,
-        "sample": [
-          {
-            "Base unit": "Kilogram",
-            "Base units per selling unit": "10",
-            "Category": "Vegetables",
-            "Item code": "TOM-RND-10",
-            "Product name": "Tomatoes round 10 kg",
-            "Selling unit": "Carton"
-          },
-          {
-            "Base unit": "Each",
-            "Base units per selling unit": "12",
-            "Category": "Vegetables",
-            "Item code": "LET-COS-12",
-            "Product name": "Cos lettuce box of 12",
-            "Selling unit": "Box"
-          },
-          {
-            "Base unit": "Kilogram",
-            "Base units per selling unit": "13",
-            "Category": "Fruit",
-            "Item code": "BAN-CAV-13",
-            "Product name": "Bananas Cavendish 13 kg",
-            "Selling unit": "Carton"
-          },
-          {
-            "Base unit": "Bunch",
-            "Base units per selling unit": "1",
-            "Category": "Herbs",
-            "Item code": "HRB-BAS-BN",
-            "Product name": "Basil bunch",
-            "Selling unit": "Bunch"
-          }
-        ],
-        "table": "od_products"
-      },
-      {
-        "columns": [
-          {
-            "column": "Account code",
-            "example": "HARB001",
-            "field": "account_code",
-            "required": true
-          },
-          {
-            "column": "Customer name",
-            "example": "Harbour View Hotel",
-            "field": "name",
-            "required": true
-          },
-          {
-            "column": "Email domain",
-            "example": "harbourview.com.au",
-            "field": "email_domain",
-            "required": false
-          },
-          {
-            "column": "Other names",
-            "example": "HV Hotel, Harbourview",
-            "field": "other_names",
-            "required": false
-          },
-          {
-            "column": "Order cut-off time",
-            "example": "14:00",
-            "field": "cutoff_time",
-            "required": false
-          },
-          {
-            "column": "PO number required",
-            "example": "Yes",
-            "field": "po_required",
-            "required": false
-          },
-          {
-            "column": "Order rules",
-            "example": "Full cartons only",
-            "field": "order_rules",
-            "required": false
-          },
-          {
-            "column": "Order handling notes",
-            "example": "Orders by email most evenings",
-            "field": "order_notes",
-            "required": false
-          }
-        ],
-        "key": "customers",
-        "label": "Your customers",
-        "matchOn": "Account code",
-        "minRows": 1,
-        "required": true,
-        "sample": [
-          {
-            "Account code": "HARB001",
-            "Customer name": "Harbour View Hotel",
-            "Email domain": "harbourview.com.au",
-            "Order cut-off time": "14:00",
-            "Order handling notes": "Orders by email most evenings",
-            "Order rules": "Full cartons only",
-            "Other names": "HV Hotel, Harbourview",
-            "PO number required": "Yes"
-          },
-          {
-            "Account code": "CORN002",
-            "Customer name": "Corner Cafe",
-            "Email domain": "cornercafe.example",
-            "Order cut-off time": "16:00",
-            "Order handling notes": "Usually orders by the each, not by the box",
-            "Order rules": "",
-            "Other names": "The Corner",
-            "PO number required": "No"
-          }
-        ],
-        "table": "od_customer_profiles"
+        "scope": "service"
       }
     ],
+    "knowledge": [],
+    "lists": [],
     "people": [
       {
         "required": true,
@@ -316,7 +165,7 @@
     "tenantSettings": [],
     "version": 2
   },
-  "description": "What Order Desk needs before it can take orders: your product list and customer list, how careful it should be, how orders are checked, and who manages and reviews them.",
+  "description": "What Order Desk needs before it can take orders: a connection to Pronto (where your customers, products and sales orders live), how careful it should be, how orders are checked, and who manages and reviews them.",
   "kind": "setup",
   "name": "Order Desk setup",
   "originKey": "0df36cbb-01c5-44a8-929c-d62aa064bee8"

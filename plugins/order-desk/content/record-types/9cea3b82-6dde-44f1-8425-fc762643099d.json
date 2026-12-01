@@ -1,8 +1,8 @@
 {
-  "contentHash": "d0711dee7bc7fcc82dbb3e24731411d9d2479765b5c13018d5c24de2314b893f",
+  "contentHash": "5c406eb964130cd7abb4f85b402a9d2c03016017041342b85e36780e09f4e2d8",
   "definition": {
     "color": null,
-    "description": "How Order Desk should handle each customer's orders: their account code, helpful notes, the rules that must be followed and their order cut-off time.",
+    "description": "What Order Desk has learned about each customer: other names they sign with, handling notes, rules that must be followed, and the product names it has been taught. Everything else about a customer comes from Pronto.",
     "fields": [
       {
         "groupLabel": null,
@@ -18,7 +18,7 @@
       },
       {
         "config": {
-          "helpText": "The customer record this profile belongs to.",
+          "helpText": "The customer record this memory belongs to.",
           "many": false,
           "onTargetDelete": "unlink",
           "target": "client"
@@ -35,7 +35,7 @@
       },
       {
         "config": {
-          "helpText": "The customer's account number in your accounting or ERP system. No two customers share one.",
+          "helpText": "The customer's account number in Pronto. No two customers share one.",
           "maxLength": 80
         },
         "groupLabel": null,
@@ -55,21 +55,6 @@
       },
       {
         "config": {
-          "helpText": "Helps recognise who an order is from, for example harbourview.com.au.",
-          "maxLength": 200
-        },
-        "groupLabel": null,
-        "key": "email_domain",
-        "kind": "text",
-        "label": "Email domain",
-        "position": 3,
-        "required": false,
-        "searchable": true,
-        "showInDetail": true,
-        "showInList": false
-      },
-      {
-        "config": {
           "helpText": "Trading names or abbreviations this customer signs orders with.",
           "maxLength": 500
         },
@@ -77,7 +62,7 @@
         "key": "other_names",
         "kind": "text",
         "label": "Other names",
-        "position": 4,
+        "position": 3,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -92,7 +77,7 @@
         "key": "order_notes",
         "kind": "long_text",
         "label": "Order handling notes",
-        "position": 5,
+        "position": 4,
         "required": false,
         "searchable": true,
         "showInDetail": true,
@@ -107,37 +92,11 @@
         "key": "order_rules",
         "kind": "long_text",
         "label": "Order rules",
-        "position": 6,
+        "position": 5,
         "required": false,
         "searchable": true,
         "showInDetail": true,
         "showInList": false
-      },
-      {
-        "config": {
-          "helpText": "24-hour time, for example 14:00.",
-          "maxLength": 5
-        },
-        "groupLabel": null,
-        "key": "cutoff_time",
-        "kind": "text",
-        "label": "Order cut-off time",
-        "position": 7,
-        "required": false,
-        "searchable": true,
-        "showInDetail": true,
-        "showInList": true
-      },
-      {
-        "groupLabel": null,
-        "key": "po_required",
-        "kind": "boolean",
-        "label": "PO number required",
-        "position": 8,
-        "required": false,
-        "searchable": true,
-        "showInDetail": true,
-        "showInList": true
       },
       {
         "config": {
@@ -157,20 +116,35 @@
         "key": "auto_confirm",
         "kind": "select",
         "label": "Clean orders without a person",
-        "position": 9,
+        "position": 6,
         "required": false,
         "searchable": true,
         "showInDetail": true,
         "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "What this customer calls your products, as Order Desk was taught when a person fixed a line. Kept by Order Desk.",
+          "maxLength": 20000
+        },
+        "groupLabel": null,
+        "key": "learned_products",
+        "kind": "long_text",
+        "label": "Learned product names",
+        "position": 7,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
       }
     ],
     "icon": null,
-    "labelPlural": "Customer order profiles",
-    "labelSingular": "Customer order profile",
+    "labelPlural": "Customer memory",
+    "labelSingular": "Customer memory",
     "slug": "od_customer_profiles",
     "titleFieldKey": "name"
   },
   "kind": "record_type",
-  "name": "Customer order profiles",
+  "name": "Customer memory",
   "originKey": "9cea3b82-6dde-44f1-8425-fc762643099d"
 }

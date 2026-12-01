@@ -1,0 +1,87 @@
+{
+  "contentHash": "c628eb8c9e838b4a432941cbb9eea37c2ff597fed5a27237c2b0d2805f18ce38",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order"
+        },
+        "scopes": [],
+        "server": "pronto",
+        "tool": "create_sales_order_draft"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "properties": {
+        "order": {
+          "properties": {
+            "account_code": {
+              "type": "string"
+            },
+            "customer_reference": {
+              "type": "string"
+            },
+            "delivery_address": {
+              "type": "string"
+            },
+            "delivery_address_code": {
+              "type": "string"
+            },
+            "delivery_date": {
+              "type": "string"
+            },
+            "external_reference": {
+              "type": "string"
+            },
+            "lines": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "external_reference",
+            "account_code",
+            "lines"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "order"
+      ],
+      "type": "object"
+    },
+    "key": "pronto.sales-order.create",
+    "kind": "capability",
+    "originKey": "c62205ed-25d4-4dd8-b5fb-922d5822bb8f",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "order_number": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:pronto"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "write_external",
+    "title": "Create draft in Pronto"
+  },
+  "kind": "capability",
+  "name": "Create draft in Pronto",
+  "originKey": "c62205ed-25d4-4dd8-b5fb-922d5822bb8f"
+}
