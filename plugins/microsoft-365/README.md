@@ -214,6 +214,17 @@ names only a server this plugin owns and uses an https compose template with
 known placeholders. Schema:
 `myHubV2/packages/shared/src/briefing-sources/email-source-schema.ts`.
 
+## Inbound door recipe: mailbox
+
+`door-recipes/mailbox.json` lets a workspace Inbound door read a mailbox: each new
+email in the chosen folder becomes one message at the door, with its file
+attachments (inline pictures and attached Outlook items are left out). The workspace
+checks once a minute through `m365-mail-read` with the account an admin picks on
+Admin, Inbound, starting from the moment the account is chosen. The file is
+configuration only (tool names, arguments and field paths). Its format and rules
+live in `myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
+`myHubV2/architecture/technical/inbound.md` section 12.
+
 ## OAuth redirect URIs — register these before a server can be connected
 
 **Every MCP server in this plugin has its OWN callback URL**, because the gateway
