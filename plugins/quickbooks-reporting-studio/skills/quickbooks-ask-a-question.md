@@ -49,6 +49,7 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q19 Statement of Cash Flows | `quickbooks-reporting-studio:quickbooks-statement-of-cash-flows` |
 | Q24 Accounts receivable family | `quickbooks-reporting-studio:quickbooks-aged-receivables` |
 | Q26 Accounts payable family | `quickbooks-reporting-studio:quickbooks-aged-payables` |
+| Q24, Q26 Unpaid & Aged Accounts | `quickbooks-reporting-studio:unpaid-aged-accounts-quickbooks` |
 | Q22 Trial Balance family | `quickbooks-reporting-studio:quickbooks-trial-balance` |
 | Q28 GST and PAYG family (BAS) | `quickbooks-reporting-studio:quickbooks-gst-bas` |
 | Q15 GST overview (BAS centre) | `quickbooks-reporting-studio:quickbooks-gst-overview` |
