@@ -1,0 +1,139 @@
+{
+  "id": "teamwork-delegated-tasks",
+  "title": "Teamwork — Delegated Tasks (Demo)",
+  "description": "Static demo of a Teamwork Delegated Tasks tile — sample tasks you've assigned to others, grouped by due-date status (Late, Today, Upcoming, No due date, Completed). All data shown is illustrative, not from a real account.",
+  "category": "productivity",
+  "tags": ["teamwork", "tasks", "delegated", "project-management", "demo"],
+  "keywords": ["teamwork", "delegated tasks", "assigned tasks", "due date", "overdue", "demo"],
+  "connectorsUsed": ["teamwork"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 7 },
+    "min": { "colSpan": 5, "rowSpan": 5 },
+    "max": { "colSpan": 10, "rowSpan": 10 }
+  },
+  "branding": { "color": "#0b5fff" },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": { "type": "Card", "props": {}, "children": ["header", "sub", "headerDivider", "tabBar", "tabDivider", "body", "footerDivider", "footer"] },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "UserCheck", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Delegated Tasks", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "sample data" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
+      "headerIcon1": { "type": "Icon", "props": { "name": "ListFilter", "tone": "muted", "size": "sm" } },
+      "headerIcon2": { "type": "Icon", "props": { "name": "MoreVertical", "tone": "muted", "size": "sm" } },
+      "headerIcons": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["headerIcon1", "headerIcon2"] },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerIcons"] },
+      "sub": { "type": "Text", "props": { "text": "Tasks you've assigned to others", "size": "xs", "tone": "muted" } },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "lateTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Late",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "secondary", "$else": "primary" } } } },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "default", "$else": "info" } } } }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "late" } } }
+      },
+      "todayTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Today",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "today" } } }
+      },
+      "upcomingTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Upcoming",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "upcoming" } } }
+      },
+      "noDueDateTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "No due date",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "noDueDate" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "noDueDate" } } }
+      },
+      "completedTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Completed",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "completed" } } }
+      },
+      "tabBar": { "type": "Row", "props": { "gap": "xs", "wrap": true }, "children": ["lateTabBtn", "todayTabBtn", "upcomingTabBtn", "noDueDateTabBtn", "completedTabBtn"] },
+      "tabDivider": { "type": "Divider", "props": {} },
+
+      "t1StatusIcon": { "type": "Icon", "props": { "name": "MinusCircle", "tone": "destructive", "size": "sm" } },
+      "t1Avatar": { "type": "Avatar", "props": { "size": "sm", "tone": "accent", "initials": "MS" } },
+      "t1Name": { "type": "Text", "props": { "text": "Create Google My Business account", "size": "sm", "weight": "semibold" } },
+      "t1BreadcrumbIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "info", "size": "xs" } },
+      "t1BreadcrumbText": { "type": "Caption", "props": { "text": "(Retainer Sample Project) Digital Marketing Plan", "tone": "info" } },
+      "t1Breadcrumb": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["t1BreadcrumbIcon", "t1BreadcrumbText"] },
+      "t1Left": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["t1Name", "t1Breadcrumb"] },
+      "t1LeftRow": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["t1StatusIcon", "t1Avatar", "t1Left"] },
+      "t1FlagIcon": { "type": "Icon", "props": { "name": "Flag", "tone": "success", "size": "xs" } },
+      "t1CalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
+      "t1StartDate": { "type": "Caption", "props": { "text": "Sun, Nov 22", "tone": "muted" } },
+      "t1Arrow": { "type": "Caption", "props": { "text": "→", "tone": "muted" } },
+      "t1DueDate": { "type": "Caption", "props": { "text": "Thu, Nov 26", "tone": "destructive", "weight": "semibold" } },
+      "t1DateRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["t1FlagIcon", "t1CalIcon", "t1StartDate", "t1Arrow", "t1DueDate"] },
+      "t1Row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["t1LeftRow", "t1DateRow"] },
+
+      "t2StatusIcon": { "type": "Icon", "props": { "name": "CheckCircle2", "tone": "muted", "size": "sm" } },
+      "t2Avatar": { "type": "Avatar", "props": { "size": "sm", "tone": "accent", "initials": "MS" } },
+      "t2Name": { "type": "Text", "props": { "text": "Create a monthly report template", "size": "sm", "weight": "semibold" } },
+      "t2BreadcrumbIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "info", "size": "xs" } },
+      "t2BreadcrumbText": { "type": "Caption", "props": { "text": "(Retainer Sample Project) Digital Marketing Plan", "tone": "info" } },
+      "t2Breadcrumb": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["t2BreadcrumbIcon", "t2BreadcrumbText"] },
+      "t2Left": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["t2Name", "t2Breadcrumb"] },
+      "t2LeftRow": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["t2StatusIcon", "t2Avatar", "t2Left"] },
+      "t2FlagIcon": { "type": "Icon", "props": { "name": "Flag", "tone": "warning", "size": "xs" } },
+      "t2CalIcon": { "type": "Icon", "props": { "name": "CalendarDays", "tone": "muted", "size": "xs" } },
+      "t2StartDate": { "type": "Caption", "props": { "text": "Fri, Nov 27", "tone": "muted" } },
+      "t2Arrow": { "type": "Caption", "props": { "text": "→", "tone": "muted" } },
+      "t2DueDate": { "type": "Caption", "props": { "text": "Yesterday", "tone": "destructive", "weight": "semibold" } },
+      "t2DateRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["t2FlagIcon", "t2CalIcon", "t2StartDate", "t2Arrow", "t2DueDate"] },
+      "t2Row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["t2LeftRow", "t2DateRow"] },
+
+      "rowDivider1": { "type": "Divider", "props": {} },
+      "latePanel": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["t1Row", "rowDivider1", "t2Row"],
+        "visible": { "$cond": { "$state": "/ui/activeTab" }, "$then": { "$state": "/ui/activeTab", "eq": "late" }, "$else": true }
+      },
+
+      "todayEmpty": { "type": "Empty", "props": { "message": "No delegated tasks due today." }, "visible": { "$state": "/ui/activeTab", "eq": "today" } },
+      "upcomingEmpty": { "type": "Empty", "props": { "message": "No upcoming delegated tasks." }, "visible": { "$state": "/ui/activeTab", "eq": "upcoming" } },
+      "noDueDateEmpty": { "type": "Empty", "props": { "message": "No delegated tasks without a due date." }, "visible": { "$state": "/ui/activeTab", "eq": "noDueDate" } },
+      "completedEmpty": { "type": "Empty", "props": { "message": "No completed delegated tasks." }, "visible": { "$state": "/ui/activeTab", "eq": "completed" } },
+
+      "body": { "type": "Body", "props": {}, "children": ["latePanel", "todayEmpty", "upcomingEmpty", "noDueDateEmpty", "completedEmpty"] },
+
+      "footerDivider": { "type": "Divider", "props": {} },
+      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
+      "footerNote": { "type": "Text", "props": { "text": "Static demo data — will show live delegated tasks once Teamwork is connected", "size": "xs", "tone": "muted" } },
+      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
+    }
+  }
+}

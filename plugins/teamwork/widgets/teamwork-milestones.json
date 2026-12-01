@@ -1,0 +1,108 @@
+{
+  "id": "teamwork-milestones",
+  "title": "Teamwork — Milestones (Demo)",
+  "description": "Static demo of a Teamwork Milestones tile — sample milestones grouped by due-date status (Late, Today, Upcoming, Completed), with the person responsible. All data shown is illustrative, not from a real account.",
+  "category": "productivity",
+  "tags": ["teamwork", "milestones", "project-management", "demo"],
+  "keywords": ["teamwork", "milestones", "due date", "project plan", "demo"],
+  "connectorsUsed": ["teamwork"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 6 },
+    "min": { "colSpan": 5, "rowSpan": 4 },
+    "max": { "colSpan": 10, "rowSpan": 9 }
+  },
+  "branding": { "color": "#0b5fff" },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": { "type": "Card", "props": {}, "children": ["header", "sub", "headerDivider", "tabBar", "tabDivider", "body", "footerDivider", "footer"] },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "Milestone", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Milestones", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "sample data" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
+      "headerIcon1": { "type": "Icon", "props": { "name": "ListFilter", "tone": "muted", "size": "sm" } },
+      "headerIcon2": { "type": "Icon", "props": { "name": "MoreVertical", "tone": "muted", "size": "sm" } },
+      "headerIcons": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["headerIcon1", "headerIcon2"] },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerIcons"] },
+      "sub": { "type": "Text", "props": { "text": "Key project checkpoints and who owns them", "size": "xs", "tone": "muted" } },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "lateTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Late (1)",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "late" } } }
+      },
+      "todayTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Today (0)",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "today" } } }
+      },
+      "upcomingTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Upcoming (1)",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "secondary", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "secondary", "$else": "primary" } } },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "default", "$else": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "default", "$else": "info" } } }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "upcoming" } } }
+      },
+      "completedTabBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Completed (0)",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "info", "$else": "default" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "completed" } } }
+      },
+      "tabBar": { "type": "Row", "props": { "gap": "xs", "wrap": true }, "children": ["lateTabBtn", "todayTabBtn", "upcomingTabBtn", "completedTabBtn"] },
+      "tabDivider": { "type": "Divider", "props": {} },
+
+      "m1DateMonth": { "type": "Caption", "props": { "text": "DEC", "tone": "warning", "weight": "semibold" } },
+      "m1DateDay": { "type": "Text", "props": { "text": "26", "size": "lg", "weight": "bold", "tone": "warning" } },
+      "m1DateBlock": { "type": "Stack", "props": { "gap": "none", "align": "center" }, "children": ["m1DateMonth", "m1DateDay"] },
+      "m1Name": { "type": "Text", "props": { "text": "Increase online sales by 30% year over year", "size": "sm", "weight": "semibold" } },
+      "m1BreadcrumbIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "info", "size": "xs" } },
+      "m1BreadcrumbText": { "type": "Caption", "props": { "text": "(Retainer Sample Project) Digital Marketing Plan", "tone": "info" } },
+      "m1Breadcrumb": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["m1BreadcrumbIcon", "m1BreadcrumbText"] },
+      "m1NameStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["m1Name", "m1Breadcrumb"] },
+      "m1Left": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["m1DateBlock", "m1NameStack"] },
+      "m1OwnerAvatar": { "type": "Avatar", "props": { "size": "sm", "tone": "muted" } },
+      "m1ResponsibleAvatar": { "type": "Avatar", "props": { "size": "sm", "tone": "accent", "initials": "NS" } },
+      "m1Avatars": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["m1OwnerAvatar", "m1ResponsibleAvatar"] },
+      "m1Row": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["m1Left", "m1Avatars"] },
+
+      "upcomingPanel": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["m1Row"],
+        "visible": { "$or": [{ "$state": "/ui/activeTab", "eq": "upcoming" }, { "$state": "/ui/activeTab", "not": true }] }
+      },
+      "lateEmpty": { "type": "Empty", "props": { "message": "No late milestones." }, "visible": { "$state": "/ui/activeTab", "eq": "late" } },
+      "todayEmpty": { "type": "Empty", "props": { "message": "No milestones due today." }, "visible": { "$state": "/ui/activeTab", "eq": "today" } },
+      "completedEmpty": { "type": "Empty", "props": { "message": "No completed milestones." }, "visible": { "$state": "/ui/activeTab", "eq": "completed" } },
+
+      "body": { "type": "Body", "props": {}, "children": ["lateEmpty", "todayEmpty", "upcomingPanel", "completedEmpty"] },
+
+      "footerDivider": { "type": "Divider", "props": {} },
+      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
+      "footerNote": { "type": "Text", "props": { "text": "Static demo data — will show live milestones once Teamwork is connected", "size": "xs", "tone": "muted" } },
+      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
+    }
+  }
+}
