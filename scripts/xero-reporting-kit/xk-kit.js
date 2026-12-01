@@ -375,7 +375,7 @@ var XK = (function () {
     var inc = sum(w.sections.filter(function (x) { return !isDeduction(x.title); }).map(function (x) { return sectionTotal(x, i); })), exp = sum(w.sections.filter(function (x) { return isDeduction(x.title); }).map(function (x) { return sectionTotal(x, i); }));
     var trading = tot(/^(trading )?income$|^revenue$|^sales$/i);
     // Xero's newer layout (e.g. the Demo Company) says "Non-operating Income" / "Non-operating Expenses" for other income / expenses.
-    return { income: inc, expenses: exp, trading: trading == null ? inc : trading, cos: tot(/cost of sales/i) || 0, otherIncome: tot(/^(other|non[- ]?operating) income$/i) || 0, opex: tot(/^(?!.*non[- ]?operating).*operating expenses|^(less )?expenses$/i) || 0, otherExpenses: tot(/other expenses|non[- ]?operating expenses/i) || 0,
+    return { income: inc, expenses: exp, trading: trading == null ? inc : trading, cos: tot(/cost of sales/i) || 0, otherIncome: tot(/^(plus )?(other|non[- ]?operating) income$/i) || 0, opex: tot(/^(?!.*non[- ]?operating).*operating expenses|^(less )?expenses$/i) || 0, otherExpenses: tot(/other expenses|non[- ]?operating expenses/i) || 0,
       gp: calcL(/^gross profit$/i), np: calcL(/^net (profit|loss)$/i) };
   }
   // Balance Sheet: bank, current assets (every asset section except fixed / non-current), AR, AP, current liabilities, totals, CYE.
