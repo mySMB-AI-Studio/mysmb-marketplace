@@ -27,7 +27,7 @@ const fan = (t) => t.calls.filter((x) => x.id === 'entries' && x.requery && x.pa
   const x = await X.xlsxOf(t);
   ok('Excel has By person, By project and Entries sheets, with no contact details', /By person/.test(x) && /By project/.test(x) && /Entries/.test(x) && !/example\.com/.test(x));
 
-  const n = await run(REF, m, X.fixtures(m), { fail: { projects_open: { code: 'needs_connection', message: 'Connect xero-projects' }, projects_closed: { code: 'needs_connection', message: 'Connect xero-projects' } } }); await wait(150);
+  const n = await run(REF, m, X.fixtures(m), { fail: { projects_open: { code: 'needs_connection', message: 'Connect xero-projects-api' }, projects_closed: { code: 'needs_connection', message: 'Connect xero-projects-api' } } }); await wait(150);
   ok('without Xero Projects connected, it says to connect it and why — red, never zero hours', /Xero Projects is not connected/.test(body(n)) && /Projects switched on/.test(body(n)) && !/Hours logged/.test(body(n)) && red(n), body(n).slice(0, 300));
 
   const e = await run(REF, m, X.fixtures(m, { entries: (q) => { if (q.projectId === 'p-2') throw new Error('Xero Projects API 500'); return X.fixtures(m).entries(q); } })); await wait(250);
