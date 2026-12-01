@@ -76,6 +76,20 @@ This value is not a secret. It is stored per-user in myHub's credential vault an
 - Standard Shopify API rate limits apply. If you receive a rate-limit error, wait a few seconds and retry.
 - The `update_cart` tool will create a new cart if `cart_id` is not supplied or is invalid.
 
+## Inbound door recipe: store events
+
+`door-recipes/store-events.json` lets a workspace Inbound door receive what a Shopify
+store sends as it happens (orders, customers and so on). Shopify calls the door's
+address and signs each call; the workspace checks the signature
+(`X-Shopify-Hmac-Sha256`) and refuses a call that does not match, and does not take
+the same delivery twice (`X-Shopify-Webhook-Id`). A store manager sets it up on
+Admin, Inbound: create the door, then in the Shopify admin under Settings,
+Notifications, Webhooks create a webhook to the door's address for each event, and
+paste the key Shopify signs webhooks with into the door. This recipe makes no calls
+and uses no connector. Its format and rules live in
+`myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
+`myHubV2/architecture/technical/inbound.md` section 13.
+
 ## See also
 
 - [Storefront MCP server docs](https://shopify.dev/docs/apps/build/storefront-mcp/servers/storefront)

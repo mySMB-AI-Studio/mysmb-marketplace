@@ -45,6 +45,19 @@ Desk.settings.READ Desk.search.READ AaaServer.profile.READ
 
 List tools page with `from` (0-based) and `limit`.
 
+## Inbound door recipe: tickets
+
+`door-recipes/tickets.json` lets a workspace Inbound door take new Zoho Desk tickets:
+each ticket created after the account is chosen becomes one message at the door,
+with its attachments (up to 15 MB each). The workspace checks once a minute through
+this connector with the account an admin picks on Admin, Inbound. An optional
+department ID keeps the door to one department. The recipe uses three tools made for
+it: `list_new_tickets` (tickets created after a time, oldest first),
+`list_ticket_attachments` and `get_ticket_attachment`. The file is configuration only
+(tool names, arguments and field paths). Its format and rules live in
+`myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
+`myHubV2/architecture/technical/inbound.md` section 12.
+
 ## Destructive operations
 
 None — every tool is read-only.

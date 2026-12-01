@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "recipe": {
+    "key": "mailbox",
+    "name": "Microsoft 365 mailbox",
+    "description": "Each new email in a mailbox becomes one message, with its attachments.",
+    "itemName": "email",
+    "delivery": "fetched",
+    "connector": { "mcpServer": "m365-mail-read" },
+    "options": [
+      {
+        "key": "folder",
+        "label": "Folder",
+        "help": "The folder to read, by name or path, for example Inbox or Inbox/Orders.",
+        "default": "inbox",
+        "required": true
+      }
+    ],
+    "fetch": {
+      "everySeconds": 60,
+      "list": {
+        "tool": "list_emails",
+        "args": { "folder": { "option": "folder" }, "receivedAfter": { "cursor": true }, "oldestFirst": true, "limit": 25 },
+        "idPath": "id",
+        "cursorPath": "receivedDateTime"
+      },
+      "get": { "tool": "get_email", "args": { "id": { "item": "id" } } },
+      "files": {
+        "when": { "path": "hasAttachments", "equals": true },
+        "list": {
+          "tool": "list_email_attachments",
+          "args": { "id": { "item": "id" } },
+          "idPath": "id",
+          "namePath": "name",
+          "typePath": "contentType",
+          "sizePath": "size",
+          "only": [
+            { "path": "kind", "equals": "file" },
+            { "path": "isInline", "equals": false }
+          ]
+        },
+        "get": {
+          "tool": "get_email_attachment",
+          "args": { "messageId": { "item": "id" }, "attachmentId": { "file": "id" } },
+          "contentPath": "contentBase64",
+          "namePath": "name",
+          "typePath": "contentType"
+        }
+      },
+      "message": {
+        "from": "from.emailAddress.address",
+        "fromName": "from.emailAddress.name",
+        "subject": "subject",
+        "text": "body.content",
+        "textTypePath": "body.contentType",
+        "threadId": "conversationId",
+        "sentAt": "receivedDateTime"
+      }
+    }
+  }
+}

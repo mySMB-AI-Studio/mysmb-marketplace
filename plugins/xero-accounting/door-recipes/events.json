@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "recipe": {
+    "key": "events",
+    "name": "Xero events",
+    "description": "Invoices and contacts as they are created or changed in a Xero organisation.",
+    "itemName": "Xero event",
+    "delivery": "pushed",
+    "options": [],
+    "push": {
+      "signature": { "header": "x-xero-signature", "encoding": "base64" },
+      "app": {
+        "connector": { "mcpServer": "xero-accounting" },
+        "account": { "tool": "list_connections", "args": {}, "itemsPath": "tenants", "idPath": "tenantId", "namePath": "tenantName" },
+        "events": { "path": "events", "accountPath": "tenantId", "idPaths": ["resourceId", "eventType", "eventDateUtc"] }
+      },
+      "summary": { "from": "eventCategory", "subject": "eventType" }
+    }
+  }
+}

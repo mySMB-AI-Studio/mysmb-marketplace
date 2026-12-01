@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "recipe": {
+    "key": "store-events",
+    "name": "Shopify store events",
+    "description": "Orders, customers and other events a Shopify store sends as they happen.",
+    "itemName": "store event",
+    "delivery": "pushed",
+    "options": [],
+    "push": {
+      "signature": { "header": "x-shopify-hmac-sha256", "encoding": "base64" },
+      "id": { "header": "x-shopify-webhook-id" },
+      "secretLabel": "Shopify webhook signing key",
+      "setup": [
+        "In your Shopify admin, go to Settings, then Notifications, then Webhooks.",
+        "Choose Create webhook. Pick the event (for example Order creation), the format JSON, and paste this address as the URL: {address}",
+        "Save it. Under the list of webhooks Shopify shows the key your webhooks are signed with. Copy that key into the box below and save.",
+        "Repeat the second step for each other event this door should receive. They all use the same key."
+      ],
+      "summary": { "from": "email", "subject": "name" }
+    }
+  }
+}
