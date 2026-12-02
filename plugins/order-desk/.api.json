@@ -56,6 +56,19 @@
           "method": "POST",
           "path": "/api/v1/sales-orders"
         },
+        "enter_sales_order": {
+          "description": "Enter a sales order draft, so it is a live order and no longer a draft. Entering an order that is already entered returns it (already_entered true). A cancelled order is refused.",
+          "effect": "write",
+          "input": {
+            "order_number": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api/v1/sales-orders/{order_number}/enter"
+        },
         "get_customer": {
           "description": "One customer by account code.",
           "effect": "read",

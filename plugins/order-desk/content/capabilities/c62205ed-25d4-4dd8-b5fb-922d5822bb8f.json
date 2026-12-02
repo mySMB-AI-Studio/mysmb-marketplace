@@ -1,5 +1,5 @@
 {
-  "contentHash": "c628eb8c9e838b4a432941cbb9eea37c2ff597fed5a27237c2b0d2805f18ce38",
+  "contentHash": "a2451e49edef914eb4441dece61bc9ca2b88e1969e1e8cbcfcc1307ffcd45780",
   "definition": {
     "bindings": [
       {
@@ -9,6 +9,14 @@
         "scopes": [],
         "server": "pronto",
         "tool": "create_sales_order_draft"
+      },
+      {
+        "argMap": {
+          "order_number": "order_number"
+        },
+        "scopes": [],
+        "server": "pronto",
+        "tool": "enter_sales_order"
       }
     ],
     "idempotency": {
@@ -52,11 +60,11 @@
             "lines"
           ],
           "type": "object"
+        },
+        "order_number": {
+          "type": "string"
         }
       },
-      "required": [
-        "order"
-      ],
       "type": "object"
     },
     "key": "pronto.sales-order.create",
@@ -79,9 +87,9 @@
     ],
     "schemaVersion": 1,
     "sideEffectClass": "write_external",
-    "title": "Create draft in Pronto"
+    "title": "Create order in Pronto"
   },
   "kind": "capability",
-  "name": "Create draft in Pronto",
+  "name": "Create order in Pronto",
   "originKey": "c62205ed-25d4-4dd8-b5fb-922d5822bb8f"
 }
