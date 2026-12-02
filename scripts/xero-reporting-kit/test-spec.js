@@ -1,5 +1,5 @@
 // Tests for the reports that were written specifications before they moved onto the kit (Sales register, Exceptions dashboard,
-// Bank reconciliation status, General Ledger, Tracking P&L, Budget vs Actual, GST reconciliation, Report pack), against the ledger fixture (ledger.js): every figure comes from one set of
+// Bank reconciliation status, General Ledger, Tracking P&L, Budget vs Actual, Report pack), against the ledger fixture (ledger.js): every figure comes from one set of
 // books, so a report's ties must pass, and a tampered source must fail. node test-spec.js [report]
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
 const DIR = process.env.KIT_DIR || __dirname;
@@ -122,19 +122,6 @@ const d10 = (v) => new Date(+/-?\d+/.exec(v)[0]).toISOString().slice(0, 10);
     const empty = (q) => { const r = L.budgetSummary(q); r.Reports[0].Rows.forEach((x) => (x.Rows || []).forEach((y) => y.Cells.slice(1).forEach((cl) => { cl.Value = '0.00'; }))); return r; };
     const te = await run('bv', man('bv'), Object.assign(FX(), { budget_fwd: empty, budget_back: empty })); await wait(150);
     ok('bv: no budget in Xero → says so, budget N/A (never $0)', /There is no budget in Xero/.test(body(te)) && /N\/A — no budget/.test(body(te)) && !red(te), body(te).slice(0, 300));
-  }
-  if (!only || only === 'gr') {
-    const FX = () => ({ invoices: L.listInvoices, credit_notes: L.listCreditNotes, bank_tx: L.listBankTransactions, tax_rates: L.listTaxRates, accounts: L.listAccounts, bs_end: L.bs, bs_start: L.bs, org: L.organisation, connections: L.connections });
-    const t = await run('gr', man('gr'), FX()); await wait(120);
-    const net = E.gst('2026-04-01', '2026-06-30');
-    ok('gr: last quarter by default; says plainly it is not a lodgeable BAS', /For the 3 months ended 30 June 2026/.test(text(t.doc, '#xk-head')) && /not a lodgeable BAS/.test(body(t)), text(t.doc, '#xk-head'));
-    ok('gr: net GST = the books', new RegExp('Net GST payable\\s*' + fmt(net)).test(body(t)), [net, body(t).slice(0, 300)]);
-    ok('gr: 5/5 checks pass — the GST account reconciles over two Balance Sheets (difference $0.00)', green(t) && /5\/5 checks passed/.test(banner(t)) && /Difference\$0\.00/.test(body(t).replace(/\s/g, '')) && t.errs.length === 0, banner(t).slice(0, 500));
-    await view(t, 'lines');
-    ok('gr: Tax lines — every line, filterable, no refetch', t.doc.querySelectorAll('#gr-grid tbody tr').length > 20 && t.calls.filter((c) => c.requery).length === 0);
-    const off = (q) => { const r = L.bs(q); for (const s of r.Reports[0].Rows) for (const k of s.Rows || []) if (k.Cells && k.Cells[0].Value === 'GST' && q.date === '2026-06-30') k.Cells[1].Value = String(+k.Cells[1].Value + 100); return r; };
-    const to = await run('gr', man('gr'), Object.assign(FX(), { bs_end: off })); await wait(120);
-    ok('gr: a GST account $100 out → the tie fails and lists possible causes (not asserted)', /✗ GST account at the period end/.test(banner(to)) && /Possible causes \(not checked\)/.test(body(to)) && red(to), banner(to).slice(0, 400));
   }
   if (!only || only === 'rp') {
     const FX = () => ({ pnl: L.pnl, pnl_ytd: L.pnl, bs: L.bs, invoices: L.listInvoices, bills: L.listInvoices, credit_notes: L.listCreditNotes, overpayments: L.listOverpayments, org: L.organisation, connections: L.connections });

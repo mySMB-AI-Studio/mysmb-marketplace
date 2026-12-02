@@ -27,5 +27,6 @@ Example: "Send me the aged receivables every Friday at 4pm" → slug `xero-aged-
 | Retired slug | Was | Use slug | What to pick |
 |---|---|---|---|
 | `xero-tracking-category-pnl` | Xero Profit and Loss by Tracking Category | `xero-profit-and-loss` | Columns by tracking category, then the category (leave `tracking` empty) |
-| `xero-cash-position` | Xero Cash Position (P12) | `xero-cash-flow-manager` | Today's balance and the 30-day projection; cash in and out by month is in `xero-cash-summary` |
+| `xero-cash-position` | Xero Cash Position (P12) | `xero-cash-flow-manager` | Xero Cash Flow Forecast (slug unchanged): today's balance and the 30-day projection; cash in and out by month is in `xero-cash-summary` |
 | `xero-visualise` | Xero Visualise (P15) | `xero-performance-overview` | 12 months of charts; ratios and targets are in `xero-business-health-scorecard` |
+| `xero-gst-reconciliation-detail` | Xero GST Reconciliation | `xero-activity-statement` | View (`v`) = `rates` (By tax rate): GST per tax rate, then the reconciliation to the GST account (retired 3 Dec 2026) |

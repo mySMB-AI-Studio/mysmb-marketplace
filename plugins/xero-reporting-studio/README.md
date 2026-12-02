@@ -13,11 +13,11 @@ There is no agent in this extension. People open the reports from **Reports → 
 - **Xero GST Summary (BAS)** also reads Xero Payroll (AU) when that connector is installed and connected. Without it, those sections say "not connected" and the rest of the report still works.
 - **Xero Month-End Task List** also reads Xero Payroll (AU) and Xero Assets when those connectors are installed and connected. Without them, those sections say "not connected" and the rest of the report still works.
 
-### Report templates (24)
+### Report templates (23)
 
 | Report | Xero Reports Prompt Library | Template |
 |---|---|---|
-| Xero GST Summary (BAS) | P05 | `xero-activity-statement` |
+| Xero GST Summary (BAS), with the GST reconciliation in its By tax rate view | P05 | `xero-activity-statement` |
 | Xero Aged Payables | P09 | `xero-aged-payables` |
 | Xero Aged Receivables | P08 | `xero-aged-receivables` |
 | Xero Balance Sheet | P07 | `xero-balance-sheet` |
@@ -25,11 +25,10 @@ There is no agent in this extension. People open the reports from **Reports → 
 | Xero Budget vs Actual | Added | `xero-budget-vs-actual` |
 | Xero Business Health Scorecard | P14 | `xero-business-health-scorecard` |
 | Xero Business Overview | P01 | `xero-business-overview` |
-| Xero Cash Flow Manager | P13 | `xero-cash-flow-manager` |
+| Xero Cash Flow Forecast (Xero's Cash flow manager) | P13 | `xero-cash-flow-manager` |
 | Xero Cash Summary | P10 | `xero-cash-summary` |
 | Xero Exceptions Dashboard | Added | `xero-exceptions-dashboard` |
 | Xero General Ledger | Added | `xero-general-ledger` |
-| Xero GST Reconciliation | Added | `xero-gst-reconciliation-detail` |
 | Xero Month-End Task List | Added | `xero-month-end-task-list` |
 | Xero Payroll Summary for Client | Added | `xero-payroll-summary-for-client` |
 | Xero Performance Overview | P11 | `xero-performance-overview` |
@@ -46,11 +45,13 @@ Every report has an organisation picker (when the connection reaches several org
 
 What the Xero API doesn't hold is shown as "N/A — not in source": for example the lodged activity statement (the GST Summary works it out from transactions instead) and Xero's Analytics widgets.
 
-**Retired templates (2 Dec 2026).** Three templates were retired because another report covers them: Profit and Loss by Tracking Category (use Xero Profit and Loss → Columns by tracking category), Cash Position (P12: use Xero Cash Flow Manager, and Xero Cash Summary for cash in and out by month) and Visualise (P15: use Xero Performance Overview, and Xero Business Health Scorecard for ratios). Reports already made from them keep working. A schedule that names one builds the replacement (see `xero-schedule-report`).
+**Retired templates (2 Dec 2026).** Three templates were retired because another report covers them: Profit and Loss by Tracking Category (use Xero Profit and Loss → Columns by tracking category), Cash Position (P12: use Xero Cash Flow Forecast, and Xero Cash Summary for cash in and out by month) and Visualise (P15: use Xero Performance Overview, and Xero Business Health Scorecard for ratios). Reports already made from them keep working. A schedule that names one builds the replacement (see `xero-schedule-report`).
+
+**Lean template set, 3 Dec 2026.** GST Reconciliation was retired: its GST by tax rate and the reconciliation to the GST account are now the **By tax rate** view of Xero GST Summary (BAS). Cash Flow Manager is now called **Xero Cash Flow Forecast**, the same name as QuickBooks; its template name `xero-cash-flow-manager` is unchanged, so the Workspace updates it in place. Reports already made keep their old titles.
 
 **Xero Unpaid & Aged Accounts** puts receivables and payables side by side for one organisation, as at today: each contact's open invoices or bills (less unallocated credits, as in Xero) aged by days past the due date, tied to Accounts Receivable and Accounts Payable on the Trial Balance. Each contact has a **Draft email** button: a payment reminder (customers) or a note listing the bills being processed (suppliers), signed with the organisation's name, to review and open in Outlook or copy. Nothing is sent from the report.
 
-### Skills (27)
+### Skills (26)
 
 - **`xero-report-foundation`**: how to make any of the reports, the controls, the validation rules and the connector facts. Load it first.
 - **One skill per report** (the template's name): its inputs, defaults, checks and tested document. mySidekick uses them to create a report from its template with `artifact_from_template`.

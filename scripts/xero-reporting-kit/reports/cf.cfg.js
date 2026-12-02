@@ -1,5 +1,5 @@
 XK.app({
-  title: 'Cash Flow Manager', primary: 'bank', org: 'org', conns: 'connections', noBasis: true,
+  title: 'Cash Flow Forecast', primary: 'bank', org: 'org', conns: 'connections', noBasis: true,
   inputs: { org: 'org', display: 'display' },
   defaults: { planned: '[]', as_at: '2026-09-25', past_from: '2026-08-26', past_where: 'Date>=DateTime(2026,08,26) AND Date<=DateTime(2026,09,25)', org: '', page: 1,
     display: '{"cents":0,"k":0,"zeros":0,"neg":"paren","red":1,"hdr":1,"ftr":1,"style":"xero","dens":"100","p":"custom","a":"today","c":"none","v":"overview","o":"d=30;od=ex"}' },
@@ -77,8 +77,8 @@ XK.app({
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
-    var rows = [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow manager', s: 'bold' }], [XK.asOfLine(c.inputs.as_at)], [], ['Today\'s balance', { v: x.bal, s: 'money' }], [x.N + ' days projected balance', { v: x.projBal, s: 'money' }], ['Cash runway', x.runway], [], [{ v: 'Date', s: 'bold' }, { v: 'Actual in', s: 'bold' }, { v: 'Actual out', s: 'bold' }, { v: 'Projected in', s: 'bold' }, { v: 'Projected out', s: 'bold' }]]
+    var rows = [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow forecast', s: 'bold' }], [XK.asOfLine(c.inputs.as_at)], [], ['Today\'s balance', { v: x.bal, s: 'money' }], [x.N + ' days projected balance', { v: x.projBal, s: 'money' }], ['Cash runway', x.runway], [], [{ v: 'Date', s: 'bold' }, { v: 'Actual in', s: 'bold' }, { v: 'Actual out', s: 'bold' }, { v: 'Projected in', s: 'bold' }, { v: 'Projected out', s: 'bold' }]]
       .concat(x.days.map(function (d) { return [d.d, { v: d.ain, s: 'money' }, { v: d.aout, s: 'money' }, { v: d.pin, s: 'money' }, { v: d.pout, s: 'money' }]; }));
-    return [{ name: 'Cash flow manager', rows: rows, widths: [26, 16, 16, 16, 16] }];
+    return [{ name: 'Cash flow forecast', rows: rows, widths: [26, 16, 16, 16, 16] }];
   }
 });
