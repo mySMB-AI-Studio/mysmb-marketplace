@@ -6,7 +6,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = process.argv[2] || require('path').resolve(__dirname, '..', '..');
 const SLUG = 'xero-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
-const FAM = require('./families.js');
+const FAM = require('./families.js'), RETIRED = require('./retired.js');
+if (RETIRED.some((r) => FAM.some((f) => f.skill === r[0]) || !FAM.some((f) => f.skill === r[2]))) throw new Error('retired.js: a retired slug is still a family, or its replacement is not one');
 const rd = (f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
 const { assemble } = require('./build.js');
@@ -49,6 +50,12 @@ Use when you build any Xero report, dashboard or report pack. Load this skill fi
 - **Kit reports** (${FAM.length}) — ${built}. The report skill carries a tested \`dataBindings\` manifest and the complete, tested report document, and the extension ships both as a report template. **You never write report code:** the platform copies the template, or you copy the blocks. Follow *Build a kit report* below.
 ${specSkills.length ? '- **Built on request** (' + specSkills.length + ') — ' + spec + '. Each is a written specification: build the report yourself following *Rules for report skills without a kit config* at the end of this file.\n' : ''}
 **Handling a request.** Match it to one report skill and load it. If it could mean several reports, offer the closest two or three by name (the *All reports* skill lists them) instead of guessing. Ask a question only when a required choice can't be defaulted: the period, the accounting basis and the organisation all have defaults. For a report Xero Reporting Studio doesn't have, see *When the user asks for a report Xero Reporting Studio doesn't have*.
+
+**Retired templates.** These reports were retired because another report covers them. Asked for one, or given its slug (an older schedule, a saved instruction), build the replacement and say which report and view to use:
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+${RETIRED.map((r) => '| `' + r[0] + '` | ' + r[1] + ' | `' + r[2] + '` | ' + r[3] + ' |').join('\n')}
 
 Spec: Xero Reports Prompt Library v1.2 (P01–P15) with the v1.2 patch (LIB-002 client selector; cross-client isolation). Connector: \`xero-api\` (the Xero API connector on the Xero Accounting API, shipped by the Xero Official extension). The library's Read Me names the claude.ai Xero connector's tools (get_financial_position, get_organisation_info and the like) — **those do not exist here**; use only the tools named in these skills.
 
@@ -176,5 +183,5 @@ ${fence('html', doc)}
 // report (Unpaid & Aged Accounts moved onto the kit on 1 Dec 2026), so there is no hand-authored exception.
 for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!FAM.some((f) => f.skill === d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });
 // The schedule and report-to-WorkQ skills (scripts/reporting-shared/agent-skills.cjs). Xero Reporting Studio has no agent since 2026-11-12: mySidekick loads the skills.
-{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'xero'); }
+{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'xero', RETIRED); }
 console.log('generated', SLUG, '| foundation', foundation.length, 'characters | kit reports + templates:', FAM.map((f) => f.skill).join(', '));

@@ -1,10 +1,10 @@
 ---
 name: xero-cash-summary
-description: Build a live, validated Xero Cash Summary (P10) on the tested report kit — cash received and spent by account (cash basis), net cash flows, other cash movements, and opening and closing bank balances, with month columns. Use for "cash summary", "cash received and spent", "where did the cash go", "cash basis summary".
+description: Build a live, validated Xero Cash Summary (P10) on the tested report kit — cash received and spent by account (cash basis), net cash flows, other cash movements, and opening and closing bank balances, with month columns. Use for "cash summary", "cash received and spent", "where did the cash go", "cash basis summary", "cash in and out by month", "net cash flow".
 ---
 # Cash Summary (P10)
 
-Use when the user asks for a cash summary, cash received and spent, where the cash went, or a cash-basis summary for a period. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Cash Summary**. Template: `xero-reporting-studio` / `xero-cash-summary` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_bank_summary`, `get_balance_sheet`, `get_organisation`, `list_connections`).
+Use when the user asks for a cash summary, cash received and spent, where the cash went, a cash-basis summary for a period, or cash in and out and net cash flow by month. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Cash Summary**. Template: `xero-reporting-studio` / `xero-cash-summary` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_bank_summary`, `get_balance_sheet`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Cash Summary. Library: Xero Reports Prompt Library v1.2 → Prompts → P10. Delivery: Wave 2 (delivery order 9).
 
@@ -34,7 +34,7 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
 
 ## Save as
 
-`fileName`: `xero-cash-summary.html` · `tags`: ["xero","cash-summary","P10","cash"]
+`fileName`: `xero-cash-summary.html` · `tags`: ["xero","cash-summary","P10","cash","net-cash-flow"]
 
 ## QA test script (golden set)
 
