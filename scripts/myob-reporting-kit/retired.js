@@ -1,10 +1,14 @@
 // Templates retired on 2 Dec 2026 (lean report template plan). Each was another kit report opening on a different view, so it
 // is now that view of the kept report; Cash Movement (M05) was a separate report whose figures the Statement of Cash Flows
 // already shows (the Report Pack keeps its Cash movement page).
+// Retired on 3 Dec 2026 (step 3): the Receivables and Payables Reconciliations (now views of the Exceptions Dashboard, whose
+// review already had their exceptions), Bank Activity (now a General Ledger view) and Contacts (a contact list, not a report:
+// balances are in the aged reports, and mySidekick reads the list from MYOB).
 //   id      the retired report's config id         skill  its template folder and skill file (both removed)
 //   keep    the kept report's config id             m      the library prompt IDs it covered (now the kept report's)
 //   inputs  input defaults that open the kept report the way the retired one opened
 //   display changes to the kept report's display JSON (v = the view)   pick  the same, in words
+//   picks   a catalogue wording for one prompt ID   status, ask  the catalogue status and wording when no template covers it
 // Used by gen-myob.js (removes the skills and templates; the foundation and the schedule skill say where each went),
 // mk-catalogue.js (each prompt ID points at the kept report and its view) and the tests (a retired template's checks now run on
 // the kept report opened with these settings — what a redirected request or schedule asks for).
@@ -31,6 +35,11 @@ module.exports = [
   { id: 'ja', skill: 'job-activity', title: 'Job Activity', m: 'M56', keep: 'jt', display: { v: 'activity' }, pick: 'Report = Job activity by category' },
   { id: 'jx', skill: 'job-exceptions', title: 'Job Exceptions', m: 'M57, M58', keep: 'jt', display: { v: 'exceptions' }, pick: 'Report = Job exceptions' },
   { id: 'cm', skill: 'cash-movement', title: 'Cash Movement', m: 'M05', keep: 'sc', also: 'rp', pick: 'the same movements, laid out by operating, investing and financing activities (the Report Pack keeps a Cash movement page)' },
+  { id: 'rr', skill: 'receivables-reconciliation', title: 'Receivables Reconciliation', m: 'M33, M34', keep: 'ex', display: { v: 'rec' }, pick: 'Report = Receivables reconciliation with tax (the exceptions, M34, are in the Transaction review on the default view)', picks: { M34: 'see Receivables reconciliation exceptions in its Transaction review' } },
+  { id: 'pr', skill: 'payables-reconciliation', title: 'Payables Reconciliation', m: 'M41, M42', keep: 'ex', display: { v: 'pay' }, pick: 'Report = Payables reconciliation with tax (the exceptions, M42, are in the Transaction review on the default view)', picks: { M42: 'see Payables reconciliation exceptions in its Transaction review' } },
+  { id: 'ba', skill: 'bank-activity', title: 'Bank Activity', m: 'M15', keep: 'gl', display: { v: 'bank' }, pick: 'Report = Bank activity (pick one account above the report, or leave it on all bank and credit-card accounts)' },
+  { id: 'co', skill: 'contacts', title: 'Contacts', m: 'M12', keep: 'ar', also: 'ub', status: 'guide', ask: 'Ask mySidekick for the contact list (it reads MYOB\'s contacts); balances are in “MYOB Aged Receivables” and “MYOB Aged Payables”',
+    pick: 'customer balances (supplier balances: MYOB Aged Payables, `unpaid-bills`). A contact list is not a report: answer it from `list_contacts` in chat, without a template' },
 ];
 // For the tests: a retired id opens the kept report (kept) with the retired opening as its manifest defaults (manifest, given the
 // test's own manifest reader) — what mk-variants.js used to write, and what a redirected request or schedule asks for.

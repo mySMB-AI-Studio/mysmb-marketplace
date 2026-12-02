@@ -46,17 +46,6 @@ module.exports = [
     fileName: 'myob-aged-receivables.html', tags: ['myob', 'unpaid-invoices', 'M32', 'receivables', 'aged-receivables', 'ageing'],
   },
   {
-    m: 'M33, M34', skill: 'receivables-reconciliation', name: 'MYOB Receivables Reconciliation', report: 'rr', wave: 'Wave 1 (P1, delivery order 5; M34 P2)',
-    title: 'Receivables Reconciliation', menu: 'Reporting → Reports → Sales → Receivables reconciliation with tax / Receivables reconciliation exceptions',
-    trigger: 'the user asks for a receivables reconciliation, to reconcile debtors or accounts receivable, whether the customer balances match the receivables account, or receivables exceptions',
-    discovery: 'Call `list_invoices` once with `status` = `Open`, and `get_balance_sheet` once with `date` = today, and `list_company_files` once. A `{"__error": …}` result is a failed call: report its message',
-    dates: 'Always as at today (MYOB\'s API gives today\'s open balances; the kit sets `as_at`). Reconciliation with tax (M33) or exceptions (M34) is display `v` (`recon` | `exceptions`).',
-    members: [['Receivables reconciliation with tax (M33)', 'Name | Amount outstanding | Tax outstanding per customer; Total; Receivables account; Out of balance amount'], ['Receivables reconciliation exceptions (M34)', 'Report = Reconciliation exceptions (the tie-out and its possible causes)'], ['As at an earlier date', 'N/A — MYOB\'s API gives today\'s open balances']],
-    checks: ['**Independent tie:** total outstanding − the receivables account (Balance Sheet) = out of balance amount, 0.00 expected', 'Tax outstanding = each invoice\'s tax pro rata to what is still owed', 'Each invoice: subtotal + tax = total'],
-    golden: 'mySMB.com as at 9 Sep 2026: Daniel Lee 1,420.00 / 129.09 · Michael Thompson 534.75 / 48.61 · Total 2,326.96 / 211.53 · Receivables account 2,326.96 · Out of balance 0.00',
-    fileName: 'myob-receivables-reconciliation.html', tags: ['myob', 'receivables', 'reconciliation', 'M33', 'M34'],
-  },
-  {
     m: 'M38', skill: 'sales-register', name: 'MYOB Sales Register', report: 'sr', wave: 'Wave 1 (P1, delivery order 10)',
     title: 'Sales Register', menu: 'Reporting → Reports → Sales → Sales register',
     trigger: 'the user asks for a sales register, a list of sales invoices for a period, invoices by status, or customer sales, sales by customer or top customers (M35)',
@@ -113,60 +102,13 @@ module.exports = [
   {
     m: 'M08', skill: 'general-ledger', name: 'MYOB General Ledger', report: 'gl', wave: 'Wave 1 (P1, delivery order 13)',
     title: 'General Ledger', menu: 'Reporting → Reports → Business → General ledger',
-    trigger: 'the user asks for a general ledger, GL, account transactions, the transactions on a category or account (M11), every journal for a period, or journal entries (M09)',
+    trigger: 'the user asks for a general ledger, GL, account transactions, the transactions on a category or account (M11), every journal for a period, journal entries (M09), or bank activity — the transactions on a bank or credit-card account with a running balance, money in and out of the bank (M15)',
     discovery: 'Call `list_journal_transactions` once with `from_date` / `to_date` = the period, and `list_company_files` once. Expect `{Count, Items:[{DisplayID, JournalType, DateOccurred, Description, Lines:[{Account{UID, Name, DisplayID}, Amount, IsCredit}]}]}`. A `{"__error": …}` result is a failed call: report its message',
-    dates: '`from_date` / `to_date` = the period (default: this month; display preset `p` = `this_month`, `last_month`, `this_quarter`, `this_fy_td` or `custom`). `prev_day` and `fy_start` are derived by the kit — leave them. The view is display `v` (`accounts` | `transactions` | `journal` | `category`). For journal entries (M09) set `v` = `journal`; for the transactions on one category (M11) set `v` = `category`.',
-    members: [['General ledger', 'Code | Category name | Open | Debit | Credit | Net activity | Balance, one row per category with activity'], ['Transactions', 'Report = Transactions (every journal line)'], ['Journal entries (M09)', 'Report = Journal entries: one block per transaction (date, ID No., source, description, then every line with its debit and credit), searchable; a transaction that does not balance is flagged'], ['Category transactions (M11)', 'Report = Category transactions: per category, the opening balance, its own lines, totals, net activity and the closing balance; pick one category above the report (display `x`)'], ['Tax amount per line', 'N/A — not in the journal list']],
-    checks: ['Σ debits = Σ credits, and every journal transaction balances', '**Independent tie:** balance-sheet categories — open (Balance Sheet the day before) + net activity = the closing Balance Sheet', '**Independent tie:** income and expense categories — net activity = the Profit and Loss for the period'],
+    dates: '`from_date` / `to_date` = the period (default: this month; display preset `p` = `this_month`, `last_month`, `this_quarter`, `this_fy_td` or `custom`). `prev_day` and `fy_start` are derived by the kit — leave them. The view is display `v` (`accounts` | `transactions` | `journal` | `category`). For journal entries (M09) set `v` = `journal`; for the transactions on one category (M11) set `v` = `category`; for bank activity (M15) set `v` = `bank` (and `x` = the account\'s `UID` when the user names one; empty = every bank and credit-card account).',
+    members: [['General ledger', 'Code | Category name | Open | Debit | Credit | Net activity | Balance, one row per category with activity'], ['Transactions', 'Report = Transactions (every journal line)'], ['Journal entries (M09)', 'Report = Journal entries: one block per transaction (date, ID No., source, description, then every line with its debit and credit), searchable; a transaction that does not balance is flagged'], ['Category transactions (M11)', 'Report = Category transactions: per category, the opening balance, its own lines, totals, net activity and the closing balance; pick one category above the report (display `x`)'], ['Bank activity (M15)', 'Report = Bank activity: per bank and credit-card account, the opening balance, each journal line (date, ID No., type — spend, receive, transfer, payment —, description, money in, money out, running balance) and the closing balance; pick one account above the report (display `x`). A credit card\'s balance is what is owed'], ['Tax amount per line', 'N/A — not in the journal list']],
+    checks: ['Σ debits = Σ credits, and every journal transaction balances', '**Independent tie:** balance-sheet categories — open (Balance Sheet the day before) + net activity = the closing Balance Sheet', '**Independent tie:** income and expense categories — net activity = the Profit and Loss for the period', 'Bank activity view: every bank and credit-card account — opening (Balance Sheet the day before) + money in − money out = the closing Balance Sheet'],
     golden: 'mySMB.com September 2026: 1-1110 Business Bank Account #1 open (555.45) → balance (555.45); 1-1200 Accounts Receivable 2,326.96 → 2,326.96 (no September activity)',
-    fileName: 'myob-general-ledger.html', tags: ['myob', 'general-ledger', 'M08', 'journals', 'journal-entries', 'M09', 'categories-transactions', 'M11', 'account-transactions'],
-  },
-  {
-    "m": "M12",
-    "skill": "contacts",
-    "name": "MYOB Contacts",
-    "report": "co",
-    "wave": "Wave 2 (P2)",
-    "title": "Contacts",
-    "menu": "Reporting → Reports → Business → Contacts",
-    "trigger": "the user asks for contacts, the contact list, customers or suppliers list, a customer or supplier directory, or contact balances",
-    "discovery": "Call `list_contacts` once with `type` = `All` and `page_size` = 1000, and `list_company_files` once. Expect `Items:[{UID, CompanyName, FirstName, LastName, IsIndividual, DisplayID, IsActive, Type, CurrentBalance}]` — MYOB's contact list usually has no addresses; the report shows email and phone only when MYOB returns them, and only for customers and suppliers. One page holds up to 1,000 contacts: at exactly 1,000 the report says the list may be cut off",
-    "dates": "No dates — the list and balances are today's. Set `type` (`All`, `Customer`, `Supplier`) from the request. The view is display `v` (`directory` | `balances`); `x` = `active` hides inactive contacts.",
-    "members": [
-      [
-        "Contacts",
-        "Grouped by type (customers, suppliers, employees, personal) with a count per group: name, ID, status, email and phone (customers and suppliers, when MYOB returns them), balance"
-      ],
-      [
-        "Balances",
-        "Report = Balances (customers who owe you, suppliers you owe)"
-      ],
-      [
-        "Contact type",
-        "Contact type select (refetches)"
-      ],
-      [
-        "Search, hide inactive",
-        "Above the report"
-      ],
-      [
-        "Addresses",
-        "N/A — not shown; employee and personal contacts never show contact details"
-      ]
-    ],
-    "checks": [
-      "Contacts shown = the contacts MYOB returned (N/A with a warning at 1,000 — one page)",
-      "**Independent tie:** customer balances = open invoices (a separate MYOB list)",
-      "**Independent tie:** supplier balances = open bills (a separate MYOB list)"
-    ],
-    "golden": "mySMB.com: customers and suppliers with their balances; customer balances total = Aged Receivables total",
-    "fileName": "myob-contacts.html",
-    "tags": [
-      "myob",
-      "contacts",
-      "M12",
-      "directory"
-    ]
+    fileName: 'myob-general-ledger.html', tags: ['myob', 'general-ledger', 'M08', 'journals', 'journal-entries', 'M09', 'categories-transactions', 'M11', 'account-transactions', 'bank-activity', 'M15', 'banking'],
   },
   {
     m: 'M00', skill: 'dashboard', name: 'MYOB Business Overview', report: 'db', wave: 'Wave 1 (P1, delivery order 6)',
@@ -182,13 +124,13 @@ module.exports = [
   {
     m: 'M59', skill: 'exceptions-dashboard', name: 'MYOB Exceptions Dashboard', report: 'ex', wave: 'Wave 1 (P1, delivery order 9)',
     title: 'Exceptions Dashboard', menu: 'Reporting → Exceptions dashboard',
-    trigger: 'the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, future-dated or prepaid transactions, or tax code exceptions',
+    trigger: 'the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, a receivables or payables reconciliation (with tax, or its exceptions — M33, M34, M41, M42), whether the customer or supplier balances match the control account, future-dated or prepaid transactions, or tax code exceptions',
     discovery: 'Call `list_invoices` once with `status` = `Open`, and `list_company_files` once. A `{"__error": …}` result is a failed call: report its message',
-    dates: '`from_date` / `to_date` = the review period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `as_at` and `day_after` are set by the kit — leave them (the reconciliations use today\'s open balances; future dated means dated after today).',
-    members: [['Transaction review', 'Receivables and Payables reconciliation exceptions (open documents today vs the control accounts), Future dated transactions (dated after today), Prepaid transactions (paid before their own date)'], ['Tax review', 'Tax amount variance: line tax codes when MYOB returns invoice lines, otherwise tax above the GST rate or totals that don\'t add up'], ['Tax code exceptions (invoice transactions)', 'Lines whose tax code is not the account\'s default — when MYOB returns invoice lines; otherwise N/A'], ['Tax code exceptions (cash transactions)', 'N/A — the connector has no spend money / receive money list'], ['Readiness and dollarised risk', 'Checks passed ÷ 7, and Σ the exception amounts']],
-    checks: ['**Independent tie:** receivables — open invoices today = the receivables account on the Balance Sheet', '**Independent tie:** payables — open bills today = the payables account on the Balance Sheet', 'Future dated, prepaid and tax checks each list their exceptions with amounts', 'A check whose data the connector does not have shows N/A with the reason, never a pass'],
+    dates: '`from_date` / `to_date` = the review period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `as_at` and `day_after` are set by the kit — leave them (the reconciliations use today\'s open balances; future dated means dated after today). The view is display `v`: `review` (default), `rec` (receivables reconciliation with tax, M33) or `pay` (payables reconciliation with tax, M41); the reconciliation exceptions (M34, M42) are checks in the review.',
+    members: [['Transaction review', 'Receivables and Payables reconciliation exceptions (open documents today vs the control accounts), Future dated transactions (dated after today), Prepaid transactions (paid before their own date)'], ['Tax review', 'Tax amount variance: line tax codes when MYOB returns invoice lines, otherwise tax above the GST rate or totals that don\'t add up'], ['Tax code exceptions (invoice transactions)', 'Lines whose tax code is not the account\'s default — when MYOB returns invoice lines; otherwise N/A'], ['Tax code exceptions (cash transactions)', 'N/A — the connector has no spend money / receive money list'], ['Readiness and dollarised risk', 'Checks passed ÷ 7, and Σ the exception amounts'], ['Receivables reconciliation with tax (M33)', 'Report = Receivables reconciliation with tax: Name | Amount outstanding | Tax outstanding per customer (tax pro rata to what is still owed); Total; Receivables account; Out of balance amount, with possible causes when it is out'], ['Payables reconciliation with tax (M41)', 'Report = Payables reconciliation with tax: the same per supplier against the payables account'], ['Reconciliation exceptions (M34, M42)', 'The Receivables and Payables reconciliation exceptions checks in the Transaction review'], ['A reconciliation as at an earlier date', 'N/A — MYOB\'s API gives today\'s open balances']],
+    checks: ['**Independent tie:** receivables — open invoices today = the receivables account on the Balance Sheet', '**Independent tie:** payables — open bills today = the payables account on the Balance Sheet', 'Future dated, prepaid and tax checks each list their exceptions with amounts', 'A check whose data the connector does not have shows N/A with the reason, never a pass', 'Reconciliation views: total outstanding − the control account = out of balance (0.00 expected), and each open invoice or bill adds up (subtotal + freight + tax = total; tax inclusive: subtotal + freight = total)'],
     golden: 'mySMB.com, 1 Jul – 9 Sep 2026: Receivables reconciliation exceptions ✓ · Payables reconciliation exceptions ✓ · Future dated / Prepaid / Tax amount variance / Tax code exceptions — no exceptions flagged',
-    fileName: 'myob-exceptions-dashboard.html', tags: ['myob', 'exceptions-dashboard', 'M59', 'review'],
+    fileName: 'myob-exceptions-dashboard.html', tags: ['myob', 'exceptions-dashboard', 'M59', 'review', 'receivables-reconciliation', 'M33', 'M34', 'payables-reconciliation', 'M41', 'M42', 'reconciliation'],
   },
   {
     m: 'M19', skill: 'myob-statement-of-cash-flows', name: 'MYOB Statement of Cash Flows', report: 'sc', wave: 'Wave 1 (P1, delivery order 14)',
@@ -233,44 +175,6 @@ module.exports = [
     checks: ['**Independent tie:** each account\'s balance at the date = its balance the day before the look-back + its journal movement (two Balance Sheets vs the journals)', 'There is at least one bank or credit card account', 'Reconciled balance = balance in MYOB − unreconciled transactions, per account', 'Accounts not reconciled in the last 31 days, and unreconciled items older than 60 days (information)'],
     golden: 'MYOB Banking reconciliation report for the same account and date',
     fileName: 'myob-bank-reconciliation-status.html', tags: ['myob', 'banking', 'reconciliation', 'M17'],
-  },
-  {
-    "m": "M15",
-    "skill": "bank-activity",
-    "name": "MYOB Bank Activity",
-    "report": "ba",
-    "wave": "Wave 2 (P2)",
-    "title": "Bank Activity",
-    "menu": "Reporting → Reports → Banking → Bank activity",
-    "trigger": "the user asks for bank activity, the transactions on a bank or credit-card account with a running balance, money in and out of the bank, or spend and receive money for a period",
-    "discovery": "Call `list_journal_transactions` once with `from_date` / `to_date` = the period, `list_accounts` once (bank and credit-card accounts) and `list_company_files` once. When the user names an account, set `display.x` to its `UID`; otherwise leave `x` empty (every bank and credit-card account)",
-    "dates": "`from_date` / `to_date` = the period (default: this month; display preset `p`). `prev_day` is derived by the kit — leave it. The view is display `v` (`activity` | `summary`).",
-    "members": [
-      [
-        "Bank activity",
-        "Per bank and credit-card account: opening balance, each journal line (date, ID No., type — spend, receive, transfer, payment —, description, money in, money out, running balance) and the closing balance"
-      ],
-      [
-        "Summary by account",
-        "Report = Summary by account (opening, in, out, closing, Balance Sheet)"
-      ],
-      [
-        "Account picker",
-        "Account select above the report"
-      ]
-    ],
-    "checks": [
-      "**Independent tie:** every bank and credit-card account — opening (Balance Sheet the day before) + money in − money out = the closing Balance Sheet",
-      "There is at least one bank or credit-card account"
-    ],
-    "golden": "mySMB.com September 2026: 1-1110 Business Bank Account #1 opening + September activity = the 28 September balance",
-    "fileName": "myob-bank-activity.html",
-    "tags": [
-      "myob",
-      "bank-activity",
-      "M15",
-      "banking"
-    ]
   },
   {
     "m": "M16",
@@ -720,17 +624,6 @@ module.exports = [
     checks: ['Each supplier\'s total due = Σ its age buckets, and the report total = Σ the bills', '**Independent tie:** total due = the payables account (type Accounts Payable) on the Balance Sheet', 'Every unpaid bill has a supplier (and a due date when ageing by due date)'],
     golden: 'mySMB.com as at 9 Sep 2026: no unpaid bills (the sample file is empty — the columns mirror Unpaid invoices); on a file with bills, the total due = the payables account',
     fileName: 'myob-aged-payables.html', tags: ['myob', 'unpaid-bills', 'M40', 'payables', 'aged-payables', 'ageing'],
-  },
-  {
-    m: 'M41, M42', skill: 'payables-reconciliation', name: 'MYOB Payables Reconciliation', report: 'pr', wave: 'Wave 2 (P2)',
-    title: 'Payables Reconciliation', menu: 'Reporting → Reports → Purchases → Payables reconciliation with tax / Payables reconciliation exceptions',
-    trigger: 'the user asks for a payables reconciliation, to reconcile creditors or accounts payable, whether the supplier balances match the payables account, or payables exceptions',
-    discovery: 'Call `list_bills` once with `status` = `Open`, `get_balance_sheet` once with `date` = today, and `list_company_files` once. A `{"__error": …}` result is a failed call: report its message',
-    dates: 'Always as at today (MYOB\'s API gives today\'s open balances; the kit sets `as_at`). Reconciliation with tax (M41) or exceptions (M42) is display `v` (`recon` | `exceptions`).',
-    members: [['Payables reconciliation with tax (M41)', 'Name | Amount outstanding | Tax outstanding per supplier; Total; Payables account; Out of balance amount'], ['Payables reconciliation exceptions (M42)', 'Report = Reconciliation exceptions (the tie-out and its possible causes)'], ['As at an earlier date', 'N/A — MYOB\'s API gives today\'s open balances']],
-    checks: ['**Independent tie:** total outstanding − the payables account (Balance Sheet) = out of balance amount, 0.00 expected', 'Tax outstanding = each bill\'s tax pro rata to what is still owed', 'Each bill: subtotal + tax = total'],
-    golden: 'mySMB.com: no open bills on the sample file — total outstanding 0.00 = payables account 0.00, out of balance 0.00',
-    fileName: 'myob-payables-reconciliation.html', tags: ['myob', 'payables', 'reconciliation', 'M41', 'M42'],
   },
   {
     m: 'M46', skill: 'purchase-register', name: 'MYOB Purchase Register', report: 'pg', wave: 'Wave 2 (P2)',
