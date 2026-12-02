@@ -1,0 +1,24 @@
+{
+  "inputs": [
+    { "name": "org", "label": "Organisation", "type": "string", "maxLength": 64, "default": "" },
+    { "name": "page", "label": "Page", "type": "number", "min": 1, "max": 20, "default": 1 },
+    { "name": "ts_where", "label": "Timesheets filter", "type": "string", "maxLength": 200, "default": "" },
+    { "name": "pay_run_id", "label": "Pay run", "type": "string", "maxLength": 64, "default": "" },
+    { "name": "payslip_id", "label": "Payslip", "type": "string", "maxLength": 64, "default": "" },
+    { "name": "employee_id", "label": "Employee", "type": "string", "maxLength": 64, "default": "" },
+    { "name": "persona", "label": "View as", "type": "enum", "options": ["Client", "Bookkeeper", "Practitioner", "Executive"], "default": "Bookkeeper" },
+    { "name": "display", "label": "Display settings", "type": "string", "maxLength": 300, "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":1,\"hdr\":1,\"ftr\":1,\"style\":\"xero\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"custom\",\"c\":\"none\",\"v\":\"\",\"o\":\"\"}" }
+  ],
+  "bindings": [
+    { "id": "pay_runs", "tool": { "mcp": "xero-payroll-au-api", "name": "list_pay_runs" }, "params": { "order": { "kind": "static", "value": "PaymentDate DESC" }, "page": { "kind": "static", "value": 1 }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "calendars", "tool": { "mcp": "xero-payroll-au-api", "name": "list_payroll_calendars" }, "params": { "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "employees", "tool": { "mcp": "xero-payroll-au-api", "name": "list_employees" }, "params": { "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "leave", "tool": { "mcp": "xero-payroll-au-api", "name": "list_leave_applications" }, "params": { "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "pay_items", "tool": { "mcp": "xero-payroll-au-api", "name": "list_pay_items" }, "params": { "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "pay_run", "tool": { "mcp": "xero-payroll-au-api", "name": "get_pay_run" }, "params": { "payRunId": { "kind": "input", "input": "pay_run_id" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "payslip", "tool": { "mcp": "xero-payroll-au-api", "name": "get_payslip" }, "params": { "payslipId": { "kind": "input", "input": "payslip_id" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "employee", "tool": { "mcp": "xero-payroll-au-api", "name": "get_employee" }, "params": { "employeeId": { "kind": "input", "input": "employee_id" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "timesheets", "tool": { "mcp": "xero-payroll-au-api", "name": "list_timesheets" }, "params": { "where": { "kind": "input", "input": "ts_where" }, "page": { "kind": "input", "input": "page" }, "xero_tenant_id": { "kind": "input", "input": "org" } } },
+    { "id": "connections", "tool": { "mcp": "xero-payroll-au-api", "name": "list_connections" }, "params": {} }
+  ]
+}

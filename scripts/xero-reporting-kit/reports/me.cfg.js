@@ -1,13 +1,13 @@
 XK.app({
   title: 'Month-End Task List', primary: 'bs', dated: ['bs'], org: 'org', conns: 'connections', noBasis: true,
-  mechanism: 'xero-api, xero-payroll-au and xero-assets connectors — the Xero API connector on the Xero Accounting API, and mySMB custom MCPs on the Payroll AU and Assets APIs (AGT-001)',
+  mechanism: 'xero-api, xero-payroll-au-api and xero-assets connectors — the Xero API and Xero Payroll AU API connectors (Xero Official extension) on the Xero Accounting and Payroll AU APIs, and a mySMB custom MCP on the Assets API (AGT-001)',
   inputs: { start: 'period_start', end: 'period_end', org: 'org', display: 'display' },
   defaults: { period_start: '2026-08-01', period_end: '2026-08-31', mj_where: 'Date>=DateTime(2026,08,01) AND Date<=DateTime(2026,08,31)', org: '', page: 1,
     display: '{"cents":1,"k":0,"zeros":1,"neg":"paren","red":1,"hdr":1,"ftr":1,"style":"xero","dens":"100","p":"last_month","a":"custom","c":"none","v":"","o":"f=all"}' },
   uses: { bank: ['period_start', 'period_end', 'org'], receivables: ['org'], payables: ['org'], journals: ['mj_where', 'org'], bs: ['period_end', 'org'], pay_runs: ['org'], timesheets: ['org'], assets: ['org'], org: ['org'], connections: [] },
   paged: { receivables: { input: 'page', key: 'Invoices' }, payables: { input: 'page', key: 'Invoices' }, journals: { input: 'page', key: 'ManualJournals' }, pay_runs: { input: 'page', key: 'PayRuns' }, timesheets: { input: 'page', key: 'Timesheets' } },
-  sources: { pay_runs: { name: 'Xero Payroll (Australia)', optional: true }, timesheets: { name: 'Xero Payroll (Australia)', optional: true }, assets: { name: 'Xero Fixed Assets', optional: true } },
-  tools: { bank: 'get_bank_summary (the period)', receivables: 'list_invoices (sales invoices awaiting payment)', payables: 'list_invoices (bills awaiting payment)', journals: 'list_manual_journals (dated in the period)', bs: 'get_balance_sheet (period end)', pay_runs: 'list_pay_runs (xero-payroll-au)', timesheets: 'list_timesheets (xero-payroll-au)', assets: 'list_assets (xero-assets, registered)', org: 'get_organisation', connections: 'list_connections' },
+  sources: { pay_runs: { name: 'Xero Payroll AU API', extension: 'Xero Official', what: 'Xero Payroll (Australia)', optional: true }, timesheets: { name: 'Xero Payroll AU API', extension: 'Xero Official', what: 'Xero Payroll (Australia)', optional: true }, assets: { name: 'Xero Fixed Assets', optional: true } },
+  tools: { bank: 'get_bank_summary (the period)', receivables: 'list_invoices (sales invoices awaiting payment)', payables: 'list_invoices (bills awaiting payment)', journals: 'list_manual_journals (dated in the period)', bs: 'get_balance_sheet (period end)', pay_runs: 'list_pay_runs (xero-payroll-au-api)', timesheets: 'list_timesheets (xero-payroll-au-api)', assets: 'list_assets (xero-assets, registered)', org: 'get_organisation', connections: 'list_connections' },
   presets: [['last_month', 'Last month'], ['this_month', 'This month'], ['last_quarter', 'Last quarter'], ['this_month_td', 'This month to date'], ['custom', 'Custom']],
   derive: function (inp) { return { mj_where: XK.dateWhere('Date', inp.period_start, inp.period_end) }; },
   render: function (c) {
@@ -37,8 +37,8 @@ XK.app({
       var payT = XK.sum(pay.map(function (d) { return d.amount; })), bySup = {}; pay.forEach(function (d) { bySup[d.contact] = r2((bySup[d.contact] || 0) + d.amount); });
       Object.keys(bySup).filter(function (k) { return payT > 0 && bySup[k] / payT > 0.25; }).forEach(function (k) { task('Payables', 'Review', 'Supplier concentration: ' + k, XK.pct(bySup[k] / payT, 0) + ' of outstanding bills (' + money(bySup[k]) + ' of ' + money(payT) + ')', 'A supplier over 25% of bills dated on or before ' + day(pe)); });
     }
-    // ---- Payroll (Xero Payroll AU — optional: an organisation without AU payroll gets an Information-required task)
-    var why = function (id) { var nm = c.source(id).name; return c.errors[id].code === 'needs_connection' ? nm + ' is not connected in this workspace' : nm + ' is not available for this organisation'; };
+    // ---- Payroll (Xero Payroll AU API — optional: an organisation without AU payroll gets an Information-required task)
+    var why = function (id) { var sc = c.source(id); return c.errors[id].code === 'needs_connection' ? sc.name + ' is not connected in this workspace' : (sc.what || sc.name) + ' is not available for this organisation'; };
     if (c.errors.pay_runs) task('Payroll', 'Information-required', 'Pay runs — confirm directly in Xero', c.err('pay_runs'), why('pay_runs'));
     else {
       var runs = c.rows('pay_runs').map(function (r) { return { start: XK.isoDate(r.PayRunPeriodStartDate), end: XK.isoDate(r.PayRunPeriodEndDate), status: r.PayRunStatus || '', net: XK.num(r.NetPay) }; });
@@ -98,7 +98,7 @@ XK.app({
       { name: 'All lists loaded', pass: lists.some(function (id) { return c.truncated(id); }) ? false : true, detail: lists.filter(function (id) { return c.truncated(id); }).join(', ') || 'every page' }
     ];
     this._x = { T: T };
-    return { checks: checks, notes: ['Open invoice and bill balances are Xero\'s current balances' + (pe < c.today ? ' (the period ended before today, so items paid since are not listed).' : '.'), 'Payroll and fixed assets come from the Xero Payroll (Australia) and Xero Fixed Assets extensions; when either is not connected or not available for this organisation, its tasks become Information-required.'],
+    return { checks: checks, notes: ['Open invoice and bill balances are Xero\'s current balances' + (pe < c.today ? ' (the period ended before today, so items paid since are not listed).' : '.'), 'Payroll comes from the Xero Payroll AU API connector (Xero Official extension) and fixed assets from the Xero Fixed Assets extension; when either is not connected or not available for this organisation, its tasks become Information-required.'],
       na: ['Posting depreciation, approving pay runs or reconciling — this list reviews only'], period: XK.periodLine(ps, pe) };
   },
   excel: function (c) {

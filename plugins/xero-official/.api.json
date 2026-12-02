@@ -2268,7 +2268,11 @@
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "payroll.employees.read"
+          "payroll.employees.read",
+          "payroll.payruns.read",
+          "payroll.payslip.read",
+          "payroll.settings.read",
+          "payroll.timesheets.read"
         ],
         "type": "oauth2"
       },
@@ -2292,10 +2296,14 @@
             "type": "password"
           }
         ],
-        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Payroll (Australia) employees. Organisations without Xero Payroll set up have no employees to read.",
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave and payroll settings. Organisations without Xero Payroll set up have no payroll to read.",
         "scopes": [
           "offline_access",
-          "payroll.employees.read"
+          "payroll.employees.read",
+          "payroll.payruns.read",
+          "payroll.payslip.read",
+          "payroll.settings.read",
+          "payroll.timesheets.read"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2314,7 +2322,7 @@
           "required": true
         }
       },
-      "description": "Read Xero Payroll (Australia) employees straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
+      "description": "Read Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave applications, pay items and payroll calendars straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
       "displayName": "Xero Payroll AU API",
       "operations": {
         "list_connections": {
@@ -2356,6 +2364,118 @@
               "type": "string"
             }
           }
+        },
+        "list_pay_runs": {
+          "description": "List Xero Payroll AU pay runs, up to 100 per page: PayRunID, PayrollCalendarID, PayRunPeriodStartDate, PayRunPeriodEndDate, PaymentDate, PayRunStatus (DRAFT or POSTED) and the totals Wages, Deductions, Tax, Super, Reimbursement and NetPay (no payslips; dates are /Date()/). Filter with where (e.g. PayRunStatus==\"DRAFT\") and sort with order (e.g. PaymentDate DESC). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
+          "effect": "read",
+          "input": {
+            "where": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayRuns"
+        },
+        "get_pay_run": {
+          "description": "Get one Xero Payroll AU pay run by ID, with its Payslips (EmployeeID, PayslipID, FirstName, LastName, Wages, Deductions, Tax, Super, Reimbursements, NetPay). A pay run carries no hours: they are on each payslip (get_payslip).",
+          "effect": "read",
+          "input": {
+            "payRunId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayRuns/{payRunId}"
+        },
+        "get_payslip": {
+          "description": "Get one Xero Payroll AU payslip by ID: EarningsLines and TimesheetEarningsLines (EarningsRateID, RatePerUnit, NumberOfUnits, FixedAmount), LeaveEarningsLines, DeductionLines, SuperannuationLines, ReimbursementLines, LeaveAccrualLines and TaxLines.",
+          "effect": "read",
+          "input": {
+            "payslipId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Payslip/{payslipId}"
+        },
+        "list_timesheets": {
+          "description": "List Xero Payroll AU timesheets, up to 100 per page: TimesheetID, EmployeeID, StartDate, EndDate, Status (DRAFT, APPROVED or PROCESSED), Hours and TimesheetLines (EarningsRateID and NumberOfUnits, one number per day). Filter with where (e.g. StartDate>=DateTime(2026,09,01)&&EndDate<=DateTime(2026,09,30)).",
+          "effect": "read",
+          "input": {
+            "where": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Timesheets"
+        },
+        "list_leave_applications": {
+          "description": "List Xero Payroll AU leave applications, up to 100 per page: LeaveApplicationID, EmployeeID, LeaveTypeID, Title, StartDate, EndDate and LeavePeriods (NumberOfUnits, PayPeriodStartDate, PayPeriodEndDate, LeavePeriodStatus SCHEDULED, PROCESSED, REQUESTED or REJECTED).",
+          "effect": "read",
+          "input": {
+            "where": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/LeaveApplications"
+        },
+        "list_pay_items": {
+          "description": "List the organisation's Xero Payroll AU pay items: PayItems.EarningsRates, DeductionTypes, LeaveTypes and ReimbursementTypes, each with its ID and Name.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayItems"
+        },
+        "list_payroll_calendars": {
+          "description": "List the organisation's Xero Payroll AU payroll calendars: PayrollCalendarID, Name, CalendarType (WEEKLY, FORTNIGHTLY, FOURWEEKLY, MONTHLY, TWICEMONTHLY or QUARTERLY), StartDate and PaymentDate.",
+          "effect": "read",
+          "input": {
+            "where": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayrollCalendars"
         }
       },
       "verify": "list_connections"

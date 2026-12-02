@@ -649,7 +649,9 @@ var XK = (function () {
   // ---------- the report controller ----------
   // cfg: {title, token, route, kind:'period'|'asat', inputs:{start,end,asAt,basis,columnsBy,cmpStart,cmpEnd,cmpAsAt,org,persona,display}, defaults:{<declared>:value},
   //       uses:{bindingId:[declared input names]}, primary:'bindingId', org:'org' (get_organisation binding), conns:'connections' (list_connections binding), fyMonth, tools:{bindingId:'tool name'},
-  //       columnsBy:[[value,label]], compare:true, enums:[{input,label,options:[[v,l]]}], views:[[key,label]], render(ctx)->{checks,na,notes,title,period}, excel(ctx)->[sheets]}
+  //       sources:{bindingId:{name, extension (the extension that ships it, when not its own), optional, quiet(inputs)}}, fan:{bindingId:function(inputs, ctx)->[{key, inputs}]},
+//       fanChain:true (fans may wait for another fan or page; cfg.fanTries 429 retries), fanConc, firstOrg:true (no get_organisation: the first connected organisation),
+//       columnsBy:[[value,label]], compare:true, enums:[{input,label,options:[[v,l]]}], views:[[key,label]], render(ctx)->{checks,na,notes,title,period}, excel(ctx)->[sheets]}
   var FRIENDLY = { needs_connection: 'Connect Xero (Settings → Connections) to see this data.', connection_unavailable: 'Xero is temporarily unavailable — press Refresh to try again.', tool_not_found: 'This Xero report is not available on the connected connector.', tool_error: 'Xero returned an error for this section.', invalid_inputs: 'One of the report controls has an invalid value.' };
   var MECHANISM = 'Xero API connector (xero-api) on the Xero Accounting API (AGT-001)';
   function app(cfg) {
@@ -658,13 +660,13 @@ var XK = (function () {
     var $ = function (id) { return document.getElementById(id); };
     function disp() { return readDisplay(I.display ? S.inputs[I.display] : ''); }
     function setDisp(patch) { if (!I.display) return; var d = disp(), k; for (k in patch) d[k] = patch[k]; S.inputs[I.display] = writeDisplay(d); }
-    function co() { return companyOf(S.data[cfg.org], S.data[cfg.conns], I.org ? S.inputs[I.org] : '', (reportOf(S.data[cfg.primary]) || {}).ReportTitles); }
+    function co() { return companyOf(S.data[cfg.org], S.data[cfg.conns], I.org ? S.inputs[I.org]/* first: */ || (cfg.firstOrg && (connections(S.data[cfg.conns]).list[0] || {}).id) || ''/* :first */ : '', (reportOf(S.data[cfg.primary]) || {}).ReportTitles); }
     function fy() { var e = +disp().fy; if (e >= 1 && e <= 12) return { month: e % 12 + 1, source: 'set in this report — year ends ' + MONTHS[e - 1], set: true }; return fiscalStart(co().org, cfg.fyMonth); }
     // An {__error} object (if a proxy returns one) moves to S.errors so every section and check treats it as a failed source.
     function absorb(id, v) { var e = errorOf(v); S.pages[id] = null; S.trunc[id] = false; /* feed: */ if (S.seekFrom) delete S.seekFrom[id]; /* :feed */ if (e) { delete S.data[id]; S.errors[id] = { code: 'tool_error', message: e }; } else { S.data[id] = v; delete S.errors[id]; } }
     function srcOf(id) { return (cfg.sources || {})[id] || null; }
     function quiet(id) { var sc = srcOf(id); return !!(sc && sc.quiet && sc.quiet(Object.assign({}, S.inputs))); }
-    function err(id) { var e = S.errors[id], sc = srcOf(id); if (!e) return null; if (e.code === 'needs_connection' && sc) return sc.name + ' is not connected — add the ' + sc.name + ' extension and connect it (Settings → Connections) to include this.'; return (FRIENDLY[e.code] || e.message || 'Unavailable') + (e.code === 'tool_error' && e.message ? ' (' + e.message + ')' : ''); }
+    function err(id) { var e = S.errors[id], sc = srcOf(id); if (!e) return null; if (e.code === 'needs_connection' && sc) return /* ext: */ sc.extension ? sc.name + ' is not connected — add the ' + sc.extension + ' extension and connect ' + sc.name + ' (Settings → Connections) to include this.' : /* :ext */ sc.name + ' is not connected — add the ' + sc.name + ' extension and connect it (Settings → Connections) to include this.'; return (FRIENDLY[e.code] || e.message || 'Unavailable') + (e.code === 'tool_error' && e.message ? ' (' + e.message + ')' : ''); }
     function announce() { if (MH && live) MH.setInputs(Object.assign({}, S.inputs)); }
     function status(t) { var el = $('xk-status'); if (el) el.textContent = t || ''; }
     // Xero allows 5 calls in progress per organisation and the host opens every binding at once, so a report with more
@@ -730,17 +732,22 @@ var XK = (function () {
       /* feed: */ if (P.seek) return seekStart(id, first).then(function (start) { if (start && S.data[id] === first) got.splice(0, got.length, start); return step(); }); /* :feed */
       return step();
     }
-    function fanAll() {
+    function fanAll(/* fanx: */depth/* :fanx */) {
       var F = cfg.fan || {}, ids = Object.keys(F); if (!MH || !live || !ids.length) return Promise.resolve(false);
-      S.fan = S.fan || {}; var c = ctx(), jobs = [];
-      ids.forEach(function (id) { var list = F[id](Object.assign({}, S.inputs), c) || [], sig = JSON.stringify([S.inputs[I.org] || '', list]); if (S.fan[id] && S.fan[id].sig === sig) return; var st = S.fan[id] = { sig: sig, items: list.map(function (x) { return { key: x.key, value: null, error: null, done: false }; }) }; list.forEach(function (x, i) { jobs.push({ id: id, st: st, i: i, inputs: Object.assign({}, S.inputs, x.inputs) }); }); });
-      if (!jobs.length) return Promise.resolve(false);
+      S.fan = S.fan || {}; var c = ctx(), jobs = []/* fanx: */, moved = false/* :fanx */;
+      ids.forEach(function (id) { var list = /* fanx: */ cfg.fanChain ? (function () { try { return F[id](Object.assign({}, S.inputs), c) || []; } catch (e) { return []; } })() : /* :fanx */ F[id](Object.assign({}, S.inputs), c) || [], sig = JSON.stringify([S.inputs[I.org] || '', list]); if (S.fan[id] && S.fan[id].sig === sig) return;
+        /* fanx: */ // cfg.fanChain: a fan's list may depend on another fan (payslips once their pay run is in) or grow a page at a time, so fanAll runs
+        // again after each round; an item loaded since the report opened, for the same organisation, key and inputs, is kept rather than fetched again.
+        var org = S.inputs[I.org] || '', KP = S.fanKeep = S.fanKeep || {}, keep = cfg.fanChain ? (KP[id] = KP[id] && KP[id].org === org ? KP[id] : { org: org, items: {} }) : null; moved = true; /* :fanx */
+        var st = S.fan[id] = { sig: sig, items: list.map(function (x) { return { key: x.key, value: null, error: null, done: false }; }) };
+        list.forEach(function (x, i) { /* fanx: */ var is = JSON.stringify([x.key, x.inputs || {}]), o = keep && keep.items[is]; st.items[i].is = is; st.items[i].keep = keep; if (o) { st.items[i].value = o.value; st.items[i].done = true; return; } /* :fanx */ jobs.push({ id: id, st: st, i: i, inputs: Object.assign({}, S.inputs, x.inputs) }); }); });
+      if (!jobs.length) { /* fanx: */ if (moved && cfg.fanChain) render(); /* :fanx */ return Promise.resolve(false); }
       var conc = cfg.fanConc || 2, next = 0, wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
       S.busy++; status('Loading ' + jobs.length + ' more figures from Xero…');
-      function run(j, tries) { return MH.getData(j.id, j.inputs).then(function (v) { var e = errorOf(v); j.st.items[j.i].value = e ? null : v; j.st.items[j.i].error = e; j.st.items[j.i].done = true; }, function (e) { var msg = (e && e.message) || String(e); if (RATE.test(msg) && tries < 3) return wait((tries + 1) * (cfg.retryMs == null ? 700 : cfg.retryMs)).then(function () { return run(j, tries + 1); }); j.st.items[j.i].error = msg; j.st.items[j.i].done = true; }); }
+      function run(j, tries) { return MH.getData(j.id, j.inputs).then(function (v) { var e = errorOf(v); j.st.items[j.i].value = e ? null : v; j.st.items[j.i].error = e; j.st.items[j.i].done = true; /* fanx: */ var it = j.st.items[j.i]; if (it.keep && !e) it.keep.items[it.is] = it; /* :fanx */ }, function (e) { var msg = (e && e.message) || String(e); if (RATE.test(msg) && tries < /* fanx: */(cfg.fanTries || /* :fanx */3/* fanx: */)/* :fanx */) return wait((tries + 1) * (cfg.retryMs == null ? 700 : cfg.retryMs)).then(function () { return run(j, tries + 1); }); j.st.items[j.i].error = msg; j.st.items[j.i].done = true; }); }
       function worker() { if (next >= jobs.length) return Promise.resolve(); var j = jobs[next++]; return run(j, 0).then(worker); }
       var ws = []; for (var k = 0; k < conc; k++) ws.push(worker());
-      return Promise.all(ws).then(function () { S.busy--; status(''); render(); return true; });
+      return Promise.all(ws).then(function () { S.busy--; status(''); render(); /* fanx: */ var dp = typeof depth === 'number' ? depth : 0; if (cfg.fanChain && dp < 12) return fanAll(dp + 1).then(function () { return true; }); /* :fanx */ return true; });
     }
     function fan(id) { var st = (S.fan || {})[id]; if (!st || !live) return null; return st.items.every(function (x) { return x.done; }) ? st.items : null; }
     function rows(id) { var P = (cfg.paged || {})[id] || {}, list = S.pages[id] || (S.data[id] ? [S.data[id]] : []), out = []; list.forEach(function (v) { ((v && v[P.key]) || []).forEach(function (r) { out.push(r); }); }); return out; }
@@ -946,6 +953,7 @@ var XK = (function () {
       // snapshot captured at the reader's inputs): take them, so the controls, header and organisation match the figures.
       var bi = bundle.inputs, k0; if (bi && typeof bi === 'object') for (k0 in bi) if (Object.prototype.hasOwnProperty.call(S.inputs, k0)) S.inputs[k0] = bi[k0];
       S.data = {}; S.errors = Object.assign({}, bundle.errors || {}); S.fetchedAt = bundle.fetchedAt || null;
+      /* fanx: */ if (cfg.fanChain) { S.fan = {}; S.fanKeep = {}; } // a new bundle (open or Refresh): every fanned figure is fetched again /* :fanx */
       Object.keys(bundle.data || {}).forEach(function (id) { if (!S.errors[id]) absorb(id, bundle.data[id]); });
       adoptHeader(); status('');
       if (S.first) { S.first = false; var roll = rollPresets(); if (roll) { change(roll); return; } announce(); if (heal()) return; }

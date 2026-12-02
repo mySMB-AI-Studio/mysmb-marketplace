@@ -1,0 +1,241 @@
+{
+  "dataBindings": {
+    "bindings": [
+      {
+        "id": "pay_runs",
+        "params": {
+          "order": {
+            "kind": "static",
+            "value": "PaymentDate DESC"
+          },
+          "page": {
+            "kind": "static",
+            "value": 1
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_pay_runs"
+        }
+      },
+      {
+        "id": "calendars",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_payroll_calendars"
+        }
+      },
+      {
+        "id": "employees",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_employees"
+        }
+      },
+      {
+        "id": "leave",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_leave_applications"
+        }
+      },
+      {
+        "id": "pay_items",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_pay_items"
+        }
+      },
+      {
+        "id": "pay_run",
+        "params": {
+          "payRunId": {
+            "input": "pay_run_id",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "get_pay_run"
+        }
+      },
+      {
+        "id": "payslip",
+        "params": {
+          "payslipId": {
+            "input": "payslip_id",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "get_payslip"
+        }
+      },
+      {
+        "id": "employee",
+        "params": {
+          "employeeId": {
+            "input": "employee_id",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "get_employee"
+        }
+      },
+      {
+        "id": "timesheets",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "input": "ts_where",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_timesheets"
+        }
+      },
+      {
+        "id": "connections",
+        "params": {},
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_connections"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "default": "",
+        "label": "Organisation",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      },
+      {
+        "default": 1,
+        "label": "Page",
+        "max": 20,
+        "min": 1,
+        "name": "page",
+        "type": "number"
+      },
+      {
+        "default": "",
+        "label": "Timesheets filter",
+        "maxLength": 200,
+        "name": "ts_where",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Pay run",
+        "maxLength": 64,
+        "name": "pay_run_id",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Payslip",
+        "maxLength": 64,
+        "name": "payslip_id",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Employee",
+        "maxLength": 64,
+        "name": "employee_id",
+        "type": "string"
+      },
+      {
+        "default": "Bookkeeper",
+        "label": "View as",
+        "name": "persona",
+        "options": [
+          "Client",
+          "Bookkeeper",
+          "Practitioner",
+          "Executive"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":1,\"hdr\":1,\"ftr\":1,\"style\":\"xero\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"custom\",\"c\":\"none\",\"v\":\"\",\"o\":\"\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
+    ]
+  },
+  "description": "Live Xero Payroll Summary for Client — the next pay run's wages, PAYG withheld, super and net pay against the last posted run, what to clear before pay day (unapproved timesheets, payslip hours that differ from timesheets, missing employee details, leave over balance) and a tie of the pay run to its payslips.",
+  "fileName": "xero-payroll-summary-for-client.html",
+  "tags": [
+    "xero",
+    "payroll",
+    "pay-run",
+    "timesheets",
+    "payroll-readiness"
+  ],
+  "title": "Xero Payroll Summary for Client"
+}
