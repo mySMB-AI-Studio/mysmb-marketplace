@@ -1,10 +1,10 @@
 ---
 name: MYOB Bank Transactions
-description: MYOB Bank Transactions (M16) as a live, validated report in MYOB styling. Use when the user asks for bank transactions, bank feed lines, the bank statement lines, or transactions from the bank feed for a period.
+description: MYOB Bank Transactions (M16) as a live, validated report in MYOB styling. Use when the user asks for bank transactions, bank feed lines, the bank statement lines, transactions from the bank feed for a period, or the coding report — uncoded feed lines and the coding backlog (M18).
 ---
 # Bank Transactions (M16)
 
-Use when the user asks for bank transactions, bank feed lines, the bank statement lines, or transactions from the bank feed for a period. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Bank Transactions**. Template: `myob-reporting-studio` / `bank-transactions` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bank_statement_lines`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for bank transactions, bank feed lines, the bank statement lines, transactions from the bank feed for a period, or the coding report — uncoded feed lines and the coding backlog (M18). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Bank Transactions**. Template: `myob-reporting-studio` / `bank-transactions` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bank_statement_lines`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Banking → Bank transactions. Library: MYOB Reports Prompt Library v1.2 → Prompts → M16. Delivery: Wave 2 (P2).
 
@@ -14,14 +14,14 @@ Call `list_bank_statement_lines` once with `status` = `All` and `from_date` / `t
 
 ## Date defaults
 
-`from_date` / `to_date` = the period (default: this month; display preset `p`). `prev_day` is derived by the kit — leave it. The view is display `v` (`transactions` | `coding`); `x` = an account UID.
+`from_date` / `to_date` = the period (default: this month; display preset `p`). `prev_day` is derived by the kit — leave it. The view is display `v` (`transactions` | `coding`); `x` = an account UID. For the coding report (M18) set `v` = `coding`.
 
 ## Members
 
 | Member / view | How |
 |---|---|
 | Bank transactions | Per account in date order: date, description, reference, status, money in, money out, a running total from the start of the range |
-| Coding | Report = Coding (also its own template, MYOB Coding) |
+| Coding (M18) | Report = Coding: count and amount per coding status (uncoded first, then coded and hidden) and a table per status |
 | Account picker | Account select above the report |
 | Statement opening and closing balance | N/A — not in the feed lines |
 
@@ -33,7 +33,7 @@ Call `list_bank_statement_lines` once with `status` = `All` and `from_date` / `t
 
 ## Save as
 
-`fileName`: `myob-bank-transactions.html` · `tags`: ["myob","bank-transactions","M16","banking"]
+`fileName`: `myob-bank-transactions.html` · `tags`: ["myob","bank-transactions","M16","banking","coding","M18"]
 
 ## QA test script (golden set)
 
@@ -191,7 +191,7 @@ Call `list_bank_statement_lines` once with `status` = `All` and `from_date` / `t
 ## Report config ({{CFG}})
 
 ```js
-// Bank Transactions (M16) and Coding (M18, the variant opening on the coding view): MYOB's bank-feed statement lines
+// Bank Transactions (M16) and the Coding view (M18): MYOB's bank-feed statement lines
 // (list_bank_statement_lines — Banking/Statement), not journal postings: per account in date order with the coding status, and
 // grouped by status with the uncoded backlog first. IsCredit = money in. The feed has no opening balance, so the running column is a
 // total from the start of the range.

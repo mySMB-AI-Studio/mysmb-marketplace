@@ -10,66 +10,75 @@ There is no agent in this extension. People open the reports from **Reports → 
 
 - **myob-accounting** (the mySMB MYOB connector). Every live report reads from its tools.
 
-### Report templates (56)
+### Report templates (34)
 
-| Report | MYOB Reports Prompt Library | Template |
-|---|---|---|
-| MYOB Accrual by Fund | M25, M26 | `accrual-by-fund` |
-| MYOB Aged Payables | Added | `aged-payables` |
-| MYOB Aged Receivables | Added | `aged-receivables` |
-| MYOB Balance Sheet | M02 | `balance-sheet` |
-| MYOB Bank Activity | M15 | `bank-activity` |
-| MYOB Bank Reconciliation Status | M17 | `myob-bank-reconciliation-status` |
-| MYOB Bank Transactions | M16 | `bank-transactions` |
-| MYOB Budget Management | M01 | `budget-management` |
-| MYOB Cash Movement | M05 | `cash-movement` |
-| MYOB Categories List | M10 | `categories-list` |
-| MYOB Categories Transactions | M11 | `categories-transactions` |
-| MYOB Coding | M18 | `coding` |
-| MYOB Contacts | M12 | `contacts` |
-| MYOB Customer Sales | M35 | `customer-sales` |
-| MYOB Customer Sales (Detail) | M36 | `myob-customer-sales-detail` |
-| MYOB Customer Transactions | M37 | `customer-transactions` |
-| MYOB Dashboard | M00 | `dashboard` |
-| MYOB Exceptions Dashboard | M59 | `exceptions-dashboard` |
-| MYOB General Ledger | M08 | `general-ledger` |
-| MYOB GST Summary (BAS) | M06, M07, M61 | `gst-summary` |
-| MYOB Inventory Value Reconciliation | M52 | `inventory-value-reconciliation` |
-| MYOB Item List | M51 | `item-list` |
-| MYOB Item Sales | M39 | `item-sales` |
-| MYOB Item Sales Analysis | M49 | `item-sales-analysis` |
-| MYOB Items Register | M50 | `items-register` |
-| MYOB Job Activity | M56 | `job-activity` |
-| MYOB Job Exceptions | M57, M58 | `job-exceptions` |
-| MYOB Job Profit and Loss | M53 | `job-profit-and-loss` |
-| MYOB Job Profit and Loss Comparison | M54 | `job-profit-and-loss-comparison` |
-| MYOB Job Transactions | M55 | `job-transactions` |
-| MYOB Journal Entries | M09 | `journal-entries` |
-| MYOB Leave Balance | M28, M29 | `leave-balance` |
-| MYOB Pay Item Transactions | M30 | `pay-item-transactions` |
-| MYOB Pay Run History | M23 | `myob-pay-run-history` |
-| MYOB Payables Reconciliation | M41, M42 | `payables-reconciliation` |
-| MYOB Payroll Register | M21 | `payroll-register` |
-| MYOB Payroll Summary | M20 | `payroll-summary` |
-| MYOB Profit and Loss | M04 | `profit-and-loss` |
-| MYOB Purchase Register | M46 | `purchase-register` |
-| MYOB Receivables Reconciliation | M33, M34 | `receivables-reconciliation` |
-| MYOB Reorder | M47 | `reorder` |
-| MYOB Report Pack | M60 | `myob-report-pack` |
-| MYOB Reports Catalogue | M63 | `myob-reports-catalogue` |
-| MYOB Sales Register | M38 | `sales-register` |
-| MYOB Statement of Cash Flows | M19 | `myob-statement-of-cash-flows` |
-| MYOB Stock on Hand | M48 | `stock-on-hand` |
-| MYOB Superannuation Payments | M27 | `myob-superannuation-payments` |
-| MYOB Supplier Purchases | M43 | `supplier-purchases` |
-| MYOB Supplier Purchases (Detail) | M44 | `myob-supplier-purchases-detail` |
-| MYOB Supplier Transactions | M45 | `supplier-transactions` |
-| MYOB Taxable Payments Annual Report | M14 | `taxable-payments-annual-report` |
-| MYOB Timesheets | M24 | `timesheets` |
-| MYOB Trial Balance | M03 | `trial-balance` |
-| MYOB Unpaid Bills | M40 | `unpaid-bills` |
-| MYOB Unpaid Invoices | M32 | `unpaid-invoices` |
-| MYOB Unpaid & Aged Accounts | M32, M40 together | `unpaid-aged-accounts-myob` |
+| Report | MYOB Reports Prompt Library | Template | Also opens as |
+|---|---|---|---|
+| MYOB Aged Payables | M40 | `unpaid-bills` | Ageing method = Days since due date (M40) |
+| MYOB Aged Receivables | M32 | `unpaid-invoices` | Ageing method = Days since due date (M32) |
+| MYOB Balance Sheet | M02 | `balance-sheet` |  |
+| MYOB Bank Activity | M15 | `bank-activity` |  |
+| MYOB Bank Reconciliation Status | M17 | `myob-bank-reconciliation-status` |  |
+| MYOB Bank Transactions | M16, M18 | `bank-transactions` | Coding (M18) |
+| MYOB Budget vs Actual | M01 | `budget-management` |  |
+| MYOB Business Overview | M00 | `dashboard` |  |
+| MYOB Contacts | M12 | `contacts` |  |
+| MYOB Customer Transactions | M37 | `customer-transactions` |  |
+| MYOB Exceptions Dashboard | M59 | `exceptions-dashboard` |  |
+| MYOB General Ledger | M08, M09, M11 | `general-ledger` | Journal Entries (M09), Categories Transactions (M11) |
+| MYOB GST Summary (BAS) | M06, M07, M61 | `gst-summary` |  |
+| MYOB Item Sales | M36, M39, M49 | `item-sales` | Item Sales Analysis (M49), Customer Sales (Detail) (M36) |
+| MYOB Items Register | M50 | `items-register` |  |
+| MYOB Job Profit and Loss | M53, M54 | `job-profit-and-loss` | Job Profit and Loss Comparison (M54) |
+| MYOB Job Transactions | M55, M56, M57, M58 | `job-transactions` | Job Activity (M56), Job Exceptions (M57, M58) |
+| MYOB Leave Balance | M28, M29 | `leave-balance` |  |
+| MYOB Payables Reconciliation | M41, M42 | `payables-reconciliation` |  |
+| MYOB Payroll Summary | M20, M21, M22, M23, M25, M26, M27, M30 | `myob-pay-run-history` | Payroll Register (M21, M22), Payroll summary (M20), Accrual by Fund (M25, M26), Superannuation Payments (M27), Pay Item Transactions (M30) |
+| MYOB Profit and Loss | M04 | `profit-and-loss` |  |
+| MYOB Purchase Register | M43, M46 | `purchase-register` | Supplier Purchases (M43) |
+| MYOB Receivables Reconciliation | M33, M34 | `receivables-reconciliation` |  |
+| MYOB Report Pack | M60 | `myob-report-pack` |  |
+| MYOB Reports Catalogue | M63 | `myob-reports-catalogue` |  |
+| MYOB Sales Register | M35, M38 | `sales-register` | Customer Sales (M35) |
+| MYOB Statement of Cash Flows | M05, M19 | `myob-statement-of-cash-flows` |  |
+| MYOB Stock on Hand | M47, M48, M51, M52 | `stock-on-hand` | Reorder (M47), Item List (M51), Inventory Value Reconciliation (M52) |
+| MYOB Supplier Purchases (Detail) | M44 | `myob-supplier-purchases-detail` |  |
+| MYOB Supplier Transactions | M45 | `supplier-transactions` |  |
+| MYOB Taxable Payments Annual Report | M14 | `taxable-payments-annual-report` |  |
+| MYOB Timesheets | M24 | `timesheets` |  |
+| MYOB Trial Balance | M03, M10 | `trial-balance` | Categories List (M10) |
+| MYOB Unpaid & Aged Accounts | M32, M40 together | `unpaid-aged-accounts-myob` | |
+
+Five were renamed on 2 Dec 2026 and keep their template folders: MYOB Dashboard is now **MYOB Business Overview**, Unpaid Invoices and Unpaid Bills are **MYOB Aged Receivables** and **MYOB Aged Payables**, Pay Run History is **MYOB Payroll Summary**, and Budget Management is **MYOB Budget vs Actual**.
+
+#### Retired on 2 Dec 2026 (lean template plan)
+
+22 templates were retired. Reports people already made from them keep working (a report is a copy), and the foundation and `myob-schedule-report` send a request or an older schedule that names a retired template to the report that kept it.
+
+| Retired template | Now |
+|---|---|
+| MYOB Aged Receivables (M32) · `aged-receivables` | MYOB Aged Receivables: Ageing method = Days since due date |
+| MYOB Aged Payables (M40) · `aged-payables` | MYOB Aged Payables: Ageing method = Days since due date |
+| MYOB Customer Sales (M35) · `customer-sales` | MYOB Sales Register: Report = Customer sales |
+| MYOB Supplier Purchases (M43) · `supplier-purchases` | MYOB Purchase Register: Report = Supplier purchases |
+| MYOB Item Sales Analysis (M49) · `item-sales-analysis` | MYOB Item Sales: Report = Item sales analysis |
+| MYOB Customer Sales (Detail) (M36) · `myob-customer-sales-detail` | MYOB Item Sales: Report = Customer sales (detail) |
+| MYOB Payroll Register (M21, M22) · `payroll-register` | MYOB Payroll Summary: Report = Payroll register |
+| MYOB Payroll Summary (M20) · `payroll-summary` | MYOB Payroll Summary: Report = Payroll summary |
+| MYOB Accrual by Fund (M25, M26) · `accrual-by-fund` | MYOB Payroll Summary: Report = Accrual by fund |
+| MYOB Superannuation Payments (M27) · `myob-superannuation-payments` | MYOB Payroll Summary: Report = Superannuation payments |
+| MYOB Pay Item Transactions (M30) · `pay-item-transactions` | MYOB Payroll Summary: Report = Pay item transactions |
+| MYOB Journal Entries (M09) · `journal-entries` | MYOB General Ledger: Report = Journal entries |
+| MYOB Categories Transactions (M11) · `categories-transactions` | MYOB General Ledger: Report = Category transactions |
+| MYOB Categories List (M10) · `categories-list` | MYOB Trial Balance: Report = Categories list |
+| MYOB Coding (M18) · `coding` | MYOB Bank Transactions: Report = Coding |
+| MYOB Reorder (M47) · `reorder` | MYOB Stock on Hand: Report = Reorder |
+| MYOB Item List (M51) · `item-list` | MYOB Stock on Hand: Report = Item list |
+| MYOB Inventory Value Reconciliation (M52) · `inventory-value-reconciliation` | MYOB Stock on Hand: Report = Inventory value reconciliation |
+| MYOB Job Profit and Loss Comparison (M54) · `job-profit-and-loss-comparison` | MYOB Job Profit and Loss: Report = Jobs side by side |
+| MYOB Job Activity (M56) · `job-activity` | MYOB Job Transactions: Report = Job activity by category |
+| MYOB Job Exceptions (M57, M58) · `job-exceptions` | MYOB Job Transactions: Report = Job exceptions |
+| MYOB Cash Movement (M05) · `cash-movement` | MYOB Statement of Cash Flows: the same movements, laid out by operating, investing and financing activities (the Report Pack keeps a Cash movement page) |
 
 Every report has a company-file picker (when the connection reaches several files), period and accounting-basis controls, a choice of detail level, MYOB or mySMB styling, Download PDF and Download Excel. The window's Download and Share save a frozen snapshot. At the Summary detail level, payroll reports leave each employee's pay out of the page and the Excel file.
 
@@ -80,7 +89,7 @@ Every report has a company-file picker (when the connection reaches several file
 - **Journal Security Audit (M13)** and **Workers Compensation — Estimation of wages (M31)**: MYOB's API doesn't expose these, so mySidekick builds a frozen page from the MYOB export the user attaches.
 - **Custom reports (M62)**: a guide. mySidekick saves any template with the user's own settings as a named live report.
 
-### Skills (61)
+### Skills (40)
 
 - **`myob-report-foundation`**: how to make any of the reports, the controls, the validation rules and the connector facts. Load it first.
 - **One skill per report** (the template's name, or `myob-…` for newer ones): its inputs, defaults, checks and tested report. mySidekick uses them to create a report from its template with `artifact_from_template`.

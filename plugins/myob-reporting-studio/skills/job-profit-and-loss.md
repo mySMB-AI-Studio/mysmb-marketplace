@@ -1,10 +1,10 @@
 ---
 name: MYOB Job Profit and Loss
-description: MYOB Job Profit and Loss (M53) as a live, validated report in MYOB styling. Use when the user asks for a job profit and loss, job P&L, profit by job or project, job profitability, or the income and expenses of a job.
+description: MYOB Job Profit and Loss (M53) as a live, validated report in MYOB styling. Use when the user asks for a job profit and loss, job P&L, profit by job or project, job profitability, the income and expenses of a job, or to compare jobs side by side (M54).
 ---
 # Job Profit and Loss (M53)
 
-Use when the user asks for a job profit and loss, job P&L, profit by job or project, job profitability, or the income and expenses of a job. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Job Profit and Loss**. Template: `myob-reporting-studio` / `job-profit-and-loss` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `list_job_register`, `list_accounts`, `list_company_files`).
+Use when the user asks for a job profit and loss, job P&L, profit by job or project, job profitability, the income and expenses of a job, or to compare jobs side by side (M54). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Job Profit and Loss**. Template: `myob-reporting-studio` / `job-profit-and-loss` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `list_job_register`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Jobs → Job profit and loss. Library: MYOB Reports Prompt Library v1.2 → Prompts → M53. Delivery: Wave 3 (P3).
 
@@ -14,7 +14,7 @@ Call `list_journal_transactions` once for the period, `list_job_register` once, 
 
 ## Date defaults
 
-`from_date` / `to_date` = the period (default: this financial year to date; display preset `p`). The view is display `v` (`job` | `compare`); `x` = a job number (empty = every job with activity).
+`from_date` / `to_date` = the period (default: this financial year to date; display preset `p`). The view is display `v` (`job` | `compare`); `x` = a job number (empty = every job with activity). To compare jobs (M54) set `v` = `compare` and input `jobs` = the job numbers (empty = every job with activity).
 
 ## Members
 
@@ -22,7 +22,7 @@ Call `list_journal_transactions` once for the period, `list_job_register` once, 
 |---|---|
 | Profit and loss by job | Per job: income, cost of sales, gross profit, expenses, other income and expenses, net profit, by category |
 | Job picker | Job select above the report |
-| Jobs side by side | Report = Jobs side by side (also its own template, Job Profit and Loss Comparison) |
+| Jobs side by side (M54) | Report = Jobs side by side: categories as rows, one column per job and a Total, with gross and net profit per job; input `jobs` = the jobs shown |
 | Header jobs, sub-job roll-ups and job budgets | N/A — no job list or job budgets in the connector |
 
 ## Validation checks (shown in the banner)
@@ -33,7 +33,7 @@ Call `list_journal_transactions` once for the period, `list_job_register` once, 
 
 ## Save as
 
-`fileName`: `myob-job-profit-and-loss.html` · `tags`: ["myob","jobs","M53","profit-and-loss"]
+`fileName`: `myob-job-profit-and-loss.html` · `tags`: ["myob","jobs","M53","profit-and-loss","comparison","M54"]
 
 ## QA test script (golden set)
 

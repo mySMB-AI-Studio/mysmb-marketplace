@@ -7,14 +7,40 @@ description: Shared build recipe, controls contract, validation rules, MYOB styl
 Use when you build any MYOB report, dashboard or report pack. Load this skill first, then the report skill. Two kinds of report skill exist:
 
 - **Kit reports** (skill ids `myob-reporting-studio:<name>`):
-  `profit-and-loss` (M04), `balance-sheet` (M02), `trial-balance` (M03), `categories-list` (M10), `unpaid-invoices` (M32), `aged-receivables` (M32), `receivables-reconciliation` (M33, M34), `sales-register` (M38), `customer-transactions` (M37), `customer-sales` (M35), `cash-movement` (M05), `general-ledger` (M08), `journal-entries` (M09), `categories-transactions` (M11), `contacts` (M12), `dashboard` (M00), `exceptions-dashboard` (M59), `myob-statement-of-cash-flows` (M19), `myob-report-pack` (M60), `gst-summary` (M06), `myob-bank-reconciliation-status` (M17), `bank-activity` (M15),
-  `bank-transactions` (M16), `coding` (M18), `item-sales` (M39), `item-sales-analysis` (M49), `myob-customer-sales-detail` (M36), `myob-supplier-purchases-detail` (M44), `stock-on-hand` (M48), `reorder` (M47), `item-list` (M51), `inventory-value-reconciliation` (M52), `items-register` (M50), `job-profit-and-loss` (M53), `job-profit-and-loss-comparison` (M54), `job-transactions` (M55), `job-activity` (M56), `job-exceptions` (M57), `budget-management` (M01), `taxable-payments-annual-report` (M14), `myob-pay-run-history` (M23), `payroll-register` (M21), `payroll-summary` (M20),
-  `accrual-by-fund` (M25), `myob-superannuation-payments` (M27), `pay-item-transactions` (M30), `timesheets` (M24), `leave-balance` (M28), `unpaid-bills` (M40), `aged-payables` (M40), `payables-reconciliation` (M41, M42), `purchase-register` (M46), `supplier-transactions` (M45), `supplier-purchases` (M43), `myob-reports-catalogue` (M63), `unpaid-aged-accounts-myob` (M32, M40).
+  `profit-and-loss` (M04), `balance-sheet` (M02), `trial-balance` (M03), `unpaid-invoices` (M32), `receivables-reconciliation` (M33, M34), `sales-register` (M38), `customer-transactions` (M37), `general-ledger` (M08), `contacts` (M12), `dashboard` (M00), `exceptions-dashboard` (M59), `myob-statement-of-cash-flows` (M19), `myob-report-pack` (M60), `gst-summary` (M06), `myob-bank-reconciliation-status` (M17), `bank-activity` (M15), `bank-transactions` (M16), `item-sales` (M39), `myob-supplier-purchases-detail` (M44), `stock-on-hand` (M48), `items-register` (M50), `job-profit-and-loss` (M53),
+  `job-transactions` (M55), `budget-management` (M01), `taxable-payments-annual-report` (M14), `myob-pay-run-history` (M23), `timesheets` (M24), `leave-balance` (M28), `unpaid-bills` (M40), `payables-reconciliation` (M41, M42), `purchase-register` (M46), `supplier-transactions` (M45), `myob-reports-catalogue` (M63), `unpaid-aged-accounts-myob` (M32, M40).
   The report skill carries a tested `dataBindings` manifest and a report config; this file carries the tested kit and stylesheet. **You assemble them — you do not write report code.** Follow *Build a kit report* below.
 - **A guide and two export pages** — `myob-custom-reports` (M62), `myob-journal-security-audit` (M13), `myob-workers-compensation` (M31). Follow the skill itself: the guide works through the kit reports, and an export page is filled from the MYOB export the user attaches (MYOB's API does not expose those reports).
 - **Every other report skill** is still a written specification. Follow *Rules for report skills without a kit config* at the end of this file.
 
 **Handling a request.** Match it to one report skill and load it. If it could mean several reports, offer the closest two or three by name (the reports catalogue lists them) instead of guessing. Ask only for essentials that can't be defaulted: the company file, the period or as-at date and the accounting basis. If MYOB isn't connected or the data isn't available, say exactly which connection or MYOB export is needed.
+
+**Retired templates.** On 2 Dec 2026 these reports became a view of another report (Cash Movement: a report another one shows), so they have no template or skill of their own. Asked for one by its old name, or given its slug (an older schedule, a saved instruction), build the report it points to and open it as shown: an input goes in `inputs`; a display key goes in the whole `display` JSON (the report skill's default, with that key changed). Say which report and view you used.
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+| `aged-receivables` | MYOB Aged Receivables (M32) | `unpaid-invoices` | MYOB Aged Receivables: Ageing method = Days since due date (`method` = `Due date`) |
+| `aged-payables` | MYOB Aged Payables (M40) | `unpaid-bills` | MYOB Aged Payables: Ageing method = Days since due date (`method` = `Due date`) |
+| `customer-sales` | MYOB Customer Sales (M35) | `sales-register` | MYOB Sales Register: Report = Customer sales (display `v` = `customers`) |
+| `supplier-purchases` | MYOB Supplier Purchases (M43) | `purchase-register` | MYOB Purchase Register: Report = Supplier purchases (display `v` = `suppliers`) |
+| `item-sales-analysis` | MYOB Item Sales Analysis (M49) | `item-sales` | MYOB Item Sales: Report = Item sales analysis (display `v` = `analysis`) |
+| `myob-customer-sales-detail` | MYOB Customer Sales (Detail) (M36) | `item-sales` | MYOB Item Sales: Report = Customer sales (detail) (display `v` = `customer`) |
+| `payroll-register` | MYOB Payroll Register (M21, M22) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Payroll register (display `v` = `register`) |
+| `payroll-summary` | MYOB Payroll Summary (M20) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Payroll summary (display `v` = `summary`) |
+| `accrual-by-fund` | MYOB Accrual by Fund (M25, M26) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Accrual by fund (display `v` = `fund`) |
+| `myob-superannuation-payments` | MYOB Superannuation Payments (M27) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Superannuation payments (display `v` = `super`) |
+| `pay-item-transactions` | MYOB Pay Item Transactions (M30) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Pay item transactions (display `v` = `items`) |
+| `journal-entries` | MYOB Journal Entries (M09) | `general-ledger` | MYOB General Ledger: Report = Journal entries (display `v` = `journal`) |
+| `categories-transactions` | MYOB Categories Transactions (M11) | `general-ledger` | MYOB General Ledger: Report = Category transactions (display `v` = `category`) |
+| `categories-list` | MYOB Categories List (M10) | `trial-balance` | MYOB Trial Balance: Report = Categories list (display `v` = `list`, display `zeros` = `1`) |
+| `coding` | MYOB Coding (M18) | `bank-transactions` | MYOB Bank Transactions: Report = Coding (display `v` = `coding`) |
+| `reorder` | MYOB Reorder (M47) | `stock-on-hand` | MYOB Stock on Hand: Report = Reorder (display `v` = `reorder`) |
+| `item-list` | MYOB Item List (M51) | `stock-on-hand` | MYOB Stock on Hand: Report = Item list (display `v` = `list`) |
+| `inventory-value-reconciliation` | MYOB Inventory Value Reconciliation (M52) | `stock-on-hand` | MYOB Stock on Hand: Report = Inventory value reconciliation (display `v` = `recon`) |
+| `job-profit-and-loss-comparison` | MYOB Job Profit and Loss Comparison (M54) | `job-profit-and-loss` | MYOB Job Profit and Loss: Report = Jobs side by side (display `v` = `compare`) |
+| `job-activity` | MYOB Job Activity (M56) | `job-transactions` | MYOB Job Transactions: Report = Job activity by category (display `v` = `activity`) |
+| `job-exceptions` | MYOB Job Exceptions (M57, M58) | `job-transactions` | MYOB Job Transactions: Report = Job exceptions (display `v` = `exceptions`) |
+| `cash-movement` | MYOB Cash Movement (M05) | `myob-statement-of-cash-flows` | MYOB Statement of Cash Flows: the same movements, laid out by operating, investing and financing activities (the Report Pack keeps a Cash movement page) |
 
 Spec: MYOB Reports Prompt Library v1.2 (M00–M63) with the v1.2 patch (LIB-002 client selector; cross-client isolation). Connector: `myob-accounting` (the mySMB custom MCP on the MYOB Business / AccountRight API v2).
 

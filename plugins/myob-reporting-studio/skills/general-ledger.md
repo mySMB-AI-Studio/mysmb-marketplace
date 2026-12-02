@@ -1,10 +1,10 @@
 ---
 name: MYOB General Ledger
-description: MYOB General Ledger (M08) as a live, validated report in MYOB styling. Use when the user asks for a general ledger, GL, the transactions on a category or account, or every journal for a period.
+description: MYOB General Ledger (M08) as a live, validated report in MYOB styling. Use when the user asks for a general ledger, GL, account transactions, the transactions on a category or account (M11), every journal for a period, or journal entries (M09).
 ---
 # General Ledger (M08)
 
-Use when the user asks for a general ledger, GL, the transactions on a category or account, or every journal for a period. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB General Ledger**. Template: `myob-reporting-studio` / `general-ledger` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `get_balance_sheet`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
+Use when the user asks for a general ledger, GL, account transactions, the transactions on a category or account (M11), every journal for a period, or journal entries (M09). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB General Ledger**. Template: `myob-reporting-studio` / `general-ledger` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `get_balance_sheet`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Business → General ledger. Library: MYOB Reports Prompt Library v1.2 → Prompts → M08. Delivery: Wave 1 (P1, delivery order 13).
 
@@ -14,7 +14,7 @@ Call `list_journal_transactions` once with `from_date` / `to_date` = the period,
 
 ## Date defaults
 
-`from_date` / `to_date` = the period (default: this month; display preset `p` = `this_month`, `last_month`, `this_quarter`, `this_fy_td` or `custom`). `prev_day` and `fy_start` are derived by the kit — leave them. The view is display `v` (`accounts` | `transactions` | `journal` | `category`).
+`from_date` / `to_date` = the period (default: this month; display preset `p` = `this_month`, `last_month`, `this_quarter`, `this_fy_td` or `custom`). `prev_day` and `fy_start` are derived by the kit — leave them. The view is display `v` (`accounts` | `transactions` | `journal` | `category`). For journal entries (M09) set `v` = `journal`; for the transactions on one category (M11) set `v` = `category`.
 
 ## Members
 
@@ -22,8 +22,8 @@ Call `list_journal_transactions` once with `from_date` / `to_date` = the period,
 |---|---|
 | General ledger | Code | Category name | Open | Debit | Credit | Net activity | Balance, one row per category with activity |
 | Transactions | Report = Transactions (every journal line) |
-| Journal entries | Report = Journal entries (also its own template, MYOB Journal Entries) |
-| Category transactions | Report = Category transactions (also its own template, MYOB Categories Transactions) |
+| Journal entries (M09) | Report = Journal entries: one block per transaction (date, ID No., source, description, then every line with its debit and credit), searchable; a transaction that does not balance is flagged |
+| Category transactions (M11) | Report = Category transactions: per category, the opening balance, its own lines, totals, net activity and the closing balance; pick one category above the report (display `x`) |
 | Tax amount per line | N/A — not in the journal list |
 
 ## Validation checks (shown in the banner)
@@ -34,7 +34,7 @@ Call `list_journal_transactions` once with `from_date` / `to_date` = the period,
 
 ## Save as
 
-`fileName`: `myob-general-ledger.html` · `tags`: ["myob","general-ledger","M08","journals"]
+`fileName`: `myob-general-ledger.html` · `tags`: ["myob","general-ledger","M08","journals","journal-entries","M09","categories-transactions","M11","account-transactions"]
 
 ## QA test script (golden set)
 
