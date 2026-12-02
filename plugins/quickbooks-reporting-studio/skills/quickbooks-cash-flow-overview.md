@@ -1,11 +1,11 @@
 ---
 name: quickbooks-cash-flow-overview
-description: QuickBooks Online Cash flow overview (Q07) as a live, validated report in QuickBooks styling. Use when the user asks for the cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection.
+description: QuickBooks Online Cash flow forecast (Q07) as a live, validated report in QuickBooks styling. Use when the user asks for the cash flow forecast or cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection.
 ---
 
-# Cash flow overview (Q07)
+# Cash flow forecast (Q07)
 
-Use when the user asks for the cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Cash Flow Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-cash-flow-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_cash_flow`, `list_invoice`, `list_bill`, `list_payment`, `list_bill_payment`, `list_purchase`, `qbo_query`, `get_preferences`).
+Use when the user asks for the cash flow forecast or cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Cash Flow Forecast**. Template: `quickbooks-reporting-studio` / `quickbooks-cash-flow-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_cash_flow`, `list_invoice`, `list_bill`, `list_payment`, `list_bill_payment`, `list_purchase`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Reports › Financial planning › Cash flow overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q07. Delivery: Wave 1.
 
@@ -36,7 +36,7 @@ No manual dates: the chart window (12 months to today) is set on every open.
 
 ## Save as
 
-`fileName`: `quickbooks-cash-flow-overview.html` · `tags`: ["quickbooks","cash","dashboard"]
+`fileName`: `quickbooks-cash-flow-forecast.html` · `tags`: ["quickbooks","cash","dashboard","cash-flow-forecast","cash-flow-overview"]
 
 ## QA test script (golden set)
 
@@ -242,7 +242,7 @@ No manual dates: the chart window (12 months to today) is set on every open.
 
 ```js
 QB.app({
-  title: 'Cash Flow Overview', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
+  title: 'Cash Flow Forecast', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
   inputs: { persona: 'persona', display: 'display' },
   defaults: { cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
   uses: { cash_flow_12m: ['cf_start'], cash_accounts: [], open_invoices: [], open_bills: [], payments_received: [], bill_payments: [], expenses_paid: [], company_info: [], prefs: [] },
@@ -292,7 +292,7 @@ QB.app({
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
-    return [{ name: 'Cash flow overview', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow overview', s: 'bold' }], [QB.asOfLine(c.today)], [],
+    return [{ name: 'Cash flow forecast', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow forecast', s: 'bold' }], [QB.asOfLine(c.today)], [],
       [{ v: 'This month', s: 'bold' }, { v: 'Upcoming', s: 'bold' }, { v: 'Paid', s: 'bold' }], ['Money in', { v: x.upIn, s: 'money' }, { v: x.paidIn, s: 'money' }], ['Money out', { v: -x.upOut, s: 'money' }, { v: -x.paidOut, s: 'money' }], [],
       [{ v: 'Month', s: 'bold' }, { v: 'Cash balance', s: 'bold' }, { v: 'Net money in/out', s: 'bold' }]].concat(x.months.map(function (m, i) { return [m.title, x.endL ? { v: x.endL.values[x.idx[i]], s: 'money' } : null, x.incL ? { v: x.incL.values[x.idx[i]], s: 'money' } : null]; })) },
       { name: 'Open invoices and bills', widths: [12, 36, 12, 16], rows: [[{ v: 'Type', s: 'bold' }, { v: 'Name', s: 'bold' }, { v: 'Due', s: 'bold' }, { v: 'Balance', s: 'bold' }]].concat(x.inv.map(function (i) { return ['Invoice', (i.CustomerRef || {}).name, i.DueDate, { v: i.Balance, s: 'money' }]; }), x.bills.map(function (b) { return ['Bill', (b.VendorRef || {}).name, b.DueDate, { v: -b.Balance, s: 'money' }]; })) }];

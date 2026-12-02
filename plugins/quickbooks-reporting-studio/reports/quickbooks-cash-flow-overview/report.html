@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cash Flow Overview</title>
+<title>Cash Flow Forecast</title>
 <style>:root{--accent:#2CA01C;--btn:#236B32;--btn-ink:#FFFFFF;--ink:#393A3D;--muted:#6B6C72;--line:#E3E5E8;--canvas:#F4F5F8;--card:#FFFFFF;--th:#6B6C72;--zebra:transparent;--neg:#D52B1E;--pos:#2CA01C;--pass-bg:#EAF6E8;--fail-bg:#FDECEA;--band:#FFFFFF;--band-ink:#393A3D;--cover:#1B2A4A;--cover-ink:#FFFFFF;--c1:#2CA01C;--c2:#8D9096;--c3:#0077C5;--c4:#00A6A4;--c5:#7B61FF;--c6:#E0457B;--d1:#2CA01C;--d2:#00A6A4;--d3:#7B61FF;--d4:#E0457B;--d5:#0077C5;--d6:#8D9096}
 :root[data-myhub-theme='dark']{--accent:#53C43F;--btn:#2E8B41;--btn-ink:#FFFFFF;--ink:#E6E8EB;--muted:#A3A7AE;--line:#33363C;--canvas:#16181B;--card:#1F2226;--th:#A3A7AE;--neg:#FF6B5E;--pos:#53C43F;--pass-bg:#18301A;--fail-bg:#3A1B19;--band:#1F2226;--band-ink:#E6E8EB;--cover:#22324F;--cover-ink:#FFFFFF;--c1:#53C43F;--c2:#80858D;--c3:#3FA2E8;--c4:#2CC7C4;--c5:#9A86FF;--c6:#F06A96;--d1:#53C43F;--d2:#2CC7C4;--d3:#9A86FF;--d4:#F06A96;--d5:#3FA2E8;--d6:#80858D}
 :root.style-mysmb{--accent:#007A6E;--btn:#007A6E;--zebra:#E6F7F5;--band:#007A6E;--band-ink:#FFFFFF;--cover:#007A6E;--c1:#007A6E;--c3:#00B0A0;--d1:#007A6E;--d2:#00B0A0;--pos:#007A6E}
@@ -271,7 +271,7 @@ assign({},bundle.data||{}),S.errors=Object.assign({},bundle.errors||{}),S.fetche
 NI_RE,bsParts,applyBrand,bas,sectionTies,fyStartOf:function(isoDate,m){return iso(fyStartOf(parse(isoDate),m))},mergeCompare,compareCols,h,statement,grid,bars,line,donut,waterfall,kpis,app,MONTHS,iso,parse,eom,addDays,num,cols,walk,find,val,header,noData,totalFor,near,sum,companyInfo,fiscalStart,homeCurrency,
 symbol,DISPLAY_DEFAULT,readDisplay,writeDisplay,money,pct,isNeg,PRESETS,preset,ASAT,asAt,compare,periodLine,asOfLine,footerStamp,freshest,xlsx,sheetFromLines,download,reportv2Params,deepLink,MACRO}})();</script>
 <script>QB.app({
-  title: 'Cash Flow Overview', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
+  title: 'Cash Flow Forecast', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
   inputs: { persona: 'persona', display: 'display' },
   defaults: { cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
   uses: { cash_flow_12m: ['cf_start'], cash_accounts: [], open_invoices: [], open_bills: [], payments_received: [], bill_payments: [], expenses_paid: [], company_info: [], prefs: [] },
@@ -321,7 +321,7 @@ symbol,DISPLAY_DEFAULT,readDisplay,writeDisplay,money,pct,isNeg,PRESETS,preset,A
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
-    return [{ name: 'Cash flow overview', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow overview', s: 'bold' }], [QB.asOfLine(c.today)], [],
+    return [{ name: 'Cash flow forecast', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow forecast', s: 'bold' }], [QB.asOfLine(c.today)], [],
       [{ v: 'This month', s: 'bold' }, { v: 'Upcoming', s: 'bold' }, { v: 'Paid', s: 'bold' }], ['Money in', { v: x.upIn, s: 'money' }, { v: x.paidIn, s: 'money' }], ['Money out', { v: -x.upOut, s: 'money' }, { v: -x.paidOut, s: 'money' }], [],
       [{ v: 'Month', s: 'bold' }, { v: 'Cash balance', s: 'bold' }, { v: 'Net money in/out', s: 'bold' }]].concat(x.months.map(function (m, i) { return [m.title, x.endL ? { v: x.endL.values[x.idx[i]], s: 'money' } : null, x.incL ? { v: x.incL.values[x.idx[i]], s: 'money' } : null]; })) },
       { name: 'Open invoices and bills', widths: [12, 36, 12, 16], rows: [[{ v: 'Type', s: 'bold' }, { v: 'Name', s: 'bold' }, { v: 'Due', s: 'bold' }, { v: 'Balance', s: 'bold' }]].concat(x.inv.map(function (i) { return ['Invoice', (i.CustomerRef || {}).name, i.DueDate, { v: i.Balance, s: 'money' }]; }), x.bills.map(function (b) { return ['Bill', (b.VendorRef || {}).name, b.DueDate, { v: -b.Balance, s: 'money' }]; })) }];

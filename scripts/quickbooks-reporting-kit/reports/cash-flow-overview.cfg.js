@@ -1,5 +1,5 @@
 QB.app({
-  title: 'Cash Flow Overview', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
+  title: 'Cash Flow Forecast', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
   inputs: { persona: 'persona', display: 'display' },
   defaults: { cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
   uses: { cash_flow_12m: ['cf_start'], cash_accounts: [], open_invoices: [], open_bills: [], payments_received: [], bill_payments: [], expenses_paid: [], company_info: [], prefs: [] },
@@ -49,7 +49,7 @@ QB.app({
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
-    return [{ name: 'Cash flow overview', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow overview', s: 'bold' }], [QB.asOfLine(c.today)], [],
+    return [{ name: 'Cash flow forecast', widths: [32, 18, 18], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Cash flow forecast', s: 'bold' }], [QB.asOfLine(c.today)], [],
       [{ v: 'This month', s: 'bold' }, { v: 'Upcoming', s: 'bold' }, { v: 'Paid', s: 'bold' }], ['Money in', { v: x.upIn, s: 'money' }, { v: x.paidIn, s: 'money' }], ['Money out', { v: -x.upOut, s: 'money' }, { v: -x.paidOut, s: 'money' }], [],
       [{ v: 'Month', s: 'bold' }, { v: 'Cash balance', s: 'bold' }, { v: 'Net money in/out', s: 'bold' }]].concat(x.months.map(function (m, i) { return [m.title, x.endL ? { v: x.endL.values[x.idx[i]], s: 'money' } : null, x.incL ? { v: x.incL.values[x.idx[i]], s: 'money' } : null]; })) },
       { name: 'Open invoices and bills', widths: [12, 36, 12, 16], rows: [[{ v: 'Type', s: 'bold' }, { v: 'Name', s: 'bold' }, { v: 'Due', s: 'bold' }, { v: 'Balance', s: 'bold' }]].concat(x.inv.map(function (i) { return ['Invoice', (i.CustomerRef || {}).name, i.DueDate, { v: i.Balance, s: 'money' }]; }), x.bills.map(function (b) { return ['Bill', (b.VendorRef || {}).name, b.DueDate, { v: -b.Balance, s: 'money' }]; })) }];

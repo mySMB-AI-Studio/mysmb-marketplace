@@ -17,7 +17,7 @@ Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This rele
   - Q22 Trial Balance family — `quickbooks-trial-balance`
   - Q28 GST and PAYG family (BAS) — `quickbooks-gst-bas`
   - Q00 Homepage — Business at a glance — `quickbooks-homepage`
-  - Q07 Cash flow overview — `quickbooks-cash-flow-overview`
+  - Q07 Cash flow forecast — `quickbooks-cash-flow-overview`
   - Q06 Performance centre (KPI charts) — `quickbooks-performance-centre`
   - Q04 Management reports (report packs) — `quickbooks-management-reports`
   - Q16 Client overview (accountant-only) — `quickbooks-client-overview`
@@ -35,7 +35,7 @@ Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This rele
   - Q21 Audit Log — `quickbooks-audit-log`
   - Q37 Ask a question — `quickbooks-ask-a-question`
   - Q09 Forecasts — `quickbooks-forecasts`
-  - Q31 Employees and time family — `quickbooks-employees-and-time`
+  - Q31 Timesheets family — `quickbooks-employees-and-time`
   - Q03 Custom reports (saved customisations) — `quickbooks-custom-reports`
   - Q05 Spreadsheet Sync (Excel / Google Sheets) — `quickbooks-spreadsheet-sync`
 - **Every report:** live data, client selector (one company per connection), period presets that roll forward, Cash/Accrual, Display columns by, Compare to, Customise (cents, divide by 1000, zero rows, negatives, header/footer), persona modes, QuickBooks look with a mySMB house-style toggle, light and dark themes, a validation banner, Download PDF and Download Excel (.xlsx), and Open in QuickBooks where a deep link exists.
