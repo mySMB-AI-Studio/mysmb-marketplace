@@ -1,7 +1,8 @@
 // Wave 2 MYOB kit reports — payables (Unpaid bills M40, Aged payables, Payables reconciliation M41/M42, Purchase register M46,
 // Supplier purchases M43) — against the ledger (ledger.js): ties pass on one set of books, a tampered source fails. node test-wave2.js [report]
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
-const man = (n) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', n + '.manifest.json'), 'utf8'));
+// a retired template (retired.js) is tested as the report that kept it, opened the way the retired one opened
+const RT = require('./retired.js'), man = (n) => RT.manifest(n, (x) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', x + '.manifest.json'), 'utf8')));
 const text = (doc, sel) => (doc.querySelector(sel) || { textContent: '' }).textContent.replace(/\s+/g, ' ');
 let total = 0, fails = 0; const only = process.argv[2];
 const ok = (name, cond, info) => { total++; if (cond) console.log('  ✓ ' + name); else { fails++; console.log('  FAIL ' + name + (info !== undefined ? ' ' + (typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 700) : '')); } };
@@ -12,7 +13,7 @@ const fmt = (v) => (v < 0 ? '\\(\\$' : '\\$') + Math.abs(v).toLocaleString('en-A
 const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_journal_transactions: L.listJournalTransactions };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m, set) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; Object.keys(set || {}).forEach((k) => { c.inputs.find((i) => i.name === k).default = set[k]; }); return c; };
-const go = async (r, over, opts, set) => { const m = onFile(man(r), set); const t = await run(r, m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
+const go = async (r, over, opts, set) => { const m = onFile(man(r), set); const t = await run(RT.kept(r), m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
 const view = async (t, v) => { const el = t.doc.getElementById('mk-view'); el.value = v; el.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(30); };
 const tamperBs = (id, delta) => (p) => { const r = L.balanceSheet(p); r.AccountsBreakdown.forEach((x) => { if (x.Account.DisplayID === id) x.AccountTotal = Math.round((x.AccountTotal + delta) * 100) / 100; }); return r; };
 const E = L.expect, T = L.TODAY, FY = '2026-07-01';

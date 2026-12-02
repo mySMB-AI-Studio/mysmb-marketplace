@@ -8,7 +8,11 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = process.argv[2] || path.resolve(__dirname, '..', '..');
 const SLUG = 'myob-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
-const FAM = require('./families.js'), STATIC = require('./families-static.js');
+const FAM = require('./families.js'), STATIC = require('./families-static.js'), RETIRED = require('./retired.js');
+if (RETIRED.some((r) => FAM.some((f) => f.skill === r.skill || f.report === r.id) || !FAM.some((f) => f.report === r.keep))) throw new Error('retired.js: a retired template is still a family, or the report it points to is not one');
+// [retired slug, what it was, the slug to use instead, what to pick] — for the foundation and the schedule skill
+const fmtSet = (r) => Object.entries(r.inputs || {}).map(([k, v]) => '`' + k + '` = `' + v + '`').concat(Object.entries(r.display || {}).map(([k, v]) => 'display `' + k + '` = `' + v + '`')).join(', ');
+const RETIRED_ROWS = RETIRED.map((r) => { const k = FAM.find((f) => f.report === r.keep), set = fmtSet(r); return [r.skill, 'MYOB ' + r.title + ' (' + r.m + ')', k.skill, k.name + ': ' + (set ? r.pick + ' (' + set + ')' : r.pick)]; });
 const rd =(f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
 // The kit as it goes into the foundation skill and every document: minified for whitespace and syntax with names kept, in lines
@@ -38,6 +42,12 @@ Use when you build any MYOB report, dashboard or report pack. Load this skill fi
 - **Every other report skill** is still a written specification. Follow *Rules for report skills without a kit config* at the end of this file.
 
 **Handling a request.** Match it to one report skill and load it. If it could mean several reports, offer the closest two or three by name (the reports catalogue lists them) instead of guessing. Ask only for essentials that can't be defaulted: the company file, the period or as-at date and the accounting basis. If MYOB isn't connected or the data isn't available, say exactly which connection or MYOB export is needed.
+
+**Retired templates.** On 2 Dec 2026 these reports became a view of another report (Cash Movement: a report another one shows), so they have no template or skill of their own. Asked for one by its old name, or given its slug (an older schedule, a saved instruction), build the report it points to and open it as shown: an input goes in \`inputs\`; a display key goes in the whole \`display\` JSON (the report skill's default, with that key changed). Say which report and view you used.
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+${RETIRED_ROWS.map((r) => '| `' + r[0] + '` | ' + r[1] + ' | `' + r[2] + '` | ' + r[3] + ' |').join('\n')}
 
 Spec: MYOB Reports Prompt Library v1.2 (M00–M63) with the v1.2 patch (LIB-002 client selector; cross-client isolation). Connector: \`myob-accounting\` (the mySMB custom MCP on the MYOB Business / AccountRight API v2).
 
@@ -241,6 +251,8 @@ FAM.forEach((f) => {
   w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', docOf(f));
 });
+// The retired templates' skills (retired.js); their template folders go with the sweep below.
+RETIRED.forEach((r) => fs.rmSync(path.join(P, 'skills', r.skill + '.md'), { force: true }));
 // Hand-built templates that ship beside the kit's own and must survive a regeneration (keep-templates.json).
 const KEEP_TEMPLATES = require('./keep-templates.json').templates;
 for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!FAM.some((f) => f.skill === d) && !KEEP_TEMPLATES.includes(d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });
@@ -252,5 +264,5 @@ const mpPath = path.join(ROOT, '.claude-plugin', 'marketplace.json'), mpRaw = fs
 if (ent && ent.reports !== 'reports') { ent.reports = 'reports'; fs.writeFileSync(mpPath, JSON.stringify(mp, null, 2) + (mpRaw.endsWith('\n') ? '\n' : '')); }
 // MYOB Reporting Studio has no agent since 2026-11-12: mySidekick loads the skills, so no agent file or blueprint is written.
 // The schedule and report-to-WorkQ skills (scripts/reporting-shared/agent-skills.cjs).
-{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'myob'); }
+{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'myob', RETIRED_ROWS); }
 console.log('generated', SLUG, '| foundation', Buffer.byteLength(foundation), 'bytes | kit reports + templates:', FAM.map((f) => f.skill).join(', '), '| guide and export skills:', STATIC.map((f) => f.skill).join(', '));

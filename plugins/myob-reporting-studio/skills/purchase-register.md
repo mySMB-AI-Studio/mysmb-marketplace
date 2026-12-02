@@ -1,10 +1,10 @@
 ---
 name: MYOB Purchase Register
-description: MYOB Purchase Register (M46) as a live, validated report in MYOB styling. Use when the user asks for a purchase register, a list of purchase bills for a period, or bills by status.
+description: MYOB Purchase Register (M46) as a live, validated report in MYOB styling. Use when the user asks for a purchase register, a list of purchase bills for a period, bills by status, or supplier purchases, purchases by supplier or top suppliers (M43).
 ---
 # Purchase Register (M46)
 
-Use when the user asks for a purchase register, a list of purchase bills for a period, or bills by status. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Purchase Register**. Template: `myob-reporting-studio` / `purchase-register` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bills`, `list_journal_transactions`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for a purchase register, a list of purchase bills for a period, bills by status, or supplier purchases, purchases by supplier or top suppliers (M43). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Purchase Register**. Template: `myob-reporting-studio` / `purchase-register` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bills`, `list_journal_transactions`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Purchases → Purchase register. Library: MYOB Reports Prompt Library v1.2 → Prompts → M46. Delivery: Wave 2 (P2).
 
@@ -14,14 +14,14 @@ Call `list_bills` once with `status` = `All`, `from_date` / `to_date` = the peri
 
 ## Date defaults
 
-`from_date` / `to_date` = the period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `status` = `All`, `Open` or `Closed`. `as_at` is set by the kit. The view is display `v` (`register` | `suppliers`).
+`from_date` / `to_date` = the period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `status` = `All`, `Open` or `Closed`. `as_at` is set by the kit. The view is display `v` (`register` | `suppliers`). For supplier purchases (M43) set `v` = `suppliers`.
 
 ## Members
 
 | Member / view | How |
 |---|---|
 | Purchase register | Date | PO No. | Supplier Inv No. | Supplier name | Amount | Amount due | Status, totals row |
-| Supplier purchases | Report = Supplier purchases (M43) |
+| Supplier purchases (M43) | Report = Supplier purchases: supplier name | number | purchase amount | tax | current balance, totals row, top-10 chart and the largest supplier's share |
 | Purchase orders, quotes and the Received column | N/A — the connector reads bills only |
 
 ## Validation checks (shown in the banner)
@@ -32,7 +32,7 @@ Call `list_bills` once with `status` = `All`, `from_date` / `to_date` = the peri
 
 ## Save as
 
-`fileName`: `myob-purchase-register.html` · `tags`: ["myob","purchase-register","M46","purchases"]
+`fileName`: `myob-purchase-register.html` · `tags`: ["myob","purchase-register","M46","purchases","supplier-purchases","M43"]
 
 ## QA test script (golden set)
 

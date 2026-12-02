@@ -1,4 +1,4 @@
-// Bank Transactions (M16) and Coding (M18, the variant opening on the coding view): MYOB's bank-feed statement lines
+// Bank Transactions (M16) and the Coding view (M18): MYOB's bank-feed statement lines
 // (list_bank_statement_lines — Banking/Statement), not journal postings: per account in date order with the coding status, and
 // grouped by status with the uncoded backlog first. IsCredit = money in. The feed has no opening balance, so the running column is a
 // total from the start of the range.

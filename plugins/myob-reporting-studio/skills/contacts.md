@@ -39,7 +39,7 @@ No dates — the list and balances are today's. Set `type` (`All`, `Customer`, `
 ## QA test script (golden set)
 
 1. On the golden-set file, ask for this report at the library's example period; confirm the discovery call succeeded and the report saved.
-2. Compare the headline figures: mySMB.com: customers and suppliers with their balances; customer balances total = Unpaid Invoices total.
+2. Compare the headline figures: mySMB.com: customers and suppliers with their balances; customer balances total = Aged Receivables total.
 3. Validation banner: every check passes (the independent tie included), or shows N/A with a stated reason.
 4. Change every control and confirm the report refetches and still validates; switch Detail level to Summary, then Detail; toggle Style and the dark theme.
 5. Download PDF and Download Excel and confirm they match the screen (the Excel file has Validation and Parameters sheets).

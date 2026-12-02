@@ -1,4 +1,4 @@
-// Invoice lines — Item Sales (M39), Item Sales Analysis (M49, variant ia) and Customer Sales (Detail) (M36, variant cd), from MYOB's
+// Invoice lines — Item Sales (M39), with the Item Sales Analysis (M49) and Customer Sales (Detail) (M36) views, from MYOB's
 // invoice layout lines (list_invoice_lines). Tie: each invoice's lines add up to its amount on MYOB's invoice list (two MYOB sources).
 MK.app({
   title: 'Item Sales', primary: 'lines', files: 'company_files', optional: ['tax_codes', 'items'],

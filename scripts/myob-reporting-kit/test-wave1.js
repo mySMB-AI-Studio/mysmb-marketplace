@@ -1,7 +1,8 @@
 // Wave 1 MYOB kit reports against the ledger (ledger.js): every response comes from one set of books, so each report's ties must
 // pass, and a tampered source must fail. node test-wave1.js [report]
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
-const man = (n) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', n + '.manifest.json'), 'utf8'));
+// a retired template (retired.js) is tested as the report that kept it, opened the way the retired one opened
+const RT = require('./retired.js'), man = (n) => RT.manifest(n, (x) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', x + '.manifest.json'), 'utf8')));
 const text = (doc, sel) => (doc.querySelector(sel) || { textContent: '' }).textContent.replace(/\s+/g, ' ');
 let total = 0, fails = 0; const only = process.argv[2];
 const ok = (name, cond, info) => { total++; if (cond) console.log('  ✓ ' + name); else { fails++; console.log('  FAIL ' + name + (info !== undefined ? ' ' + (typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 700) : '')); } };
@@ -12,7 +13,7 @@ const fmt = (v) => (v < 0 ? '\\(\\$' : '\\$') + Math.abs(v).toLocaleString('en-A
 const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_journal_transactions: L.listJournalTransactions };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; return c; };
-const go = async (r, over, opts) => { const m = onFile(man(r)); const t = await run(r, m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
+const go = async (r, over, opts) => { const m = onFile(man(r)); const t = await run(RT.kept(r), m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
 const view = async (t, v) => { const el = t.doc.getElementById('mk-view'); el.value = v; el.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(30); };
 const tamperBs = (id, delta, onDate) => (p) => { const r = L.balanceSheet(p); if (!onDate || p.date === onDate) r.AccountsBreakdown.forEach((x) => { if (x.Account.DisplayID === id) x.AccountTotal = Math.round((x.AccountTotal + delta) * 100) / 100; }); return r; };
 const E = L.expect, T = L.TODAY, FY = '2026-07-01';
@@ -70,14 +71,6 @@ const E = L.expect, T = L.TODAY, FY = '2026-07-01';
     ok('sr: a period without every open invoice → the receivables line is information, not a failure', /ℹ Σ amount due vs the receivables account \(information/.test(banner(ts)) && !red(ts), banner(ts).slice(0, 500));
     const cs = await go('cs');
     ok('cs (Customer sales): opens on the customer view, balances tie to the receivables account', /Customer Sales/.test(text(cs.doc, 'header')) && /Customer nameCustomer numberSale amount/.test(body(cs)) && /✓ Every customer's current balance/.test(banner(cs)) && green(cs), banner(cs).slice(0, 500));
-  }
-  if (!only || only === 'cm') {
-    const t = await go('cm');
-    ok('cm: closing = opening + net cash movement, green (financial year to date)', green(t) && /✓ Closing balance = opening balance \+ net cash movement/.test(banner(t)), banner(t).slice(0, 400));
-    await view(t, 'bank');
-    ok('cm: Bank accounts view — every bank account with opening, movement, closing', /1-1110/.test(body(t)) && /1-1120/.test(body(t)) && /Opening balance/.test(body(t)));
-    const tc = await go('cm', { bs_close: tamperBs('1-1110', 20, T) });
-    ok('cm: a bank balance $20 off on the closing Balance Sheet → the tie fails', /✗ Closing balance = opening balance \+ net cash movement/.test(banner(tc)) && red(tc), banner(tc).slice(0, 400));
   }
   if (!only || only === 'gl') {
     const t = await go('gl');
