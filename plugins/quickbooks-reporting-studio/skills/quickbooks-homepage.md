@@ -1,11 +1,11 @@
 ---
 name: quickbooks-homepage
-description: QuickBooks Online Homepage — Business at a glance (Q00) as a live, validated report in QuickBooks styling. Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days or bank balances.
+description: QuickBooks Online Homepage — Business at a glance (Q00) as a live, validated report in QuickBooks styling. Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days, bank balances, the business feed, a 'report ready' summary of last month, the business snapshot, or my income and my expenses.
 ---
 
 # Homepage — Business at a glance (Q00)
 
-Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days or bank balances. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Business Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-homepage` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_account`, `get_report_cash_flow`, `qbo_query`, `get_preferences`).
+Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days, bank balances, the business feed, a 'report ready' summary of last month, the business snapshot, or my income and my expenses. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Business Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-homepage` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_account`, `get_report_cash_flow`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Home › Business at a glance. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q00. Delivery: Wave 1.
 
@@ -25,6 +25,8 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
 | Expenses widget | Last 30 days by category |
 | Bank accounts widget | 'In QuickBooks' balances; bank-feed balance N/A |
 | Cash flow widget | 12-month cash balance and net money in/out |
+| Business feed (Q01) | Use the Profit & Loss widget on Last month; month-on-month trends are in the Performance Overview (quickbooks-performance-centre) |
+| Business Snapshot (Q20) | Use the Profit & Loss and Expenses widgets for income and expenses; the year-on-year comparison and who owes you / who you owe are in the Performance Overview |
 
 ## Validation checks (STEP 4 — shown in the banner)
 

@@ -2,12 +2,12 @@
 
 Live QuickBooks Online reports for your Reports library, including profit and loss, balance sheet, cash flow, trial balance, general ledger, aged receivables and payables, GST and BAS, sales and supplier reports, budgets, dashboards and management report packs. Each report reads your connected QuickBooks company every time it opens, checks its own figures and shows the result. You can download it as PDF or Excel, or share it. Find the reports in Reports, under From your plugins. Read-only in QuickBooks.
 
-Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This release delivers **31 report templates** (36 supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported.
+Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This release delivers **25 report templates** (30 supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported. Six templates were retired on 2 Dec 2026 because another template already holds their report: Inventory Overview (Q14, now in Inventory Valuation), Projects Overview (Q13, now in Project Profit and Loss), Business Feed (Q01, now in Business Overview), Business Snapshot (Q20, now in Business Overview), GST Overview (Q15, now in GST Summary (BAS)), Customer Hub (Q12, now in Sales Overview).
 
 ## What's in the box
 
 - **No agent:** people open the reports from Reports → From your plugins, or ask mySidekick, which loads these skills. Connector: `quickbooks-accounting`.
-- **Skills:** 1 foundation (build recipe, controls contract, validation rules, the tested report kit and stylesheet) + 36 family skills:
+- **Skills:** 1 foundation (build recipe, controls contract, validation rules, the tested report kit and stylesheet) + 30 family skills:
   - Q17 Profit and Loss family — `quickbooks-profit-and-loss`
   - Q18 Balance Sheet family — `quickbooks-balance-sheet`
   - Q19 Statement of Cash Flows — `quickbooks-statement-of-cash-flows`
@@ -16,8 +16,6 @@ Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This rele
   - Q24, Q26 Unpaid & Aged Accounts — `unpaid-aged-accounts-quickbooks`
   - Q22 Trial Balance family — `quickbooks-trial-balance`
   - Q28 GST and PAYG family (BAS) — `quickbooks-gst-bas`
-  - Q15 GST overview (BAS centre) — `quickbooks-gst-overview`
-  - Q20 Business Snapshot — `quickbooks-business-snapshot`
   - Q00 Homepage — Business at a glance — `quickbooks-homepage`
   - Q07 Cash flow overview — `quickbooks-cash-flow-overview`
   - Q06 Performance centre (KPI charts) — `quickbooks-performance-centre`
@@ -26,15 +24,11 @@ Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This rele
   - Q23 General Ledger and transaction-list family — `quickbooks-general-ledger`
   - Q25 Sales and customers family — `quickbooks-sales-and-customers`
   - Q27 Expenses and suppliers family — `quickbooks-expenses-and-suppliers`
-  - Q01 Business feed — `quickbooks-business-feed`
   - Q08 Budgets (Budget vs Actuals) — `quickbooks-budgets`
   - Q10 Expenses & Pay Bills overview — `quickbooks-expenses-overview`
   - Q11 Sales & Get Paid overview — `quickbooks-sales-overview`
   - Q02 Reports catalogue — `quickbooks-reports-catalogue`
-  - Q14 Inventory overview — `quickbooks-inventory-overview`
   - Q30 Inventory family — `quickbooks-inventory`
-  - Q12 Customer Hub overview — `quickbooks-customer-hub`
-  - Q13 Projects overview — `quickbooks-projects-overview`
   - Q29 Projects family — `quickbooks-projects`
   - Q36 Exchange gains and losses (multi-currency) — `quickbooks-exchange-gains-losses`
   - Q35 Custom report builder — `quickbooks-custom-report-builder`

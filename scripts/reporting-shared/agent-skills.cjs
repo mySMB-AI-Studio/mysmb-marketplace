@@ -34,11 +34,24 @@ const PLATFORMS = {
   },
 };
 
-function scheduleSkill(p) {
+// retired: optional [[retired slug, old title, slug to use instead, what to pick]] from the studio's kit. A schedule names its
+// template in free text and rebuilds from it on every run, so a run on a retired slug would fail every time: the table redirects it.
+function retiredSection(p, retired) {
+  if (!retired || !retired.length) return '';
+  return `
+**A retired template.** These templates were retired and another template now covers each one. If a request or a scheduled run names a retired slug, \`artifact_from_template\` can't find it: create the replacement instead, with the same client input and the replacement's name in the title, then tell the user the schedule names a retired report and offer to update it with \`schedule_task_update\` (new slug in the instruction).
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+${retired.map((r) => '| `' + r[0] + '` | ' + r[1] + ' | `' + r[2] + '` | ' + r[3] + ' |').join('\n')}
+`;
+}
+
+function scheduleSkill(p, retired) {
   const name = p.prefix + '-schedule-report';
   return { file: name + '.md', md: `---
 name: ${name}
-description: Set up a ${p.name} Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays".
+description: Set up a ${p.name} Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays"${retired && retired.length ? ', or when a scheduled report\'s template is not found (retired templates)' : ''}.
 ---
 # Schedule a ${p.name} report
 
@@ -59,7 +72,7 @@ Each run saves a new copy of the report (the workspace keeps no versions of a re
 Never put passwords, bank details, tax file numbers or anyone's pay in the instruction. Schedule a payroll report only for the payroll officer, at the Summary detail level unless they ask for Detail.
 
 Example: "Send me the aged receivables every Friday at 4pm" → slug \`${p.example2}\`, weekly, weekday 5, 16:00 → \`schedule_task_create\` → "Scheduled: ${p.name} Aged Receivables, every Friday at 16:00; the next run is on <date>."
-` };
+${retiredSection(p, retired)}` };
 }
 
 function workqSkill(p) {
@@ -90,11 +103,11 @@ Example: "Make follow-ups for the invoices more than 60 days overdue" → the ag
 ` };
 }
 
-function agentSkillFiles(platform) { const p = PLATFORMS[platform]; return [scheduleSkill(p), workqSkill(p)]; }
+function agentSkillFiles(platform, retired) { const p = PLATFORMS[platform]; return [scheduleSkill(p, retired), workqSkill(p)]; }
 
-// Writes both skills into the extension's skills/ folder; returns their runtime ids (<plugin>:<file stem>).
-function writeAgentSkills(pluginDir, platform) {
-  return agentSkillFiles(platform).map((s) => {
+// Writes both skills into the extension's skills/ folder; returns their runtime ids (<plugin>:<file stem>). retired: see retiredSection.
+function writeAgentSkills(pluginDir, platform, retired) {
+  return agentSkillFiles(platform, retired).map((s) => {
     fs.writeFileSync(path.join(pluginDir, 'skills', s.file), s.md);
     return PLATFORMS[platform].plugin + ':' + s.file.replace(/\.md$/, '');
   });

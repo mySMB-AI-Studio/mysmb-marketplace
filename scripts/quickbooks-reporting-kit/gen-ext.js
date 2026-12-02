@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = process.argv[2] || path.resolve(__dirname, '..', '..');
 const SLUG = 'quickbooks-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
-const { families: FAM, deferredFamilies } = require('./release-families.js');
+const { families: FAM, deferredFamilies, retired: RETIRED } = require('./release-families.js');
 const rd = (f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
 // The kit as it goes into the foundation skill and every document: minified for whitespace and syntax with names kept, in lines
@@ -18,10 +18,10 @@ const fence = (lang, s) => '```' + lang + '\n' + s.trim() + '\n```';
 // The report name: a report template's title, and the saved report's title. Custom report builder has no template, because
 // the agent picks its QuickBooks report tool there, and a template copy can only change input defaults.
 const NAME = { pnl: 'Profit and Loss', bs: 'Balance Sheet', scf: 'Statement of Cash Flows', ar: 'Aged Receivables', ap: 'Aged Payables', tb: 'Trial Balance',
-  gst: 'GST Summary (BAS)', 'gst-overview': 'GST Overview', 'business-snapshot': 'Business Snapshot', homepage: 'Business Overview', 'cash-flow-overview': 'Cash Flow Overview',
+  gst: 'GST Summary (BAS)', homepage: 'Business Overview', 'cash-flow-overview': 'Cash Flow Overview',
   'performance-centre': 'Performance Overview', 'management-reports': 'Report Pack', 'client-overview': 'Client Overview', gl: 'General Ledger', sales: 'Customer Sales',
-  expenses: 'Supplier Purchases', 'business-feed': 'Business Feed', budgets: 'Budget vs Actual', 'expenses-overview': 'Purchases Overview', 'sales-overview': 'Sales Overview',
-  catalogue: 'Reports Catalogue', 'inventory-overview': 'Inventory Overview', inventory: 'Inventory Valuation', 'customer-hub': 'Customer Hub', 'projects-overview': 'Projects Overview',
+  expenses: 'Supplier Purchases', budgets: 'Budget vs Actual', 'expenses-overview': 'Purchases Overview', 'sales-overview': 'Sales Overview',
+  catalogue: 'Reports Catalogue', inventory: 'Inventory Valuation',
   projects: 'Project Profit and Loss', fx: 'Exchange Gains and Losses', custom: 'Custom Report', forecast: 'Forecasts', 'employees-time': 'Employees and Time',
   payroll: 'Payroll Reports', employees: 'Employee Reports', ato: 'ATO Reports', ua: 'Unpaid & Aged Accounts' };
 // The connectors a family's bindings call (payroll families: Employment Hero Payroll, where AU QuickBooks payroll runs).
@@ -30,6 +30,10 @@ const CONNECTORS = ['quickbooks-accounting'];
 const templated = (f) => !f.static && !f.custom;
 // Which skill for which report (the routing list the agent's role prompt carried until 2026-11-12).
 const ROUTE = FAM.map((f) => `- ${f.q} ${f.title} → \`${SLUG}:${f.skill}\``).join('\n');
+// Templates retired on 2 Dec 2026 (release-families.js): what to open instead. A schedule written before then still names the old slug.
+RETIRED.forEach((r) => { if (!FAM.some((f) => f.skill === r.keep)) throw new Error(r.slug + ' → ' + r.keep + ': no such family'); if (FAM.some((f) => f.skill === r.slug)) throw new Error(r.slug + ' is retired but still a family'); });
+const RETIRED_TABLE = '| Retired template (slug) | Use instead (slug) | What to pick |\n|---|---|---|\n' +
+  RETIRED.map((r) => '| ' + r.q + ' QuickBooks ' + r.name + ' (`' + r.slug + '`) | QuickBooks ' + r.keepName + ' (`' + r.keep + '`) | ' + r.pick + ' |').join('\n');
 FAM.filter((f) => !f.static).forEach((f) => { if (!NAME[f.id]) throw new Error('no report name for ' + f.id); });
 // One report document, exactly as the copy path assembles it (build.js on the code extracted from the skills gives the same bytes).
 const docOf = (f) => (skeleton + '\n').replace('{{TITLE}}', NAME[f.id]).replace('{{CSS}}', () => css).replace('{{KIT}}', () => kitCompact.trim()).replace('{{CFG}}', () => rd('reports/' + f.id + '.cfg.js').trim());
@@ -56,6 +60,12 @@ ${ROUTE}
 
 ${((todo) => todo.length ? `Families not built yet: ${todo.map((r) => r.family.split(' (')[0] + ' (' + r.q + ', Wave ' + r.wave + ')').join(', ')}. For these, say the report is on the Reporting Library roadmap. Offer the closest built report, or offer to reproduce a QuickBooks export the user attaches. Never improvise one of these from adjacent data.`
   : 'All included Reporting Library families are built. For a QuickBooks report or view that no family covers, say so, offer the closest built report or the Custom report builder, or offer to reproduce a QuickBooks export the user attaches. Never improvise a report from adjacent data.')(JSON.parse(rd('reports/catalogue.data.json')).filter((r) => !r.skill))}
+
+## Retired templates
+
+These templates were retired on 2 Dec 2026: each one's report is part of another template. Build the report from the template in *Use instead*, and tell the user which report and view it is in. Never create a retired slug.
+
+${RETIRED_TABLE}
 
 ## Rules for every request
 
@@ -406,6 +416,8 @@ for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.joi
 
 // Deferred source stays in the kit, outside every runtime discovery directory.
 for (const f of deferredFamilies) fs.rmSync(path.join(P, 'skills', f.skill + '.md'), { force: true });
+// Retired templates (2 Dec 2026) have no skill either: the foundation and the schedule skill send them to the kept report.
+for (const r of RETIRED) fs.rmSync(path.join(P, 'skills', r.slug + '.md'), { force: true });
 
 // No agent since 2026-11-12: mySidekick loads the skills, and the foundation carries the routing list and rules the role prompt had.
 
@@ -423,7 +435,7 @@ w('README.md', `# QuickBooks Reporting Studio
 
 ${description}
 
-Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This release delivers **${FAM.filter(templated).length} report templates** (${FAM.length} supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported.
+Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This release delivers **${FAM.filter(templated).length} report templates** (${FAM.length} supported families and guides). Payroll, Employee and ATO reports (Q32–Q34) are deferred until their payroll connector is supported. Six templates were retired on 2 Dec 2026 because another template already holds their report: ${RETIRED.map((r) => r.name + ' (' + r.q + ', now in ' + r.keepName + ')').join(', ')}.
 
 ## What's in the box
 
@@ -457,7 +469,7 @@ const mpPath = path.join(ROOT, '.claude-plugin', 'marketplace.json'), raw = fs.r
 const entry = { category: 'Finance', content: { agents: [], automations: [], formTemplates: [], forms: [], workqTemplates: [] }, description, icon: 'chart-line',
   keywords: KEYWORDS, name: SLUG, reports: 'reports', version: '0.0.0', displayName: 'QuickBooks Reporting Studio', source: './plugins/' + SLUG,
   branding: { logo: 'assets/logo.svg', color: '#2CA01C', tagline: 'Live QuickBooks reports that look like QuickBooks — and check their own maths.' },
-  listing: { longDescription: 'Live QuickBooks Online reports in your Reports library: statements (Profit and Loss, Balance Sheet, Statement of Cash Flows, Trial Balance, General Ledger), A/R and A/P ageing, GST Summary (BAS labels) and GST overview, sales and supplier reports, Budget vs Actuals, dashboards (Business at a glance, Business Snapshot, Business feed, Cash flow, Sales and Expenses overviews, Performance centre, Client overview), management report packs and a searchable reports catalogue.\n\nEvery report refreshes on open, keeps QuickBooks\' layout and number formats (with a mySMB house-style toggle), validates its own arithmetic in a banner, and downloads to PDF or Excel.',
+  listing: { longDescription: 'Live QuickBooks Online reports in your Reports library: statements (Profit and Loss, Balance Sheet, Statement of Cash Flows, Trial Balance, General Ledger), A/R and A/P ageing, GST Summary (BAS labels), sales and supplier reports, Budget vs Actuals, dashboards (Business at a glance, Cash flow, Sales and Expenses overviews, Performance centre, Client overview), management report packs and a searchable reports catalogue.\n\nEvery report refreshes on open, keeps QuickBooks\' layout and number formats (with a mySMB house-style toggle), validates its own arithmetic in a banner, and downloads to PDF or Excel.',
     highlights: [FAM.length + ' QuickBooks report families, live on every open', 'QuickBooks styling with a mySMB house-style toggle', 'Built-in validation banner on every report', 'Download PDF and Excel (.xlsx) from the report'], publisher: { name: 'mySMB AI Studio', url: 'https://mysmb.com' } },
   onboarding: { pitch: 'Ask for any core QuickBooks report and get a live, validated version in seconds.', firstStep: 'Open the QuickBooks Profit and Loss from Reports → From your plugins.', relevantTo: ['finance', 'accounting', 'bookkeeping'] } };
 if (entry.branding.tagline.length > 90) throw new Error('tagline too long ' + entry.branding.tagline.length);
@@ -468,5 +480,6 @@ const i = mp.plugins.findIndex((p) => p.name === SLUG); if (i < 0) mp.plugins.pu
 else Object.assign(mp.plugins[i], { reports: 'reports', content: Object.assign({}, mp.plugins[i].content, { agents: [] }), description, keywords: KEYWORDS });
 fs.writeFileSync(mpPath, JSON.stringify(mp, null, 2) + (raw.endsWith('\n') ? '\n' : ''));
 // The schedule and report-to-WorkQ skills (scripts/reporting-shared/agent-skills.cjs).
-{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'quickbooks'); }
+// The schedule skill gets the retired templates too (the shared table, as Xero passes its own), so a schedule set up before 2 Dec 2026 still makes its report.
+{ const AS = require(path.join(__dirname, '..', 'reporting-shared', 'agent-skills.cjs')); AS.writeAgentSkills(P, 'quickbooks', RETIRED.map((r) => [r.slug, 'QuickBooks ' + r.name + ' (' + r.q + ')', r.keep, r.pick])); }
 console.log('generated', SLUG, '| foundation', Buffer.byteLength(foundation), 'bytes');

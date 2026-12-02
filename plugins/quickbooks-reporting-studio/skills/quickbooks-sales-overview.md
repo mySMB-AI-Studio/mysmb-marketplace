@@ -1,11 +1,11 @@
 ---
 name: quickbooks-sales-overview
-description: QuickBooks Online Sales & Get Paid overview (Q11) as a live, validated report in QuickBooks styling. Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, or days sales outstanding (DSO).
+description: QuickBooks Online Sales & Get Paid overview (Q11) as a live, validated report in QuickBooks styling. Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, days sales outstanding (DSO), the customer hub, or what needs attention with customers.
 ---
 
 # Sales & Get Paid overview (Q11)
 
-Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, or days sales outstanding (DSO). Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Sales Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_invoice`, `list_payment`, `get_report_aged_receivables`, `qbo_query`, `get_preferences`).
+Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, days sales outstanding (DSO), the customer hub, or what needs attention with customers. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Sales Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_invoice`, `list_payment`, `get_report_aged_receivables`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: All apps › Sales & Get Paid › Overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q11. Delivery: Wave 2 (Train 04).
 
@@ -25,6 +25,7 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
 | Invoices funnel | Unpaid (overdue / not due yet) · Paid (not deposited / deposited) |
 | DSO tile | A/R ÷ income × days |
 | Quick actions | N/A — use QuickBooks |
+| Customer Hub (Q12) | Use the invoices funnel here for unpaid and overdue invoices; open quotes are in Customer Sales (quickbooks-sales-and-customers, Report = Quotes by Customer) and projects in Project Profit and Loss |
 
 ## Validation checks (STEP 4 — shown in the banner)
 

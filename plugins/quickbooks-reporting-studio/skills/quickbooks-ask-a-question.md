@@ -52,8 +52,6 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q24, Q26 Unpaid & Aged Accounts | `quickbooks-reporting-studio:unpaid-aged-accounts-quickbooks` |
 | Q22 Trial Balance family | `quickbooks-reporting-studio:quickbooks-trial-balance` |
 | Q28 GST and PAYG family (BAS) | `quickbooks-reporting-studio:quickbooks-gst-bas` |
-| Q15 GST overview (BAS centre) | `quickbooks-reporting-studio:quickbooks-gst-overview` |
-| Q20 Business Snapshot | `quickbooks-reporting-studio:quickbooks-business-snapshot` |
 | Q00 Homepage — Business at a glance | `quickbooks-reporting-studio:quickbooks-homepage` |
 | Q07 Cash flow overview | `quickbooks-reporting-studio:quickbooks-cash-flow-overview` |
 | Q06 Performance centre (KPI charts) | `quickbooks-reporting-studio:quickbooks-performance-centre` |
@@ -62,15 +60,11 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q23 General Ledger and transaction-list family | `quickbooks-reporting-studio:quickbooks-general-ledger` |
 | Q25 Sales and customers family | `quickbooks-reporting-studio:quickbooks-sales-and-customers` |
 | Q27 Expenses and suppliers family | `quickbooks-reporting-studio:quickbooks-expenses-and-suppliers` |
-| Q01 Business feed | `quickbooks-reporting-studio:quickbooks-business-feed` |
 | Q08 Budgets (Budget vs Actuals) | `quickbooks-reporting-studio:quickbooks-budgets` |
 | Q10 Expenses & Pay Bills overview | `quickbooks-reporting-studio:quickbooks-expenses-overview` |
 | Q11 Sales & Get Paid overview | `quickbooks-reporting-studio:quickbooks-sales-overview` |
 | Q02 Reports catalogue | `quickbooks-reporting-studio:quickbooks-reports-catalogue` |
-| Q14 Inventory overview | `quickbooks-reporting-studio:quickbooks-inventory-overview` |
 | Q30 Inventory family | `quickbooks-reporting-studio:quickbooks-inventory` |
-| Q12 Customer Hub overview | `quickbooks-reporting-studio:quickbooks-customer-hub` |
-| Q13 Projects overview | `quickbooks-reporting-studio:quickbooks-projects-overview` |
 | Q29 Projects family | `quickbooks-reporting-studio:quickbooks-projects` |
 | Q36 Exchange gains and losses (multi-currency) | `quickbooks-reporting-studio:quickbooks-exchange-gains-losses` |
 | Q35 Custom report builder | `quickbooks-reporting-studio:quickbooks-custom-report-builder` |

@@ -1,11 +1,11 @@
 ---
 name: quickbooks-inventory
-description: QuickBooks Online Inventory family (Q30) as a live, validated report in QuickBooks styling. Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders or a stocktake worksheet.
+description: QuickBooks Online Inventory family (Q30) as a live, validated report in QuickBooks styling. Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders, a stocktake worksheet, the inventory overview, what is low on stock or out of stock, what to reorder, or stock levels against reorder points.
 ---
 
 # Inventory family (Q30)
 
-Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders or a stocktake worksheet. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Inventory Valuation**. Template: `quickbooks-reporting-studio` / `quickbooks-inventory` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_item`, `get_report_inventory_valuation_summary`, `list_account`, `list_purchase_order`, `qbo_query`, `get_preferences`).
+Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders, a stocktake worksheet, the inventory overview, what is low on stock or out of stock, what to reorder, or stock levels against reorder points. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Inventory Valuation**. Template: `quickbooks-reporting-studio` / `quickbooks-inventory` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_item`, `get_report_inventory_valuation_summary`, `list_account`, `list_purchase_order`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Reports › Standard reports › Inventory. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q30. Delivery: Wave 3 (Train 05).
 
@@ -21,6 +21,7 @@ No dates: as of today.
 
 | Member / view | How |
 |---|---|
+| Inventory overview | Report = Inventory overview (Q14): products low on stock or out of stock, with quantities on order |
 | Inventory Valuation Summary | Report = Inventory Valuation Summary |
 | Inventory Status | Report = Inventory Status (on hand, reorder point, on PO) |
 | Open Purchase Order List | Report = Open Purchase Order List |
@@ -32,6 +33,7 @@ No dates: as of today.
 - Σ asset value = Inventory Asset account
 - Inventory Valuation quantity = Σ item quantity on hand
 - Inventory Valuation TOTAL = Σ products
+- Out-of-stock and low-stock counts equal the item query (information)
 
 ## Save as
 

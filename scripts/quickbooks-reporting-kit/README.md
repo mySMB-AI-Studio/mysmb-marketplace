@@ -32,10 +32,14 @@ npm run roundtrip    # before a PR: extract the code from the generated skills, 
 
 The tests pin the report clock to 25 September 2026, the date the fixtures are built around, so rolling presets give the same dates on any day.
 
-Other helpers: `gen-variants.js` (the inventory and projects overview configs from their family configs), `fix-manifest-format.js` (re-formats manifests in the house style), `demo.js <report>` (a standalone demo page backed by the fixtures).
+Other helpers: `fix-manifest-format.js` (re-formats manifests in the house style), `demo.js <report>` (a standalone demo page backed by the fixtures).
 
 ## Initial release scope
 
-`release-families.js` excludes Q32 Payroll, Q33 Employee and Q34 ATO reports until Employment Hero Payroll is supported in production. Their family metadata, manifests, configs, fixtures and source tests remain here; generation removes their runtime skills and templates. The remaining 31 templates (30 library families plus Unpaid & Aged Accounts), catalogue cards, agent routing and connector declarations are generated from the same supported set. Q31 QuickBooks employee contacts and time activities stay available.
+`release-families.js` excludes Q32 Payroll, Q33 Employee and Q34 ATO reports until Employment Hero Payroll is supported in production. Their family metadata, manifests, configs, fixtures and source tests remain here; generation removes their runtime skills and templates. The remaining 25 templates (24 library families plus Unpaid & Aged Accounts), catalogue cards, agent routing and connector declarations are generated from the same supported set. Q31 QuickBooks employee contacts and time activities stay available.
 
 `catalogue-index.json` retains the full source index so `npm run gen` works without an external Windows Index.txt. Pass an Index.txt path to `gen-catalogue.js` only when refreshing that source.
+
+## Retired templates (2 Dec 2026)
+
+Six templates were retired to keep the template list lean. Q13 Projects overview and Q14 Inventory overview were the Project Profit and Loss and Inventory Valuation reports opening on another view; Q01 Business Feed, Q20 Business Snapshot, Q15 GST Overview and Q12 Customer Hub showed what Business Overview, Performance Overview, GST Summary (BAS), Sales Overview and Customer Sales already show. Their families, configs and tests are gone; `retired` in `release-families.js` maps each to the kept template and what to pick. From it the generator writes a *Retired templates* table into the foundation and the schedule skill (so a schedule set up before 2 Dec 2026 still makes its report), and `gen-catalogue.js` shows each library row as live in the kept report. Reports people already made from a retired template are copies and keep working.
