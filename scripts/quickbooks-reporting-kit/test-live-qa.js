@@ -81,10 +81,8 @@ function usGl(p) {
   const DENIED = { code: 'tool_error', message: 'QuickBooks API error 400: Permission Denied Error (code 5020)' };
   const usAg = () => ({ QueryResponse: { TaxAgency: [{ Id: '1', DisplayName: 'California Department of Tax and Fee Administration' }] } });
   const deny = (ids) => { const f = {}; ids.forEach((id) => { f[id] = DENIED; }); return f; };
-  t = await run('gst-overview', man('gst-overview'), { tax_agencies: usAg, bs_end: F.bsAU, company_info: US_CI, prefs: US_PR }, { fail: deny(['gst_current', 'gst_previous', 'gst_probe']) });
-  ok('gst overview US: N/A banner, not red', text(t.doc, '#qb-body').includes('GST does not apply to this company') && !red(t) && !banner(t).includes('✗') && t.errs.length === 0, banner(t).slice(0, 400) + ' | ' + text(t.doc, '#qb-body').slice(0, 200));
-  ok('gst overview US: listed under N/A with the reason', text(t.doc, '#qb-sources').includes('GST (US company: sales tax, no GST)'), text(t.doc, '#qb-sources').slice(-400));
   t = await run('gst', man('gst'), { tax_agencies: usAg, bs_end: F.bsAU, company_info: US_CI, prefs: US_PR }, { fail: deny(['gst_summary', 'gst_probe']) });
+  ok('gst summary US: listed under N/A with the reason', text(t.doc, '#qb-sources').includes('GST (US company: sales tax, no GST)'), text(t.doc, '#qb-sources').slice(-400));
   ok('gst summary US: N/A banner, not red', text(t.doc, '#qb-body').includes('GST does not apply to this company') && !red(t) && !banner(t).includes('✗') && t.errs.length === 0, banner(t).slice(0, 400));
   const mfx = { pnl: usPnl, balance_sheet: F.bsAU, cash_flow: F.cashflow, aged_receivables: F.ar, aged_payables: F.ap, tax_agencies: usAg, company_info: US_CI, prefs: US_PR };
   t = await run('management-reports', man('management-reports'), mfx, { fail: deny(['gst_summary', 'gst_probe']) });
@@ -133,8 +131,8 @@ function usGl(p) {
     ok('sales: Products view row shows the product\'s quantity and Amount (not the last sub-column)', !!cells && cells[1] === '12' && cells[cells.length - 1] === 'A$57,833.33', cells); }
 
   // 9. GST for a US company: Sources & limitations says N/A instead of the raw red QuickBooks error
-  t = await run('gst-overview', man('gst-overview'), { tax_agencies: usAg, bs_end: F.bsAU, company_info: US_CI, prefs: US_PR }, { fail: deny(['gst_current', 'gst_previous', 'gst_probe']) });
-  ok('gst overview US: sources say N/A, no raw error', text(t.doc, '#qb-sources').includes('N/A (US company: sales tax, no GST)') && !text(t.doc, '#qb-sources').includes('Permission Denied'), text(t.doc, '#qb-sources').slice(0, 400));
+  t = await run('gst', man('gst'), { tax_agencies: usAg, bs_end: F.bsAU, company_info: US_CI, prefs: US_PR }, { fail: deny(['gst_summary', 'gst_probe']) });
+  ok('gst summary US: sources say N/A, no raw error', text(t.doc, '#qb-sources').includes('N/A (US company: sales tax, no GST)') && !text(t.doc, '#qb-sources').includes('Permission Denied'), text(t.doc, '#qb-sources').slice(0, 400));
 
   console.log(fails ? `\n${fails}/${total} checks FAILED` : `\nALL ${total} checks passed`);
   process.exit(fails ? 1 : 0);

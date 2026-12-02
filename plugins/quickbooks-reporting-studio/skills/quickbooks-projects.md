@@ -1,17 +1,17 @@
 ---
 name: quickbooks-projects
-description: QuickBooks Online Projects family (Q29) as a live, validated report in QuickBooks styling. Use when the user asks for project profitability, the project profitability summary, profit or margin by project, or estimates vs actuals by project.
+description: QuickBooks Online Projects family (Q29) as a live, validated report in QuickBooks styling. Use when the user asks for project profitability, the project profitability summary, profit or margin by project, estimates vs actuals by project, the projects overview, how projects are going, or project income and profit.
 ---
 
 # Projects family (Q29)
 
-Use when the user asks for project profitability, the project profitability summary, profit or margin by project, or estimates vs actuals by project. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Project Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-projects` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_customer`, `list_estimate`, `qbo_query`, `get_preferences`).
+Use when the user asks for project profitability, the project profitability summary, profit or margin by project, estimates vs actuals by project, the projects overview, how projects are going, or project income and profit. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Project Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-projects` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_customer`, `list_estimate`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Reports › Standard reports › Projects. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q29. Delivery: Wave 3 (Train 05).
 
 ## Discovery call
 
-Same as the Projects overview: P&L by Customers + `list_customer` + `list_estimate`.
+`get_report_profit_and_loss` with `summarize_column_by` = Customers (one column per customer and project); `list_customer` — projects carry IsProject = true (older companies: Job = true); `list_estimate`. Verify on first run: the sample company had no projects.
 
 ## Date defaults
 
@@ -21,6 +21,7 @@ Preset `this_fy_td`.
 
 | Member / view | How |
 |---|---|
+| Projects overview | Report = Projects overview (Q13): income and profit per project, with a margin chart |
 | Project Profitability Summary | Project | Income | Costs | Profit | Margin % |
 | Estimates vs. actuals by project | Report = Estimates vs actuals by project |
 

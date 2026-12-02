@@ -1,11 +1,11 @@
 ---
 name: quickbooks-gst-bas
-description: QuickBooks Online GST and PAYG family (BAS) (Q28) as a live, validated report in QuickBooks styling. Use when the user asks for GST, a GST summary, BAS, BAS labels (G1, 1A, 1B, 9), GST payable or refund, the activity statement, or PAYG withholding.
+description: QuickBooks Online GST and PAYG family (BAS) (Q28) as a live, validated report in QuickBooks styling. Use when the user asks for GST, a GST summary, BAS, BAS labels (G1, 1A, 1B, 9), GST payable or refund, the activity statement, PAYG withholding, the GST overview, GST position, BAS centre, how much GST we owe or get back this quarter, or GST collected vs paid.
 ---
 
 # GST and PAYG family (BAS) (Q28)
 
-Use when the user asks for GST, a GST summary, BAS, BAS labels (G1, 1A, 1B, 9), GST payable or refund, the activity statement, or PAYG withholding. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks GST Summary (BAS)**. Template: `quickbooks-reporting-studio` / `quickbooks-gst-bas` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_tax_summary`, `get_report_balance_sheet`, `list_tax_agency`, `qbo_query`, `get_preferences`).
+Use when the user asks for GST, a GST summary, BAS, BAS labels (G1, 1A, 1B, 9), GST payable or refund, the activity statement, PAYG withholding, the GST overview, GST position, BAS centre, how much GST we owe or get back this quarter, or GST collected vs paid. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks GST Summary (BAS)**. Template: `quickbooks-reporting-studio` / `quickbooks-gst-bas` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_tax_summary`, `get_report_balance_sheet`, `list_tax_agency`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Reports › Standard reports › Manage Taxes › GST Summary. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q28. Delivery: Wave 1.
 
@@ -24,6 +24,7 @@ Preset `this_quarter` (current BAS quarter) or `last_quarter` when the user is p
 | GST Summary | Report = GST Summary |
 | PAYG Withholding Summary / Details / Amendment | Report = PAYG Withholding Summary shows an explicit N/A — payroll lives in Employment Hero |
 | GST Details, GST Liability, GST Amendment, TPAR, Transactions without GST, Transaction Detail by Tax Code | Wave 2 members |
+| GST overview (Q15) | Use this report: 1A is GST collected, 1B GST paid and 9 the refund or payment due. For this period against the last, set Report period to each in turn |
 
 ## Validation checks (STEP 4 — shown in the banner)
 
