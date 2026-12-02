@@ -45,11 +45,28 @@ No environment variables are required in this plugin — the API key lives serve
 
 Start with `list_clockify_workspaces` to find a `workspace_id`, then `get_clockify_current_user` for a `user_id` — both are needed by most other tools.
 
+## Tiles
+
+| Tile | Description |
+|---|---|
+| `clockify-my-time-entries` | The shared account's time entries, grouped by day with a per-day total — description, project · client, running/duration, billable badge, a start–end time range. Resolves the workspace and user automatically from `get_clockify_current_user`, so there's nothing to configure. |
+| `clockify-active-projects` | Active (non-archived) projects in the default workspace — name, client, billable/non-billable pill, a per-project colour dot. `[SAMPLE] …` projects (Clockify's own seeded demo data) sort last, shown muted. |
+
+Both tiles chain off `get_clockify_current_user`'s `defaultWorkspace`/`id` fields via a `watch`, the same pattern used by other tiles that need an ID before they can call their main data tool. They ship their own `widget-elements` module (`widget-elements/src/index.ts`) for day-grouping/duration math and a deterministic per-project colour — see that file's own header comments for what each function does and why it's needed (the system catalog has no equivalent).
+
+Two deliberate UI limitations, not oversights:
+- **A running entry's elapsed time is "as of the last refresh," not a live per-second counter.** This widget system has no mechanism for a plugin to run its own client-side ticking timer.
+- **Project "colour" is a consistent per-project tone from a fixed palette, not Clockify's own assigned hex.** No system component accepts an arbitrary literal colour.
+
+Both are disclosed in each tile's own info (ⓘ) overlay.
+
 ## A note on what's verified
 
-No live Clockify account was available while building this integration. Endpoint behavior, field names, and query-parameter mapping (kebab-case, e.g. `page-size`, `sort-column`) were confirmed against Clockify's own published OpenAPI document (`https://docs.clockify.me/openapi.json`), fetched live during the build. Not independently confirmed: the exact JSON shape of a 4xx/5xx error body (Clockify's spec doesn't document error schemas), and whether array-valued filters are sent as a repeated query key or comma-joined (this client sends a repeated key). See `myhub-mcp-servers/src/integrations/clockify/api/client.ts` for the full breakdown.
+Endpoint behavior, field names, and query-parameter mapping (kebab-case, e.g. `page-size`, `sort-column`) were confirmed against Clockify's own published OpenAPI document (`https://docs.clockify.me/openapi.json`) while building the MCP server. The two tiles above were then live-verified end-to-end against a real connected account on staging — `UserDtoV1.defaultWorkspace`/`activeWorkspace`, `ProjectDtoV1.clientName`/`billable`, and the hydrated time-entry `project`/`timeInterval` shape all confirmed to match real responses.
 
-Out of scope for this first pass: invoices, expenses, the separate Reports API (`reports.api.clockify.me`), and Clockify's regional hosts (EU, USA, UK, AU) — this client defaults to the global `api.clockify.me` host.
+Not independently confirmed: the exact JSON shape of a 4xx/5xx error body (Clockify's spec doesn't document error schemas), and whether array-valued filters are sent as a repeated query key or comma-joined (this client sends a repeated key). See `myhub-mcp-servers/src/integrations/clockify/api/client.ts` for the full breakdown.
+
+Out of scope for this first pass: invoices, expenses, the separate Reports API (`reports.api.clockify.me`), Clockify's regional hosts (EU, USA, UK, AU — this client defaults to the global `api.clockify.me` host), and a "hours tracked this week" per-project metric on the Active Projects tile (would need a second `list_clockify_time_entries` call with different params than the Time Entries tile's own call — this system keys fetched data globally by `mcp.tool`, not per tile instance, so two tiles calling the same tool with different filters can overwrite each other's state).
 
 ## Destructive operations
 
