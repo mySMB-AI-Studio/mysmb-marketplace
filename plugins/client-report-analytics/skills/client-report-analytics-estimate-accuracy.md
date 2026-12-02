@@ -60,7 +60,7 @@ Use when the user asks for the Estimate Accuracy (CRA-13) of one client: estimat
 - Each variance = actual − estimated, and the totals add up.
 - Xero: each Xero Projects task's time estimate against the time logged on it, and each project's estimate against its time and expenses to date; the task time must add up to each project's time logged. Needs the Xero Projects extension connected.
 - QuickBooks: each estimate against the invoices raised from it, in dollars (QuickBooks has no time estimates).
-- MYOB has no job budgets or quotes linked to invoices in its API: for a MYOB client, open MYOB Budget Management from the MYOB Reporting Studio (the file's budgets against actual) and say that is what it measures.
+- MYOB has no job budgets or quotes linked to invoices in its API: for a MYOB client, open MYOB Budget vs Actual from the MYOB Reporting Studio (the file's budgets against actual) and say that is what it measures.
 - Switching client refetches every source for the new client; nothing of the previous client stays on the page or in the Excel download.
 
 ## QA test (sandbox / demo organisations only)

@@ -57,14 +57,14 @@
     "title": "Xero Cash Flow Manager",
     "code": "P13",
     "blurb": "today's bank balance, today's movement, the next 1–7 and 8–30 days, a daily chart of the last 30 days (actual) and the next 30 (projected from invoices and bill",
-    "client": "org"
-   },
-   {
-    "slug": "xero-cash-position",
-    "title": "Xero Cash Position",
-    "code": "P12",
-    "blurb": "cash balance and 12-month trend, cash in vs cash out, net cash flow, and receivables and payables ageing doughnuts",
-    "client": "org"
+    "client": "org",
+    "also": [
+     {
+      "code": "P12",
+      "title": "Xero Cash Position",
+      "view": "today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview"
+     }
+    ]
    },
    {
     "slug": "xero-cash-summary",
@@ -109,25 +109,39 @@
     "client": "org"
    },
    {
+    "slug": "xero-payroll-summary-for-client",
+    "title": "Xero Payroll Summary for Client",
+    "code": "",
+    "blurb": "the next pay run's wages, PAYG withheld, super and net pay against the last posted run, what to clear before pay day (unapproved timesheets, payslip hours that ",
+    "client": "org"
+   },
+   {
     "slug": "xero-performance-overview",
     "title": "Xero Performance Overview",
     "code": "P11",
     "blurb": "12 months vs the prior 12: net profit, income, expenses, net and gross margins, operating expenses breakdown, bank balances, debtors and creditors days, each wi",
-    "client": "org"
+    "client": "org",
+    "also": [
+     {
+      "code": "P15",
+      "title": "Xero Visualise",
+      "view": "profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard"
+     }
+    ]
    },
    {
     "slug": "xero-profit-and-loss",
     "title": "Xero Profit and Loss",
     "code": "P06",
     "blurb": "period presets on the organisation's financial year, accrual/cash basis, comparison columns and an organisation picker",
-    "client": "org"
-   },
-   {
-    "slug": "xero-tracking-category-pnl",
-    "title": "Xero Profit and Loss by Tracking Category",
-    "code": "",
-    "blurb": "a column for every option (department, location …), Unassigned and the total, or one option beside the total, accrual or cash, tied to the P&L without tracking",
-    "client": "org"
+    "client": "org",
+    "also": [
+     {
+      "code": "",
+      "title": "Xero Profit and Loss by Tracking Category",
+      "view": "Columns by tracking category, then pick the category"
+     }
+    ]
    },
    {
     "slug": "xero-purchases-overview",
@@ -147,7 +161,7 @@
     "slug": "xero-reports-catalog",
     "title": "Xero Reports Catalogue",
     "code": "P04",
-    "blurb": "every Xero report grouped as in Xero, with which of this agent's 26 skills covers it (Live / Built on request / Partly / No prompt yet) and what to ask",
+    "blurb": "every Xero report grouped as in Xero, with which Xero Reporting Studio report covers it (Live / Built on request / Partly / No prompt yet) and what to ask",
     "client": "org"
    },
    {
@@ -172,11 +186,37 @@
     "client": "org"
    },
    {
+    "slug": "unpaid-aged-accounts-xero",
+    "title": "Xero Unpaid & Aged Accounts",
+    "code": "",
+    "blurb": "receivables and payables side by side by contact, aged by days past the due date, tied to Accounts Receivable and Accounts Payable, with a review-only email dra",
+    "client": "org"
+   }
+  ],
+  "retired": [
+   {
+    "slug": "xero-tracking-category-pnl",
+    "title": "Xero Profit and Loss by Tracking Category",
+    "code": "",
+    "to": "xero-profit-and-loss",
+    "view": "Columns by tracking category, then pick the category",
+    "toTitle": "Xero Profit and Loss"
+   },
+   {
+    "slug": "xero-cash-position",
+    "title": "Xero Cash Position",
+    "code": "P12",
+    "to": "xero-cash-flow-manager",
+    "view": "today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview",
+    "toTitle": "Xero Cash Flow Manager"
+   },
+   {
     "slug": "xero-visualise",
     "title": "Xero Visualise",
     "code": "P15",
-    "blurb": "six graph explorers: Profitability, Cash, Accounts, External data, KPIs and Industry benchmarks, monthly for 12 months",
-    "client": "org"
+    "to": "xero-performance-overview",
+    "view": "profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard",
+    "toTitle": "Xero Performance Overview"
    }
   ]
  },
@@ -185,24 +225,17 @@
   "client": "company_file",
   "reports": [
    {
-    "slug": "accrual-by-fund",
-    "title": "MYOB Accrual by Fund",
-    "code": "M25",
-    "blurb": "Accrual by fund, Accrual by fund (detail)",
-    "client": "company_file"
-   },
-   {
-    "slug": "aged-payables",
+    "slug": "unpaid-bills",
     "title": "MYOB Aged Payables",
     "code": "M40",
-    "blurb": "Aged payables, Bills, Ageing by bill date",
+    "blurb": "Unpaid bills, Bills, Ageing by due date",
     "client": "company_file"
    },
    {
-    "slug": "aged-receivables",
+    "slug": "unpaid-invoices",
     "title": "MYOB Aged Receivables",
     "code": "M32",
-    "blurb": "Aged receivables, Invoices, Ageing by invoice date",
+    "blurb": "Unpaid invoices, Invoices, Ageing by due date",
     "client": "company_file"
    },
    {
@@ -231,41 +264,27 @@
     "title": "MYOB Bank Transactions",
     "code": "M16",
     "blurb": "Bank transactions, Coding, Account picker",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M18",
+      "title": "MYOB Coding",
+      "view": "Report = Coding"
+     }
+    ]
    },
    {
     "slug": "budget-management",
-    "title": "MYOB Budget Management",
+    "title": "MYOB Budget vs Actual",
     "code": "M01",
     "blurb": "Budget by month, Balance sheet budgets, Budget vs actual",
     "client": "company_file"
    },
    {
-    "slug": "cash-movement",
-    "title": "MYOB Cash Movement",
-    "code": "M05",
-    "blurb": "Cash movement, Bank accounts",
-    "client": "company_file"
-   },
-   {
-    "slug": "categories-list",
-    "title": "MYOB Categories List",
-    "code": "M10",
-    "blurb": "Categories list, Balances at a date, Show zero balances",
-    "client": "company_file"
-   },
-   {
-    "slug": "categories-transactions",
-    "title": "MYOB Categories Transactions",
-    "code": "M11",
-    "blurb": "Categories transactions, Category picker",
-    "client": "company_file"
-   },
-   {
-    "slug": "coding",
-    "title": "MYOB Coding",
-    "code": "M18",
-    "blurb": "Coding, Bank transactions, Account picker",
+    "slug": "dashboard",
+    "title": "MYOB Business Overview",
+    "code": "M00",
+    "blurb": "Up next, Your business, Accounts, GST, Overdue invoices, Superannuation payable, PAYG withholding",
     "client": "company_file"
    },
    {
@@ -276,31 +295,10 @@
     "client": "company_file"
    },
    {
-    "slug": "customer-sales",
-    "title": "MYOB Customer Sales",
-    "code": "M35",
-    "blurb": "Customer sales, Sales register",
-    "client": "company_file"
-   },
-   {
-    "slug": "myob-customer-sales-detail",
-    "title": "MYOB Customer Sales (Detail)",
-    "code": "M36",
-    "blurb": "Customer sales (detail), Summary by customer",
-    "client": "company_file"
-   },
-   {
     "slug": "customer-transactions",
     "title": "MYOB Customer Transactions",
     "code": "M37",
     "blurb": "Customer transactions, All transactions, Customer picker",
-    "client": "company_file"
-   },
-   {
-    "slug": "dashboard",
-    "title": "MYOB Dashboard",
-    "code": "M00",
-    "blurb": "Up next, Your business, Accounts, GST, Overdue invoices, Superannuation payable, PAYG withholding",
     "client": "company_file"
    },
    {
@@ -315,7 +313,19 @@
     "title": "MYOB General Ledger",
     "code": "M08",
     "blurb": "General ledger, Transactions, Journal entries, Category transactions",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M09",
+      "title": "MYOB Journal Entries",
+      "view": "Report = Journal entries"
+     },
+     {
+      "code": "M11",
+      "title": "MYOB Categories Transactions",
+      "view": "Report = Category transactions"
+     }
+    ]
    },
    {
     "slug": "gst-summary",
@@ -325,32 +335,23 @@
     "client": "company_file"
    },
    {
-    "slug": "inventory-value-reconciliation",
-    "title": "MYOB Inventory Value Reconciliation",
-    "code": "M52",
-    "blurb": "Inventory value reconciliation, A past date",
-    "client": "company_file"
-   },
-   {
-    "slug": "item-list",
-    "title": "MYOB Item List",
-    "code": "M51",
-    "blurb": "Item list, Active items only",
-    "client": "company_file"
-   },
-   {
     "slug": "item-sales",
     "title": "MYOB Item Sales",
     "code": "M39",
     "blurb": "Item sales, Item sales analysis, Customer sales (detail)",
-    "client": "company_file"
-   },
-   {
-    "slug": "item-sales-analysis",
-    "title": "MYOB Item Sales Analysis",
-    "code": "M49",
-    "blurb": "Item sales analysis",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M49",
+      "title": "MYOB Item Sales Analysis",
+      "view": "Report = Item sales analysis (by month)"
+     },
+     {
+      "code": "M36",
+      "title": "MYOB Customer Sales (Detail)",
+      "view": "Report = Customer sales (detail)"
+     }
+    ]
    },
    {
     "slug": "items-register",
@@ -360,66 +361,43 @@
     "client": "company_file"
    },
    {
-    "slug": "job-activity",
-    "title": "MYOB Job Activity",
-    "code": "M56",
-    "blurb": "Job activity by category, Job picker",
-    "client": "company_file"
-   },
-   {
-    "slug": "job-exceptions",
-    "title": "MYOB Job Exceptions",
-    "code": "M57",
-    "blurb": "Cash transactions (M57), Invoice transactions (M58), Show, Counts and amounts",
-    "client": "company_file"
-   },
-   {
     "slug": "job-profit-and-loss",
     "title": "MYOB Job Profit and Loss",
     "code": "M53",
     "blurb": "Profit and loss by job, Job picker, Jobs side by side",
-    "client": "company_file"
-   },
-   {
-    "slug": "job-profit-and-loss-comparison",
-    "title": "MYOB Job Profit and Loss Comparison",
-    "code": "M54",
-    "blurb": "Jobs side by side, Choose jobs",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M54",
+      "title": "MYOB Job Profit and Loss Comparison",
+      "view": "Report = Jobs side by side"
+     }
+    ]
    },
    {
     "slug": "job-transactions",
     "title": "MYOB Job Transactions",
     "code": "M55",
     "blurb": "Job transactions, Job picker, Job activity, job exceptions",
-    "client": "company_file"
-   },
-   {
-    "slug": "journal-entries",
-    "title": "MYOB Journal Entries",
-    "code": "M09",
-    "blurb": "Journal entries, Search, Transaction type or source module",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M56",
+      "title": "MYOB Job Activity",
+      "view": "Report = Job activity by category"
+     },
+     {
+      "code": "M57",
+      "title": "MYOB Job Exceptions",
+      "view": "Report = Job exceptions"
+     }
+    ]
    },
    {
     "slug": "leave-balance",
     "title": "MYOB Leave Balance",
     "code": "M28",
     "blurb": "Leave balance, Leave balance (detail), Negative balances",
-    "client": "company_file"
-   },
-   {
-    "slug": "pay-item-transactions",
-    "title": "MYOB Pay Item Transactions",
-    "code": "M30",
-    "blurb": "Pay item transactions, Other payroll views",
-    "client": "company_file"
-   },
-   {
-    "slug": "myob-pay-run-history",
-    "title": "MYOB Pay Run History",
-    "code": "M23",
-    "blurb": "Pay run history, Payroll register / summary / accrual by fund / superannuation payments",
     "client": "company_file"
    },
    {
@@ -430,18 +408,33 @@
     "client": "company_file"
    },
    {
-    "slug": "payroll-register",
-    "title": "MYOB Payroll Register",
-    "code": "M21",
-    "blurb": "Payroll register",
-    "client": "company_file"
-   },
-   {
-    "slug": "payroll-summary",
+    "slug": "myob-pay-run-history",
     "title": "MYOB Payroll Summary",
-    "code": "M20",
-    "blurb": "Payroll summary",
-    "client": "company_file"
+    "code": "M23",
+    "blurb": "Pay run history, Payroll register / summary / accrual by fund / superannuation payments",
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M21",
+      "title": "MYOB Payroll Register",
+      "view": "Report = Payroll register"
+     },
+     {
+      "code": "M25",
+      "title": "MYOB Accrual by Fund",
+      "view": "Report = Accrual by fund"
+     },
+     {
+      "code": "M27",
+      "title": "MYOB Superannuation Payments",
+      "view": "Report = Superannuation payments"
+     },
+     {
+      "code": "M30",
+      "title": "MYOB Pay Item Transactions",
+      "view": "Report = Pay item transactions"
+     }
+    ]
    },
    {
     "slug": "profit-and-loss",
@@ -455,20 +448,20 @@
     "title": "MYOB Purchase Register",
     "code": "M46",
     "blurb": "Purchase register, Supplier purchases",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M43",
+      "title": "MYOB Supplier Purchases",
+      "view": "Report = Supplier purchases"
+     }
+    ]
    },
    {
     "slug": "receivables-reconciliation",
     "title": "MYOB Receivables Reconciliation",
     "code": "M33",
     "blurb": "Receivables reconciliation with tax (M33), Receivables reconciliation exceptions (M34)",
-    "client": "company_file"
-   },
-   {
-    "slug": "reorder",
-    "title": "MYOB Reorder",
-    "code": "M47",
-    "blurb": "Reorder, Items without a minimum level",
     "client": "company_file"
    },
    {
@@ -490,35 +483,52 @@
     "title": "MYOB Sales Register",
     "code": "M38",
     "blurb": "Sales register, Customer sales",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M35",
+      "title": "MYOB Customer Sales",
+      "view": "Report = Customer sales"
+     }
+    ]
    },
    {
     "slug": "myob-statement-of-cash-flows",
     "title": "MYOB Statement of Cash Flows",
     "code": "M19",
     "blurb": "Statement of cash flow, Collapsed",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M05",
+      "title": "MYOB Cash Movement",
+      "view": "the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page"
+     }
+    ]
    },
    {
     "slug": "stock-on-hand",
     "title": "MYOB Stock on Hand",
     "code": "M48",
     "blurb": "Stock on hand, Other inventory views",
-    "client": "company_file"
-   },
-   {
-    "slug": "myob-superannuation-payments",
-    "title": "MYOB Superannuation Payments",
-    "code": "M27",
-    "blurb": "Superannuation payments",
-    "client": "company_file"
-   },
-   {
-    "slug": "supplier-purchases",
-    "title": "MYOB Supplier Purchases",
-    "code": "M43",
-    "blurb": "Supplier purchases, Purchase register",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M47",
+      "title": "MYOB Reorder",
+      "view": "Report = Reorder"
+     },
+     {
+      "code": "M51",
+      "title": "MYOB Item List",
+      "view": "Report = Item list"
+     },
+     {
+      "code": "M52",
+      "title": "MYOB Inventory Value Reconciliation",
+      "view": "Report = Inventory value reconciliation"
+     }
+    ]
    },
    {
     "slug": "myob-supplier-purchases-detail",
@@ -553,21 +563,199 @@
     "title": "MYOB Trial Balance",
     "code": "M03",
     "blurb": "Trial balance, By classification, Categories list, Activity columns for a date range",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M10",
+      "title": "MYOB Categories List",
+      "view": "Report = Categories list"
+     }
+    ]
    },
    {
-    "slug": "unpaid-bills",
-    "title": "MYOB Unpaid Bills",
-    "code": "M40",
-    "blurb": "Unpaid bills, Bills, Ageing by due date",
+    "slug": "unpaid-aged-accounts-myob",
+    "title": "MYOB Unpaid & Aged Accounts",
+    "code": "",
+    "blurb": "Receivables and payables by contact, Invoices and bills, Email draft per contact",
     "client": "company_file"
-   },
+   }
+  ],
+  "retired": [
    {
-    "slug": "unpaid-invoices",
-    "title": "MYOB Unpaid Invoices",
+    "slug": "aged-receivables",
+    "title": "MYOB Aged Receivables",
     "code": "M32",
-    "blurb": "Unpaid invoices, Invoices, Ageing by due date",
-    "client": "company_file"
+    "to": "unpaid-invoices",
+    "view": "Ageing method = Days since due date",
+    "toTitle": "MYOB Aged Receivables"
+   },
+   {
+    "slug": "aged-payables",
+    "title": "MYOB Aged Payables",
+    "code": "M40",
+    "to": "unpaid-bills",
+    "view": "Ageing method = Days since due date",
+    "toTitle": "MYOB Aged Payables"
+   },
+   {
+    "slug": "customer-sales",
+    "title": "MYOB Customer Sales",
+    "code": "M35",
+    "to": "sales-register",
+    "view": "Report = Customer sales",
+    "toTitle": "MYOB Sales Register"
+   },
+   {
+    "slug": "supplier-purchases",
+    "title": "MYOB Supplier Purchases",
+    "code": "M43",
+    "to": "purchase-register",
+    "view": "Report = Supplier purchases",
+    "toTitle": "MYOB Purchase Register"
+   },
+   {
+    "slug": "item-sales-analysis",
+    "title": "MYOB Item Sales Analysis",
+    "code": "M49",
+    "to": "item-sales",
+    "view": "Report = Item sales analysis (by month)",
+    "toTitle": "MYOB Item Sales"
+   },
+   {
+    "slug": "myob-customer-sales-detail",
+    "title": "MYOB Customer Sales (Detail)",
+    "code": "M36",
+    "to": "item-sales",
+    "view": "Report = Customer sales (detail)",
+    "toTitle": "MYOB Item Sales"
+   },
+   {
+    "slug": "payroll-register",
+    "title": "MYOB Payroll Register",
+    "code": "M21",
+    "to": "myob-pay-run-history",
+    "view": "Report = Payroll register",
+    "toTitle": "MYOB Payroll Summary"
+   },
+   {
+    "slug": "payroll-summary",
+    "title": "MYOB Payroll Summary",
+    "code": "M20",
+    "to": "myob-pay-run-history",
+    "view": "Report = Payroll summary",
+    "toTitle": "MYOB Payroll Summary"
+   },
+   {
+    "slug": "accrual-by-fund",
+    "title": "MYOB Accrual by Fund",
+    "code": "M25",
+    "to": "myob-pay-run-history",
+    "view": "Report = Accrual by fund",
+    "toTitle": "MYOB Payroll Summary"
+   },
+   {
+    "slug": "myob-superannuation-payments",
+    "title": "MYOB Superannuation Payments",
+    "code": "M27",
+    "to": "myob-pay-run-history",
+    "view": "Report = Superannuation payments",
+    "toTitle": "MYOB Payroll Summary"
+   },
+   {
+    "slug": "pay-item-transactions",
+    "title": "MYOB Pay Item Transactions",
+    "code": "M30",
+    "to": "myob-pay-run-history",
+    "view": "Report = Pay item transactions",
+    "toTitle": "MYOB Payroll Summary"
+   },
+   {
+    "slug": "journal-entries",
+    "title": "MYOB Journal Entries",
+    "code": "M09",
+    "to": "general-ledger",
+    "view": "Report = Journal entries",
+    "toTitle": "MYOB General Ledger"
+   },
+   {
+    "slug": "categories-transactions",
+    "title": "MYOB Categories Transactions",
+    "code": "M11",
+    "to": "general-ledger",
+    "view": "Report = Category transactions",
+    "toTitle": "MYOB General Ledger"
+   },
+   {
+    "slug": "categories-list",
+    "title": "MYOB Categories List",
+    "code": "M10",
+    "to": "trial-balance",
+    "view": "Report = Categories list",
+    "toTitle": "MYOB Trial Balance"
+   },
+   {
+    "slug": "coding",
+    "title": "MYOB Coding",
+    "code": "M18",
+    "to": "bank-transactions",
+    "view": "Report = Coding",
+    "toTitle": "MYOB Bank Transactions"
+   },
+   {
+    "slug": "reorder",
+    "title": "MYOB Reorder",
+    "code": "M47",
+    "to": "stock-on-hand",
+    "view": "Report = Reorder",
+    "toTitle": "MYOB Stock on Hand"
+   },
+   {
+    "slug": "item-list",
+    "title": "MYOB Item List",
+    "code": "M51",
+    "to": "stock-on-hand",
+    "view": "Report = Item list",
+    "toTitle": "MYOB Stock on Hand"
+   },
+   {
+    "slug": "inventory-value-reconciliation",
+    "title": "MYOB Inventory Value Reconciliation",
+    "code": "M52",
+    "to": "stock-on-hand",
+    "view": "Report = Inventory value reconciliation",
+    "toTitle": "MYOB Stock on Hand"
+   },
+   {
+    "slug": "job-profit-and-loss-comparison",
+    "title": "MYOB Job Profit and Loss Comparison",
+    "code": "M54",
+    "to": "job-profit-and-loss",
+    "view": "Report = Jobs side by side",
+    "toTitle": "MYOB Job Profit and Loss"
+   },
+   {
+    "slug": "job-activity",
+    "title": "MYOB Job Activity",
+    "code": "M56",
+    "to": "job-transactions",
+    "view": "Report = Job activity by category",
+    "toTitle": "MYOB Job Transactions"
+   },
+   {
+    "slug": "job-exceptions",
+    "title": "MYOB Job Exceptions",
+    "code": "M57",
+    "to": "job-transactions",
+    "view": "Report = Job exceptions",
+    "toTitle": "MYOB Job Transactions"
+   },
+   {
+    "slug": "cash-movement",
+    "title": "MYOB Cash Movement",
+    "code": "M05",
+    "to": "myob-statement-of-cash-flows",
+    "view": "the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page",
+    "toTitle": "MYOB Statement of Cash Flows"
    }
   ]
  },
@@ -590,13 +778,6 @@
     "client": null
    },
    {
-    "slug": "quickbooks-ato-reports",
-    "title": "QuickBooks ATO Reports",
-    "code": "Q34",
-    "blurb": "Payment Summaries, PAYG for the Financial Year, STP Registration",
-    "client": null
-   },
-   {
     "slug": "quickbooks-balance-sheet",
     "title": "QuickBooks Balance Sheet",
     "code": "Q18",
@@ -611,25 +792,23 @@
     "client": null
    },
    {
-    "slug": "quickbooks-business-feed",
-    "title": "QuickBooks Business Feed",
-    "code": "Q01",
-    "blurb": "Report ready — Profit and Loss card, Insight cards",
-    "client": null
-   },
-   {
     "slug": "quickbooks-homepage",
     "title": "QuickBooks Business Overview",
     "code": "Q00",
     "blurb": "Profit & Loss widget, Expenses widget, Bank accounts widget, Cash flow widget",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-business-snapshot",
-    "title": "QuickBooks Business Snapshot",
-    "code": "Q20",
-    "blurb": "My income / My expenses (donuts), Previous year income / expense comparison, Who owes me / Who I owe",
-    "client": null
+    "client": null,
+    "also": [
+     {
+      "code": "Q01",
+      "title": "QuickBooks Business Feed",
+      "view": "last month's Profit and Loss; for trends by month open QuickBooks Performance Overview"
+     },
+     {
+      "code": "Q20",
+      "title": "QuickBooks Business Snapshot",
+      "view": "income and expenses; for the year-on-year comparison and A/R and A/P ageing open QuickBooks Performance Overview"
+     }
+    ]
    },
    {
     "slug": "quickbooks-cash-flow-overview",
@@ -646,24 +825,10 @@
     "client": null
    },
    {
-    "slug": "quickbooks-customer-hub",
-    "title": "QuickBooks Customer Hub",
-    "code": "Q12",
-    "blurb": "Customers funnel, Overdue invoices, Open quotes, Needs attention",
-    "client": null
-   },
-   {
     "slug": "quickbooks-sales-and-customers",
     "title": "QuickBooks Customer Sales",
     "code": "Q25",
     "blurb": "Sales by Customer Summary, Sales by Product/Service Summary, Income by Customer Summary, Customer Contact List, Product/Service List, Quotes by Customer, Detail",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-employee-reports",
-    "title": "QuickBooks Employee Reports",
-    "code": "Q33",
-    "blurb": "Employee Details, Leave Balances, Leave Liability, Employee Payment History, Unpaid Employees",
     "client": null
    },
    {
@@ -695,39 +860,32 @@
     "client": null
    },
    {
-    "slug": "quickbooks-gst-overview",
-    "title": "QuickBooks GST Overview",
-    "code": "Q15",
-    "blurb": "GST overview tiles (refund/payable, collected, paid), History",
-    "client": null
-   },
-   {
     "slug": "quickbooks-gst-bas",
     "title": "QuickBooks GST Summary (BAS)",
     "code": "Q28",
     "blurb": "GST Summary, PAYG Withholding Summary / Details / Amendment",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-inventory-overview",
-    "title": "QuickBooks Inventory Overview",
-    "code": "Q14",
-    "blurb": "Low on stock, Out of stock, Inventory Valuation reports",
-    "client": null
+    "client": null,
+    "also": [
+     {
+      "code": "Q15",
+      "title": "QuickBooks GST Overview",
+      "view": "run it for each period to compare them"
+     }
+    ]
    },
    {
     "slug": "quickbooks-inventory",
     "title": "QuickBooks Inventory Valuation",
     "code": "Q30",
     "blurb": "Inventory Valuation Summary, Inventory Status, Open Purchase Order List, Stocktake Worksheet",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-payroll-reports",
-    "title": "QuickBooks Payroll Reports",
-    "code": "Q32",
-    "blurb": "Gross to Net Report, Deductions, Pay Categories Report, PAYG Withholding, Pay Run Audit Report, Payrun Comparison Report, Super Contributions",
-    "client": null
+    "client": null,
+    "also": [
+     {
+      "code": "Q14",
+      "title": "QuickBooks Inventory Overview",
+      "view": "Report = Inventory overview"
+     }
+    ]
    },
    {
     "slug": "quickbooks-performance-centre",
@@ -748,14 +906,14 @@
     "title": "QuickBooks Project Profit and Loss",
     "code": "Q29",
     "blurb": "Project Profitability Summary, Estimates vs",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-projects-overview",
-    "title": "QuickBooks Projects Overview",
-    "code": "Q13",
-    "blurb": "Estimates vs actual income, Project Profitability Summary, Projects overview",
-    "client": null
+    "client": null,
+    "also": [
+     {
+      "code": "Q13",
+      "title": "QuickBooks Projects Overview",
+      "view": "Report = Projects overview"
+     }
+    ]
    },
    {
     "slug": "quickbooks-expenses-overview",
@@ -775,7 +933,7 @@
     "slug": "quickbooks-reports-catalogue",
     "title": "QuickBooks Reports Catalogue",
     "code": "Q02",
-    "blurb": "Every QuickBooks report family (Q00–Q39) as a card, Search and category chips",
+    "blurb": "Every included QuickBooks report family as a card, Search and category chips",
     "client": null
    },
    {
@@ -783,7 +941,14 @@
     "title": "QuickBooks Sales Overview",
     "code": "Q11",
     "blurb": "Income over time, Invoices funnel, DSO tile",
-    "client": null
+    "client": null,
+    "also": [
+     {
+      "code": "Q12",
+      "title": "QuickBooks Customer Hub",
+      "view": "unpaid and overdue invoices; for quotes open QuickBooks Customer Sales, Report = Quotes by Customer"
+     }
+    ]
    },
    {
     "slug": "quickbooks-statement-of-cash-flows",
@@ -805,6 +970,63 @@
     "code": "Q22",
     "blurb": "Trial Balance",
     "client": null
+   },
+   {
+    "slug": "unpaid-aged-accounts-quickbooks",
+    "title": "QuickBooks Unpaid & Aged Accounts",
+    "code": "",
+    "blurb": "Receivables and payables by contact, Invoices and bills, Email draft per contact",
+    "client": null
+   }
+  ],
+  "retired": [
+   {
+    "slug": "quickbooks-inventory-overview",
+    "title": "QuickBooks Inventory Overview",
+    "code": "Q14",
+    "to": "quickbooks-inventory",
+    "view": "Report = Inventory overview",
+    "toTitle": "QuickBooks Inventory Valuation"
+   },
+   {
+    "slug": "quickbooks-projects-overview",
+    "title": "QuickBooks Projects Overview",
+    "code": "Q13",
+    "to": "quickbooks-projects",
+    "view": "Report = Projects overview",
+    "toTitle": "QuickBooks Project Profit and Loss"
+   },
+   {
+    "slug": "quickbooks-business-feed",
+    "title": "QuickBooks Business Feed",
+    "code": "Q01",
+    "to": "quickbooks-homepage",
+    "view": "last month's Profit and Loss; for trends by month open QuickBooks Performance Overview",
+    "toTitle": "QuickBooks Business Overview"
+   },
+   {
+    "slug": "quickbooks-business-snapshot",
+    "title": "QuickBooks Business Snapshot",
+    "code": "Q20",
+    "to": "quickbooks-homepage",
+    "view": "income and expenses; for the year-on-year comparison and A/R and A/P ageing open QuickBooks Performance Overview",
+    "toTitle": "QuickBooks Business Overview"
+   },
+   {
+    "slug": "quickbooks-gst-overview",
+    "title": "QuickBooks GST Overview",
+    "code": "Q15",
+    "to": "quickbooks-gst-bas",
+    "view": "run it for each period to compare them",
+    "toTitle": "QuickBooks GST Summary (BAS)"
+   },
+   {
+    "slug": "quickbooks-customer-hub",
+    "title": "QuickBooks Customer Hub",
+    "code": "Q12",
+    "to": "quickbooks-sales-overview",
+    "view": "unpaid and overdue invoices; for quotes open QuickBooks Customer Sales, Report = Quotes by Customer",
+    "toTitle": "QuickBooks Sales Overview"
    }
   ]
  }

@@ -41,13 +41,16 @@ const rows = (d) => [...d.querySelectorAll('[data-row]')].map((e) => e.getAttrib
   const sel = t.doc.getElementById('client'); sel.value = 'myob:cf-demo'; sel.dispatchEvent(new t.w.Event('change'));
   const r2 = rows(t.doc);
   ok('MYOB client: 15 + MYOB library boxes', r2.length === 15 + LIB.myob.reports.length, r2.length);
+  ok('MYOB client: no box for a retired studio template', LIB.myob.retired.length > 0 && LIB.myob.retired.every((x) => !r2.includes(x.slug)), LIB.myob.retired.filter((x) => r2.includes(x.slug)).map((x) => x.slug));
+  ok('MYOB client: the General Ledger box says it covers M09 Journal Entries and which view to pick', /Also covers M09 MYOB Journal Entries \(Report = Journal entries\)/.test(t.doc.querySelector('[data-row="general-ledger"]').textContent));
+  ok('MYOB client: renamed titles (MYOB Business Overview on the dashboard template)', t.doc.querySelector('[data-row="dashboard"]').textContent.includes('MYOB Business Overview'));
   ok('MYOB client: CRA-05 names the MYOB template', t.doc.querySelector('[data-row="CRA-05"]').textContent.includes('MYOB Summary of Tax Amounts by Type'));
   ok('nothing of the Xero client left in the boxes', !txt(t.doc, 'main').includes('Northwind'));
   ok('selection is announced with the declared input', JSON.stringify(t.setInputsLog.pop()) === '{"client":"myob:cf-demo"}');
   ok('a client switch makes no tool call (no data per client yet)', t.calls.length === 3);
 
   ok('MYOB client: CRA-12 is Live, names MYOB Actual Time and says it is the client’s own staff time', /Live/.test(t.doc.querySelector('[data-row="CRA-12"]').textContent) && t.doc.querySelector('[data-row="CRA-12"]').textContent.includes('MYOB Actual Time') && /not the practice’s time/.test(t.doc.querySelector('[data-row="CRA-12"]').textContent));
-  ok('MYOB client: CRA-13 is Live · MYOB Reporting Studio, opens MYOB Budget Management and says budgets are the file’s estimates', /Live · MYOB Reporting Studio/.test(t.doc.querySelector('[data-row="CRA-13"]').textContent) && t.doc.querySelector('[data-row="CRA-13"]').textContent.includes('MYOB Budget Management') && /estimates are its budgets/.test(t.doc.querySelector('[data-row="CRA-13"]').textContent), t.doc.querySelector('[data-row="CRA-13"]').textContent);
+  ok('MYOB client: CRA-13 is Live · MYOB Reporting Studio, opens MYOB Budget vs Actual and says budgets are the file’s estimates', /Live · MYOB Reporting Studio/.test(t.doc.querySelector('[data-row="CRA-13"]').textContent) && t.doc.querySelector('[data-row="CRA-13"]').textContent.includes('MYOB Budget vs Actual') && /estimates are its budgets/.test(t.doc.querySelector('[data-row="CRA-13"]').textContent), t.doc.querySelector('[data-row="CRA-13"]').textContent);
   ok('MYOB client: no client box is Not available', !t.doc.querySelector('[data-row^="CRA"] .pill.na'), [...t.doc.querySelectorAll('[data-row^="CRA"] .pill.na')].map((p) => p.closest('[data-row]').getAttribute('data-row')));
   ok('MYOB client: CRA-02 names MYOB Data Quality', t.doc.querySelector('[data-row="CRA-02"]').textContent.includes('MYOB Data Quality'));
 
@@ -70,7 +73,7 @@ const rows = (d) => [...d.querySelectorAll('[data-row]')].map((e) => e.getAttrib
   t.doc.getElementById('xls').click(); await t.settle();
   const blob = t.downloads.find((d) => d.blob), name = t.downloads.find((d) => d.name);
   const x = blob ? Buffer.from(await blob.blob.arrayBuffer()).toString('utf8') : '';
-  ok('Excel download: workbook with the client and every row', x.includes('<Workbook') && x.includes('Enterprise AI Pty Ltd') && (x.match(/<Row>/g) || []).length === 4 + 15 + LIB.quickbooks.reports.length, (x.match(/<Row>/g) || []).length);
+  ok('Excel download: workbook with the client and every row', x.includes('<Workbook') && x.includes('Enterprise AI Pty Ltd') && (x.match(/<Row>/g) || []).length === 4 + 15 + LIB.quickbooks.reports.length + LIB.quickbooks.reports.reduce((n, r) => n + (r.also || []).length, 0), (x.match(/<Row>/g) || []).length);
   ok('Excel file name carries the client', name && name.name === 'client-report-catalogue-enterprise-ai-pty-ltd.xls', name);
   t.doc.getElementById('pdf').click();
   ok('Download PDF prints', t.downloads.some((d) => d.print));
