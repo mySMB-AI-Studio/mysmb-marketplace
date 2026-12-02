@@ -14,7 +14,7 @@ const GAP = {};
 // A live item with no template of its own on a platform, opened from that platform's Reporting Studio instead (a studio
 // template's client input is company_file on MYOB, so "then pick" applies). The note says what the routed report measures.
 const ROUTE = {
-  myobBudget: { title: 'MYOB Budget Management', studio: 'MYOB Reporting Studio', note: 'On MYOB, the file’s own estimates are its budgets: MYOB Budget Management compares budget with actual by account and month, in dollars. MYOB’s API has no job budgets or quotes linked to invoices. Needs a budget set up in the company file.' }
+  myobBudget: { title: 'MYOB Budget vs Actual', studio: 'MYOB Reporting Studio', note: 'On MYOB, the file’s own estimates are its budgets: MYOB Budget vs Actual compares budget with actual by account and month, in dollars. MYOB’s API has no job budgets or quotes linked to invoices. Needs a budget set up in the company file.' }
 };
 // Said under the "how to open" line of an item whose source is narrower than its one-line description.
 const LIVE_CHECKS = 'The checks run on the client’s ledger as the report opens, with the overnight checks engine’s rules. Register (ABR) checks and checks that compare with the last run stay in the overnight engine (Bookkeeping for Xero).';
@@ -48,7 +48,7 @@ const live = {}; REPORTS.filter((r) => r.platform).forEach((r) => { (live[r.cra]
 const DATA = {
   chips: CHIPS, na: NA, platforms: PLATFORM,
   items: ITEMS.map(([id, name, chip, state, line, gap, route]) => ({ id, name, chip, state, line, gap: gap || null, route: route || null, note: NOTE[id] || '', live: live[id] || null })),
-  libraries: Object.fromEntries(Object.entries(LIB).map(([p, l]) => [p, { plugin: l.plugin, studio: PLATFORM[p] + ' Reporting Studio', reports: l.reports.map((r) => ({ slug: r.slug, title: r.title, code: r.code, line: r.blurb })) }]))
+  libraries: Object.fromEntries(Object.entries(LIB).map(([p, l]) => [p, { plugin: l.plugin, studio: PLATFORM[p] + ' Reporting Studio', reports: l.reports.map((r) => ({ slug: r.slug, title: r.title, code: r.code, line: r.blurb, also: r.also || [] })) }]))
 };
 
 const CSS = `
@@ -126,6 +126,7 @@ const SCRIPT = `
   function libBox(r, lib, c) {
     return '<article class="box" data-row="' + esc(r.slug) + '"><div class="top"><div><h3>' + esc(r.title) + '</h3><span class="id">' + esc(r.code || 'Library') + ' · Platform reports</span></div>' + badges(c.platform) + '</div>' +
       '<div><span class="pill live">Live · ' + esc(lib.studio) + '</span></div>' + (r.line ? '<div>' + esc(r.line) + '</div>' : '') +
+      (r.also.length ? '<div class="muted">Also covers ' + r.also.map(function (a) { return esc((a.code ? a.code + ' ' : '') + a.title) + ' (' + esc(a.view) + ')'; }).join('; ') + '</div>' : '') +
       '<div class="how">Ask mySidekick or the Client Reporting Agent: <b>“Open the ' + esc(r.title) + ' for ' + esc(c.name) + '”</b>, or Reports → From your plugins → <b>' + esc(r.title) + '</b>. Needs the ' + esc(lib.studio) + ' extension installed.</div></article>';
   }
   function checks(c, shownItems, shownLib) {
@@ -147,7 +148,7 @@ const SCRIPT = `
     $('notices').innerHTML = state.notices.map(function (n) { return '<div class="notice">' + esc(n) + '</div>'; }).join('');
     var shownItems = D.items.filter(function (it) { return (state.chip === 'All' || state.chip === it.chip) && match(it.id + ' ' + it.name + ' ' + it.line); });
     var lib = c ? D.libraries[c.platform] : null;
-    var shownLib = lib && (state.chip === 'All' || state.chip === 'Platform reports') ? lib.reports.filter(function (r) { return match(r.title + ' ' + r.code + ' ' + r.line); }) : [];
+    var shownLib = lib && (state.chip === 'All' || state.chip === 'Platform reports') ? lib.reports.filter(function (r) { return match(r.title + ' ' + r.code + ' ' + r.line + ' ' + r.also.map(function (a) { return a.code + ' ' + a.title; }).join(' ')); }) : [];
     $('head').innerHTML = '<h2>Client' + (c ? ': ' + esc(c.name) + ' <span class="muted">(' + esc(D.platforms[c.platform]) + ')</span>' : '') + '</h2>';
     $('items').innerHTML = shownItems.map(function (it) { return itemBox(it, c); }).join('') || '<p class="muted">No client reports match.</p>';
     $('libhead').hidden = !shownLib.length;
@@ -161,7 +162,7 @@ const SCRIPT = `
   function excel() {
     var c = current(), rows = [['Client Report Catalogue'], ['Client', c ? c.name + ' (' + D.platforms[c.platform] + ')' : 'None'], [], ['ID', 'Report', 'Group', 'State', 'How to open']];
     D.items.forEach(function (it) { var rt = it.route && c ? it.route[c.platform] : null, t = it.live && c ? it.live[c.platform] || rt : rt, gap = it.gap && c ? it.gap[c.platform] : null; rows.push([it.id, it.name, it.chip, gap ? gap : rt ? 'Live · ' + rt.studio : it.state === 'live' ? 'Live' : it.state === 'export' ? 'Live (ask mySidekick — no template)' : it.state === 'workspace' ? 'Live · Workspace (built-in Workspace Activity report, whole workspace)' : D.na[it.state] || 'Not available', t ? 'Use this report: ' + t.title : it.state === 'workspace' ? 'Reports → Workspace Activity' : '']); });
-    if (c) D.libraries[c.platform].reports.forEach(function (r) { rows.push([r.code, r.title, 'Platform reports', 'Live · ' + D.libraries[c.platform].studio, 'Use this report: ' + r.title]); });
+    if (c) D.libraries[c.platform].reports.forEach(function (r) { rows.push([r.code, r.title, 'Platform reports', 'Live · ' + D.libraries[c.platform].studio, 'Use this report: ' + r.title]); r.also.forEach(function (a) { rows.push([a.code, a.title, 'Platform reports', 'In ' + r.title, 'Use this report: ' + r.title + ' — ' + a.view]); }); });
     var x = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Catalogue"><Table>' + rows.map(function (r) { return '<Row>' + r.map(function (v) { return '<Cell><Data ss:Type="String">' + esc(v) + '</Data></Cell>'; }).join('') + '</Row>'; }).join('') + '</Table></Worksheet></Workbook>';
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x], { type: 'application/vnd.ms-excel' }));
     a.download = 'client-report-catalogue' + (c ? '-' + c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : '') + '.xls';

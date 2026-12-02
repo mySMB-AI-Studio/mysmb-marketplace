@@ -19,7 +19,7 @@ This folder is the source of `plugins/client-report-analytics`: its report templ
   - CRA-13 Estimate Accuracy:
     - on Xero, each Xero Projects task's time estimate against the time logged on it, and each project's estimate against its time and expenses;
     - on QuickBooks, estimates against the invoices raised from them, in dollars.
-    - MYOB's API has no job budgets or quotes linked to invoices, so the MYOB box routes to the MYOB Reporting Studio's MYOB Budget Management (`ROUTE` in the catalogue).
+    - MYOB's API has no job budgets or quotes linked to invoices, so the MYOB box routes to the MYOB Reporting Studio's MYOB Budget vs Actual (`ROUTE` in the catalogue).
   - **The Xero versions bind a second connector, `xero-projects-api`** (Xero Official's Xero Projects API connector, its own sign-in, scope `projects.read`; was the `xero-projects` MCP server until Dec 2026). Its `list_time_entries` and `list_tasks` take one project per call. A report can only pass text, so each runs once per project after the projects load (`cfg.fan`, up to 40 projects). An internal `project` input is set per call.
     - Time entries come back as UTC instants. Adding 13 hours puts each one on its own local date, from UTC−10 to UTC+13.
     - A snapshot can't hold the per-project calls, so it says so.
@@ -33,7 +33,7 @@ This folder is the source of `plugins/client-report-analytics`: its report templ
 ```bash
 npm install                 # once, here and in the three platform kits
 node test.js [platform]     # every <platform>/*.test.js (catalogue, xero, myob, quickbooks)
-node mk-libraries.js        # refresh libraries.json when a studio adds or renames a template
+node mk-libraries.js        # refresh libraries.json when a studio adds, renames or retires a template (RETIRED and TITLES in it)
 node gen.js                 # templates → plugins/client-report-analytics/reports
 node gen-ext.js             # skills and plugin.json content (no agent)
 npx tsx check-reports.mts   # myHubV2's validators on every manifest, built document and template
