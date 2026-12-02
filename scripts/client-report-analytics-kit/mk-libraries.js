@@ -8,7 +8,7 @@ const PLUGINS = path.join(__dirname, '..', '..', 'plugins');
 const STUDIO = { xero: 'xero-reporting-studio', myob: 'myob-reporting-studio', quickbooks: 'quickbooks-reporting-studio' };
 const CLIENT = { xero: 'org', myob: 'company_file', quickbooks: null };
 
-// Studio templates retired by the lean report plan (2 Dec 2026). Each is now a view of a kept template (`to`), or its
+// Studio templates retired by the lean report plan (steps 1 and 2 on 2 Dec 2026, step 3 on 3 Dec 2026). Each is now a view of a kept template (`to`), or its
 // content is shown by one. The platform-reports skill sends a request for one of these (by title, code or slug, including
 // a schedule written before the change) to the kept template, and the catalogue names it on the kept template's box.
 // A retired slug still on disk (before the studio's own change is merged) is left out of the list all the same.
@@ -16,7 +16,8 @@ const RETIRED = {
   xero: [
     ['xero-tracking-category-pnl', 'Xero Profit and Loss by Tracking Category', '', 'xero-profit-and-loss', 'Columns by tracking category, then pick the category'],
     ['xero-cash-position', 'Xero Cash Position', 'P12', 'xero-cash-flow-manager', 'today\'s balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview'],
-    ['xero-visualise', 'Xero Visualise', 'P15', 'xero-performance-overview', 'profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard']
+    ['xero-visualise', 'Xero Visualise', 'P15', 'xero-performance-overview', 'profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard'],
+    ['xero-gst-reconciliation-detail', 'Xero GST Reconciliation', '', 'xero-activity-statement', 'View = By tax rate: GST per tax rate, then the reconciliation to the GST account']
   ],
   myob: [
     ['aged-receivables', 'MYOB Aged Receivables', 'M32', 'unpaid-invoices', 'Ageing method = Days since due date'],
@@ -40,7 +41,11 @@ const RETIRED = {
     ['job-profit-and-loss-comparison', 'MYOB Job Profit and Loss Comparison', 'M54', 'job-profit-and-loss', 'Report = Jobs side by side'],
     ['job-activity', 'MYOB Job Activity', 'M56', 'job-transactions', 'Report = Job activity by category'],
     ['job-exceptions', 'MYOB Job Exceptions', 'M57', 'job-transactions', 'Report = Job exceptions'],
-    ['cash-movement', 'MYOB Cash Movement', 'M05', 'myob-statement-of-cash-flows', 'the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page']
+    ['cash-movement', 'MYOB Cash Movement', 'M05', 'myob-statement-of-cash-flows', 'the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page'],
+    ['receivables-reconciliation', 'MYOB Receivables Reconciliation', 'M33', 'exceptions-dashboard', 'Report = Receivables reconciliation with tax; the exceptions (M34) are in the Transaction review on the default view'],
+    ['payables-reconciliation', 'MYOB Payables Reconciliation', 'M41', 'exceptions-dashboard', 'Report = Payables reconciliation with tax; the exceptions (M42) are in the Transaction review on the default view'],
+    ['bank-activity', 'MYOB Bank Activity', 'M15', 'general-ledger', 'Report = Bank activity, then pick the bank account or leave it on all bank and credit-card accounts'],
+    ['contacts', 'MYOB Contacts', 'M12', 'unpaid-invoices', 'customer balances; for supplier balances open MYOB Aged Payables; for the contact list itself, list the MYOB contacts in chat']
   ],
   quickbooks: [
     ['quickbooks-inventory-overview', 'QuickBooks Inventory Overview', 'Q14', 'quickbooks-inventory', 'Report = Inventory overview'],
@@ -51,9 +56,11 @@ const RETIRED = {
     ['quickbooks-customer-hub', 'QuickBooks Customer Hub', 'Q12', 'quickbooks-sales-overview', 'unpaid and overdue invoices; for quotes open QuickBooks Customer Sales, Report = Quotes by Customer']
   ]
 };
-// Titles renamed by the same plan. Once the MYOB studio's change is merged its report.json titles match and this is a no-op.
+// Titles renamed by the same plan. Once a studio's change is merged its report.json titles match and its entries are a no-op.
 const TITLES = {
-  myob: { dashboard: 'MYOB Business Overview', 'unpaid-invoices': 'MYOB Aged Receivables', 'unpaid-bills': 'MYOB Aged Payables', 'myob-pay-run-history': 'MYOB Payroll Summary', 'budget-management': 'MYOB Budget vs Actual' }
+  xero: { 'xero-cash-flow-manager': 'Xero Cash Flow Forecast' },
+  myob: { dashboard: 'MYOB Business Overview', 'unpaid-invoices': 'MYOB Aged Receivables', 'unpaid-bills': 'MYOB Aged Payables', 'myob-pay-run-history': 'MYOB Payroll Summary', 'budget-management': 'MYOB Budget vs Actual' },
+  quickbooks: { 'quickbooks-cash-flow-overview': 'QuickBooks Cash Flow Forecast', 'quickbooks-employees-and-time': 'QuickBooks Timesheets' }
 };
 
 const out = {};
