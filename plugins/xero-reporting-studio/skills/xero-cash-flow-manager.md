@@ -1,10 +1,10 @@
 ---
 name: xero-cash-flow-manager
-description: Build a live, validated Xero Cash flow manager (P13) on the tested report kit — today's bank balance, today's movement, the next 1–7 and 8–30 days, a daily chart of the last 30 days (actual) and the next 30 (projected from invoices and bills), projected balance and cash runway. Use for "cash flow forecast", "cash flow manager", "next 30 days cash", "cash runway", "projected balance".
+description: Build a live, validated Xero Cash flow manager (P13) on the tested report kit — today's bank balance, today's movement, the next 1–7 and 8–30 days, a daily chart of the last 30 days (actual) and the next 30 (projected from invoices and bills), projected balance and cash runway. Use for "cash flow forecast", "cash flow manager", "cash position", "next 30 days cash", "cash runway", "projected balance".
 ---
 # Cash Flow Manager (P13)
 
-Use when the user asks for a cash flow forecast, the cash flow manager, cash for the next 30 days, a projected bank balance or cash runway. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Cash Flow Manager**. Template: `xero-reporting-studio` / `xero-cash-flow-manager` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_bank_summary`, `list_invoices`, `list_bank_transactions`, `list_payments`, `get_trial_balance`, `get_organisation`, `list_connections`).
+Use when the user asks for a cash flow forecast, the cash flow manager, their cash position, cash for the next 30 days, a projected bank balance or cash runway. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Cash Flow Manager**. Template: `xero-reporting-studio` / `xero-cash-flow-manager` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_bank_summary`, `list_invoices`, `list_bank_transactions`, `list_payments`, `get_trial_balance`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Cash flow manager. Library: Xero Reports Prompt Library v1.2 → Prompts → P13. Delivery: Wave 2 (delivery order 11).
 
@@ -34,7 +34,7 @@ Always "now" — leave the date defaults (the kit sets today, the last 30 days a
 
 ## Save as
 
-`fileName`: `xero-cash-flow-manager.html` · `tags`: ["xero","cash-flow-manager","P13","cash"]
+`fileName`: `xero-cash-flow-manager.html` · `tags`: ["xero","cash-flow-manager","P13","cash","cash-position"]
 
 ## QA test script (golden set)
 

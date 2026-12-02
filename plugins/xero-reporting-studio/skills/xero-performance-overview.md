@@ -1,10 +1,10 @@
 ---
 name: xero-performance-overview
-description: Build a live, validated Xero Analytics Performance overview (P11) on the tested report kit — 12 months vs the prior 12: net profit, income, expenses, net and gross margins, operating expenses breakdown, bank balances, debtors and creditors days, each with a monthly chart and an insight line. Use for "performance overview", "how are we performing", "rolling 12 months", "margins", "debtor days".
+description: Build a live, validated Xero Analytics Performance overview (P11) on the tested report kit — 12 months vs the prior 12: net profit, income, expenses, net and gross margins, operating expenses breakdown, bank balances, debtors and creditors days, each with a monthly chart and an insight line. Use for "performance overview", "how are we performing", "rolling 12 months", "margins", "debtor days", "visualise", "chart income and expenses".
 ---
 # Performance Overview (P11)
 
-Use when the user asks for a performance overview, rolling 12-month performance, margins, debtor or creditor days, or how the business is performing. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Performance Overview**. Template: `xero-reporting-studio` / `xero-performance-overview` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_balance_sheet`, `get_organisation`, `list_connections`).
+Use when the user asks for a performance overview, rolling 12-month performance, margins, debtor or creditor days, how the business is performing, or to chart or visualise income, expenses, profit or margins over 12 months. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Performance Overview**. Template: `xero-reporting-studio` / `xero-performance-overview` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_balance_sheet`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Dashboards → Performance overview. Library: Xero Reports Prompt Library v1.2 → Prompts → P11. Delivery: Wave 1 (delivery order 8).
 
@@ -35,7 +35,7 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
 
 ## Save as
 
-`fileName`: `xero-performance-overview.html` · `tags`: ["xero","performance-overview","P11","analytics"]
+`fileName`: `xero-performance-overview.html` · `tags`: ["xero","performance-overview","P11","analytics","visualise","charts"]
 
 ## QA test script (golden set)
 
