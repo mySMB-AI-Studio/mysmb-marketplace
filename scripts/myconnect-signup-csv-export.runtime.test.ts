@@ -172,7 +172,7 @@ function initialState() {
       list_members: BEFORE_LIST,
       list_access_groups: [{ id: 'g1', name: 'Group One', memberCount: 1 }],
     },
-    ui: { selectedCommunity: 'alpha', activeTab: 'analytics', fromDate: '2026-01-01', toDate: '2026-03-31' },
+    ui: { selectedCommunity: 'alpha', activeTab: 'signups', range: { from: '2026-01-01', to: '2026-03-31' } },
   };
 }
 
@@ -347,7 +347,7 @@ describe('sign-ups CSV export in the real widget runtime', () => {
     await click(tile, 'printReportBtn');
     await until(() => tile.tools.calls.length === 1, 'page 1');
     // The tab bar stays usable (keyboard or pointer); its body.watch reloads list_members.
-    await click(tile, 'membersTabBtn');
+    await click(tile, 'activeMembersTabBtn');
     await until(() => tile.shared.calls.some((c) => c.tool === 'list_members'), 'members load');
     tile.shared.releaseAll();
     await tick(5);
@@ -358,7 +358,7 @@ describe('sign-ups CSV export in the real widget runtime', () => {
     await until(() => downloads.length === 1, 'download');
     expect((await csvRows()).slice(1).map((r) => r[1])).toEqual(all.map((m) => m.email));
     const shown = tile.store.get(`/${MCP}/list_members`) as { items: unknown[] };
-    expect(shown.items).toHaveLength(20); // the Members tab's own limit-20 load
+    expect(shown.items).toHaveLength(100); // the Active Members tab's own limit-100 load
   });
 
   it('switching community mid-run cancels with no download', async () => {

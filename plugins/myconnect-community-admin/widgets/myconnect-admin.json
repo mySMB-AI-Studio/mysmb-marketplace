@@ -23,7 +23,7 @@
       "card": {
         "type": "Card",
         "props": {},
-        "children": ["header", "divider1", "communityRow", "tabBar", "divider2", "dateRangeRow", "body", "infoOverlay"],
+        "children": ["header", "divider1", "communityRow", "tabBar", "divider2", "dateRangeRow", "body", "infoOverlay", "signupsCsvOverlay"],
         "watch": {
           "/myconnect-community-admin/list_communities": [
             {
@@ -366,7 +366,7 @@
         "props": { "text": { "$state": "/ui/signupsCsv/notice" }, "tone": "muted" },
         "visible": { "$state": "/ui/signupsCsv/notice" }
       },
-      "downloadCsvBtn": {
+      "printReportBtn": {
         "type": "Button",
         "props": {
           "label": { "$cond": { "$state": "/ui/signupsCsv/busy" }, "$then": "Preparing CSV…", "$else": "Download CSV" },
@@ -387,10 +387,68 @@
           }
         }
       },
+      "signupsCsvOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "24rem" },
+        "children": ["signupsCsvCard"],
+        "visible": { "$state": "/ui/signupsCsv/open" },
+        "on": { "backdropClick": { "action": "myconnect-community-admin_export_signups_csv", "params": { "op": "close" } } },
+        "watch": {
+          "/ui/selectedCommunity": [
+            {
+              "action": "myconnect-community-admin_export_signups_csv",
+              "params": { "op": "communityChanged", "community": { "$state": "/ui/selectedCommunity" } }
+            }
+          ]
+        }
+      },
+      "signupsCsvTitleIcon": { "type": "Icon", "props": { "name": "Download", "size": "sm", "tone": "accent" } },
+      "signupsCsvTitleText": { "type": "Heading", "props": { "level": "h2", "text": "Download sign-ups CSV" } },
+      "signupsCsvTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["signupsCsvTitleIcon", "signupsCsvTitleText"] },
+      "signupsCsvDivider": { "type": "Divider", "props": {} },
+      "signupsCsvSpinner": { "type": "Spinner", "props": { "size": "sm" }, "visible": { "$state": "/ui/signupsCsv/busy" } },
+      "signupsCsvMessage": {
+        "type": "Text",
+        "props": { "text": { "$state": "/ui/signupsCsv/message" }, "size": "sm" }
+      },
+      "signupsCsvStatusRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["signupsCsvSpinner", "signupsCsvMessage"] },
+      "signupsCsvDetail": {
+        "type": "Caption",
+        "props": { "text": { "$state": "/ui/signupsCsv/detail" }, "tone": "muted" },
+        "visible": { "$state": "/ui/signupsCsv/detail" }
+      },
+      "signupsCsvCancelBtn": {
+        "type": "Button",
+        "props": { "label": "Cancel", "size": "sm", "variant": "secondary" },
+        "on": { "click": { "action": "myconnect-community-admin_export_signups_csv", "params": { "op": "cancel" } } },
+        "visible": { "$state": "/ui/signupsCsv/canCancel" }
+      },
+      "signupsCsvRetryBtn": {
+        "type": "Button",
+        "props": { "label": "Try again", "leadingIcon": "RotateCcw", "size": "sm", "variant": "primary" },
+        "on": { "click": { "action": "myconnect-community-admin_export_signups_csv", "params": { "op": "retry" } } },
+        "visible": { "$state": "/ui/signupsCsv/canRetry" }
+      },
+      "signupsCsvCloseBtn": {
+        "type": "Button",
+        "props": { "label": "Close", "size": "sm", "variant": "secondary" },
+        "on": { "click": { "action": "myconnect-community-admin_export_signups_csv", "params": { "op": "close" } } },
+        "visible": { "$state": "/ui/signupsCsv/canClose" }
+      },
+      "signupsCsvActions": {
+        "type": "Row",
+        "props": { "align": "center", "justify": "end", "gap": "sm" },
+        "children": ["signupsCsvCancelBtn", "signupsCsvCloseBtn", "signupsCsvRetryBtn"]
+      },
+      "signupsCsvCard": {
+        "type": "Card",
+        "props": {},
+        "children": ["signupsCsvTitleRow", "signupsCsvDivider", "signupsCsvStatusRow", "signupsCsvDetail", "signupsCsvActions"]
+      },
       "signupsFooterRow": {
         "type": "Row",
         "props": { "align": "center", "justify": "between", "gap": "sm" },
-        "children": ["signupsCsvNotice", "downloadCsvBtn"],
+        "children": ["signupsCsvNotice", "printReportBtn"],
         "visible": { "$state": "/ui/signupsView", "neq": "chart" }
       },
       "signupsBusiestDaysLabel": {
