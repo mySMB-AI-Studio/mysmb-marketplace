@@ -87,3 +87,21 @@ provisioned"; callers should treat that as "no payroll", not as a failure. Same 
 `xero-api` no longer lists operations Xero no longer serves to this app: employees (moved here), expense claims and
 receipts (Xero is retiring Classic Expenses; new Xero Expenses claims are bills, so read them with `list_invoices`),
 and payment services (certified payment partners only).
+
+## Xero Assets API connector (tiles, reports, automations)
+
+A fourth API connector, **Xero Assets API** (name `xero-assets-api`), reads and registers fixed assets through the Xero
+Assets API (`assets.xro/1.0`). Responses are Xero's raw JSON, which for this API is camelCase, with lists as
+`{pagination, items}`:
+
+- `list_assets` (`status` is required: `Draft`, `Registered` or `Disposed`; `page`, `pageSize` up to 500, `orderBy`,
+  `sortDirection`, `filterBy`) and `get_asset` (`assetId`);
+- `list_asset_types` and `get_asset_settings`;
+- `create_asset` (write): registers an asset from Xero's Asset body (`assetName` required). Confirm with the person
+  first; Xero doesn't ask;
+- `list_connections`.
+
+It replaces the retiring `xero-assets` MCP. Operation names and inputs match its tools, so a caller moves by changing
+its connector name. Xero Reporting Studio's Month-End Task List and Bookkeeping for Xero's Asset lookups automation
+read it (2 Dec 2026). It has its own sign-in with `assets` and `assets.read`, so people who never need fixed assets
+aren't asked for them. Same mySMB Xero app and redirect URLs as above.

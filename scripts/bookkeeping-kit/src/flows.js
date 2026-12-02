@@ -402,13 +402,13 @@ export const AUTOMATIONS = [
     description:
       'Every Sunday night before the weekly ledger checks, reads each client’s fixed asset register in Xero (draft assets, ' +
       'and the fixed asset accounts its asset types use) and saves it, so Ledger checks can run the fixed asset checks: ' +
-      'assets left in draft, and fixed asset accounts with a balance that no asset type uses. Needs the Xero Assets ' +
-      'extension connected; publish it only if that’s installed. Reads only.',
+      'assets left in draft, and fixed asset accounts with a balance that no asset type uses. Needs Xero Assets API ' +
+      '(from the Xero Official extension) connected; publish it only once that’s connected. Reads only.',
     triggers: [{ kind: 'schedule', cron: '0 23 * * 0', timezone: 'Australia/Sydney' }, { kind: 'manual' }],
     params: [
       { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only: reads it now)', required: false, value: '' },
     ],
-    scopes: ['files:read', 'files:write', 'connectors:xero-assets'],
+    scopes: ['files:read', 'files:write', 'connectors:xero-assets-api'],
     forms: [],
     nodes: [
       node('refresh_assets', 'Read the fixed asset register', 'For each client with ledger checks on: reads its draft fixed assets and the accounts its asset types use from Xero Assets, and saves them for Ledger checks.', ['util'],

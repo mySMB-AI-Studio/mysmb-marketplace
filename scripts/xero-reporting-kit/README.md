@@ -66,7 +66,7 @@ Open the PR only when `npm run roundtrip` and `validate.ts` both pass.
   - **Report document + dataBindings ≤ 35,000 tokens** (counted with `@anthropic-ai/tokenizer`). QuickBooks Forecasts, which works in QA, counts about 35,300 on the same tokenizer. That's why each report carries only the kit parts it uses — and why new features should stay lean.
   - Both limits are enforced by `gen-xero.js` and `roundtrip.js`.
 - **The save check** is a plain text match on `MyHubReport.onData`. The kit calls it in full.
-- **Bindings from other connectors** (e.g. `xero-payroll-au-api`, `xero-assets`) work like any other binding. Declare them in `cfg.sources` (`{ bindingId: { name: 'Xero Payroll AU API', extension: 'Xero Official', optional: true } }`):
+- **Bindings from other connectors** (e.g. `xero-payroll-au-api`, `xero-assets-api`) work like any other binding. Declare them in `cfg.sources` (`{ bindingId: { name: 'Xero Payroll AU API', extension: 'Xero Official', optional: true } }`):
   - a missing connection then names that connector;
   - only the main Xero connection raises the top "Connect Xero" banner;
   - an optional source that fails is an N/A line, not a red banner;

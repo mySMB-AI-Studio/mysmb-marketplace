@@ -169,7 +169,7 @@ class Connectors:
             return self.world.deputy.call(tool, dict(args or {}))
         if server == "abr":
             return self.world.abr.call(tool, dict(args or {}))
-        if server == "xero-assets":
+        if server == "xero-assets-api":
             return self.world.assets.call(tool, dict(args or {}))
         if server == "myob-accounting":
             return self.world.myob.call(tool, dict(args or {}))
