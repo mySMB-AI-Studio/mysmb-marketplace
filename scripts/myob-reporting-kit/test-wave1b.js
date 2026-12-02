@@ -48,7 +48,7 @@ const xlsxText = async (t) => { const b = t.downloads.filter((d) => d.blob).pop(
     const rq = tr.calls.filter((c) => c.requery && c.id === 'pnl_3m').pop();
     ok('db: reopened later → as at today, last 3 months from 1 July, financial year 2026-27, refetched', rq && rq.params.from_date === '2026-07-01' && rq.params.to_date === T && /As at 28 September 2026/.test(text(tr.doc, 'header')) && green(tr), { rq: rq && rq.params, h: text(tr.doc, 'header') });
     t.doc.getElementById('mk-xlsx').click(); await t.settle(); const xs = await xlsxText(t);
-    ok('db: Excel has the Dashboard, Monthly and Overdue invoices sheets', /Dashboard/.test(xs) && /Monthly/.test(xs) && /Overdue invoices/.test(xs) && /Validation/.test(xs));
+    ok('db: Excel has the Business Overview, Monthly and Overdue invoices sheets', /Business Overview/.test(xs) && /Monthly/.test(xs) && /Overdue invoices/.test(xs) && /Validation/.test(xs));
     const cl = await go('db', {}, {}, { persona: 'Client' });
     ok('db: View as Client hides the account lists, keeps the figures', cl.doc.body.classList.contains('persona-summary') && /Bank balance/.test(body(cl)));
   }

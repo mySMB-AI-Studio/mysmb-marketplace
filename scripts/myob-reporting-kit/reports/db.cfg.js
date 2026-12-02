@@ -1,5 +1,5 @@
 MK.app({
-  title: 'Dashboard', primary: 'bs', files: 'company_files', optional: ['tax_codes'],
+  title: 'Business Overview', primary: 'bs', files: 'company_files', optional: ['tax_codes'],
   // no date control: MYOB's dashboard periods are fixed (last 3 months, this financial year, today) and its API gives today's open balances
   inputs: { companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { as_at: '2026-09-28', m3_start: '2026-07-01', fy_start: '2026-07-01', chart_from: '2026-07-01', company_file: '', persona: 'Bookkeeper',
@@ -59,7 +59,7 @@ MK.app({
     var gstCard = gstNet == null ? '<p class="muted">N/A — no GST account found on the Balance Sheet</p>' : big(Math.abs(gstNet)) + '<div class="lbl">' + (gstNet >= 0 ? 'to pay' : 'to claim') + '</div>' +
       (split ? '<div class="mk-bar" title="GST paid as a share of GST collected"><i style="width:' + Math.min(100, gstCol > 0 ? Math.max(0, gstPaid) / gstCol * 100 : 0).toFixed(1) + '%;background:var(--c1)"></i></div><ul class="mk-bul"><li><span>GST collected</span><span>' + money(gstCol) + '</span></li><li><span>GST paid</span><span>' + money(gstPaid) + '</span></li></ul>' : '<p class="muted">One GST account: collected and paid are not reported separately.</p>') + acctList({ rows: gstRows });
     body.innerHTML = '<p class="mk-greet">' + h(greet) + ', ' + h(c.company || 'your business') + '</p><div class="mk-dash">' +
-      '<div class="mk-card wide mk-next"><h3>Up next</h3>' + (c.errors.invoices ? na('invoices') : '<span class="mk-big">' + od.length + '</span> <span>Overdue invoice' + (od.length === 1 ? '' : 's') + '</span> <span class="muted">· see MYOB Unpaid Invoices for the list</span>') + '</div>' +
+      '<div class="mk-card wide mk-next"><h3>Up next</h3>' + (c.errors.invoices ? na('invoices') : '<span class="mk-big">' + od.length + '</span> <span>Overdue invoice' + (od.length === 1 ? '' : 's') + '</span> <span class="muted">· see MYOB Aged Receivables for the list</span>') + '</div>' +
       '<div class="mk-card wide"><h3>Your business</h3><div class="mk-tiles">' + (p3 ? tile('Income', inc3, 'Last 3 months') + tile('Expenses', exp3, 'Last 3 months') : na('pnl_3m')) + (pf ? tile('Financial position', fp, 'This financial year') : na('pnl_fy')) + '</div><div id="db-chart"></div></div>' +
       '<div class="mk-card"><h3>Accounts</h3>' + (bsb ? '<div class="lbl">Bank balance</div>' + big(bank.total, true) + acctList(bank) + '<div class="lbl">Money owed (credit cards)</div>' + (card.rows.length ? big(card.total) + acctList(card) : '<p class="muted">No credit card accounts.</p>') : na('bs')) + '</div>' +
       '<div class="mk-card"><h3>GST</h3>' + (bsb ? gstCard : na('bs')) + '</div>' +
@@ -93,10 +93,10 @@ MK.app({
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
-    var mv = function (v) { return v == null ? 'N/A' : { v: v, s: 'money' }; }, hd = function (cols) { return [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Dashboard', s: 'bold' }], [MK.asOfLine(c.inputs.as_at)], [], cols.map(function (t) { return { v: t, s: 'bold' }; })]; };
+    var mv = function (v) { return v == null ? 'N/A' : { v: v, s: 'money' }; }, hd = function (cols) { return [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Business Overview', s: 'bold' }], [MK.asOfLine(c.inputs.as_at)], [], cols.map(function (t) { return { v: t, s: 'bold' }; })]; };
     var R = [['Income (last 3 months)', x.inc3], ['Expenses (last 3 months)', x.exp3], ['Financial position (this financial year)', x.fp], ['Bank balance', x.bank.total], ['Money owed (credit cards)', x.card.total], ['GST to pay (negative: to claim)', x.gstNet], ['GST collected', x.gstCol], ['GST paid', x.gstPaid], ['Overdue invoices (' + x.od.length + ')', x.odTot]]
       .concat(x.bands.map(function (b) { return [b.label + ' (' + b.n + ')', b.amt]; }), [['Owed to you (all open invoices)', x.owedToYou], ['Superannuation payable', x.sup.total], ['PAYG withholding', x.payg.total]]);
-    return [{ name: 'Dashboard', rows: hd(['Figure', 'Amount ($)']).concat(R.map(function (r) { return [r[0], mv(r[1])]; })), widths: [44, 16] },
+    return [{ name: 'Business Overview', rows: hd(['Figure', 'Amount ($)']).concat(R.map(function (r) { return [r[0], mv(r[1])]; })), widths: [44, 16] },
       { name: 'Monthly', rows: hd(['Month', 'Income ($)', 'Expense ($)', 'Net profit ($)']).concat(x.months.filter(function (m) { return m.inc != null; }).map(function (m) { return [m.key, mv(m.inc), mv(m.exp), mv(m.net)]; })), widths: [12, 16, 16, 16] },
       { name: 'Overdue invoices', rows: hd(['Customer', 'Invoice no.', 'Due date', 'Days overdue', 'Balance due ($)']).concat(x.od.map(function (r) { return [r.customer, r.number, r.due, r.days, mv(r.bal)]; })), widths: [32, 14, 12, 12, 16] }];
   }

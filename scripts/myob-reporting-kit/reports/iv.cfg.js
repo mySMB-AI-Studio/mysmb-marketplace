@@ -1,5 +1,5 @@
-// Inventory — Stock on Hand (M48), Reorder (M47, variant), Item List (M51, variant) and Inventory Value Reconciliation (M52,
-// variant), from MYOB's item list (list_items: today's quantities, average cost and value). Independent tie on every view: the items'
+// Inventory — Stock on Hand (M48), with the Reorder (M47), Item List (M51) and Inventory Value Reconciliation (M52) views,
+// from MYOB's item list (list_items: today's quantities, average cost and value). Independent tie on every view: the items'
 // value = the inventory account(s) on the Balance Sheet — exact only when the date is today (MYOB keeps today's item values only).
 MK.app({
   title: 'Stock on Hand', primary: 'items', files: 'company_files', kind: 'asat',

@@ -1,7 +1,8 @@
 // Jobs reports that were written specifications: Job Profit and Loss (M53) and its comparison (M54), Job Transactions (M55), Job
 // Activity (M56) and Job Exceptions (M57 cash / M58 invoice), on the ledger's job-coded lines, with tampered sources that must fail.
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
-const man = (n) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', n + '.manifest.json'), 'utf8'));
+// a retired template (retired.js) is tested as the report that kept it, opened the way the retired one opened
+const RT = require('./retired.js'), man = (n) => RT.manifest(n, (x) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', x + '.manifest.json'), 'utf8')));
 const text = (doc, sel) => (doc.querySelector(sel) || { textContent: '' }).textContent.replace(/\s+/g, ' ');
 let total = 0, fails = 0;
 const ok = (name, cond, info) => { total++; if (cond) console.log('  ✓ ' + name); else { fails++; console.log('  FAIL ' + name + (info !== undefined ? ' ' + (typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 700) : '')); } };
@@ -11,7 +12,7 @@ const TOOL = { list_journal_transactions: L.listJournalTransactions, list_job_re
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m, set) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; Object.keys(set || {}).forEach((k) => { c.inputs.find((i) => i.name === k).default = set[k]; }); return c; };
 const disp = (r, patch) => { const d = JSON.parse(man(r).inputs.find((i) => i.name === 'display').default); return JSON.stringify(Object.assign(d, patch)); };
-const go = async (r, over, set) => { const m = onFile(man(r), set); const t = await run(r, m, FX(m, over), { bundleInputs: true }); await wait(80); return t; };
+const go = async (r, over, set) => { const m = onFile(man(r), set); const t = await run(RT.kept(r), m, FX(m, over), { bundleInputs: true }); await wait(80); return t; };
 const kpi = (t, l) => { const k = [...t.doc.querySelectorAll('.mk-kpi')].find((x) => text(x, '.lbl') === l); return k ? text(k, '.val') : null; };
 const fmt = (v) => (v < 0 ? '($' : '$') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (v < 0 ? ')' : '');
 // expected, from the ledger's journal lines: per job, income − expenses (P&L categories, normal balance) in [a, b]

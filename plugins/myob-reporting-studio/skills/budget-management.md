@@ -1,10 +1,10 @@
 ---
-name: MYOB Budget Management
-description: MYOB Budget Management (M01) as a live, validated report in MYOB styling. Use when the user asks for budgets, the budget, budget management, monthly budgets by category, or budget vs actual.
+name: MYOB Budget vs Actual
+description: MYOB Budget vs Actual (M01) as a live, validated report in MYOB styling. Use when the user asks for budget vs actual, budgets, the budget, budget management, or monthly budgets by category.
 ---
-# Budget Management (M01)
+# Budget vs Actual (M01)
 
-Use when the user asks for budgets, the budget, budget management, monthly budgets by category, or budget vs actual. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Budget Management**. Template: `myob-reporting-studio` / `budget-management` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_budget`, `get_profit_and_loss_3m`, `list_accounts`, `get_accounting_properties`, `list_company_files`).
+Use when the user asks for budget vs actual, budgets, the budget, budget management, or monthly budgets by category. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Budget vs Actual**. Template: `myob-reporting-studio` / `budget-management` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_budget`, `get_profit_and_loss_3m`, `list_accounts`, `get_accounting_properties`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Business → Budget management. Library: MYOB Reports Prompt Library v1.2 → Prompts → M01. Delivery: Wave 2 (P2).
 
@@ -34,7 +34,7 @@ Input `budget_year` = `current` | `next` | `file` (the Budget year select; `file
 
 ## Save as
 
-`fileName`: `myob-budget-management.html` · `tags`: ["myob","budget","M01"]
+`fileName`: `myob-budget-vs-actual.html` · `tags`: ["myob","budget","M01","budget-vs-actual","budget-management"]
 
 ## QA test script (golden set)
 
@@ -193,14 +193,14 @@ Input `budget_year` = `current` | `next` | `file` (the Budget year select; `file
 ## Report config ({{CFG}})
 
 ```js
-// Budget Management (M01): the account budgets MYOB holds for the current or the next financial year (GeneralLedger/AccountBudget),
+// Budget vs Actual (M01, MYOB's Budget management): the account budgets MYOB holds for the current or the next financial year (GeneralLedger/AccountBudget),
 // month by month as a P&L budget (plus any balance-sheet budgets), and budget vs actual for the whole months of the year, the actuals
 // from MYOB's Profit and Loss. The year is chosen as current / next (worked out from today, so a saved report rolls over) or the
 // file's own year: MYOB sets up budgets for a file's current and next year only, and a file moves to a new year only when someone
 // starts one in MYOB, so it can be years behind (QA, 22 Oct 2026: the shared sandbox is on FY2023). The file's year and year end come
 // from GeneralLedger/AccountingProperties (props).
 MK.app({
-  title: 'Budget Management', primary: 'budget', files: 'company_files', props: 'props',
+  title: 'Budget vs Actual', primary: 'budget', files: 'company_files', props: 'props',
   inputs: { companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { budget_year: 'current', financial_year: 2027, fy_start: '2026-07-01', act_end: '2026-08-31', company_file: '', persona: 'Bookkeeper',
     display: '{"cents":0,"k":0,"zeros":0,"neg":"paren","red":0,"hdr":1,"ftr":1,"style":"myob","dens":"100","p":"custom","a":"custom","c":"none","v":"budget","x":""}' },
@@ -233,7 +233,7 @@ MK.app({
     var NA = ['Budgets for other years (MYOB sets up budgets for a file\'s current and next financial year only)', 'Job and category (tracking) budgets'];
     if (c.errors.budget) { var em = c.err('budget');
       if (/No budget is set up|AccountBudget\/\d+ 404/.test(em)) { body.innerHTML = none; this._x = { sheets: [] };
-        return { checks: [{ name: 'Budget for FY' + fy + ' in MYOB', pass: null, info: true, detail: 'none set up (MYOB: not found)' + (behind ? ' · this file is on FY' + cur : '') }], title: c.view === 'actual' ? 'Budget vs Actual' : 'Budget Management', period: 'Financial year ' + per,
+        return { checks: [{ name: 'Budget for FY' + fy + ' in MYOB', pass: null, info: true, detail: 'none set up (MYOB: not found)' + (behind ? ' · this file is on FY' + cur : '') }], title: c.view === 'actual' ? 'Budget vs Actual' : 'Budget by Month', period: 'Financial year ' + per,
           na: NA }; }
       body.innerHTML = '<p class="mk-err">' + h(em) + '</p>'; return { checks: [{ name: 'Budget loaded', pass: false, detail: em }] }; }
     var B = c.data.budget; if (!B) return {};
@@ -272,7 +272,7 @@ MK.app({
       { name: 'Every budget month falls in the financial year', pass: rows.length ? out === 0 : null, detail: out ? out + ' month(s) outside ' + per : rows.length ? rows.length + ' categories × 12 months' : 'No budget set up' },
       { name: 'Every budgeted category is in the chart of accounts', pass: c.errors.accounts ? null : rows.length ? unc.length === 0 : null, detail: c.errors.accounts ? c.err('accounts') : unc.length ? unc.map(function (r) { return r.a.DisplayID || r.a.Name; }).join(', ') : rows.length + ' categories' },
       { name: 'Each category\'s total = Σ its months; section totals = Σ their categories; net profit = the section formula, every month', pass: rows.length ? ties.failed.length === 0 && rowsOk && cols.length === 0 : null, detail: ties.failed.length ? 'Mismatch: ' + ties.failed.join(', ') : rows.length ? '13 columns' : 'No budget set up' }],
-      title: view === 'actual' ? 'Budget vs Actual' : 'Budget Management', period: 'Financial year ' + per,
+      title: view === 'actual' ? 'Budget vs Actual' : 'Budget by Month', period: 'Financial year ' + per,
       notes: ['The account budgets MYOB holds for FY' + fy + (own && cur ? ', this file\'s own year in MYOB' : '') + ', in each category\'s normal balance.' + (view === 'actual' ? ' Actuals are MYOB\'s Profit and Loss from ' + inp.fy_start + ' to ' + inp.act_end + ', compared with the budget for the same whole months.' : '')],
       na: NA };
   },

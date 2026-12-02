@@ -1,7 +1,8 @@
 // Payroll reports that were written specifications: Pay Item Transactions (M30, a payroll view), Timesheets (M24) and Leave Balance
 // (M28/M29, list_employee_leave_balances) — against the ledger, with tampered sources that must fail.
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
-const man = (n) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', n + '.manifest.json'), 'utf8'));
+// a retired template (retired.js) is tested as the report that kept it, opened the way the retired one opened
+const RT = require('./retired.js'), man = (n) => RT.manifest(n, (x) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', x + '.manifest.json'), 'utf8')));
 const text = (doc, sel) => (doc.querySelector(sel) || { textContent: '' }).textContent.replace(/\s+/g, ' ');
 let total = 0, fails = 0;
 const ok = (name, cond, info) => { total++; if (cond) console.log('  ✓ ' + name); else { fails++; console.log('  FAIL ' + name + (info !== undefined ? ' ' + (typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 700) : '')); } };
@@ -10,7 +11,7 @@ const banner = (t) => text(t.doc, '#mk-banner'), green = (t) => t.doc.querySelec
 const TOOL = { list_payroll_advices: L.listPayrollAdvices, get_payroll_category_summary: L.payrollCategorySummary, list_journal_transactions: L.listJournalTransactions, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_timesheets: L.listTimesheets, list_employee_leave_balances: L.listEmployeeLeaveBalances };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m, set) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; Object.keys(set || {}).forEach((k) => { c.inputs.find((i) => i.name === k).default = set[k]; }); return c; };
-const go = async (r, over, set) => { const m = onFile(man(r), set); const t = await run(r, m, FX(m, over), { bundleInputs: true }); await wait(80); return t; };
+const go = async (r, over, set) => { const m = onFile(man(r), set); const t = await run(RT.kept(r), m, FX(m, over), { bundleInputs: true }); await wait(80); return t; };
 const view = async (t, v) => { const el = t.doc.getElementById('mk-view'); el.value = v; el.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(30); };
 const said = (t) => t.setInputsLog[t.setInputsLog.length - 1] || {};
 const kpi = (t, l) => { const k = [...t.doc.querySelectorAll('.mk-kpi')].find((x) => text(x, '.lbl') === l); return k ? text(k, '.val') : null; };

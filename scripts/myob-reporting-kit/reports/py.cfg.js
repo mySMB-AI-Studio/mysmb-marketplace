@@ -1,8 +1,8 @@
-// Payroll — Pay Run History (M23), Payroll Register (M21, variant), Payroll Summary (M20, variant), Accrual by Fund (M25/M26, variant)
-// and Superannuation Payments (M27, variant), from MYOB's pay advices (list_payroll_advices). MYOB's API has no pay-run list, so a pay
+// Payroll Summary — the Pay Run History (M23), Payroll Register (M21), Payroll Summary (M20), Pay Item Transactions (M30), Accrual by
+// Fund (M25/M26) and Superannuation Payments (M27) views, from MYOB's pay advices (list_payroll_advices). MYOB's API has no pay-run list, so a pay
 // run is the paycheques sharing a payment date and pay period. Tie: wages and tax on the paycheques = MYOB's payroll category summary.
 MK.app({
-  title: 'Pay Run History', primary: 'adv', files: 'company_files', optional: ['cats', 'journals', 'accounts'],
+  title: 'Payroll Summary', primary: 'adv', files: 'company_files', optional: ['cats', 'journals', 'accounts'],
   inputs: { start: 'from_date', end: 'to_date', companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { from_date: '2026-07-01', to_date: '2026-09-28', adv_from: '2026-05-17', adv_to: '2026-11-12', company_file: '', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":0,"neg":"paren","red":0,"hdr":1,"ftr":1,"style":"myob","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"runs"}' },

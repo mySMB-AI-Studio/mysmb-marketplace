@@ -1,13 +1,14 @@
 // Builds the Reports Catalogue (M63): reports/ct.cfg.js (from ct.cfg.template.js) and reports/ct.manifest.json.
 // Rows come from catalogue-index.json (the library index: MYOB's own report names, tabs and descriptions). The status of each
 // report is worked out here, so the catalogue always says what this version of the extension offers:
-//   live    — a kit report with a template (families.js `m`, plus `also` for a report another template covers)
+//   live    — a kit report with a template (families.js `m`, plus `also` for a report another template covers, and retired.js for a
+//             retired template: the kept report and the view to pick)
 //   guide / export — families-static.js (custom reports guide; pages built from the user's MYOB export)
 //   request — a report skill that is still a written specification (its "Prompt ID" line in plugins/<slug>/skills)
 //   none    — nothing yet
 const fs = require('fs'), path = require('path');
 const K = __dirname, ROOT = process.argv[2] || path.resolve(K, '..', '..'), SKILLS = path.join(ROOT, 'plugins', 'myob-reporting-studio', 'skills');
-const FAM = require('./families.js'), STATIC = require('./families-static.js'), INDEX = JSON.parse(fs.readFileSync(path.join(K, 'catalogue-index.json'), 'utf8'));
+const FAM = require('./families.js'), STATIC = require('./families-static.js'), RETIRED = require('./retired.js'), INDEX = JSON.parse(fs.readFileSync(path.join(K, 'catalogue-index.json'), 'utf8'));
 const GROUPS = [['Business', 'Business', 'Business reports', 14], ['Banking', 'Banking', 'Banking reports', 5], ['Payroll', 'Payroll', 'Payroll reports', 12], ['Sales', 'Sales', 'Sales reports', 8],
   ['Purchases', 'Purchases', 'Purchases reports', 7], ['Inventory', 'Inventory', 'Inventory reports', 6], ['Jobs', 'Jobs', 'Jobs reports', 6], ['More', 'More', 'More reporting', null]];
 const q = (s) => '“' + s + '”';
@@ -17,13 +18,16 @@ FAM.forEach((f) => {
   (f.also || []).forEach((m) => { if (!S[m]) S[m] = { status: 'live', names: [], part: f.name }; });
 });
 STATIC.forEach((f) => { S[f.m] = { status: f.type, names: [f.name] }; });
-const generated = new Set(FAM.map((f) => f.skill + '.md').concat(STATIC.map((f) => f.skill + '.md'), ['myob-report-foundation.md']));
+// a retired template's prompt IDs: open the kept report (and pick the view); Cash Movement points at the reports that show it
+RETIRED.forEach((r) => { const k = FAM.find((f) => f.report === r.keep), also = r.also && FAM.find((f) => f.report === r.also); if (!k || (r.also && !also)) throw new Error('retired.js: ' + r.id + ' keeps ' + r.keep + ', not a family');
+  r.m.split(/,\s*/).forEach((m) => { if (!S[m]) S[m] = { status: 'live', names: [k.name].concat(also ? [also.name] : []), pick: r.inputs || r.display ? r.pick : null }; }); });
+const generated = new Set(FAM.map((f) => f.skill + '.md').concat(STATIC.map((f) => f.skill + '.md'), RETIRED.map((r) => r.skill + '.md'), ['myob-report-foundation.md']));
 for (const file of fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS) : []) {
   if (generated.has(file) || !file.endsWith('.md')) continue;
   const md = fs.readFileSync(path.join(SKILLS, file), 'utf8'), name = (/^name: (.*)$/m.exec(md) || [])[1], line = (md.split(/\r?\n/).find((l) => /Prompt ID/.test(l)) || '');
   (line.match(/M\d\d/g) || []).forEach((m) => { if (!S[m]) S[m] = { status: 'request', names: [name] }; });
 }
-const ask = (s) => !s ? 'On the roadmap' : s.part ? 'Part of ' + q(s.part) : s.status === 'export' ? 'Attach the MYOB export, then ask for ' + q(s.names[0]) : s.status === 'guide' ? 'Ask to save any report with your settings (' + q(s.names[0]) + ')' : 'Ask for ' + s.names.map(q).join(' or ');
+const ask = (s) => !s ? 'On the roadmap' : s.pick ? 'Ask for ' + q(s.names[0]) + ', then ' + s.pick : s.part ? 'Part of ' + q(s.part) : s.status === 'export' ? 'Attach the MYOB export, then ask for ' + q(s.names[0]) : s.status === 'guide' ? 'Ask to save any report with your settings (' + q(s.names[0]) + ')' : 'Ask for ' + s.names.map(q).join(' or ');
 const rows = INDEX.map((r) => ({ m: r.m, name: r.name, group: r.group, status: (S[r.m] || {}).status || 'none', ask: ask(S[r.m]), desc: r.desc }));
 const unknown = Object.keys(S).filter((m) => !INDEX.some((r) => r.m === m)); if (unknown.length) throw new Error('statuses for prompt IDs not in the index: ' + unknown);
 const data = '{"total": ' + rows.length + ', "groups": ' + JSON.stringify(GROUPS) + ', "rows": [\n' + rows.map((r) => JSON.stringify(r)).join(',\n') + '\n]}';

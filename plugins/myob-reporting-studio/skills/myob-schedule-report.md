@@ -1,6 +1,6 @@
 ---
 name: myob-schedule-report
-description: Set up a MYOB Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays".
+description: Set up a MYOB Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays", or when a scheduled report's template is not found (retired templates).
 ---
 # Schedule a MYOB report
 
@@ -21,3 +21,30 @@ Each run saves a new copy of the report (the workspace keeps no versions of a re
 Never put passwords, bank details, tax file numbers or anyone's pay in the instruction. Schedule a payroll report only for the payroll officer, at the Summary detail level unless they ask for Detail.
 
 Example: "Send me the aged receivables every Friday at 4pm" → slug `unpaid-invoices`, weekly, weekday 5, 16:00 → `schedule_task_create` → "Scheduled: MYOB Aged Receivables, every Friday at 16:00; the next run is on <date>."
+
+**A retired template.** These templates were retired and another template now covers each one. If a request or a scheduled run names a retired slug, `artifact_from_template` can't find it: create the replacement instead, with the same client input and the replacement's name in the title, then tell the user the schedule names a retired report and offer to update it with `schedule_task_update` (new slug in the instruction).
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+| `aged-receivables` | MYOB Aged Receivables (M32) | `unpaid-invoices` | MYOB Aged Receivables: Ageing method = Days since due date (`method` = `Due date`) |
+| `aged-payables` | MYOB Aged Payables (M40) | `unpaid-bills` | MYOB Aged Payables: Ageing method = Days since due date (`method` = `Due date`) |
+| `customer-sales` | MYOB Customer Sales (M35) | `sales-register` | MYOB Sales Register: Report = Customer sales (display `v` = `customers`) |
+| `supplier-purchases` | MYOB Supplier Purchases (M43) | `purchase-register` | MYOB Purchase Register: Report = Supplier purchases (display `v` = `suppliers`) |
+| `item-sales-analysis` | MYOB Item Sales Analysis (M49) | `item-sales` | MYOB Item Sales: Report = Item sales analysis (display `v` = `analysis`) |
+| `myob-customer-sales-detail` | MYOB Customer Sales (Detail) (M36) | `item-sales` | MYOB Item Sales: Report = Customer sales (detail) (display `v` = `customer`) |
+| `payroll-register` | MYOB Payroll Register (M21, M22) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Payroll register (display `v` = `register`) |
+| `payroll-summary` | MYOB Payroll Summary (M20) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Payroll summary (display `v` = `summary`) |
+| `accrual-by-fund` | MYOB Accrual by Fund (M25, M26) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Accrual by fund (display `v` = `fund`) |
+| `myob-superannuation-payments` | MYOB Superannuation Payments (M27) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Superannuation payments (display `v` = `super`) |
+| `pay-item-transactions` | MYOB Pay Item Transactions (M30) | `myob-pay-run-history` | MYOB Payroll Summary: Report = Pay item transactions (display `v` = `items`) |
+| `journal-entries` | MYOB Journal Entries (M09) | `general-ledger` | MYOB General Ledger: Report = Journal entries (display `v` = `journal`) |
+| `categories-transactions` | MYOB Categories Transactions (M11) | `general-ledger` | MYOB General Ledger: Report = Category transactions (display `v` = `category`) |
+| `categories-list` | MYOB Categories List (M10) | `trial-balance` | MYOB Trial Balance: Report = Categories list (display `v` = `list`, display `zeros` = `1`) |
+| `coding` | MYOB Coding (M18) | `bank-transactions` | MYOB Bank Transactions: Report = Coding (display `v` = `coding`) |
+| `reorder` | MYOB Reorder (M47) | `stock-on-hand` | MYOB Stock on Hand: Report = Reorder (display `v` = `reorder`) |
+| `item-list` | MYOB Item List (M51) | `stock-on-hand` | MYOB Stock on Hand: Report = Item list (display `v` = `list`) |
+| `inventory-value-reconciliation` | MYOB Inventory Value Reconciliation (M52) | `stock-on-hand` | MYOB Stock on Hand: Report = Inventory value reconciliation (display `v` = `recon`) |
+| `job-profit-and-loss-comparison` | MYOB Job Profit and Loss Comparison (M54) | `job-profit-and-loss` | MYOB Job Profit and Loss: Report = Jobs side by side (display `v` = `compare`) |
+| `job-activity` | MYOB Job Activity (M56) | `job-transactions` | MYOB Job Transactions: Report = Job activity by category (display `v` = `activity`) |
+| `job-exceptions` | MYOB Job Exceptions (M57, M58) | `job-transactions` | MYOB Job Transactions: Report = Job exceptions (display `v` = `exceptions`) |
+| `cash-movement` | MYOB Cash Movement (M05) | `myob-statement-of-cash-flows` | MYOB Statement of Cash Flows: the same movements, laid out by operating, investing and financing activities (the Report Pack keeps a Cash movement page) |
