@@ -1,14 +1,14 @@
 {
-  "contentHash": "3e03e3c83e07b32174d0a25878b8803b8955b49369ab8a2b3ba988ab95088182",
+  "contentHash": "59c2568b3f9675545824f8b33d8d36105462eec558744c5079414e5d4fe72dc9",
   "declaredScopes": [
     "workq:read",
     "workq:write",
     "connectors:xero-payroll-au"
   ],
   "dependencies": [],
-  "description": "Checks whether a pay run is due for review, checks payroll readiness, and raises one WorkQ item carrying the headline figures and a link to the live Payroll Summary for Client report -- the reviewer and client approvals happen as comments on that item.",
+  "description": "Checks whether a pay run is due for review, checks payroll readiness, and raises one WorkQ item carrying the headline figures and a pointer to the live Xero Payroll Summary for Client report -- the reviewer and client approvals happen as comments on that item.",
   "flowIr": {
-    "description": "Checks whether a pay run is due for review, checks payroll readiness, and raises one WorkQ item carrying the headline figures and a link to the live Payroll Summary for Client report -- the reviewer and client approvals happen as comments on that item.",
+    "description": "Checks whether a pay run is due for review, checks payroll readiness, and raises one WorkQ item carrying the headline figures and a pointer to the live Xero Payroll Summary for Client report -- the reviewer and client approvals happen as comments on that item.",
     "irVersion": 1,
     "name": "Payroll Summary for Client",
     "nodes": [
@@ -38,7 +38,7 @@
         "title": "Check whether a pay run is due"
       },
       {
-        "cond": "{{steps.check_due.outputs.due}} == True",
+        "cond": "steps[\"check_due\"][\"outputs\"][\"due\"] == True",
         "else": [],
         "id": "gate_due",
         "kind": "if",
@@ -79,7 +79,7 @@
         "title": "Check payroll readiness"
       },
       {
-        "cond": "{{steps.check_readiness.outputs.ready}} == True",
+        "cond": "steps[\"check_readiness\"][\"outputs\"][\"ready\"] == True",
         "else": [
           "raise_blocker_item"
         ],
@@ -91,7 +91,7 @@
         "title": "Is it ready for review?"
       },
       {
-        "code": "processing = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_payroll_processing\", args={})\ntimesheets = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_timesheet_approval_check\", args={})\nhours = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_hours_reconciliation\", args={})\n\ntotals = processing.get(\"totals\", {}) if isinstance(processing, dict) else {}\nvs_last = processing.get(\"vsLastRun\", {}) if isinstance(processing, dict) else {}\nwages = totals.get(\"wages\")\ntax = totals.get(\"tax\")\nsuper_amt = totals.get(\"super\")\nnet_pay = totals.get(\"netPay\")\nvs_last_label = vs_last.get(\"label\", \"N/A\")\nall_approved = bool(timesheets.get(\"allApproved\")) if isinstance(timesheets, dict) else False\nall_matched = bool(hours.get(\"allMatched\")) if isinstance(hours, dict) else False\n\ndescription = (\n    \"Pay run paid \" + payment_date_text + \". Wages $\" + str(wages) + \", tax $\" + str(tax) + \", super $\" + str(super_amt) +\n    \", net pay $\" + str(net_pay) + \" (vs last run \" + str(vs_last_label) + \").\\n\\n\" +\n    \"Timesheets all approved: \" + str(all_approved) + \". Hours all matched: \" + str(all_matched) + \".\\n\\n\" +\n    \"Open the **Payroll Summary for Client** report on the Reports tab for full live figures.\\n\\n\" +\n    \"1. Reviewer: check the figures above and the report, then comment your approval or decline here.\\n\" +\n    \"2. Only after the reviewer approves: send the pack to the client and record their approval or decline as a comment here too.\\n\" +\n    \"3. Mark this item done once both approvals are recorded.\"\n)\n\nitem = api.workq.create(\n    title=\"Review and approve payroll summary (\" + payment_date_text + \")\",\n    description=description,\n    priority=\"high\",\n)\nitem_id = item[\"id\"]",
+        "code": "payment_date_text = params.get(\"payment_date_text\") or \"N/A\"\n\nprocessing = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_payroll_processing\", args={})\ntimesheets = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_timesheet_approval_check\", args={})\nhours = api.connectors.invoke(server=\"xero-payroll-au\", tool=\"get_hours_reconciliation\", args={})\n\ntotals = processing.get(\"totals\", {}) if isinstance(processing, dict) else {}\nvs_last = processing.get(\"vsLastRun\", {}) if isinstance(processing, dict) else {}\nwages = totals.get(\"wages\")\ntax = totals.get(\"tax\")\nsuper_amt = totals.get(\"super\")\nnet_pay = totals.get(\"netPay\")\nvs_last_label = vs_last.get(\"label\", \"N/A\")\nall_approved = bool(timesheets.get(\"allApproved\")) if isinstance(timesheets, dict) else False\nall_matched = bool(hours.get(\"allMatched\")) if isinstance(hours, dict) else False\n\ndescription = (\n    \"Pay run paid \" + payment_date_text + \". Wages $\" + str(wages) + \", tax $\" + str(tax) + \", super $\" + str(super_amt) +\n    \", net pay $\" + str(net_pay) + \" (vs last run \" + str(vs_last_label) + \").\\n\\n\" +\n    \"Timesheets all approved: \" + str(all_approved) + \". Hours all matched: \" + str(all_matched) + \".\\n\\n\" +\n    \"Open the **Xero Payroll Summary for Client** report (from Xero Reporting Studio) on the Reports tab for full live figures.\\n\\n\" +\n    \"1. Reviewer: check the figures above and the report, then comment your approval or decline here.\\n\" +\n    \"2. Only after the reviewer approves: send the pack to the client and record their approval or decline as a comment here too.\\n\" +\n    \"3. Mark this item done once both approvals are recorded.\"\n)\n\nitem = api.workq.create(\n    title=\"Review and approve payroll summary (\" + payment_date_text + \")\",\n    description=description,\n    priority=\"high\",\n)\nitem_id = item[\"id\"]",
         "id": "raise_review_item",
         "kind": "python",
         "outputs": [
@@ -114,7 +114,7 @@
         "title": "Raise the review WorkQ item"
       },
       {
-        "code": "description = (\n    str(not_ready_count) + \" employee(s) not ready, \" + str(balance_conflict_count) + \" with a leave balance conflict:\\n\\n\" +\n    blocking_summary + \"\\n\\n\" +\n    \"Fix these directly in Xero, then this will be picked up on the next run.\"\n)\nitem = api.workq.create(\n    title=\"Payroll readiness issues before review\",\n    description=description,\n    priority=\"high\",\n)\nitem_id = item[\"id\"]",
+        "code": "not_ready_count = params.get(\"not_ready_count\", 0)\nbalance_conflict_count = params.get(\"balance_conflict_count\", 0)\nblocking_summary = params.get(\"blocking_summary\") or \"None\"\n\ndescription = (\n    str(not_ready_count) + \" employee(s) not ready, \" + str(balance_conflict_count) + \" with a leave balance conflict:\\n\\n\" +\n    blocking_summary + \"\\n\\n\" +\n    \"Fix these directly in Xero, then this will be picked up on the next run.\"\n)\nitem = api.workq.create(\n    title=\"Payroll readiness issues before review\",\n    description=description,\n    priority=\"high\",\n)\nitem_id = item[\"id\"]",
         "id": "raise_blocker_item",
         "kind": "python",
         "outputs": [
