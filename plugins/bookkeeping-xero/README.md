@@ -22,7 +22,7 @@ Supplier bills and sales invoices from email or PDF into Xero, for bookkeeping p
   - *Bookkeeping: Weekly AP digest (Xero)*: Mondays at 8am.
   - *Bookkeeping: Ledger checks (Xero)*: every 30 minutes from midnight to 5:30am, checking each client once a day (see *How the ledger checks work*). Also runs when a Check findings form is submitted, or by hand with a client's name to check it now.
   - *Bookkeeping: Register lookups (ABR)*: nightly at 11:30pm, looks up each client's suppliers and customers on the Australian Business Register for the register checks. Needs the **ABR Lookup** extension; publish it only if that's installed.
-  - *Bookkeeping: Asset lookups (Xero Assets)*: Sunday nights at 11pm, reads each client's fixed asset register in Xero (draft assets, and the fixed asset accounts its asset types use) for the fixed asset checks. Needs the **Xero Assets** extension connected; publish it only if that's installed.
+  - *Bookkeeping: Asset lookups (Xero Assets)*: Sunday nights at 11pm, reads each client's fixed asset register in Xero (draft assets, and the fixed asset accounts its asset types use) for the fixed asset checks. Needs **Xero Assets API** (from the **Xero Official** extension) connected; publish it only once that's connected.
   - **Payroll** (Xero Payroll AU; reads only, so nothing in Xero Payroll changes without the payroll officer):
     - *Bookkeeping: Start pay runs (Xero Payroll)*: hourly on weekdays. Opens each client's pay run item on its preparation day, says when the timesheets are in Xero, and drafts a chase when Deputy timesheets are late.
     - *Bookkeeping: Check pay run (Xero Payroll + Deputy)* or *(Xero Payroll)*: publish one. Runs from the pay run item's form and lists:

@@ -3,7 +3,7 @@ import time
 started = time.monotonic()
 # Stay well inside the 20-minute run limit; the next run carries on with whatever is left.
 BUDGET_SECONDS = 13 * 60
-ASSETS_SERVER = "xero-assets"
+ASSETS_SERVER = "xero-assets-api"
 settings = bk_read_json(BK_SETTINGS)
 wanted = bk_slug(params.get("client_name")) if params.get("client_name") else ""
 summary = {"clients": [], "left": 0, "errors": []}
@@ -11,7 +11,7 @@ problem = ""
 
 
 def _assets_call(tool, tenant_id, **args):
-    # A Xero Assets read for the client's own organisation (the fixed asset register isn't in the accounting API).
+    # A Xero Assets API read (Xero Official's xero-assets-api connector) for the client's own organisation (the fixed asset register isn't in the accounting API).
     args["xero_tenant_id"] = tenant_id
     return api.connectors.invoke(server=ASSETS_SERVER, tool=tool, args=args)
 
