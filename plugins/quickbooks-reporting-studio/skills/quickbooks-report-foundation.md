@@ -23,8 +23,6 @@ Pick the family skill from *Which skill for which report* below, and load this s
 - Q24, Q26 Unpaid & Aged Accounts → `quickbooks-reporting-studio:unpaid-aged-accounts-quickbooks`
 - Q22 Trial Balance family → `quickbooks-reporting-studio:quickbooks-trial-balance`
 - Q28 GST and PAYG family (BAS) → `quickbooks-reporting-studio:quickbooks-gst-bas`
-- Q15 GST overview (BAS centre) → `quickbooks-reporting-studio:quickbooks-gst-overview`
-- Q20 Business Snapshot → `quickbooks-reporting-studio:quickbooks-business-snapshot`
 - Q00 Homepage — Business at a glance → `quickbooks-reporting-studio:quickbooks-homepage`
 - Q07 Cash flow overview → `quickbooks-reporting-studio:quickbooks-cash-flow-overview`
 - Q06 Performance centre (KPI charts) → `quickbooks-reporting-studio:quickbooks-performance-centre`
@@ -33,15 +31,11 @@ Pick the family skill from *Which skill for which report* below, and load this s
 - Q23 General Ledger and transaction-list family → `quickbooks-reporting-studio:quickbooks-general-ledger`
 - Q25 Sales and customers family → `quickbooks-reporting-studio:quickbooks-sales-and-customers`
 - Q27 Expenses and suppliers family → `quickbooks-reporting-studio:quickbooks-expenses-and-suppliers`
-- Q01 Business feed → `quickbooks-reporting-studio:quickbooks-business-feed`
 - Q08 Budgets (Budget vs Actuals) → `quickbooks-reporting-studio:quickbooks-budgets`
 - Q10 Expenses & Pay Bills overview → `quickbooks-reporting-studio:quickbooks-expenses-overview`
 - Q11 Sales & Get Paid overview → `quickbooks-reporting-studio:quickbooks-sales-overview`
 - Q02 Reports catalogue → `quickbooks-reporting-studio:quickbooks-reports-catalogue`
-- Q14 Inventory overview → `quickbooks-reporting-studio:quickbooks-inventory-overview`
 - Q30 Inventory family → `quickbooks-reporting-studio:quickbooks-inventory`
-- Q12 Customer Hub overview → `quickbooks-reporting-studio:quickbooks-customer-hub`
-- Q13 Projects overview → `quickbooks-reporting-studio:quickbooks-projects-overview`
 - Q29 Projects family → `quickbooks-reporting-studio:quickbooks-projects`
 - Q36 Exchange gains and losses (multi-currency) → `quickbooks-reporting-studio:quickbooks-exchange-gains-losses`
 - Q35 Custom report builder → `quickbooks-reporting-studio:quickbooks-custom-report-builder`
@@ -53,6 +47,19 @@ Pick the family skill from *Which skill for which report* below, and load this s
 - Q05 Spreadsheet Sync (Excel / Google Sheets) → `quickbooks-reporting-studio:quickbooks-spreadsheet-sync`
 
 All included Reporting Library families are built. For a QuickBooks report or view that no family covers, say so, offer the closest built report or the Custom report builder, or offer to reproduce a QuickBooks export the user attaches. Never improvise a report from adjacent data.
+
+## Retired templates
+
+These templates were retired on 2 Dec 2026: each one's report is part of another template. Build the report from the template in *Use instead*, and tell the user which report and view it is in. Never create a retired slug.
+
+| Retired template (slug) | Use instead (slug) | What to pick |
+|---|---|---|
+| Q14 QuickBooks Inventory Overview (`quickbooks-inventory-overview`) | QuickBooks Inventory Valuation (`quickbooks-inventory`) | Report = Inventory overview (`display` `v` = `overview`) |
+| Q13 QuickBooks Projects Overview (`quickbooks-projects-overview`) | QuickBooks Project Profit and Loss (`quickbooks-projects`) | Report = Projects overview (`display` `v` = `overview`) |
+| Q01 QuickBooks Business Feed (`quickbooks-business-feed`) | QuickBooks Business Overview (`quickbooks-homepage`) | The Profit & Loss widget on Last month. Month-on-month trends: QuickBooks Performance Overview (`quickbooks-performance-centre`) |
+| Q20 QuickBooks Business Snapshot (`quickbooks-business-snapshot`) | QuickBooks Business Overview (`quickbooks-homepage`) | The Profit & Loss and Expenses widgets. Against last year, and who owes you / who you owe: QuickBooks Performance Overview (`quickbooks-performance-centre`, Compare to = Previous year) |
+| Q15 QuickBooks GST Overview (`quickbooks-gst-overview`) | QuickBooks GST Summary (BAS) (`quickbooks-gst-bas`) | The same period (1A collected, 1B paid, 9 refund or payable). For the previous period, run it again with that period |
+| Q12 QuickBooks Customer Hub (`quickbooks-customer-hub`) | QuickBooks Sales Overview (`quickbooks-sales-overview`) | The invoices funnel (unpaid and overdue). Open quotes: QuickBooks Customer Sales (`quickbooks-sales-and-customers`, Report = Quotes by Customer) |
 
 ## Rules for every request
 
