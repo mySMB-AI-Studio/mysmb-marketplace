@@ -1,0 +1,313 @@
+{
+  "id": "clockify-active-projects",
+  "title": "Clockify — Active projects",
+  "description": "Active (non-archived) Clockify projects in the default workspace, with client and billable status.",
+  "category": "productivity",
+  "tags": ["clockify", "projects", "time-tracking"],
+  "keywords": ["clockify", "projects", "clients", "billable"],
+  "connectorsUsed": ["clockify-core", "clockify-projects"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 5 },
+    "min": { "colSpan": 4, "rowSpan": 4 },
+    "max": { "colSpan": 8, "rowSpan": 8 }
+  },
+  "branding": { "color": "#14b8a6" },
+  "dataProvider": {
+    "mcp": "clockify-core",
+    "tool": "get_clockify_current_user",
+    "params": {}
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "sub", "headerDivider", "body", "infoOverlay"],
+        "watch": {
+          "/clockify-core/get_clockify_current_user/id": [
+            {
+              "action": "clockify-projects.list_clockify_projects",
+              "params": {
+                "workspace_id": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                },
+                "archived": false,
+                "sort_column": "NAME",
+                "sort_order": "ASCENDING",
+                "page_size": 50
+              }
+            }
+          ]
+        }
+      },
+
+      "workspaceNameFetcher": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-core/get_clockify_current_user/id": [
+            { "action": "clockify-core.list_clockify_workspaces", "params": {} }
+          ]
+        }
+      },
+      "projectsViewBuilder": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-projects/list_clockify_projects": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/projectsView",
+                "value": {
+                  "$computed": "clockify_sort_projects",
+                  "args": { "value": { "$state": "/clockify-projects/list_clockify_projects" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "lastUpdatedStamper": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-projects/list_clockify_projects": [
+            {
+              "action": "setState",
+              "params": { "statePath": "/ui/lastUpdatedAt", "value": { "$computed": "clockify_now", "args": {} } }
+            }
+          ]
+        }
+      },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Active projects", "level": "h2" } },
+      "eyebrow": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$cond": {
+              "$computed": "clockify_workspace_name",
+              "args": {
+                "workspaces": { "$state": "/clockify-core/list_clockify_workspaces" },
+                "workspaceId": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                }
+              }
+            },
+            "$then": {
+              "$computed": "clockify_workspace_name",
+              "args": {
+                "workspaces": { "$state": "/clockify-core/list_clockify_workspaces" },
+                "workspaceId": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                }
+              }
+            },
+            "$else": "The connected Clockify account"
+          }
+        }
+      },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack", "workspaceNameFetcher", "projectsViewBuilder", "lastUpdatedStamper"] },
+      "refreshBtn": {
+        "type": "IconButton",
+        "props": { "icon": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "infoBtn": {
+        "type": "IconButton",
+        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
+      },
+      "headerActions": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["infoBtn", "refreshBtn"] },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerActions"] },
+      "sub": {
+        "type": "Text",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{n} projects · {b} billable{updated}",
+              "n": { "$computed": "count", "args": { "value": { "$state": "/clockify-projects/list_clockify_projects" } } },
+              "b": { "$computed": "count_where", "args": { "value": { "$state": "/clockify-projects/list_clockify_projects" }, "whereField": "billable", "equals": true } },
+              "updated": {
+                "$cond": { "$state": "/ui/lastUpdatedAt" },
+                "$then": { "$computed": "fmt", "args": { "pattern": " · Updated {ago}", "ago": { "$computed": "relative_time", "args": { "value": { "$state": "/ui/lastUpdatedAt" } } } } },
+                "$else": ""
+              }
+            }
+          },
+          "size": "xs",
+          "tone": "muted"
+        }
+      },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "userErrorBanner": {
+        "type": "Caption",
+        "props": { "text": "Couldn't reach Clockify.", "tone": "destructive" },
+        "visible": { "$state": "/_errors/clockify-core.get_clockify_current_user" }
+      },
+      "userRetryBtn": {
+        "type": "Button",
+        "props": { "label": "Retry", "size": "sm", "variant": "secondary" },
+        "visible": { "$state": "/_errors/clockify-core.get_clockify_current_user" },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "projectsErrorBanner": {
+        "type": "Caption",
+        "props": { "text": "Couldn't reach Clockify.", "tone": "destructive" },
+        "visible": {
+          "$and": [
+            { "$state": "/_errors/clockify-core.get_clockify_current_user", "not": true },
+            { "$state": "/_errors/clockify-projects.list_clockify_projects" }
+          ]
+        }
+      },
+      "projectsRetryBtn": {
+        "type": "Button",
+        "props": { "label": "Retry", "size": "sm", "variant": "secondary" },
+        "visible": {
+          "$and": [
+            { "$state": "/_errors/clockify-core.get_clockify_current_user", "not": true },
+            { "$state": "/_errors/clockify-projects.list_clockify_projects" }
+          ]
+        },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "errorRow": { "type": "Stack", "props": { "gap": "sm" }, "children": ["userErrorBanner", "userRetryBtn", "projectsErrorBanner", "projectsRetryBtn"] },
+
+      "loading1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
+      "loading2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["loading1", "loading2"],
+        "visible": {
+          "$or": [
+            { "$state": "/_loading/clockify-core.get_clockify_current_user" },
+            { "$state": "/_loading/clockify-projects.list_clockify_projects" }
+          ]
+        }
+      },
+
+      "emptyIcon": { "type": "Icon", "props": { "name": "FolderKanban", "tone": "muted", "size": "md" } },
+      "emptyMessage": { "type": "Text", "props": { "text": "No active projects yet. Create one in Clockify to see it here.", "size": "sm", "tone": "muted", "align": "center" } },
+      "emptyLinkBtn": {
+        "type": "Button",
+        "props": { "label": "Open Clockify", "size": "sm", "variant": "secondary", "leadingIcon": "ExternalLink" },
+        "on": { "click": { "action": "open_url", "params": { "url": "https://app.clockify.me", "target": "_blank" } } }
+      },
+      "empty": {
+        "type": "Stack",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["emptyIcon", "emptyMessage", "emptyLinkBtn"],
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/clockify-projects.list_clockify_projects", "not": true },
+            { "$state": "/_errors/clockify-projects.list_clockify_projects", "not": true },
+            { "$state": "/clockify-projects/list_clockify_projects/0", "not": true }
+          ]
+        }
+      },
+
+      "projectDot": {
+        "type": "Dot",
+        "props": { "size": "sm", "tone": { "$computed": "clockify_project_tone", "args": { "value": { "$item": "id" } } } }
+      },
+      "projectNameText": {
+        "type": "Text",
+        "props": { "text": { "$item": "name" }, "size": "sm", "weight": "medium", "tone": { "$cond": { "$item": "_isSample" }, "$then": "muted", "$else": "default" } }
+      },
+      "projectNameRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["projectDot", "projectNameText"] },
+      "projectClientText": {
+        "type": "Caption",
+        "props": { "text": { "$cond": { "$item": "clientName" }, "$then": { "$item": "clientName" }, "$else": "No client" }, "tone": "muted" }
+      },
+      "projectLeftStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["projectNameRow", "projectClientText"] },
+      "projectBillableBadge": {
+        "type": "Badge",
+        "props": {
+          "text": { "$cond": { "$item": "billable" }, "$then": "Billable", "$else": "Non-billable" },
+          "tone": { "$cond": { "$item": "billable" }, "$then": "success", "$else": "muted" },
+          "variant": "soft",
+          "minWidth": "6rem"
+        }
+      },
+      "projectRowMain": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["projectLeftStack", "projectBillableBadge"] },
+      "projectRowDivider": { "type": "Divider", "props": {}, "visible": { "$item": "_isLast", "not": true } },
+      "projectRow": { "type": "Stack", "props": { "gap": "xs" }, "children": ["projectRowMain", "projectRowDivider"] },
+      "list": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["projectRow"],
+        "repeat": { "key": "id", "statePath": "/ui/projectsView" },
+        "visible": { "$state": "/_loading/clockify-projects.list_clockify_projects", "not": true }
+      },
+      "body": { "type": "Body", "props": {}, "children": ["errorRow", "loading", "empty", "list"] },
+
+      "infoCloseBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      },
+      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
+      "infoTitleText": { "type": "Heading", "props": { "text": "About this tile", "level": "h2" } },
+      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
+      "infoDivider": { "type": "Divider", "props": {} },
+      "infoWhatLabel": { "type": "Caption", "props": { "text": "What you're seeing", "tone": "muted", "weight": "semibold" } },
+      "infoWhatText": {
+        "type": "Text",
+        "props": {
+          "text": "Active (non-archived) projects in the Clockify workspace, A to Z, with their client and whether they're billable. Sample projects Clockify seeds every new workspace with (named \"[SAMPLE] …\") are shown last, in muted text.",
+          "size": "sm"
+        }
+      },
+      "infoColorLabel": { "type": "Caption", "props": { "text": "Project colours", "tone": "muted", "weight": "semibold" } },
+      "infoColorText": {
+        "type": "Text",
+        "props": {
+          "text": "The small dot next to each project is a consistent colour per project, not Clockify's own assigned colour — this system has no way to render an arbitrary colour from data, only a fixed palette.",
+          "size": "sm"
+        }
+      },
+      "infoSharedLabel": { "type": "Caption", "props": { "text": "One shared Clockify account", "tone": "muted", "weight": "semibold" } },
+      "infoSharedText": {
+        "type": "Text",
+        "props": {
+          "text": "Clockify connects with a single mySMB-held API key shared across every tenant, not a per-user login — so these projects belong to that one account's workspace.",
+          "size": "sm"
+        }
+      },
+      "infoBody": {
+        "type": "Stack",
+        "props": { "gap": "md" },
+        "children": ["infoWhatLabel", "infoWhatText", "infoColorLabel", "infoColorText", "infoSharedLabel", "infoSharedText"]
+      },
+      "infoCard": { "type": "Card", "props": {}, "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"] },
+      "infoOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "28rem" },
+        "children": ["infoCard"],
+        "visible": { "$state": "/ui/showInfo" },
+        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      }
+    }
+  }
+}
