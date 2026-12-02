@@ -8,11 +8,7 @@ Clockify's API authenticates with a single static API key, sent as the `X-Api-Ke
 
 ## Configuration
 
-No environment variables are required in this plugin — the API key lives server-side in the myHub-hosted MCP gateway (`CLOCKIFY_API_KEY`), not here.
-
-| Variable | Required | Description |
-|---|---|---|
-| *(none)* | — | Server-side static key — nothing to configure in this plugin. |
+No configuration variables are required.
 
 ## Tools
 
