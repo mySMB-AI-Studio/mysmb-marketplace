@@ -103,21 +103,6 @@ const d10 = (v) => new Date(+/-?\d+/.exec(v)[0]).toISOString().slice(0, 10);
     const cut = await run('gl', man('gl'), FX(), { htmlPatch: (h) => h.replace("key: 'Journals', max: 20,", "key: 'Journals', max: 1,") }); await wait(150);
     ok('gl: a feed cut short → completeness fails, the P&L tie is N/A (never a false pass)', /✗ All journals for the period loaded/.test(banner(cut)) && /– Income and expense movement = the Profit and Loss for the same dates — N\/A — the journal feed was cut short/.test(banner(cut)), banner(cut).slice(0, 500));
   }
-  if (!only || only === 'tc') {
-    const FX = () => ({ by_cat: L.pnl, by_cat_cash: L.pnl, pnl: L.pnl, pnl_cash: L.pnl, cats: L.listTrackingCategories, org: L.organisation, connections: L.connections });
-    const t = await run('tc', man('tc'), FX()); await wait(150);
-    const np = E.netProfit(FY, TO, false), cat = L.TRACKING[0];
-    ok('tc: a copy without a category opens on the first one (Region) and refetches only the tracking calls', /Profit and Loss by Region/.test(text(t.doc, '#xk-head')) && t.calls.filter((c) => c.requery).every((c) => /^by_cat/.test(c.id)) && t.calls.some((c) => c.requery && c.params.trackingCategoryID === cat.TrackingCategoryID), t.calls.filter((c) => c.requery).map((c) => c.id));
-    ok('tc: columns North | South | Unassigned | Total', [...t.doc.querySelectorAll('.xk-stmt thead th')].map((x) => x.textContent).slice(1).join('|') === 'North|South|Unassigned|Total');
-    ok('tc: 4/4 checks pass; the Total column\'s net profit = the P&L without tracking', green(t) && /4\/4 checks passed/.test(banner(t)) && new RegExp('the Profit and Loss without tracking.*' + fmt(np) + ' vs ' + fmt(np)).test(banner(t)) && t.errs.length === 0, banner(t).slice(0, 500));
-    const os = t.doc.getElementById('tc-opt'); os.value = 'opt-north'; os.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(30);
-    ok('tc: one option → its column beside the total, no refetch, kept in the display input', [...t.doc.querySelectorAll('.xk-stmt thead th')].map((x) => x.textContent).slice(1).join('|') === 'North|Total' && /opt=opt-north/.test(JSON.parse(t.setInputsLog[t.setInputsLog.length - 1].display).o), [...t.doc.querySelectorAll('.xk-stmt thead th')].map((x) => x.textContent));
-    const tp = (q) => { const r = L.pnl(q); if (q.trackingCategoryID) { const s = r.Reports[0].Rows.find((x) => x.Title === 'Income'); s.Rows[0].Cells[1].Value = '1.00'; } return r; };
-    const tt = await run('tc', man('tc'), Object.assign(FX(), { by_cat: tp })); await wait(150);
-    ok('tc: an option column that does not add up to the total → that check fails, red', /✗ Options \+ Unassigned = the Total column/.test(banner(tt)) && red(tt), banner(tt).slice(0, 400));
-    const none = await run('tc', man('tc'), Object.assign(FX(), { cats: () => ({ TrackingCategories: [] }) })); await wait(80);
-    ok('tc: no tracking categories → says so, no error', /no active tracking categories/.test(body(none)) && none.errs.length === 0, body(none).slice(0, 200));
-  }
   if (!only || only === 'bv') {
     const FX = () => ({ budget_fwd: L.budgetSummary, budget_back: L.budgetSummary, actual: L.pnl, actual_m: L.pnl, budgets: L.listBudgets, org: L.organisation, connections: L.connections });
     const t = await run('bv', man('bv'), FX()); await wait(150);

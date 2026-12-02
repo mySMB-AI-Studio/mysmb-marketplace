@@ -1,6 +1,6 @@
 ---
 name: xero-schedule-report
-description: Set up a Xero Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays".
+description: Set up a Xero Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays", or when a scheduled report's template is not found (retired templates).
 ---
 # Schedule a Xero report
 
@@ -21,3 +21,11 @@ Each run saves a new copy of the report (the workspace keeps no versions of a re
 Never put passwords, bank details, tax file numbers or anyone's pay in the instruction. Schedule a payroll report only for the payroll officer, at the Summary detail level unless they ask for Detail.
 
 Example: "Send me the aged receivables every Friday at 4pm" → slug `xero-aged-receivables`, weekly, weekday 5, 16:00 → `schedule_task_create` → "Scheduled: Xero Aged Receivables, every Friday at 16:00; the next run is on <date>."
+
+**A retired template.** These templates were retired and another template now covers each one. If a request or a scheduled run names a retired slug, `artifact_from_template` can't find it: create the replacement instead, with the same client input and the replacement's name in the title, then tell the user the schedule names a retired report and offer to update it with `schedule_task_update` (new slug in the instruction).
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+| `xero-tracking-category-pnl` | Xero Profit and Loss by Tracking Category | `xero-profit-and-loss` | Columns by tracking category, then the category (leave `tracking` empty) |
+| `xero-cash-position` | Xero Cash Position (P12) | `xero-cash-flow-manager` | Today's balance and the 30-day projection; cash in and out by month is in `xero-cash-summary` |
+| `xero-visualise` | Xero Visualise (P15) | `xero-performance-overview` | 12 months of charts; ratios and targets are in `xero-business-health-scorecard` |

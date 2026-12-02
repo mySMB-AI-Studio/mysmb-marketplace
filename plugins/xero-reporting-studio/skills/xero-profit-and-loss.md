@@ -1,10 +1,10 @@
 ---
 name: xero-profit-and-loss
-description: Build a live, validated Xero Profit and Loss (P06) on the tested report kit — period presets on the organisation's financial year, accrual/cash basis, comparison columns and an organisation picker. Use for "profit and loss", "P&L", "income statement", "net profit", "how much did we make", or a P&L comparison with last year.
+description: Build a live, validated Xero Profit and Loss (P06) on the tested report kit — period presets on the organisation's financial year, accrual/cash basis, comparison columns, columns by tracking category and an organisation picker. Use for "profit and loss", "P&L", "income statement", "net profit", "how much did we make", a P&L comparison with last year, or a P&L by department, location or tracking category.
 ---
 # Profit and Loss (P06)
 
-Use when the user asks for a profit and loss, P&L, income statement, trading statement, net profit, income and expenses for a period, or a P&L comparison with last year. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Profit and Loss**. Template: `xero-reporting-studio` / `xero-profit-and-loss` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_trial_balance`, `list_tracking_categories`, `get_organisation`, `list_connections`).
+Use when the user asks for a profit and loss, P&L, income statement, trading statement, net profit, income and expenses for a period, a P&L comparison with last year, or a P&L by department, location, region or another tracking category. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Profit and Loss**. Template: `xero-reporting-studio` / `xero-profit-and-loss` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_trial_balance`, `list_tracking_categories`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Profit and Loss. Library: Xero Reports Prompt Library v1.2 → Prompts → P06. Delivery: Wave 1 (delivery order 1).
 
@@ -14,7 +14,7 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
 
 ## Date defaults
 
-`from_date` = start of the period asked for (default: the financial-year start from `get_organisation`, e.g. `2026-07-01` for a 30 June year end); `to_date` = end of the period (default `"today"`). Set the display preset `p` to match (`this_fy_td` by default; `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). Comparison dates are set by the kit from the Compare to control; leave their defaults. Leave `tracking` empty unless the user asks for columns by a tracking category: then set it to that category's `TrackingCategoryID` from `list_tracking_categories`. For several comparison periods set display `c` = `periods` and `o` = `np=<1–11>;tf=<m|q|y>` (months, quarters or years). View as is display `pv` (`Client`, `Bookkeeper`, `Practitioner` or `Executive`).
+`from_date` = start of the period asked for (default: the financial-year start from `get_organisation`, e.g. `2026-07-01` for a 30 June year end); `to_date` = end of the period (default `"today"`). Set the display preset `p` to match (`this_fy_td` by default; `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). Comparison dates are set by the kit from the Compare to control; leave their defaults. Leave `tracking` empty: you can't look up tracking category IDs in this chat, so never guess or type one. For a P&L by department, location or another tracking category, tell the user to pick it under Columns by tracking category in the report (a column per option, Unassigned and the Total). For several comparison periods set display `c` = `periods` and `o` = `np=<1–11>;tf=<m|q|y>` (months, quarters or years). View as is display `pv` (`Client`, `Bookkeeper`, `Practitioner` or `Executive`).
 
 ## Members
 
@@ -39,7 +39,7 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
 
 ## Save as
 
-`fileName`: `xero-profit-and-loss.html` · `tags`: ["xero","profit-and-loss","P06","financial-statement"]
+`fileName`: `xero-profit-and-loss.html` · `tags`: ["xero","profit-and-loss","P06","financial-statement","tracking","departments"]
 
 ## QA test script (golden set)
 

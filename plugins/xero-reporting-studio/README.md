@@ -13,7 +13,7 @@ There is no agent in this extension. People open the reports from **Reports → 
 - **Xero GST Summary (BAS)** also reads Xero Payroll (AU) when that connector is installed and connected. Without it, those sections say "not connected" and the rest of the report still works.
 - **Xero Month-End Task List** also reads Xero Payroll (AU) and Xero Assets when those connectors are installed and connected. Without them, those sections say "not connected" and the rest of the report still works.
 
-### Report templates (26)
+### Report templates (24)
 
 | Report | Xero Reports Prompt Library | Template |
 |---|---|---|
@@ -26,12 +26,12 @@ There is no agent in this extension. People open the reports from **Reports → 
 | Xero Business Health Scorecard | P14 | `xero-business-health-scorecard` |
 | Xero Business Overview | P01 | `xero-business-overview` |
 | Xero Cash Flow Manager | P13 | `xero-cash-flow-manager` |
-| Xero Cash Position | P12 | `xero-cash-position` |
 | Xero Cash Summary | P10 | `xero-cash-summary` |
 | Xero Exceptions Dashboard | Added | `xero-exceptions-dashboard` |
 | Xero General Ledger | Added | `xero-general-ledger` |
 | Xero GST Reconciliation | Added | `xero-gst-reconciliation-detail` |
 | Xero Month-End Task List | Added | `xero-month-end-task-list` |
+| Xero Payroll Summary for Client | Added | `xero-payroll-summary-for-client` |
 | Xero Performance Overview | P11 | `xero-performance-overview` |
 | Xero Profit and Loss | P06 | `xero-profit-and-loss` |
 | Xero Purchases Overview | P03 | `xero-purchases-overview` |
@@ -39,18 +39,18 @@ There is no agent in this extension. People open the reports from **Reports → 
 | Xero Reports Catalogue | P04 | `xero-reports-catalog` |
 | Xero Sales Overview | P02 | `xero-sales-overview` |
 | Xero Sales Register | Added | `xero-sales-register` |
-| Xero Profit and Loss by Tracking Category | Added | `xero-tracking-category-pnl` |
 | Xero Trial Balance | Added | `xero-trial-balance` |
 | Xero Unpaid & Aged Accounts | Added | `unpaid-aged-accounts-xero` |
-| Xero Visualise | P15 | `xero-visualise` |
 
 Every report has an organisation picker (when the connection reaches several organisations), period and accounting-basis controls, a choice of detail level, Xero or mySMB styling, Download PDF and Download Excel. The window's Download and Share save a frozen snapshot.
 
-What the Xero API doesn't hold is shown as "N/A — not in source": for example the lodged activity statement (the GST Summary works it out from transactions instead), Xero's Analytics widgets and industry benchmarks.
+What the Xero API doesn't hold is shown as "N/A — not in source": for example the lodged activity statement (the GST Summary works it out from transactions instead) and Xero's Analytics widgets.
+
+**Retired templates (2 Dec 2026).** Three templates were retired because another report covers them: Profit and Loss by Tracking Category (use Xero Profit and Loss → Columns by tracking category), Cash Position (P12: use Xero Cash Flow Manager, and Xero Cash Summary for cash in and out by month) and Visualise (P15: use Xero Performance Overview, and Xero Business Health Scorecard for ratios). Reports already made from them keep working. A schedule that names one builds the replacement (see `xero-schedule-report`).
 
 **Xero Unpaid & Aged Accounts** puts receivables and payables side by side for one organisation, as at today: each contact's open invoices or bills (less unallocated credits, as in Xero) aged by days past the due date, tied to Accounts Receivable and Accounts Payable on the Trial Balance. Each contact has a **Draft email** button: a payment reminder (customers) or a note listing the bills being processed (suppliers), signed with the organisation's name, to review and open in Outlook or copy. Nothing is sent from the report.
 
-### Skills (29)
+### Skills (27)
 
 - **`xero-report-foundation`**: how to make any of the reports, the controls, the validation rules and the connector facts. Load it first.
 - **One skill per report** (the template's name): its inputs, defaults, checks and tested document. mySidekick uses them to create a report from its template with `artifact_from_template`.

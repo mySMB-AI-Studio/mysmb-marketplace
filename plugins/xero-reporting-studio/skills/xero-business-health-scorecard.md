@@ -4,7 +4,7 @@ description: Build a live, validated Xero Business health scorecard (P14) on the
 ---
 # Business Health Scorecard (P14)
 
-Use when the user asks for a business health scorecard, a health score, a KPI scorecard against targets, or how the business is tracking against its targets. Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Business Health Scorecard**. Template: `xero-reporting-studio` / `xero-business-health-scorecard` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_balance_sheet`, `get_organisation`, `list_connections`).
+Use when the user asks for a business health scorecard, a health score, a KPI scorecard against targets, how the business is tracking against its targets, or financial ratios (current, quick or debt ratio, return on assets or equity). Load `xero-report-foundation` first and follow its *Build a kit report* steps. Report title: **Xero Business Health Scorecard**. Template: `xero-reporting-studio` / `xero-business-health-scorecard` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. The report reads the `xero-api` connector (`get_profit_and_loss`, `get_balance_sheet`, `get_organisation`, `list_connections`).
 
 Xero location: Reporting → Business health scorecard. Library: Xero Reports Prompt Library v1.2 → Prompts → P14. Delivery: Wave 2 (delivery order 12).
 
@@ -38,7 +38,7 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
 
 ## Save as
 
-`fileName`: `xero-business-health-scorecard.html` · `tags`: ["xero","business-health-scorecard","P14","analytics"]
+`fileName`: `xero-business-health-scorecard.html` · `tags`: ["xero","business-health-scorecard","P14","analytics","kpis","ratios"]
 
 ## QA test script (golden set)
 

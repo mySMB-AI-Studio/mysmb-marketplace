@@ -232,29 +232,6 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
       ok('pf: month-end receivables differing between the two Balance Sheets → Fail', /✗ Receivables and payables at 2026-08-31 agree/.test(banner(fb)), banner(fb).slice(0, 400)); }
     ok('pf: end month = end of last financial year → refetch Jul 2025–Jun 2026', f.calls.some((x) => x.requery && /^pnl_12/.test(x.id) && x.params.fromDate === '2026-06-01' && x.params.toDate === '2026-06-30') && f.calls.some((x) => x.requery && x.id === 'pnl_total' && x.params.fromDate === '2025-07-01') && green(f), f.calls.filter((x) => x.requery).map((x) => x.id + ':' + x.params.fromDate));
   }
-  if (!only || only === 'cp') {
-    // ---------------- P12 Cash position ----------------
-    const CP = (extra) => Object.assign({ bs_12: L.bs, bank: L.bankSummary, bank_total: L.bankSummary, bank_prior: L.bankSummary, receivables: L.listInvoices, payables: L.listInvoices, org: L.organisation, connections: L.connections }, extra || {});
-    { const q = await run('cp', man('cp'), CP()); await wait(80);
-      const pr = L.bankSummary({ fromDate: '2024-09-01', toDate: '2025-08-31' }).Reports[0].Rows[1].Rows.find((r) => r.RowType === 'SummaryRow').Cells.map((c) => +c.Value || 0);
-      const card = [...q.doc.querySelectorAll('.xk-widget')].find((w) => /Cash in vs cash out/.test(w.textContent)), md = (v) => '$' + Math.round(Math.abs(v)).toLocaleString('en-AU');
-      ok('cp: Cash in vs cash out shows the same 12 months a year earlier and the change (prior-year Bank Summary)', q.calls.some((x) => x.id === 'bank_prior' && x.params.fromDate === '2024-09-01' && x.params.toDate === '2025-08-31') && card && card.textContent.includes('Prior year: in ' + md(pr[2])) && card.querySelectorAll('.chip').length === 2 && /✓ Prior-year Bank Summary loaded/.test(banner(q)), [card && card.textContent.slice(0, 160), pr[2]]);
-      ok('cp: Net cash flow card shows last year\u2019s net and the change', [...q.doc.querySelectorAll('.xk-widget')].some((w) => /Net cash flow/.test(w.textContent) && /Prior: .* · a year earlier/.test(w.textContent) && w.querySelector('.chip')));
-      const pm = q.doc.getElementById('xk-opt-pm'); pm.value = 'y'; pm.dispatchEvent(new q.w.Event('change')); await q.settle(); await wait(150);
-      ok('cp: Prior year on the chart → the same months a year earlier are fetched and drawn', q.calls.filter((x) => x.id === 'bank' && x.params.fromDate >= '2024-09-01' && x.params.toDate <= '2025-08-31').length === 12 && /Cash in \(prior year\)/.test(text(q.doc, '#cp-io')) && green(q), [q.calls.filter((x) => x.id === 'bank').length, banner(q).slice(0, 200)]); }
-    const p = await run('cp', man('cp'), CP()); await wait(80);
-    const cash = L.r2(E.bankBalance('090', '2026-08-31') + E.bankBalance('091', '2026-08-31'));
-    const md = (v) => (v < 0 ? '(' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-AU') + (v < 0 ? ')' : '');
-    const wd = (t) => [...p.doc.querySelectorAll('.xk-widget')].find((x) => x.querySelector('h3').textContent === t);
-    ok('cp: cash balance at the end of last month = the books', wd('Cash balance').querySelector('.cur').textContent === md(cash), [md(cash), wd('Cash balance').textContent.slice(0, 120)]);
-    ok('cp: 12 Bank Summary calls, one per month (Sep 2025–Aug 2026)', p.calls.filter((x) => x.id === 'bank' && x.requery).length === 12 && p.calls.some((x) => x.id === 'bank' && x.requery && x.params.fromDate === '2025-09-01' && x.params.toDate === '2025-09-30'), p.calls.filter((x) => x.id === 'bank').map((x) => x.params.fromDate));
-    ok('cp: every check passes (Σ months = 12-month Bank Summary, BS cash = Bank Summary closing, doughnuts, prior year), green', green(p) && /7\/7 checks passed/.test(banner(p)) && p.errs.length === 0, banner(p));
-    ok('cp: receivables and payables ageing doughnuts drawn', p.doc.querySelector('#cp-rec svg') && p.doc.querySelector('#cp-pay svg'));
-    const p2 = await run('cp', man('cp'), CP({ bank_total: tamper(L.bankSummary, (rows) => { rows[1].Rows[rows[1].Rows.length - 1].Cells[2].Value = '1.00'; }) })); await wait(80);
-    ok('cp: 12-month Bank Summary disagrees with the months → Fail', /✗ Monthly cash in \/ out = the Bank Summary for the 12 months/.test(banner(p2)) && red(p2), banner(p2).slice(0, 300));
-    const p3 = await run('cp', man('cp'), CP({ bs_12: (q) => L.bs(Object.assign({}, q, { periods: 2 })) })); await wait(80);
-    ok('cp: fewer month-end columns → check fails', /✗ Xero returned 12 month-end balances/.test(banner(p3)), banner(p3).slice(0, 300));
-  }
   if (!only || only === 'hs') {
     // ---------------- P14 Business health scorecard ----------------
     const HS = (extra) => Object.assign({ pnl: L.pnl, pnl_prev: L.pnl, pnl_cash: L.pnl, pnl_prev_cash: L.pnl, bs: L.bs, org: L.organisation, connections: L.connections }, extra || {});
@@ -293,51 +270,6 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('hs: Current Year Earnings movement disagrees → Fail', /✗ Net profit for Aug 2026 = the movement in Current Year Earnings/.test(banner(h3)), banner(h3).slice(0, 300));
     await set(h, 'xk-view', 'actuals');
     ok('hs: Actuals mode hides targets and status', !/Importance/.test(text(h.doc, '.xk-grid thead')) && /Aug 2026/.test(text(h.doc, '.xk-grid thead')));
-  }
-  if (!only || only === 'vz') {
-    // ---------------- P15 Visualise ----------------
-    const VZ = (extra) => Object.assign({ pnl_12: L.pnl, bs_12: L.bs, bank: L.bankSummary, transfers: L.listBankTransfers, pnl_total: L.pnl, pnl_12_cash: L.pnl, pnl_total_cash: L.pnl, org: L.organisation, connections: L.connections }, extra || {});
-    { const vc = await run('vz', man('vz'), VZ()); await wait(30); { const a = vc.doc.querySelector('input[name="xk-basis"][value="Cash"]'); a.checked = true; a.dispatchEvent(new vc.w.Event('change')); await vc.settle(); await wait(30); }
-      ok('vz: Accounting method Cash → the cash-basis 12 months; months still re-add to the 12-month P&L; green', vc.calls.some((x) => x.id === 'pnl_12_cash' && x.params.paymentsOnly === true) && /✓ .*re-add/.test(banner(vc)) && green(vc) && /Cash basis/.test(text(vc.doc, '#xk-foot')), banner(vc).slice(0, 300)); }
-    const v = await run('vz', man('vz'), VZ());
-    ok('vz: Profitability tab — "Income vs Expenses · Monthly ending 31 August 2026", 12 months', /Income vs Expenses · Monthly ending 31 August 2026/.test(body(v)) && v.doc.querySelectorAll('#vz-ch rect').length === 24, body(v).slice(0, 200));
-    ok('vz: checks pass (12 columns, months re-add to the 12-month P&L), green', green(v) && /2\/2 checks passed/.test(banner(v)), banner(v));
-    ok('vz: no Bank Summary calls until the Cash tab is opened', !v.calls.some((x) => x.id === 'bank' && x.requery));
-    const g = v.doc.getElementById('vz-g'); g.value = 'np'; g.dispatchEvent(new v.w.Event('change')); await v.settle();
-    ok('vz: graph picker → Net profit (display only)', /Net profit · Monthly ending/.test(body(v)) && /(^|;)g=np/.test(JSON.parse(v.setInputsLog[v.setInputsLog.length - 1].display).o), body(v).slice(0, 120));
-    v.doc.querySelector('.xk-chip[data-chip="perf"]').click(); await v.settle();
-    ok('vz: insight chip answers from the numbers', text(v.doc, '#vz-ins').includes('net profit was $' + Math.round(E.netProfit('2025-09-01', '2026-08-31')).toLocaleString('en-AU') + ' on income of'), text(v.doc, '#vz-ins'));
-    v.doc.querySelector('.xk-tab[data-v="cash"]').click(); await v.settle(); await wait(80);
-    ok('vz: Cash tab → 12 monthly Bank Summary calls, cash in / out / net chart', v.calls.filter((x) => x.id === 'bank' && x.requery).length === 12 && v.doc.querySelector('#vz-ch svg') && /✓ Every month of the Bank Summary loaded/.test(banner(v)), [v.calls.filter((x) => x.id === 'bank').length, banner(v).slice(0, 300)]);
-    { const tr = L.listBankTransfers({}).BankTransfers.filter((t) => t.DateString.slice(0, 7) === '2026-08').reduce((a, t) => a + t.Amount, 0), bs = L.bankSummary({ fromDate: '2026-08-01', toDate: '2026-08-31' }).Reports[0].Rows[1].Rows.find((r) => r.RowType === 'SummaryRow').Cells.map((c) => +c.Value || 0);
-      const tips = [...v.doc.querySelectorAll('#vz-ch svg rect title')].map((t) => t.textContent), aug = tips.find((t) => /^Cash in · Aug/.test(t));
-      ok('vz: Cash — transfers between your own accounts are taken out of cash in (Aug = Bank Summary received − transfers)', tr > 0 && !!aug && aug.endsWith('$' + Math.round(bs[2] - tr).toLocaleString('en-AU')) && /✓ Transfers between your accounts loaded/.test(banner(v)), [aug, bs[2], tr]); }
-    const ac = v.doc.getElementById('vz-acct'); ac.value = 'Business Savings Account'; ac.dispatchEvent(new v.w.Event('change')); await v.settle();
-    ok('vz: bank account subset (no refetch)', /Business Savings Account/.test(v.doc.getElementById('vz-acct').selectedOptions[0].textContent) && v.calls.filter((x) => x.id === 'bank' && x.requery).length === 12);
-    v.doc.querySelector('.xk-tab[data-v="accounts"]').click(); await v.settle();
-    const ct = v.doc.getElementById('vz-ct'); ct.value = 'stacked'; ct.dispatchEvent(new v.w.Event('change')); await v.settle();
-    { const pickv = async (id, val) => { const el = v.doc.getElementById(id); el.value = val; el.dispatchEvent(new v.w.Event('change')); await v.settle(); await v.settle(); };
-      await pickv('vz-src', 'bs'); ok('vz: Accounts — Balance Sheet totals (Total Assets, Total Liabilities, Net Assets, Bank)', /Balance Sheet totals · Monthly ending/.test(body(v)) && ['Total Assets', 'Total Liabilities', 'Net Assets', 'Bank'].every((n) => text(v.doc, '#vz-ch').includes(n)), text(v.doc, '#vz-ch').slice(0, 200));
-      await pickv('vz-acc', 'Business Cheque Account'); await pickv('vz-acc2', 'Accounts Receivable');
-      ok('vz: Accounts — up to three accounts together (Balance Sheet accounts)', /Business Cheque Account, Accounts Receivable · Monthly ending/.test(body(v)) && !!v.doc.getElementById('vz-acc3'), body(v).slice(0, 200));
-      await pickv('vz-ct', 'bar'); ok('vz: Accounts — Bar chart (horizontal, a row per month)', v.doc.querySelectorAll('#vz-ch svg rect').length >= 12 && /Sep/.test(text(v.doc, '#vz-ch svg')));
-      await pickv('vz-ct', 'area'); ok('vz: Accounts — Area chart', !!v.doc.querySelector('#vz-ch svg polygon'));
-      await pickv('vz-acc', ''); await pickv('vz-acc2', ''); await pickv('vz-src', 'pl'); await pickv('vz-ct', 'stacked'); }
-    ok('vz: Accounts tab — stacked P&L totals, chart-type toggle', /Profit and Loss totals · Monthly ending/.test(body(v)) && v.doc.querySelector('#vz-ch svg') && v.doc.getElementById('vz-ct').value === 'stacked');
-    v.doc.querySelector('.xk-tab[data-v="kpis"]').click(); await v.settle();
-    { const pickv = async (id, val) => { const el = v.doc.getElementById(id); el.value = val; el.dispatchEvent(new v.w.Event('change')); await v.settle(); await v.settle(); };
-      for (const [id, name] of [['roa', 'Return on assets'], ['roe', 'Return on equity'], ['debt', 'Debt ratio']]) { await pickv('vz-k', id); ok('vz: KPIs — ' + name + ' with its formula', new RegExp(name + ' · Monthly ending').test(body(v)) && !!v.doc.querySelector('#vz-ch svg polyline'), body(v).slice(0, 200)); }
-      await pickv('vz-k', 'dcd'); ok('vz: KPIs — debtors days and creditors days on one graph', v.doc.querySelectorAll('#vz-ch svg polyline').length === 2, v.doc.querySelectorAll('#vz-ch svg polyline').length);
-      await pickv('vz-k', 'dd'); }
-    ok('vz: KPIs tab — debtors days with its formula', /Formula: Debtors days = Accounts receivable ÷ total income × days in month/.test(body(v)) && /ℹ The ratio shows its formula \(information\)/.test(banner(v)));
-    v.doc.querySelector('.xk-tab[data-v="benchmarks"]').click(); await v.settle();
-    ok('vz: Industry benchmarks without a benchmark → N/A with how to add one (not a failure)', /N\/A — industry benchmarks are not in the Xero API/.test(body(v)) && green(v) && /– Benchmark comparison states its source — No benchmark provided/.test(banner(v)), banner(v).slice(0, 400));
-    const vb = await run('vz', Object.assign(man('vz'), { inputs: man('vz').inputs.map((i) => i.name === 'bench' ? Object.assign({}, i, { default: '{"gpm":{"low":0.3,"high":0.4,"source":"ATO small business benchmarks 2024"}}' }) : i) }), VZ(), { htmlPatch: (x) => x.replace("bench: '{}'", "bench: '{\"gpm\":{\"low\":0.3,\"high\":0.4,\"source\":\"ATO small business benchmarks 2024\"}}'").replace('\\"v\\":\\"profitability\\"', '\\"v\\":\\"benchmarks\\"').replace('"v":"profitability"', '"v":"benchmarks"') });
-    ok('vz: benchmark band with its source', /Benchmark: 30\.0% – 40\.0% · source: ATO small business benchmarks 2024/.test(body(vb)) && /✓ Benchmark comparison states its source/.test(banner(vb)), body(vb).slice(0, 400));
-    v.doc.querySelector('.xk-tab[data-v="external"]').click(); await v.settle();
-    ok('vz: External data without figures → N/A with how to add them', /N\/A — no external data yet/.test(body(v)));
-    const vx = await run('vz', man('vz'), VZ(), { htmlPatch: (x) => x.replace("ext: '{}'", "ext: '{\"Staff employed\":{\"2026-07\":12,\"2026-08\":13}}'").replace('"v":"profitability"', '"v":"external"') });
-    ok('vz: External data series plotted beside income', /Metric:/.test(body(vx)) && vx.doc.querySelector('#vz-ch svg') && vx.doc.querySelector('#vz-ch2 svg'), body(vx).slice(0, 200));
   }
   if (!only || only === 'cs') {
     // ---------------- P10 Cash Summary ----------------
