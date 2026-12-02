@@ -1,221 +1,752 @@
 {
-  "id": "teamwork-milestones",
-  "title": "Teamwork — Milestones",
-  "description": "Teamwork.com milestones, grouped by due-date status (Late, Today, Upcoming, Completed), with the project and the person responsible.",
+  "branding": {
+    "color": "#0b5fff"
+  },
   "category": "productivity",
-  "tags": ["teamwork", "milestones", "project-management"],
-  "keywords": ["teamwork", "milestones", "due date", "project plan"],
-  "connectorsUsed": ["teamwork"],
+  "connectorsUsed": [
+    "teamwork"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "teamwork",
+    "params": {
+      "page": 1,
+      "page_size": 100,
+      "status": [
+        "all"
+      ]
+    },
+    "tool": "list_milestones"
+  },
+  "description": "Teamwork.com milestones, grouped by due-date status (Late, Today, Upcoming, Completed), with the project and the person responsible.",
+  "id": "teamwork-milestones",
+  "keywords": [
+    "teamwork",
+    "milestones",
+    "due date",
+    "project plan"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 6 },
-    "min": { "colSpan": 5, "rowSpan": 4 },
-    "max": { "colSpan": 10, "rowSpan": 9 }
-  },
-  "branding": { "color": "#0b5fff" },
-  "dataProvider": {
-    "mcp": "teamwork",
-    "tool": "list_milestones",
-    "params": { "status": ["all"], "page_size": 100, "page": 1 }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 9
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "errorBanner",
+          "loading",
+          "emptyForTab",
+          "list"
+        ],
         "props": {},
-        "children": ["header", "sub", "headerDivider", "tabBar", "tabDivider", "body", "footerDivider", "footer"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "sub",
+          "headerDivider",
+          "tabBar",
+          "tabDivider",
+          "body",
+          "footerDivider",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/teamwork/list_milestones/milestones": [
-            { "action": "teamwork.list_people", "params": { "page_size": 250 } },
-            { "action": "teamwork.list_projects", "params": { "project_statuses": ["active"], "page_size": 50, "page": 1 } },
             {
-              "action": "setState",
+              "action": "teamwork.list_people",
               "params": {
-                "statePath": "/ui/activeTab",
-                "value": { "$cond": { "$state": "/ui/activeTab" }, "$then": { "$state": "/ui/activeTab" }, "$else": "upcoming" }
+                "page_size": 250
+              }
+            },
+            {
+              "action": "teamwork.list_projects",
+              "params": {
+                "page": 1,
+                "page_size": 50,
+                "project_statuses": [
+                  "active"
+                ]
               }
             }
           ]
         }
       },
-
-      "titleIcon": { "type": "Icon", "props": { "name": "Milestone", "tone": "brand", "size": "sm" } },
-      "title": { "type": "Heading", "props": { "text": "Milestones", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Key project checkpoints" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
-      "refreshBtn": {
-        "type": "IconButton",
-        "props": { "name": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
-        "on": { "click": { "action": "teamwork.list_milestones", "params": { "status": ["all"], "page_size": 100, "page": 1 } } }
-      },
-      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "refreshBtn"] },
-      "sub": { "type": "Text", "props": { "text": "Who's responsible for each checkpoint", "size": "xs", "tone": "muted" } },
-      "headerDivider": { "type": "Divider", "props": {} },
-
-      "lateTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Late ({n})",
-              "n": { "$computed": "count", "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": "late", "value": { "$state": "/teamwork/list_milestones/milestones" } } } } }
-            }
-          },
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "late" }, "$then": "info", "$else": "default" }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "late" } } }
-      },
-      "todayTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Today ({n})",
-              "n": { "$computed": "count", "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": "today", "value": { "$state": "/teamwork/list_milestones/milestones" } } } } }
-            }
-          },
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "today" }, "$then": "info", "$else": "default" }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "today" } } }
-      },
-      "upcomingTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Upcoming ({n})",
-              "n": { "$computed": "count", "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": "upcoming", "value": { "$state": "/teamwork/list_milestones/milestones" } } } } }
-            }
-          },
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "upcoming" }, "$then": "info", "$else": "default" }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "upcoming" } } }
-      },
       "completedTabBtn": {
-        "type": "Button",
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/activeTab",
+              "value": "completed"
+            }
+          }
+        },
         "props": {
           "label": {
             "$computed": "fmt",
             "args": {
-              "pattern": "Completed ({n})",
-              "n": { "$computed": "count", "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": "completed", "value": { "$state": "/teamwork/list_milestones/milestones" } } } } }
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$computed": "filter_by",
+                    "args": {
+                      "equals": "completed",
+                      "field": "status",
+                      "value": {
+                        "$state": "/teamwork/list_milestones/milestones"
+                      }
+                    }
+                  }
+                }
+              },
+              "pattern": "Completed ({n})"
             }
           },
           "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "completed" }, "$then": "info", "$else": "default" }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "completed" } } }
-      },
-      "tabBar": { "type": "Row", "props": { "gap": "xs", "wrap": true }, "children": ["lateTabBtn", "todayTabBtn", "upcomingTabBtn", "completedTabBtn"] },
-      "tabDivider": { "type": "Divider", "props": {} },
-
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load milestones: ${/_errors/teamwork.list_milestones}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/teamwork.list_milestones" }
-      },
-      "loading1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "loading2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["loading1", "loading2"],
-        "visible": { "$state": "/_loading/teamwork.list_milestones" }
-      },
-
-      "mDate": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "format_date", "args": { "value": { "$item": "deadline" } } }, "tone": "warning", "weight": "semibold" }
-      },
-      "mName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "semibold" } },
-      "mStatusBadge": {
-        "type": "Badge",
-        "props": {
-          "text": { "$item": "status" },
-          "variant": "soft",
           "tone": {
-            "$cond": { "$item": "status", "eq": "late" },
-            "$then": "destructive",
-            "$else": { "$cond": { "$item": "status", "eq": "today" }, "$then": "warning", "$else": { "$cond": { "$item": "status", "eq": "completed" }, "$then": "success", "$else": "info" } }
-          }
-        }
-      },
-      "mBreadcrumbIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "info", "size": "xs" } },
-      "mBreadcrumbText": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": { "$computed": "teamwork_project_name_by_id", "args": { "projects": { "$state": "/teamwork/list_projects/projects" }, "id": { "$item": "projectId" } } },
-            "$then": { "$computed": "teamwork_project_name_by_id", "args": { "projects": { "$state": "/teamwork/list_projects/projects" }, "id": { "$item": "projectId" } } },
-            "$else": "Unknown project"
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "completed"
+            },
+            "$else": "default",
+            "$then": "info"
           },
-          "tone": "info"
-        }
-      },
-      "mBreadcrumb": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["mBreadcrumbIcon", "mBreadcrumbText"] },
-      "mNameRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["mName", "mStatusBadge"] },
-      "mNameStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["mDate", "mNameRow", "mBreadcrumb"] },
-      "mLeft": { "type": "Row", "props": { "align": "center", "gap": "sm", "grow": true }, "children": ["mNameStack"] },
-      "mResponsibleAvatar": {
-        "type": "Avatar",
-        "props": {
-          "size": "sm",
-          "tone": "accent",
-          "imageUrl": {
-            "$computed": "teamwork_person_avatar_by_id",
-            "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "responsiblePartyIds/0" } }
-          },
-          "initials": {
-            "$computed": "teamwork_person_initials_by_id",
-            "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "responsiblePartyIds/0" } }
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "completed"
+            },
+            "$else": "secondary",
+            "$then": "primary"
           }
-        }
-      },
-      "mRow": {
-        "type": "Row",
-        "props": { "align": "center", "justify": "between", "gap": "sm" },
-        "children": ["mLeft", "mResponsibleAvatar"],
-        "visible": { "$item": "status", "eq": { "$state": "/ui/activeTab" } }
-      },
-
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["mRow"],
-        "repeat": { "key": "id", "statePath": "/teamwork/list_milestones/milestones" }
+        },
+        "type": "Button"
       },
       "emptyForTab": {
+        "props": {
+          "message": "No milestones in this group."
+        },
         "type": "Empty",
-        "props": { "message": "No milestones in this group." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/teamwork.list_milestones", "not": true },
+            {
+              "$state": "/_loading/teamwork.list_milestones",
+              "not": true
+            },
             {
               "$computed": "count",
-              "args": { "value": { "$computed": "filter_by", "args": { "field": "status", "equals": { "$state": "/ui/activeTab" }, "value": { "$state": "/teamwork/list_milestones/milestones" } } } },
+              "args": {
+                "value": {
+                  "$computed": "filter_by",
+                  "args": {
+                    "equals": {
+                      "$cond": {
+                        "$state": "/ui/activeTab"
+                      },
+                      "$else": "upcoming",
+                      "$then": {
+                        "$state": "/ui/activeTab"
+                      }
+                    },
+                    "field": "status",
+                    "value": {
+                      "$state": "/teamwork/list_milestones/milestones"
+                    }
+                  }
+                }
+              },
               "eq": 0
             }
           ]
         }
       },
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "loading", "emptyForTab", "list"] },
-
-      "footerDivider": { "type": "Divider", "props": {} },
-      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
-      "footerNote": { "type": "Text", "props": { "text": "Live from your connected Teamwork.com account.", "size": "xs", "tone": "muted" } },
-      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
-    }
-  }
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load milestones: ${/_errors/teamwork.list_milestones}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/teamwork.list_milestones"
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Key project checkpoints"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "footerIcon",
+          "footerNote"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerIcon": {
+        "props": {
+          "name": "Info",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "footerNote": {
+        "props": {
+          "size": "xs",
+          "text": "Live from your connected Teamwork.com account.",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "header": {
+        "children": [
+          "titleGroup",
+          "refreshBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "lateTabBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/activeTab",
+              "value": "late"
+            }
+          }
+        },
+        "props": {
+          "label": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$computed": "filter_by",
+                    "args": {
+                      "equals": "late",
+                      "field": "status",
+                      "value": {
+                        "$state": "/teamwork/list_milestones/milestones"
+                      }
+                    }
+                  }
+                }
+              },
+              "pattern": "Late ({n})"
+            }
+          },
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "late"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "late"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "list": {
+        "children": [
+          "mRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/teamwork/list_milestones/milestones"
+        },
+        "type": "Stack"
+      },
+      "loading": {
+        "children": [
+          "loading1",
+          "loading2"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/teamwork.list_milestones"
+        }
+      },
+      "loading1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "loading2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "mBreadcrumb": {
+        "children": [
+          "mBreadcrumbIcon",
+          "mBreadcrumbText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "mBreadcrumbIcon": {
+        "props": {
+          "name": "Folder",
+          "size": "xs",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "mBreadcrumbText": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$computed": "teamwork_project_name_by_id",
+              "args": {
+                "id": {
+                  "$item": "projectId"
+                },
+                "projects": {
+                  "$state": "/teamwork/list_projects/projects"
+                }
+              }
+            },
+            "$else": "Unknown project",
+            "$then": {
+              "$computed": "teamwork_project_name_by_id",
+              "args": {
+                "id": {
+                  "$item": "projectId"
+                },
+                "projects": {
+                  "$state": "/teamwork/list_projects/projects"
+                }
+              }
+            }
+          },
+          "tone": "info"
+        },
+        "type": "Caption"
+      },
+      "mDate": {
+        "props": {
+          "text": {
+            "$computed": "format_date",
+            "args": {
+              "value": {
+                "$item": "deadline"
+              }
+            }
+          },
+          "tone": "warning",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "mLeft": {
+        "children": [
+          "mNameStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "mName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "mNameRow": {
+        "children": [
+          "mName",
+          "mStatusBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "mNameStack": {
+        "children": [
+          "mDate",
+          "mNameRow",
+          "mBreadcrumb"
+        ],
+        "props": {
+          "gap": "none",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "mResponsibleAvatar": {
+        "props": {
+          "imageUrl": {
+            "$computed": "teamwork_person_avatar_by_id",
+            "args": {
+              "id": {
+                "$item": "responsiblePartyIds/0"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "initials": {
+            "$computed": "teamwork_person_initials_by_id",
+            "args": {
+              "id": {
+                "$item": "responsiblePartyIds/0"
+              },
+              "people": {
+                "$state": "/teamwork/list_people/people"
+              }
+            }
+          },
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Avatar"
+      },
+      "mRow": {
+        "children": [
+          "mLeft",
+          "mResponsibleAvatar"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "status",
+          "eq": {
+            "$cond": {
+              "$state": "/ui/activeTab"
+            },
+            "$else": "upcoming",
+            "$then": {
+              "$state": "/ui/activeTab"
+            }
+          }
+        }
+      },
+      "mStatusBadge": {
+        "props": {
+          "text": {
+            "$item": "status"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "status",
+              "eq": "late"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "status",
+                "eq": "today"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "status",
+                  "eq": "completed"
+                },
+                "$else": "info",
+                "$then": "success"
+              },
+              "$then": "warning"
+            },
+            "$then": "destructive"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "refreshBtn": {
+        "on": {
+          "click": {
+            "action": "teamwork.list_milestones",
+            "params": {
+              "page": 1,
+              "page_size": 100,
+              "status": [
+                "all"
+              ]
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Refresh",
+          "name": "RefreshCw",
+          "size": "sm"
+        },
+        "type": "IconButton"
+      },
+      "sub": {
+        "props": {
+          "size": "xs",
+          "text": "Who's responsible for each checkpoint",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "tabBar": {
+        "children": [
+          "lateTabBtn",
+          "todayTabBtn",
+          "upcomingTabBtn",
+          "completedTabBtn"
+        ],
+        "props": {
+          "gap": "xs",
+          "wrap": true
+        },
+        "type": "Row"
+      },
+      "tabDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Milestones"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Milestone",
+          "size": "sm",
+          "tone": "brand"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "todayTabBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/activeTab",
+              "value": "today"
+            }
+          }
+        },
+        "props": {
+          "label": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$computed": "filter_by",
+                    "args": {
+                      "equals": "today",
+                      "field": "status",
+                      "value": {
+                        "$state": "/teamwork/list_milestones/milestones"
+                      }
+                    }
+                  }
+                }
+              },
+              "pattern": "Today ({n})"
+            }
+          },
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": "default",
+            "$then": "info"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "today"
+            },
+            "$else": "secondary",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "upcomingTabBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/activeTab",
+              "value": "upcoming"
+            }
+          }
+        },
+        "props": {
+          "label": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$computed": "filter_by",
+                    "args": {
+                      "equals": "upcoming",
+                      "field": "status",
+                      "value": {
+                        "$state": "/teamwork/list_milestones/milestones"
+                      }
+                    }
+                  }
+                }
+              },
+              "pattern": "Upcoming ({n})"
+            }
+          },
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "late"
+            },
+            "$else": {
+              "$cond": {
+                "$state": "/ui/activeTab",
+                "eq": "today"
+              },
+              "$else": {
+                "$cond": {
+                  "$state": "/ui/activeTab",
+                  "eq": "completed"
+                },
+                "$else": "info",
+                "$then": "default"
+              },
+              "$then": "default"
+            },
+            "$then": "default"
+          },
+          "variant": {
+            "$cond": {
+              "$state": "/ui/activeTab",
+              "eq": "late"
+            },
+            "$else": {
+              "$cond": {
+                "$state": "/ui/activeTab",
+                "eq": "today"
+              },
+              "$else": {
+                "$cond": {
+                  "$state": "/ui/activeTab",
+                  "eq": "completed"
+                },
+                "$else": "primary",
+                "$then": "secondary"
+              },
+              "$then": "secondary"
+            },
+            "$then": "secondary"
+          }
+        },
+        "type": "Button"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "teamwork",
+    "milestones",
+    "project-management"
+  ],
+  "title": "Teamwork — Milestones"
 }
