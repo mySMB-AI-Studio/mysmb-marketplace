@@ -66,10 +66,12 @@ Open the PR only when `npm run roundtrip` and `validate.ts` both pass.
   - **Report document + dataBindings ≤ 35,000 tokens** (counted with `@anthropic-ai/tokenizer`). QuickBooks Forecasts, which works in QA, counts about 35,300 on the same tokenizer. That's why each report carries only the kit parts it uses — and why new features should stay lean.
   - Both limits are enforced by `gen-xero.js` and `roundtrip.js`.
 - **The save check** is a plain text match on `MyHubReport.onData`. The kit calls it in full.
-- **Bindings from other connectors** (e.g. `xero-payroll-au`, `xero-assets`) work like any other binding. Declare them in `cfg.sources` (`{ bindingId: { name: 'Xero Payroll AU', optional: true } }`):
+- **Bindings from other connectors** (e.g. `xero-payroll-au-api`, `xero-assets`) work like any other binding. Declare them in `cfg.sources` (`{ bindingId: { name: 'Xero Payroll AU API', extension: 'Xero Official', optional: true } }`):
   - a missing connection then names that connector;
   - only the main Xero connection raises the top "Connect Xero" banner;
-  - an optional source that fails is an N/A line, not a red banner.
+  - an optional source that fails is an N/A line, not a red banner;
+  - `extension` names the extension that ships the connector when it is not the connector's own: "Xero Payroll AU API is not connected — add the Xero Official extension and connect Xero Payroll AU API".
+- **Chained fans** (`fanChain: true`, the Payroll Summary): a fan's list may depend on another fan's results (payslips once their pay run is in) or grow a page at a time (timesheets). The kit runs the fans again after each round and keeps the items already loaded; `fanTries` sets the HTTP 429 retries (default 3). This code, and the `extension` message, sit between `/* fanx: */` and `/* ext: */` markers that kit-prune.js removes from every report that doesn't use them, so the other documents don't change.
 
   Both connectors accept `xero_tenant_id`. Bind the organisation input to them too, or a report could mix two organisations' data.
 - **Every document checks itself.** The agent retypes the document when it saves it, and in QA it once turned `isFinite` into `isfinite`. The skeleton's last script hashes the kit and the config from `render:` on (whitespace ignored; the agent edits only the defaults above it) and compares the result with the sum `build.js` embeds. A damaged copy shows a red "This copy of the report is damaged" line at once, and the kit adds a failed check. `test-conformance.js` checks a good copy passes and a one-character change is caught on every report.

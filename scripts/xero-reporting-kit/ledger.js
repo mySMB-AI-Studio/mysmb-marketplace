@@ -358,6 +358,23 @@ function listTimesheets(p) {
     .map(([TimesheetID, EmployeeID, a, b, Status, Hours]) => ({ TimesheetID, EmployeeID, StartDate: msDate(a), EndDate: msDate(b), Status, Hours }));
   return page(ts, p, 'Timesheets');
 }
+// get_pay_run: the run with one payslip per employee (wages, tax, super and net pay split 50 / 30 / 20), so the run's totals = Σ its payslips.
+function getPayRun(p) {
+  auOnly(p); if (!p.payRunId) throw new Error('"payRunId" is not a valid path value');
+  const r = listPayRuns(Object.assign({}, p, { page: 1 })).PayRuns.find((x) => x.PayRunID === p.payRunId); if (!r) throw new Error('Xero API GET https://api.xero.com/payroll.xro/1.0/PayRuns/' + p.payRunId + ' 404');
+  const split = (v) => { const a = [r2(v * 0.5), r2(v * 0.3)]; a.push(r2(v - a[0] - a[1])); return a; }, W = split(r.Wages), T = split(r.Tax), S = split(r.Super), N = split(r.NetPay);
+  return { PayRuns: [Object.assign({}, r, { Payslips: listEmployees(p).Employees.map((e, i) => ({ EmployeeID: e.EmployeeID, PayslipID: r.PayRunID + '~' + e.EmployeeID, FirstName: e.FirstName, LastName: e.LastName, Wages: W[i], Deductions: 0, Tax: T[i], Super: S[i], Reimbursements: 0, NetPay: N[i] })) })] };
+}
+// get_payslip: 38 ordinary hours a week on the timesheet earnings lines (a monthly run: the weeks in its month)
+function getPayslip(p) { auOnly(p); if (!p.payslipId) throw new Error('"payslipId" is not a valid path value'); const [run, emp] = String(p.payslipId).split('~'); return { Payslip: { PayslipID: p.payslipId, EmployeeID: emp, EarningsLines: [], TimesheetEarningsLines: [{ EarningsRateID: 'er-ord', NumberOfUnits: emp === 'emp-1' ? 38 : 0, RatePerUnit: 32 }], LeaveEarningsLines: [], _run: run } }; }
+function getEmployee(p) {
+  auOnly(p); if (!p.employeeId) throw new Error('"employeeId" is not a valid path value');
+  const e = listEmployees(p).Employees.find((x) => x.EmployeeID === p.employeeId); if (!e) throw new Error('Xero API GET https://api.xero.com/payroll.xro/1.0/Employees/' + p.employeeId + ' 404');
+  return { Employees: [Object.assign({}, e, { DateOfBirth: msDate('1990-01-01'), HomeAddress: { AddressLine1: '1 George St', Region: 'NSW' }, TaxDeclaration: { TaxFileNumber: '123456782', EmploymentBasis: 'FULLTIME', ResidencyStatus: 'AUSTRALIANRESIDENT' }, BankAccounts: e.EmployeeID === 'emp-3' ? [] : [{ AccountNumber: '1234' }], OrdinaryEarningsRateID: 'er-ord', PayrollCalendarID: 'cal-monthly', LeaveBalances: [{ LeaveTypeID: 'lt-al', NumberOfUnits: 40 }] })] };
+}
+function listLeaveApplications(p) { auOnly(p); return page([{ LeaveApplicationID: 'la-1', EmployeeID: 'emp-2', LeaveTypeID: 'lt-al', Title: 'Holiday', LeavePeriods: [{ NumberOfUnits: 16, LeavePeriodStatus: 'REQUESTED' }] }], p, 'LeaveApplications'); }
+function listPayItems(p) { auOnly(p); return { PayItems: { EarningsRates: [{ EarningsRateID: 'er-ord', Name: 'Ordinary Hours' }], LeaveTypes: [{ LeaveTypeID: 'lt-al', Name: 'Annual Leave' }], DeductionTypes: [], ReimbursementTypes: [] } }; }
+function listPayrollCalendars(p) { auOnly(p); return { PayrollCalendars: [{ PayrollCalendarID: 'cal-monthly', Name: 'Monthly', CalendarType: 'MONTHLY' }] }; }
 function listEmployees(p) { auOnly(p); return page([['emp-1', 'Mia', 'Nguyen'], ['emp-2', 'Liam', 'Brown'], ['emp-3', 'Ava', 'Singh']].map(([EmployeeID, FirstName, LastName]) => ({ EmployeeID, FirstName, LastName, Status: 'ACTIVE' })), p, 'Employees'); }
 // Xero Assets (assets.xro/1.0, camelCase, {pagination, items}); status is required by Xero.
 function listAssets(p) {
@@ -372,4 +389,4 @@ const expect = {
   balances: (date, t) => balances(books(t), date), netProfit: (a, b, cash, t) => netProfit(books(t), a, b, cash), bankBalance: (code, date, t) => bankBalance(books(t), code, date),
   flows: (code, a, b, t) => flows(books(t), code, a, b), gst: (a, b, t) => gstMovement(books(t), a, b), plByAccount: (a, b, cash, t) => plByAccount(books(t), a, b, cash), books,
 };
-module.exports = { TODAY, T1, T2, ORG, ACCOUNTS, ACC, TRACKING, listTrackingCategories, listJournals, listBudgets, budgetSummary, budgetMonth: (ym, t) => budgetMonth(books(t), ym), getInvoice, listBankTransfers, pnl: pnlReport, bs: bsReport, bankSummary, trialBalance, listManualJournals, listPayRuns, listTimesheets, listEmployees, listAssets, listInvoices, listCreditNotes, listOverpayments, listPrepayments, listPayments, listBankTransactions, listPurchaseOrders, listLinked, listRepeating, listAccounts, listTaxRates, organisation, connections, expect, fyStart, addDays, shiftMonths, eom, r2 };
+module.exports = { TODAY, T1, T2, ORG, ACCOUNTS, ACC, TRACKING, listTrackingCategories, listJournals, listBudgets, budgetSummary, budgetMonth: (ym, t) => budgetMonth(books(t), ym), getInvoice, listBankTransfers, pnl: pnlReport, bs: bsReport, bankSummary, trialBalance, listManualJournals, listPayRuns, listTimesheets, listEmployees, getPayRun, getPayslip, getEmployee, listLeaveApplications, listPayItems, listPayrollCalendars, listAssets, listInvoices, listCreditNotes, listOverpayments, listPrepayments, listPayments, listBankTransactions, listPurchaseOrders, listLinked, listRepeating, listAccounts, listTaxRates, organisation, connections, expect, fyStart, addDays, shiftMonths, eom, r2 };

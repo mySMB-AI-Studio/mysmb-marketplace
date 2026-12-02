@@ -45,7 +45,13 @@ function reportKit(cfgText) {
   // /* cmp: */ … /* :cmp */: Custom comparison dates, kept only for the configs that compare (compare: true).
   const body1 = /\bcompare:\s*true/.test(cfgText) ? body0 : body0.replace(/\/\* cmp: \*\/[\s\S]*?\/\* :cmp \*\//g, '');
   // /* persona: */ … /* :persona */: the Detail level control, kept only for the configs with a persona input or personaDisplay.
-  const body = /\bpersona:\s*'|\bpersonaDisplay:\s*true/.test(cfgText) ? body1 : body1.replace(/\/\* persona: \*\/[\s\S]*?\/\* :persona \*\//g, '');
+  const body2 = /\bpersona:\s*'|\bpersonaDisplay:\s*true/.test(cfgText) ? body1 : body1.replace(/\/\* persona: \*\/[\s\S]*?\/\* :persona \*\//g, '');
+  // /* fanx: */ … /* :fanx */: fans that wait for another fan or grow a page at a time, kept only for the configs that set fanChain: true.
+  const body3 = /\bfanChain:\s*true/.test(cfgText) ? body2 : body2.replace(/\/\* fanx: \*\/[\s\S]*?\/\* :fanx \*\//g, '');
+  // /* ext: */ … /* :ext */: a source shipped by another extension (sources[id].extension) names that extension when it is not connected.
+  const body4 = /\bextension:\s*'/.test(cfgText) ? body3 : body3.replace(/\/\* ext: \*\/[\s\S]*?\/\* :ext \*\//g, '');
+  // /* first: */ … /* :first */: a report without get_organisation (firstOrg: true) names the connection's first organisation until another is picked.
+  const body = /\bfirstOrg:\s*true/.test(cfgText) ? body4 : body4.replace(/\/\* first: \*\/[\s\S]*?\/\* :first \*\//g, '');
   const mod = "'use strict';" + body +'\nwindow.XK = {' + used.map((u) => MEMBERS.get(u)).join(',\n') + '};\n';
   const code = esbuild.transformSync(mod, { minifyWhitespace: true, minifySyntax: true, treeShaking: true, format: 'iife', lineLimit: 300, legalComments: 'none', target: 'es2017' }).code.trim();
   new Function(code); // parses
