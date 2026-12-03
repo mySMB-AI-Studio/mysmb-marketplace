@@ -583,12 +583,28 @@ const folder_label_by_id: ComputedFunction = (args) => {
 };
 
 /**
+ * Outlook's own auto-generated system/sync folders -- never real places a
+ * person files mail, so never useful "Move to" destinations. There's no
+ * well-known-folder-type field in list_mail_folders' response to key off
+ * (Graph's wellKnownName isn't requested), so this matches on path/name,
+ * the only signal available. Exact matches for top-level noise, a prefix
+ * match for "Sync Issues" since its three subfolders (Conflicts, Local
+ * Failures, Server Failures) all nest under it.
+ */
+const SYSTEM_FOLDER_EXCLUSIONS = ['Outbox', 'Snoozed', 'Conversation History'];
+const is_system_folder = (path: string): boolean =>
+  SYSTEM_FOLDER_EXCLUSIONS.includes(path) || path === 'Sync Issues' || path.startsWith('Sync Issues/');
+
+/**
  * Select options for the per-message "Move to folder" picker: every folder
  * EXCEPT the one currently open (moving a message into the folder it's
- * already in is a no-op the picker shouldn't offer), labeled by its full
- * path so a nested folder reads unambiguously (e.g. "Inbox/Bills", not just
- * "Bills"). `folders` is the same list_mail_folders response mail_folder_tree
- * also consumes.
+ * already in is a no-op the picker shouldn't offer) and EXCEPT Outlook's
+ * own system/sync noise (Sync Issues and its subfolders, Outbox, Snoozed,
+ * Conversation History) -- never valid filing destinations, and a long
+ * flat folder list makes the real options hard to find once a mailbox has
+ * any sync history. Labeled by full path so a nested folder reads
+ * unambiguously (e.g. "Inbox/Bills", not just "Bills"). `folders` is the
+ * same list_mail_folders response mail_folder_tree also consumes.
  * Args: { folders: array, excludePath?: string }
  */
 const move_destination_options: ComputedFunction = (args) => {
@@ -596,6 +612,7 @@ const move_destination_options: ComputedFunction = (args) => {
   const excludePath = String(args.excludePath ?? '');
   return folders
     .filter((f) => String(f.path ?? '') !== excludePath)
+    .filter((f) => !is_system_folder(String(f.path ?? '')))
     .map((f) => ({ value: String(f.id ?? ''), label: String(f.path ?? '') }))
     .sort((a, b) => a.label.localeCompare(b.label));
 };

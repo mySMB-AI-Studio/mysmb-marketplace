@@ -1,10 +1,10 @@
 {
   "id": "m365-outlook-mail-folders",
   "title": "myOutlook",
-  "description": "Outlook-style two-pane mailbox browser: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details.",
+  "description": "Outlook-style two-pane mailbox browser: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details. Includes mailbox-wide search by keyword.",
   "category": "productivity",
-  "tags": ["m365", "outlook", "mail", "email", "folders", "productivity"],
-  "keywords": ["outlook", "mail folders", "inbox", "email", "m365", "office", "reading pane"],
+  "tags": ["m365", "outlook", "mail", "email", "folders", "search", "productivity"],
+  "keywords": ["outlook", "mail folders", "inbox", "email", "m365", "office", "reading pane", "search", "find email"],
   "connectorsUsed": ["m365-mail-read", "m365-mail-send"],
   "popularity": 0,
   "sizing": {
@@ -23,7 +23,7 @@
       "card": {
         "type": "Card",
         "props": {},
-        "children": ["header", "divider1", "body", "divider2", "footer", "detailOverlay", "composeOverlay", "infoOverlay"]
+        "children": ["header", "divider1", "searchBar", "body", "divider2", "footer", "detailOverlay", "composeOverlay", "infoOverlay"]
       },
 
       "header": { "type": "Header", "props": {}, "children": ["headerRow"] },
@@ -41,6 +41,56 @@
       "eyebrow": { "type": "Eyebrow", "props": { "text": "Outlook · Microsoft 365" } },
 
       "divider1": { "type": "Divider", "props": {} },
+
+      "searchBar": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["searchInput", "searchBtn", "searchClearBtn"]
+      },
+      "searchInput": {
+        "type": "TextInput",
+        "props": {
+          "value": { "$bindState": "/ui/mailSearch/query" },
+          "placeholder": "Search all mail for a word or phrase…",
+          "ariaLabel": "Search mailbox"
+        },
+        "on": {
+          "submit": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": true } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": true } },
+            { "action": "m365-mail-read.search_emails", "params": { "query": { "$state": "/ui/mailSearch/query" }, "limit": 20 } }
+          ]
+        }
+      },
+      "searchBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Search",
+          "variant": "primary",
+          "size": "sm",
+          "leadingIcon": "Search",
+          "disabled": { "$computed": "microsoft-365_is_blank", "args": { "value": { "$state": "/ui/mailSearch/query" } } }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": true } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": true } },
+            { "action": "m365-mail-read.search_emails", "params": { "query": { "$state": "/ui/mailSearch/query" }, "limit": 20 } }
+          ]
+        }
+      },
+      "searchClearBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Clear search" },
+        "visible": { "$state": "/ui/mailSearch/active" },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/query", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": false } }
+          ]
+        }
+      },
 
       "body": { "type": "Body", "props": {}, "children": ["foldersError", "mainRow"] },
 
@@ -170,7 +220,7 @@
       "rightColumn": {
         "type": "Stack",
         "props": { "gap": "sm", "grow": true },
-        "children": ["rightHeader", "messagesLoading", "messagesError", "deleteError", "moveError", "messagesEmpty", "messageList"],
+        "children": ["rightHeader", "messagesLoading", "messagesError", "deleteError", "moveError", "messagesEmpty", "messageList", "searchLoading", "searchError", "searchEmpty", "searchList"],
         "watch": {
           "/m365-mail-read/list_mail_folders": [
             { "action": "m365-mail-read.list_emails", "params": { "folder": "Inbox", "limit": 20 } }
@@ -186,7 +236,7 @@
       "rightHeader": {
         "type": "Row",
         "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["rightHeaderTitle", "rightHeaderUnread"],
+        "children": ["rightHeaderTitle", "rightHeaderUnread", "searchResultsCount"],
         "watch": {
           "/m365-mail-read/list_mail_folders": [
             {
@@ -199,7 +249,13 @@
           ]
         }
       },
-      "rightHeaderTitle": { "type": "Heading", "props": { "text": { "$state": "/ui/selectedFolderName" }, "level": "h3" } },
+      "rightHeaderTitle": {
+        "type": "Heading",
+        "props": {
+          "text": { "$cond": { "$state": "/ui/mailSearch/active" }, "$then": "Search results", "$else": { "$state": "/ui/selectedFolderName" } },
+          "level": "h3"
+        }
+      },
       "rightHeaderUnread": {
         "type": "Eyebrow",
         "props": {
@@ -210,14 +266,33 @@
               "n": { "$computed": "count_where", "args": { "value": { "$state": "/m365-mail-read/list_emails" }, "whereField": "isRead", "equals": false } }
             }
           }
-        }
+        },
+        "visible": { "$state": "/ui/mailSearch/active", "not": true }
+      },
+      "searchResultsCount": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{n} found",
+              "n": { "$computed": "count", "args": { "value": { "$state": "/m365-mail-read/search_emails" } } }
+            }
+          }
+        },
+        "visible": { "$state": "/ui/mailSearch/active" }
       },
 
       "messagesLoading": {
         "type": "Stack",
         "props": { "gap": "sm" },
         "children": ["ms1", "ms2", "ms3"],
-        "visible": { "$state": "/_loading/m365-mail-read.list_emails" }
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_loading/m365-mail-read.list_emails" }
+          ]
+        }
       },
       "ms1": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
       "ms2": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
@@ -226,13 +301,19 @@
       "messagesError": {
         "type": "Caption",
         "props": { "text": { "$template": "Couldn't load messages: ${/_errors/m365-mail-read.list_emails}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-mail-read.list_emails" }
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_errors/m365-mail-read.list_emails" }
+          ]
+        }
       },
       "messagesEmpty": {
         "type": "Caption",
         "props": { "text": "No messages in this folder.", "tone": "muted" },
         "visible": {
           "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
             { "$state": "/_loading/m365-mail-read.list_emails", "not": true },
             { "$state": "/m365-mail-read/list_emails/0", "not": true }
           ]
@@ -244,7 +325,12 @@
         "props": { "gap": "none" },
         "children": ["messageRow"],
         "repeat": { "statePath": "/ui/messagesView", "key": "id" },
-        "visible": { "$state": "/_loading/m365-mail-read.list_emails", "not": true },
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_loading/m365-mail-read.list_emails", "not": true }
+          ]
+        },
         "watch": {
           "/m365-mail-read/list_emails": [
             {
@@ -495,6 +581,88 @@
         "on": { "click": { "action": "setState", "params": { "statePath": "/ui/moveConfirmId", "value": "" } } }
       },
 
+      "searchLoading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["ss1", "ss2", "ss3"],
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/m365-mail-read.search_emails" }
+          ]
+        }
+      },
+      "ss1": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
+      "ss2": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
+      "ss3": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
+
+      "searchError": {
+        "type": "Caption",
+        "props": { "text": { "$template": "Couldn't search mail: ${/_errors/m365-mail-read.search_emails}" }, "tone": "destructive" },
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_errors/m365-mail-read.search_emails" }
+          ]
+        }
+      },
+      "searchEmpty": {
+        "type": "Caption",
+        "props": { "text": "No messages match that search.", "tone": "muted" },
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/m365-mail-read.search_emails", "not": true },
+            { "$state": "/_errors/m365-mail-read.search_emails", "not": true },
+            { "$state": "/m365-mail-read/search_emails/0", "not": true }
+          ]
+        }
+      },
+
+      "searchList": {
+        "type": "Stack",
+        "props": { "gap": "none" },
+        "children": ["searchRow"],
+        "repeat": { "statePath": "/m365-mail-read/search_emails", "key": "id" },
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/m365-mail-read.search_emails", "not": true }
+          ]
+        }
+      },
+      "searchRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "start", "justify": "between", "hover": true, "clickable": true },
+        "children": ["searchRowLeft", "searchRowReceived"],
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/m365-mail-read/get_email", "value": {} } },
+            { "action": "setState", "params": { "statePath": "/_errors/m365-mail-read.get_email", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replyText", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replySent", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedEmailId", "value": { "$bindItem": "id" } } },
+            { "action": "m365-mail-read.get_email", "params": { "id": { "$bindItem": "id" } } }
+          ]
+        }
+      },
+      "searchRowLeft": { "type": "Row", "props": { "gap": "sm", "align": "start", "grow": true }, "children": ["searchRowAvatar", "searchRowLabels"] },
+      "searchRowAvatar": { "type": "Avatar", "props": { "initials": { "$computed": "initials", "args": { "value": { "$item": "from/emailAddress/name" } } }, "size": "sm" } },
+      "searchRowLabels": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["searchRowSubject", "searchRowPreview"] },
+      "searchRowSubject": { "type": "Text", "props": { "text": { "$item": "subject" }, "size": "sm", "weight": "medium", "truncate": true } },
+      "searchRowPreview": {
+        "type": "Caption",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": { "pattern": "{name} — {preview}", "name": { "$item": "from/emailAddress/name" }, "preview": { "$computed": "email_preview", "args": { "value": { "$item": "bodyPreview" }, "maxLength": 80 } } }
+          },
+          "tone": "muted",
+          "truncate": true
+        }
+      },
+      "searchRowReceived": { "type": "Caption", "props": { "text": { "$computed": "relative_time", "args": { "value": { "$item": "receivedDateTime" } } }, "tone": "muted" } },
+
       "divider2": { "type": "Divider", "props": {} },
       "footer": { "type": "Row", "props": { "justify": "end" }, "children": ["openOutlookBtn"] },
       "composeBtn": {
@@ -713,7 +881,7 @@
       "infoHowText": {
         "type": "Text",
         "props": {
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items.",
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them.",
           "size": "sm"
         }
       },
