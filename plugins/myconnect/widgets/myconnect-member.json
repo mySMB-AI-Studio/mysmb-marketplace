@@ -1,10 +1,10 @@
 {
   "id": "myconnect-member",
   "title": "myConnect Member",
-  "description": "A member's view of their own myConnect community — pick which one from the dropdown if you belong to more than one. Community Feed: the home feed across every channel, filterable by For you / Latest / Popular — click a post to preview it. Events: the Events & Webinars channel's own feed. Notifications: your notifications, unread count and status at a glance — click one to open what it's about.",
+  "description": "A member's view of their own myConnect community — pick which one from the dropdown if you belong to more than one. Community Feed: the home feed across every channel, filterable by For you / Latest / Popular — click a post to preview it. Notifications: your notifications, unread count and status at a glance — click one to open what it's about.",
   "category": "productivity",
   "connectorsUsed": ["myconnect"],
-  "keywords": ["myconnect", "community", "member", "feed", "notifications", "events"],
+  "keywords": ["myconnect", "community", "member", "feed", "notifications"],
   "tags": ["myconnect", "community", "member"],
   "popularity": 0,
   "sizing": {
@@ -69,10 +69,6 @@
             {
               "action": "myconnect.get_feed",
               "params": { "community": { "$state": "/ui/selectedCommunity" }, "mode": { "$state": "/ui/feedMode" }, "limit": 20 }
-            },
-            {
-              "action": "myconnect.list_channels",
-              "params": { "community": { "$state": "/ui/selectedCommunity" } }
             }
           ]
         }
@@ -113,32 +109,6 @@
           ]
         }
       },
-      "eventsTabBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Events",
-          "leadingIcon": "Calendar",
-          "size": "sm",
-          "variant": { "$cond": { "$state": "/ui/activeTab", "eq": "events" }, "$then": "primary", "$else": "secondary" },
-          "tone": { "$cond": { "$state": "/ui/activeTab", "eq": "events" }, "$then": "info", "$else": "default" }
-        },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/activeTab", "value": "events" } },
-            {
-              "action": "myconnect.get_feed",
-              "params": {
-                "community": { "$state": "/ui/selectedCommunity" },
-                "channelId": {
-                  "$computed": "myconnect_channel_id_for_events",
-                  "args": { "channels": { "$state": "/myconnect/list_channels/channels" } }
-                },
-                "limit": 20
-              }
-            }
-          ]
-        }
-      },
       "notificationsTabBtn": {
         "type": "Button",
         "props": {
@@ -153,7 +123,7 @@
       "tabBar": {
         "type": "Row",
         "props": { "gap": "xs", "wrap": true },
-        "children": ["communityFeedTabBtn", "eventsTabBtn", "notificationsTabBtn"]
+        "children": ["communityFeedTabBtn", "notificationsTabBtn"]
       },
       "tabDivider": { "type": "Divider", "props": {} },
 
@@ -185,7 +155,7 @@
       "infoHowText": {
         "type": "Text",
         "props": {
-          "text": "Community Feed and Notifications work just like the myConnect app. Events shows the Events & Webinars channel's own feed — myConnect doesn't yet expose a dedicated events list with dates or RSVPs, so this is the channel's posts, not a calendar. This tile is read-only.",
+          "text": "Community Feed and Notifications work just like the myConnect app. This tile is read-only.",
           "size": "sm"
         }
       },
@@ -321,80 +291,6 @@
         "visible": { "$or": [{ "$state": "/ui/activeTab", "eq": "communityFeed" }, { "$state": "/ui/activeTab", "not": true }] }
       },
 
-      "eventsHeading": { "type": "Heading", "props": { "level": "h3", "text": "Events" } },
-      "eventsSubtitle": { "type": "Caption", "props": { "text": "Posts in the Events & Webinars channel", "tone": "muted" } },
-      "eventsHeadingStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["eventsHeading", "eventsSubtitle"] },
-      "eventsErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load events: ${/_errors/myconnect.get_feed}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/myconnect.get_feed" }
-      },
-      "eventsLoading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "eventsLoading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "eventsLoading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["eventsLoading1", "eventsLoading2"],
-        "visible": { "$state": "/_loading/myconnect.get_feed" }
-      },
-      "eventsEmpty": {
-        "type": "Empty",
-        "props": { "message": "No posts in the Events & Webinars channel yet." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/myconnect.get_feed", "not": true },
-            { "$state": "/myconnect/get_feed/items/0", "not": true },
-            { "$state": "/_errors/myconnect.get_feed", "not": true }
-          ]
-        }
-      },
-      "eventsFeedItemContent": {
-        "type": "ActivityItem",
-        "props": {
-          "title": { "$cond": { "$item": "title" }, "$then": { "$item": "title" }, "$else": { "$item": "excerpt" } },
-          "subtitle": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{a} · {s}",
-              "a": { "$cond": { "$item": "author" }, "$then": { "$item": "author/name" }, "$else": "myConnect" },
-              "s": { "$item": "space/name" }
-            }
-          },
-          "timestamp": { "$computed": "relative_time", "args": { "value": { "$item": "publishedAt" } } },
-          "initials": { "$computed": "initials", "args": { "value": { "$cond": { "$item": "author" }, "$then": { "$item": "author/name" }, "$else": "myConnect" } } },
-          "tone": "info"
-        }
-      },
-      "eventsFeedItem": {
-        "type": "Row",
-        "props": { "clickable": true },
-        "children": ["eventsFeedItemContent"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/showFeedPreview", "value": true } },
-            { "action": "myconnect.get_post", "params": { "community": { "$state": "/ui/selectedCommunity" }, "postId": { "$bindItem": "id" } } }
-          ]
-        }
-      },
-      "eventsList": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["eventsFeedItem"],
-        "repeat": { "key": "id", "statePath": "/myconnect/get_feed/items" },
-        "visible": { "$state": "/myconnect/get_feed/items/0" }
-      },
-      "eventsMoreCaption": {
-        "type": "Caption",
-        "props": { "text": "Showing the first 20 — there are more.", "tone": "muted" },
-        "visible": { "$state": "/myconnect/get_feed/nextCursor" }
-      },
-      "eventsPanel": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["eventsHeadingStack", "eventsErrorBanner", "eventsLoading", "eventsEmpty", "eventsList", "eventsMoreCaption"],
-        "visible": { "$state": "/ui/activeTab", "eq": "events" }
-      },
-
       "notificationsErrorBanner": {
         "type": "Caption",
         "props": { "text": { "$template": "Couldn't load notifications: ${/_errors/myconnect.list_notifications}" }, "tone": "destructive" },
@@ -462,7 +358,7 @@
       "body": {
         "type": "Stack",
         "props": { "gap": "sm" },
-        "children": ["communityFeedPanel", "eventsPanel", "notificationsPanel"]
+        "children": ["communityFeedPanel", "notificationsPanel"]
       },
 
       "feedPreviewOverlay": {
