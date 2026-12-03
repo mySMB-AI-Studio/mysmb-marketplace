@@ -169,7 +169,8 @@ var QB = (function () {
   // ---------- display preferences (one declared string input "display") ----------
   // p = period preset key, a = as-at preset key, c = compare mode (none|prev_period|prev_year|ytd), v = report view / member
   // b = brand colour (#rrggbb) — empty means the connector's own branding (QuickBooks green)
-  var DISPLAY_DEFAULT = { cents: 1, k: 0, zeros: 1, neg: 'minus', red: 0, hdr: 1, ftr: 1, style: 'qbo', dens: '100', p: 'custom', a: 'custom', c: 'none', v: '', x: '', b: '' };
+  // w = Detail level (persona) for a report whose 8 inputs are all taken (cfg.personaInDisplay): Client | Executive | Bookkeeper | Practitioner, '' = Bookkeeper
+  var DISPLAY_DEFAULT = { cents: 1, k: 0, zeros: 1, neg: 'minus', red: 0, hdr: 1, ftr: 1, style: 'qbo', dens: '100', p: 'custom', a: 'custom', c: 'none', v: '', x: '', b: '', w: '' };
   var HEX = /^#[0-9a-f]{6}$/i;
   // Brand colour → accent palette (darker shade for buttons, lighter for dark theme), applied as CSS custom properties.
   function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; var t = function (c) { return Math.max(0, Math.min(255, Math.round(f < 0 ? c * (1 + f) : c + (255 - c) * f))); }; return '#' + [t(r), t(g), t(b)].map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
@@ -579,6 +580,9 @@ var QB = (function () {
   // A report on another connector (Employment Hero Payroll) also sets: friendly:{code:message}, mechanism, prepared, footer, fy:{month,source},
   //       clients(data)->[[id,name]] with inputs.client (the client selector lists them and refetches), clientTitle, clientNote, noCompany, country,
   //       period(data)->{start,end} (a snapshot's period, read from the data).
+  // Company picker (LIB-002): inputs.company names the input every QuickBooks binding sends as qbo_realm_id ('' = the connection's
+  //       default company), and companies (default 'companies') the list_companies binding that fills the Client box.
+  // personaInDisplay: Detail level is kept in display.w, for a report whose 8 inputs are all taken (no persona input).
   var FRIENDLY = { needs_connection: 'Connect QuickBooks (Settings → Connections) to see this data.', connection_unavailable: 'QuickBooks is temporarily unavailable — press Refresh to try again.', tool_not_found: 'This QuickBooks report is not available on the connected connector.', tool_error: 'QuickBooks returned an error for this section.', invalid_inputs: 'One of the report controls has an invalid value.' };
   var MECHANISM = 'quickbooks-accounting connector — mySMB custom MCP on the QuickBooks Online Accounting API v3 (AGT-003)';
   function app(cfg) {
@@ -596,18 +600,37 @@ var QB = (function () {
       var cur = I.client ? S.inputs[I.client] : '', m = cl.filter(function (x) { return String(x[0]) === String(cur); })[0] || (!cur && cl[0]);
       return m ? { name: m[1], country: cfg.country || null } : null;
     }
+    // The companies this QuickBooks connection reaches (list_companies), when the report has a company input. null = the one
+    // company of the connection, named by CompanyInfo (a connection made before multi-company support, or the list failed).
+    var CO = I.company && (cfg.companies || 'companies');
+    function cos() {
+      var v = CO && S.data[CO], l = v && v.companies, cur = S.inputs[I.company] || v && v.defaultRealmId;
+      if (!l || !l.length) return null;
+      // a saved report's company that this connection no longer reaches: name it, never silently show another company
+      if (!l.some(function (c) { return c.realmId == cur; })) l = [{ realmId: cur, status: 'missing' }].concat(l);
+      return { l: l, cur: cur };
+    }
+    function persona() { return I.persona ? S.inputs[I.persona] : cfg.personaInDisplay ? disp().w || 'Bookkeeper' : 'Bookkeeper'; }
     function err(id) { var e = S.errors[id]; return e ? (FR[e.code] || e.message || 'Unavailable') + (e.code === 'tool_error' && e.message ? ' (' + e.message + ')' : '') : null; }
     function announce() { if (MH && live) MH.setInputs(Object.assign({}, S.inputs)); }
     function status(t) { var el = $('qb-status'); if (el) el.textContent = t || ''; }
     function requery(changed) {
       if (!MH || !live) { render(); return Promise.resolve(); } // snapshot: display-only inputs still redraw
-      var ids = Object.keys(cfg.uses || {}).filter(function (id) { return !changed || (cfg.uses[id] || []).some(function (n) { return changed.indexOf(n) >= 0; }); });
+      // Another company: every binding but the company list reloads, for that company only.
+      var other = CO && changed && changed.indexOf(I.company) >= 0;
+      var ids = other ? Object.keys(Object.assign({}, cfg.tools, S.data, S.errors)).filter(function (id) { return id != CO; })
+        : Object.keys(cfg.uses || {}).filter(function (id) { return !changed || (cfg.uses[id] || []).some(function (n) { return changed.indexOf(n) >= 0; }); });
       if (!ids.length) { render(); return Promise.resolve(); }
       S.busy++; status('Loading…'); var inputs = Object.assign({}, S.inputs); S.req = S.req || {};
       return Promise.all(ids.map(function (id) {
         var tok = S.req[id] = (S.req[id] || 0) + 1, latest = function () { return S.req[id] === tok; }; // a slower, older reload never overwrites a newer one
         return MH.getData(id, inputs).then(function (v) { if (latest()) { S.data[id] = v; delete S.errors[id]; } }, function (e) { if (latest()) S.errors[id] = { code: (e && e.code) || 'tool_error', message: (e && e.message) || String(e) }; });
-      })).then(function () { S.fetchedAt = new Date().toISOString(); S.busy--; status(''); render(); });
+      })).then(function () {
+        S.fetchedAt = new Date().toISOString(); S.busy--; status('');
+        // its financial year may differ: relative presets ("This financial year to date") roll to the new company's year
+        var roll = other && rollPresets(); if (roll) return change(roll);
+        render();
+      });
     }
     function change(patch, dispPatch) {
       var changed = [], k;
@@ -648,9 +671,12 @@ var QB = (function () {
     // the comparison column's label for Custom dates: the exact days typed in
     function cmpLabel() { var dl = function (v) { var x = parse(v); return x.getUTCDate() + ' ' + MON[x.getUTCMonth()].slice(0, 3) + ' ' + x.getUTCFullYear(); }; return I.cmpStart ? dl(S.inputs[I.cmpStart]) + ' – ' + dl(S.inputs[I.cmpEnd]) : I.cmpAsAt ? dl(S.inputs[I.cmpAsAt]) : null; }
     function controls() {
-      var el = $('qb-controls'); if (!el) return; var d = disp(), ci = client(), cl = clients(), dis = live ? '' : ' disabled', x = '';
+      var el = $('qb-controls'); if (!el) return; var d = disp(), ci = client(), cl = clients(), co = cos(), dis = live ? '' : ' disabled', x = '';
       if (cl && cl.length) x += '<label class="ctl">Client<select id="qb-client" title="' + h(cfg.clientTitle || '') + '"' + (live && I.client && cl.length > 1 ? '' : ' disabled') + '>' + opt(cl, (I.client && S.inputs[I.client]) || cl[0][0]) + '</select></label>';
-      else x += '<label class="ctl">Client<select id="qb-client" title="One QuickBooks company per connection — connect another company under Settings → Connections to switch."><option>' + h((ci && ci.name) || 'Connected QuickBooks company') + '</option></select></label>';
+      else if (co) x += '<label class="ctl">Client<select id="qb-client" title="Companies on this QuickBooks connection"' + (live && co.l.length > 1 ? '' : ' disabled') + '>' + opt(co.l.map(function (c) {
+        return [c.realmId, (c.realmId == co.cur && ci && ci.name || c.name || 'QuickBooks company ' + c.realmId) + ({ missing: ' (not on this connection)', reconnect_required: ' (reconnect needed)' }[c.status] || '')];
+      }), co.cur) + '</select></label>';
+      else x += '<label class="ctl">Client<select id="qb-client"><option>' + h((ci && ci.name) || 'Connected QuickBooks company') + '</option></select></label>';
       if (I.start) x += '<label class="ctl">Report period<select id="qb-preset"' + dis + '>' + opt(cfg.presets || PRESETS, d.p) + '</select></label><label class="ctl">From<input type="date" id="qb-from" value="' + h(S.inputs[I.start]) + '"' + dis + '></label><label class="ctl">To<input type="date" id="qb-to" value="' + h(S.inputs[I.end]) + '"' + dis + '></label>';
       if (I.asAt) x += '<label class="ctl">As of<select id="qb-asat-preset"' + dis + '>' + opt(ASAT, d.a) + '</select></label><label class="ctl">Date<input type="date" id="qb-asat" value="' + h(S.inputs[I.asAt]) + '"' + dis + '></label>';
       if (I.basis) x += '<fieldset class="ctl seg"' + dis + '><legend>Accounting method</legend>' + ['Cash', 'Accrual'].map(function (b) { return '<label><input type="radio" name="qb-basis" value="' + b + '"' + (S.inputs[I.basis] === b ? ' checked' : '') + dis + '>' + b + '</label>'; }).join('') + '</fieldset>';
@@ -663,7 +689,7 @@ var QB = (function () {
       if (cfg.views) x += '<label class="ctl">Report<select id="qb-view">' + opt(cfg.views, d.v || cfg.views[0][0]) + '</select></label>';
       // Two views (Reporting Library decision D1): Summary for clients and executives, Detail for bookkeepers and practitioners.
       // The stored value keeps the persona names (Executive shows as Summary, Practitioner as Detail).
-      if (I.persona) x += '<label class="ctl">Detail level<select id="qb-persona">' + opt([['Client', 'Summary (client, executive)'], ['Bookkeeper', 'Detail (bookkeeper, practitioner)']], PV(S.inputs[I.persona])) + '</select></label>';
+      if (I.persona || cfg.personaInDisplay) x += '<label class="ctl">Detail level<select id="qb-persona">' + opt([['Client', 'Summary (client, executive)'], ['Bookkeeper', 'Detail (bookkeeper, practitioner)']], PV(persona())) + '</select></label>';
       x += '<details class="ctl customise"><summary>Customise</summary><div class="cz">' +
         '<label><input type="checkbox" id="qb-cents"' + (d.cents ? ' checked' : '') + '> Show cents</label><label><input type="checkbox" id="qb-k"' + (d.k ? ' checked' : '') + '> Divide by 1000</label>' +
         '<label><input type="checkbox" id="qb-zeros"' + (d.zeros ? '' : ' checked') + '> Except zero amounts</label><label>Negative numbers<select id="qb-neg">' + opt([['minus', '-100'], ['paren', '(100)'], ['trail', '100-']], d.neg) + '</select></label>' +
@@ -686,10 +712,11 @@ var QB = (function () {
       on('qb-cmp-from', 'change', function () { var p = {}; p[I.cmpStart] = this.value; change(p); });
       on('qb-cmp-to', 'change', function () { var p = {}; p[I.cmpEnd] = this.value; change(p); });
       on('qb-cmp-asat', 'change', function () { var p = {}; p[I.cmpAsAt] = this.value; change(p); });
-      on('qb-client', 'change', function () { if (!I.client) return; var p = {}; p[I.client] = this.value; change(p, { x: '' }); }); // another client: its own employees
+      // another client: its own employees; another QuickBooks company: every binding reloads for it
+      on('qb-client', 'change', function () { var p = {}, k = I.client || CO && I.company; if (k) { p[k] = this.value; change(p, { x: '' }); } });
       (cfg.enums || []).forEach(function (e, i) { on('qb-enum-' + i, 'change', function () { var p = {}; p[e.input] = e.num ? Number(this.value) : this.value; change(p, e.disp); }); });
       on('qb-view', 'change', function () { change({}, { v: this.value }); });
-      on('qb-persona', 'change', function () { var p = {}; p[I.persona] = this.value; change(p); });
+      on('qb-persona', 'change', function () { var p = {}; if (I.persona) { p[I.persona] = this.value; change(p); } else change({}, { w: this.value }); });
       [['qb-cents', 'cents'], ['qb-k', 'k'], ['qb-red', 'red'], ['qb-hdr', 'hdr'], ['qb-ftr', 'ftr']].forEach(function (c) { on(c[0], 'change', function () { var p = {}; p[c[1]] = this.checked ? 1 : 0; change({}, p); }); });
       on('qb-zeros', 'change', function () { change({}, { zeros: this.checked ? 0 : 1 }); });
       on('qb-neg', 'change', function () { change({}, { neg: this.value }); });
@@ -703,7 +730,7 @@ var QB = (function () {
     function ctx() {
       var d = disp(), ci = client(), f = fy();
       return { data: S.data, errors: S.errors, err: err, inputs: S.inputs, I: I, display: d, view: d.v || (cfg.views ? cfg.views[0][0] : ''), compareMode: cfg.compare ? d.c : 'none', compareLabel: cfg.compare && d.c === 'custom' ? cmpLabel() : null,
-        persona: I.persona ? S.inputs[I.persona] : 'Bookkeeper', company: ci && ci.name, country: ci && ci.country, fy: f, currency: homeCurrency(S.data[cfg.prefs], S.data[cfg.primary]), live: live,
+        persona: persona(), company: ci && ci.name, country: ci && ci.country, fy: f, currency: homeCurrency(S.data[cfg.prefs], S.data[cfg.primary]), live: live,
         fetchedAt: S.fetchedAt, lines: function (id) { return walk(S.data[id]); }, body: $('qb-body'), change: change, disp: disp, today: iso(today()) };
     }
     var last = { checks: [], na: [], notes: [] };
@@ -722,12 +749,14 @@ var QB = (function () {
       if (nc && c.body && c.body.textContent.indexOf(FR.needs_connection) < 0) { var dv = document.createElement('div'); dv.className = 'qb-banner fail'; dv.textContent = FR.needs_connection; c.body.insertBefore(dv, c.body.firstChild); }
       // A failed data source is never silent: it turns the banner red even when the report's own checks still pass.
       Object.keys(S.errors).forEach(function (id) {
-        if (id === cfg.company || id === cfg.prefs) return;
+        if (id === cfg.company || id === cfg.prefs || id === CO) return; // no company list: the Client box names the one company
         if (/tax_summary/.test((cfg.tools || {})[id] || '') && gstUS(c, [id])) { if (last.na.indexOf(GST_US_NA) < 0) last.na.push(GST_US_NA); return; } // US company: N/A, not red
         var msg = err(id);
         if (last.checks.some(function (k) { return k.pass === false && k.detail === msg; })) return;
         last.checks.unshift({ name: 'Data loaded: ' + ((cfg.tools || {})[id] || id), pass: false, detail: msg });
       });
+      // no company list: the figures are still this company's, so say so without turning the banner red
+      if (CO && S.errors[CO]) last.checks.push({ name: 'Company list (list_companies)', info: true, detail: err(CO) });
       var hd = $('qb-head');
       if (hd) { hd.hidden = !d.hdr || !!cfg.noHead; var per = out.period || (I.start ? periodLine(S.inputs[I.start], S.inputs[I.end]) : I.asAt ? asOfLine(S.inputs[I.asAt]) : ''); hd.innerHTML = '<div class="co">' + h(c.company || 'N/A — not in source') + '</div><div class="ti">' + h(out.title || cfg.title) + '</div><div class="pe">' + h(per) + '</div><div class="qb-src"><i aria-hidden="true"></i>' + h(cfg.prepared || 'Prepared from QuickBooks Online') + '</div>'; }
       var ft = $('qb-foot'), fs = footerStamp(I.basis ? S.inputs[I.basis] : (header(S.data[cfg.primary]).ReportBasis || 'Accrual'), S.fetchedAt);
@@ -749,11 +778,11 @@ var QB = (function () {
         '<ul>' + ch.map(function (k) { return '<li class="' + (k.pass === false ? 'bad' : k.pass === true ? 'ok' : isInfo(k) ? 'na info' : 'na') + '">' + (k.pass === false ? '✗ ' : k.pass === true ? '✓ ' : isInfo(k) ? 'ℹ ' : '– ') + h(k.name) + (k.detail ? ' — ' + h(k.detail) : '') + '</li>'; }).join('') + '</ul>';
     }
     function sources(c) {
-      var el = $('qb-sources'); if (!el) return; var t = cfg.tools || {};
+      var el = $('qb-sources'); if (!el) return; var t = Object.assign({}, cfg.tools), co = cos(); if (CO) t[CO] = 'list_companies';
       var items = Object.keys(t).map(function (id) { return h(t[id]) + (!S.errors[id] ? '' : /tax_summary/.test(t[id]) && gstUS(c, [id]) ? ' — N/A (US company: sales tax, no GST)' : ' — <span class="qb-err">' + h(err(id)) + '</span>'); });
       var na = last.na.slice(); if (!c.company) na.unshift(cfg.noCompany || 'Company name (CompanyInfo returned no name)');
       el.innerHTML = '<h2>Sources &amp; limitations</h2><ul><li>Mechanism: ' + h(MECH) + '</li><li>Tool calls: ' + items.join(' · ') + '</li>' +
-        '<li>Basis: ' + h(I.basis ? S.inputs[I.basis] : 'n/a') + ' · Currency: ' + h(c.currency) + ' · Client: ' + h(c.company || 'N/A — not in source') + ' ' + h(cfg.clientNote || '(one company per QuickBooks connection)') + '</li>' +
+        '<li>Basis: ' + h(I.basis ? S.inputs[I.basis] : 'n/a') + ' · Currency: ' + h(c.currency) + ' · Client: ' + h(c.company || 'N/A — not in source') + ' ' + h(cfg.clientNote || (co ? '(QuickBooks company ' + co.cur + ')' : '(the connection\'s default company)')) + '</li>' +
         (c.fy.source.indexOf('Fallback') === 0 ? '<li class="qb-err">Financial-year start could not be read from QuickBooks; assumed 1 July (Australia). Adjust the dates if this is wrong.</li>' : '') +
         last.notes.map(function (n) { return '<li>' + h(n) + '</li>'; }).join('') +
         (na.length ? '<li>N/A — not in source: ' + na.map(h).join('; ') + '</li>' : '') + '<li>Decision support only — not audit, tax or legal advice.</li></ul>';

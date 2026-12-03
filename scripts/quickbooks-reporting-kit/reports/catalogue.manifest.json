@@ -1,6 +1,13 @@
 {
   "inputs": [
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -28,6 +35,10 @@
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -39,6 +50,19 @@
       "tool": {
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
+      },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
       },
       "params": {}
     }

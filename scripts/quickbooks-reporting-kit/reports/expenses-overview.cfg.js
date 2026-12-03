@@ -1,7 +1,7 @@
 QB.app({
   title: 'Purchases Overview', token: null, primary: 'spend_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { q_start: '2026-04-01', q_end: '2026-09-30', m_start: '2026-09-01', m_end: '2026-09-30', persona: 'Bookkeeper',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', q_start: '2026-04-01', q_end: '2026-09-30', m_start: '2026-09-01', m_end: '2026-09-30', persona: 'Bookkeeper',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
   uses: { spend_monthly: ['q_start', 'q_end'], supplier_spend: ['m_start', 'm_end'], open_bills: [], bill_payments: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { open_bills: "list_bill (Balance > '0')", bill_payments: 'list_bill_payment (latest 1,000)', aged_payables: 'get_report_aged_payables', spend_monthly: 'get_report_profit_and_loss (last quarter + this quarter, by month)', supplier_spend: 'get_report_vendor_expenses (this month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

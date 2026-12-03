@@ -1,7 +1,7 @@
 QB.app({
   title: 'Client Overview', token: null, primary: 'aged_receivables', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { tx_start: '2026-08-27', persona: 'Practitioner',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', tx_start: '2026-08-27', persona: 'Practitioner',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
   uses: { transactions_30d: ['tx_start'], accounts: [], aged_receivables: [], aged_payables: [], balance_sheet: [], company_info: [], prefs: [] },
   tools: { accounts: 'list_account (active)', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', transactions_30d: 'get_report_transaction_list (last 30 days)', balance_sheet: 'get_report_balance_sheet (today — sign of each balance)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

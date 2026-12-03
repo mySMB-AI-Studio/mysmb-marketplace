@@ -1,7 +1,7 @@
 QB.app({
   title: 'Realised Exchange Gains & Losses', token: 'REALISED_EXCHANGE_GAIN_LOSS', route: 'reportv2', primary: 'pnl', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":1,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"realised","x":""}' },
   uses: { pnl: ['start_date', 'end_date', 'basis'], open_bills: [], open_invoices: [], exchange_rates: [], company_info: [], prefs: [] },
   tools: { pnl: 'get_report_profit_and_loss (exchange gain/loss accounts)', open_bills: "list_bill (Balance > '0')", open_invoices: "list_invoice (Balance > '0')", exchange_rates: 'list_exchange_rate (current rates)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

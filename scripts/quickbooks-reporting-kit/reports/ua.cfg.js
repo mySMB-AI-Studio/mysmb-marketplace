@@ -2,8 +2,8 @@ QB.app({
   title: 'Unpaid & Aged Accounts', primary: 'bs_today', company: 'company_info', prefs: 'prefs',
   // Receivables and payables side by side, aged by days past the due date, with a review-only email draft per contact.
   // No date inputs: the open invoices and bills are today's, so the report is always as of today (bs_today feeds the A/R and A/P ties).
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { show: 'Receivables and payables', issued: 'Any date', persona: 'Bookkeeper',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', show: 'Receivables and payables', issued: 'Any date', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"contacts"}' },
   uses: {},
   tools: { open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", ar_detail: 'get_report_aged_receivable_detail (credit memos, unapplied payments and other open A/R items)', ap_detail: 'get_report_aged_payable_detail (supplier credits, bill payments and other open A/P items)', bs_today: 'get_report_balance_sheet (today, for the A/R and A/P ties)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

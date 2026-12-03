@@ -1,7 +1,7 @@
 QB.app({
   title: 'Project Profitability Summary', token: 'PROJECT_PROFITABILITY', route: 'reportv2', primary: 'pnl_by_customer', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"profitability","x":""}' },
   uses: { pnl_by_customer: ['start_date', 'end_date', 'basis'], customers: [], estimates: [], company_info: [], prefs: [] },
   tools: { pnl_by_customer: 'get_report_profit_and_loss (Display columns by Customers)', customers: 'list_customer (projects flagged IsProject)', estimates: 'list_estimate (latest 1,000)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

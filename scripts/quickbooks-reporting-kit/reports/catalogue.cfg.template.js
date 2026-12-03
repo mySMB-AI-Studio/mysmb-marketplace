@@ -1,7 +1,7 @@
 QB.app({
   title: 'Reports catalogue', token: null, noHead: true, primary: 'company_info', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":0,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":0,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
   uses: {},
   tools: { company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   catalogue: /*CATALOGUE*/null,

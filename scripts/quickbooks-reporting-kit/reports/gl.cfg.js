@@ -1,7 +1,7 @@
 QB.app({
   title: 'General Ledger', token: 'GEN_LEDGER', route: 'report/builder', primary: 'general_ledger', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-08-01', end_date: '2026-08-31', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-08-01', end_date: '2026-08-31', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"compact","p":"last_month","a":"custom","c":"none","v":"gl","x":""}' },
   uses: { general_ledger: ['start_date', 'end_date', 'basis'], journal: ['start_date', 'end_date', 'basis'], transaction_list: ['start_date', 'end_date', 'basis'], account_list: [], company_info: [], prefs: [] },
   tools: { general_ledger: 'get_report_general_ledger', journal: 'get_report_journal_report', transaction_list: 'get_report_transaction_list', account_list: 'get_report_account_list', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

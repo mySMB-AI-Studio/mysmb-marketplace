@@ -1,7 +1,7 @@
 QB.app({
   title: 'Inventory Valuation Summary', token: 'INVENTORY_VALUATION_SUMMARY', route: 'reportv2', primary: 'inventory_valuation', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"valuation","x":""}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"valuation","x":""}' },
   uses: {},
   tools: { inventory_items: "list_item (Type = 'Inventory')", inventory_valuation: 'get_report_inventory_valuation_summary', inventory_asset_accounts: "list_account (AccountSubType = 'Inventory')", purchase_orders: 'list_purchase_order (latest 500)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   views: [['overview', 'Inventory overview'], ['valuation', 'Inventory Valuation Summary'], ['status', 'Inventory Status'], ['pos', 'Open Purchase Order List'], ['stocktake', 'Stocktake Worksheet']],

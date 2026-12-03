@@ -12,7 +12,8 @@ const { ok, done } = suite('quickbooks/financial-overview');
   ok('no script errors', t.errs.length === 0, t.errs);
   ok('mySMB house style by default', t.doc.documentElement.classList.contains('style-mysmb'));
   ok('header: client, report, platform, period + basis', text(t.doc, '#qb-head .co') === 'Enterprise AI Pty Ltd' && text(t.doc, '#qb-head .ti').includes('QuickBooks') && text(t.doc, '#qb-head .pe') === 'August 2026 · Accrual basis · AUD' && text(t.doc, '#qb-head').includes('Prepared from QuickBooks Online'), text(t.doc, '#qb-head'));
-  ok('client selector = the connected company (one per connection)', (t.doc.getElementById('qb-client') || {}).textContent === 'Enterprise AI Pty Ltd' && /connect another company/i.test(t.doc.getElementById('qb-client').title));
+  // no company input in this report yet: the Client box names the connection's default company (QuickBooks kit, multi-company)
+  ok('client selector = the connected company', (t.doc.getElementById('qb-client') || {}).textContent === 'Enterprise AI Pty Ltd');
   ok('banner passes, every check named', !red(t) && banner(t).includes('✓ Gross profit = Revenue − Cost of sales') && banner(t).includes('✓ Bank total = the balance sheet') && banner(t).includes('✓ Payables ageing total = balance sheet payables control') && banner(t).includes('✓ Trend months in the period sum'), banner(t).slice(0, 1500));
   const body = text(t.doc, '#qb-body');
   ok('KPI row: revenue, GP, GP %, NP, NP % with last year', ['Revenue', 'Gross profit', 'GP %', 'Net profit', 'NP %', 'Last year'].every((s) => body.includes(s)), body.slice(0, 400));

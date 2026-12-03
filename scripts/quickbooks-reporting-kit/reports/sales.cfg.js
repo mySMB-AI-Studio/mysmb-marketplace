@@ -1,7 +1,7 @@
 QB.app({
   title: 'Sales by Customer Summary', token: 'SALES_BY_CUSTOMER_SUMMARY', route: 'reportv2', primary: 'customer_sales', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Client',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Client',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"customers","x":""}' },
   uses: { customer_sales: ['start_date', 'end_date', 'basis'], item_sales: ['start_date', 'end_date', 'basis'], customer_income: ['start_date', 'end_date', 'basis'], pnl: ['start_date', 'end_date', 'basis'], customers: [], products: [], quotes: [], company_info: [], prefs: [] },
   tools: { customer_sales: 'get_report_customer_sales', item_sales: 'get_report_item_sales', customer_income: 'get_report_customer_income', pnl: 'get_report_profit_and_loss (income tie)', customers: 'list_customer', products: 'list_item', quotes: 'list_estimate', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -1,7 +1,7 @@
 QB.app({
   title: 'Performance Overview', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', compare_start: '2025-07-01', compare_end: '2025-09-25', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', compare_start: '2025-07-01', compare_end: '2025-09-25', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"","x":""}' },
   uses: { pnl_monthly: ['start_date', 'end_date', 'basis'], pnl_compare: ['compare_start', 'compare_end', 'basis'], bs_monthly: ['start_date', 'end_date', 'basis'], cash_flow_monthly: ['start_date', 'end_date'], aged_receivables: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { pnl_monthly: 'get_report_profit_and_loss (by month)', pnl_compare: 'get_report_profit_and_loss (comparison, by month)', bs_monthly: 'get_report_balance_sheet (month ends)', cash_flow_monthly: 'get_report_cash_flow (by month)', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

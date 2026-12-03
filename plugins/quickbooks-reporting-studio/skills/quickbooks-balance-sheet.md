@@ -5,7 +5,7 @@ description: QuickBooks Online Balance Sheet family (Q18) as a live, validated r
 
 # Balance Sheet family (Q18)
 
-Use when the user asks for a balance sheet, statement of financial position, net assets, balance sheet comparison, balance sheet summary, working capital or current ratio at a date. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Balance Sheet**. Template: `quickbooks-reporting-studio` / `quickbooks-balance-sheet` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_balance_sheet`, `get_report_profit_and_loss`, `qbo_query`, `get_preferences`).
+Use when the user asks for a balance sheet, statement of financial position, net assets, balance sheet comparison, balance sheet summary, working capital or current ratio at a date. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Balance Sheet**. Template: `quickbooks-reporting-studio` / `quickbooks-balance-sheet` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_balance_sheet`, `get_report_profit_and_loss`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Business overview › Balance Sheet. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q18. Delivery: Wave 1.
 
@@ -100,6 +100,13 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
       "default": "2026-07-01"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -127,6 +134,10 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "fy_start"
@@ -152,6 +163,10 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "end_date": {
           "kind": "input",
           "input": "compare_as_at"
@@ -173,6 +188,10 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "fy_start"
@@ -198,6 +217,10 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -210,6 +233,19 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -221,8 +257,8 @@ As-of preset `today` (`a` in `display`): `as_at` = `"today"` (config: today's da
 ```js
 QB.app({
   title: 'Balance Sheet', token: 'BAL_SHEET', route: 'reportv2', primary: 'bs', company: 'company_info', prefs: 'prefs',
-  inputs: { asAt: 'as_at', basis: 'basis', columnsBy: 'columns_by', cmpAsAt: 'compare_as_at', persona: 'persona', display: 'display' },
-  defaults: { as_at: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_as_at: '2025-09-25', fy_start: '2026-07-01', persona: 'Bookkeeper',
+  inputs: { company: 'company', asAt: 'as_at', basis: 'basis', columnsBy: 'columns_by', cmpAsAt: 'compare_as_at', persona: 'persona', display: 'display' },
+  defaults: { company: '', as_at: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_as_at: '2025-09-25', fy_start: '2026-07-01', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"today","c":"none","v":"bs"}' },
   uses: { bs: ['fy_start', 'as_at', 'basis', 'columns_by'], bs_compare: ['compare_as_at', 'basis'], pnl_ytd: ['fy_start', 'as_at', 'basis'], company_info: [], prefs: [] },
   tools: { bs: 'get_report_balance_sheet', bs_compare: 'get_report_balance_sheet (comparison date)', pnl_ytd: 'get_report_profit_and_loss (financial year to date, for the Net Earnings tie)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

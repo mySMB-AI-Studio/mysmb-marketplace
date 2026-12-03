@@ -5,7 +5,7 @@ description: QuickBooks Online Profit and Loss family (Q17) as a live, validated
 
 # Profit and Loss family (Q17)
 
-Use when the user asks for a profit and loss, P&L, income statement, profit report, P&L by month / quarter / customer / class / location, P&L comparison, P&L as % of income or year-to-date comparison. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-profit-and-loss` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `qbo_query`, `get_preferences`).
+Use when the user asks for a profit and loss, P&L, income statement, profit report, P&L by month / quarter / customer / class / location, P&L comparison, P&L as % of income or year-to-date comparison. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-profit-and-loss` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Business overview › Profit and Loss. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q17. Delivery: Wave 1.
 
@@ -113,16 +113,11 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
       "default": "2026-06-30"
     },
     {
-      "name": "persona",
-      "label": "View as",
-      "type": "enum",
-      "options": [
-        "Client",
-        "Bookkeeper",
-        "Practitioner",
-        "Executive"
-      ],
-      "default": "Bookkeeper"
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
     },
     {
       "name": "display",
@@ -140,6 +135,10 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -165,6 +164,10 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "compare_start"
@@ -190,6 +193,10 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -202,6 +209,19 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -213,8 +233,8 @@ Preset `this_fy_td`: `start_date` = first day of the financial year (CompanyInfo
 ```js
 QB.app({
   title: 'Profit and Loss', token: 'PANDL', route: 'report/builder', primary: 'pnl', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', columnsBy: 'columns_by', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_start: '2025-07-01', compare_end: '2026-06-30', persona: 'Bookkeeper',
+  personaInDisplay: true, inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', columnsBy: 'columns_by', cmpStart: 'compare_start', cmpEnd: 'compare_end', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_start: '2025-07-01', compare_end: '2026-06-30',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"pl"}' },
   uses: { pnl: ['start_date', 'end_date', 'basis', 'columns_by'], pnl_compare: ['compare_start', 'compare_end', 'basis'], company_info: [], prefs: [] },
   tools: { pnl: 'get_report_profit_and_loss', pnl_compare: 'get_report_profit_and_loss (comparison period)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

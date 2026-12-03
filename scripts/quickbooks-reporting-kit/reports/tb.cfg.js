@@ -1,7 +1,7 @@
 QB.app({
   title: 'Trial Balance', token: 'TRIAL_BAL', route: 'report/builder', primary: 'trial_balance', company: 'company_info', prefs: 'prefs',
-  inputs: { asAt: 'as_at', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { as_at: '2026-09-25', basis: 'Accrual', fy_start: '2026-07-01', persona: 'Bookkeeper',
+  inputs: { company: 'company', asAt: 'as_at', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', as_at: '2026-09-25', basis: 'Accrual', fy_start: '2026-07-01', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"today","c":"none","v":""}' },
   uses: { trial_balance: ['fy_start', 'as_at', 'basis'], company_info: [], prefs: [] },
   tools: { trial_balance: 'get_report_trial_balance', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

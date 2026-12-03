@@ -1,7 +1,7 @@
 QB.app({
   title: 'Business Overview', token: null, primary: 'pl_widget', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { pl_start: '2026-07-01', pl_end: '2026-08-31', exp_start: '2026-08-27', cf_start: '2025-10-01', persona: 'Client',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', pl_start: '2026-07-01', pl_end: '2026-08-31', exp_start: '2026-08-27', cf_start: '2025-10-01', persona: 'Client',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":"last_month"}' },
   uses: { pl_widget: ['pl_start', 'pl_end'], expenses_widget: ['exp_start'], bank_accounts: [], cash_flow_12m: ['cf_start'], company_info: [], prefs: [] },
   tools: { pl_widget: 'get_report_profit_and_loss (by month: selected period and the one before)', expenses_widget: 'get_report_profit_and_loss (last 30 days)', bank_accounts: "list_account (Bank, Credit Card)", cash_flow_12m: 'get_report_cash_flow (12 months by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -38,7 +38,7 @@ Reporting Library: QuickBooks Reports Prompt Library v1.1 (Q00–Q39). This rele
   - Q31 Timesheets family — `quickbooks-employees-and-time`
   - Q03 Custom reports (saved customisations) — `quickbooks-custom-reports`
   - Q05 Spreadsheet Sync (Excel / Google Sheets) — `quickbooks-spreadsheet-sync`
-- **Every report:** live data, client selector (one company per connection), period presets that roll forward, Cash/Accrual, Display columns by, Compare to, Customise (cents, divide by 1000, zero rows, negatives, header/footer), persona modes, QuickBooks look with a mySMB house-style toggle, light and dark themes, a validation banner, Download PDF and Download Excel (.xlsx), and Open in QuickBooks where a deep link exists.
+- **Every report:** live data, client selector (the QuickBooks companies the connection reaches), period presets that roll forward, Cash/Accrual, Display columns by, Compare to, Customise (cents, divide by 1000, zero rows, negatives, header/footer), persona modes, QuickBooks look with a mySMB house-style toggle, light and dark themes, a validation banner, Download PDF and Download Excel (.xlsx), and Open in QuickBooks where a deep link exists.
 
 - **Report templates:** every family except the custom report builder also ships as a report template (`reports/<skill>/`), listed in the workspace under Reports → From your plugins (**Use this report**). mySidekick creates reports from them with `artifact_from_template`, so it never retypes the report.
 
@@ -46,7 +46,7 @@ Connect QuickBooks under Settings → Connections (OAuth) before asking for a re
 
 ## Connector limits (stated in the reports)
 
-- One QuickBooks company per connection.
+- One QuickBooks company per report. A connection can reach several companies (`list_companies`); the Client box picks one, and `add_company` gives a link that adds another. A connection made before multi-company support reaches one company until it is reconnected.
 - Ageing reports age as of today: `report_date`, `aging_period`, `num_periods`, `aging_method` and `past_due` are not passed by the connector yet.
 - `get_report_tax_summary` returns BAS figures only when `agency_id` names the tax agency (added in myhub-mcp-servers #542). The GST reports list the agencies and use the Australian Tax Office.
 - Payroll, Employee and ATO reports (Q32–Q34) are excluded from this release. Their source remains in `scripts/quickbooks-reporting-kit/` for future support. QuickBooks time activities and the employee contact list remain in Q31.

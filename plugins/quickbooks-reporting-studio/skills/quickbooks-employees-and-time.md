@@ -5,7 +5,7 @@ description: QuickBooks Online Timesheets family (Q31) as a live, validated repo
 
 # Timesheets family (Q31)
 
-Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Timesheets**. Template: `quickbooks-reporting-studio` / `quickbooks-employees-and-time` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_time_activity`, `list_employee`, `qbo_query`, `get_preferences`).
+Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Timesheets**. Template: `quickbooks-reporting-studio` / `quickbooks-employees-and-time` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_time_activity`, `list_employee`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Employees / Payroll · Time. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q31. Delivery: Wave 4 (Feature F6).
 
@@ -69,6 +69,13 @@ Preset `this_month`. Time has no accounting basis.
       "default": "2026-09-30"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -96,6 +103,10 @@ Preset `this_month`. Time has no accounting basis.
         "name": "list_time_activity"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -113,6 +124,10 @@ Preset `this_month`. Time has no accounting basis.
         "name": "list_employee"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -130,6 +145,10 @@ Preset `this_month`. Time has no accounting basis.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -142,6 +161,19 @@ Preset `this_month`. Time has no accounting basis.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -153,8 +185,8 @@ Preset `this_month`. Time has no accounting basis.
 ```js
 QB.app({
   title: 'Time Activities by Employee Detail', token: 'TIME_ACTIVITIES_BY_EMPLOYEE', route: 'reportv2', primary: 'time_activities', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-09-01', end_date: '2026-09-30', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-09-01', end_date: '2026-09-30', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_month","a":"custom","c":"none","v":"by_employee","x":""}' },
   uses: { time_activities: [], employees: [], company_info: [], prefs: [] },
   tools: { time_activities: 'list_time_activity (latest 1,000)', employees: 'list_employee (active employees)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

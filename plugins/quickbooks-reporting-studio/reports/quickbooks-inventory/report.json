@@ -8,6 +8,10 @@
             "kind": "static",
             "value": 1000
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Type = 'Inventory' AND Active = true"
@@ -20,7 +24,12 @@
       },
       {
         "id": "inventory_valuation",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_inventory_valuation_summary"
@@ -32,6 +41,10 @@
           "maxResults": {
             "kind": "static",
             "value": 50
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           },
           "where": {
             "kind": "static",
@@ -53,6 +66,10 @@
           "orderBy": {
             "kind": "static",
             "value": "TxnDate DESC"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -63,6 +80,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -75,14 +96,34 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
         }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
+        }
       }
     ],
     "inputs": [
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
       {
         "default": "Bookkeeper",
         "label": "View as",

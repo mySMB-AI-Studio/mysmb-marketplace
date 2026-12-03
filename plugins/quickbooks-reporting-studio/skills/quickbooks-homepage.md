@@ -5,7 +5,7 @@ description: QuickBooks Online Homepage — Business at a glance (Q00) as a live
 
 # Homepage — Business at a glance (Q00)
 
-Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days, bank balances, the business feed, a 'report ready' summary of last month, the business snapshot, or my income and my expenses. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Business Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-homepage` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_account`, `get_report_cash_flow`, `qbo_query`, `get_preferences`).
+Use when the user asks for the QuickBooks homepage, business at a glance, a dashboard, how the business is going, net profit last month, spending last 30 days, bank balances, the business feed, a 'report ready' summary of last month, the business snapshot, or my income and my expenses. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Business Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-homepage` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_account`, `get_report_cash_flow`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Home › Business at a glance. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q00. Delivery: Wave 1.
 
@@ -80,6 +80,13 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
       "default": "2025-10-01"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -107,6 +114,10 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "pl_start"
@@ -132,6 +143,10 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "exp_start"
@@ -157,6 +172,10 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "name": "list_account"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "AccountType IN ('Bank', 'Credit Card') AND Active = true"
@@ -174,6 +193,10 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "name": "get_report_cash_flow"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "cf_start"
@@ -195,6 +218,10 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -207,6 +234,19 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -218,8 +258,8 @@ No manual dates: the page sets each widget's window on every open (P&L: selected
 ```js
 QB.app({
   title: 'Business Overview', token: null, primary: 'pl_widget', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { pl_start: '2026-07-01', pl_end: '2026-08-31', exp_start: '2026-08-27', cf_start: '2025-10-01', persona: 'Client',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', pl_start: '2026-07-01', pl_end: '2026-08-31', exp_start: '2026-08-27', cf_start: '2025-10-01', persona: 'Client',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":"last_month"}' },
   uses: { pl_widget: ['pl_start', 'pl_end'], expenses_widget: ['exp_start'], bank_accounts: [], cash_flow_12m: ['cf_start'], company_info: [], prefs: [] },
   tools: { pl_widget: 'get_report_profit_and_loss (by month: selected period and the one before)', expenses_widget: 'get_report_profit_and_loss (last 30 days)', bank_accounts: "list_account (Bank, Credit Card)", cash_flow_12m: 'get_report_cash_flow (12 months by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
