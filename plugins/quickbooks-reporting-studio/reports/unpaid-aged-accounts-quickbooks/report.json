@@ -12,6 +12,10 @@
             "kind": "static",
             "value": "DueDate"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Balance > '0'"
@@ -33,6 +37,10 @@
             "kind": "static",
             "value": "DueDate"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Balance > '0'"
@@ -45,7 +53,12 @@
       },
       {
         "id": "ar_detail",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_receivable_detail"
@@ -53,7 +66,12 @@
       },
       {
         "id": "ap_detail",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_payable_detail"
@@ -69,6 +87,10 @@
           "end_date": {
             "kind": "context",
             "source": "now.date"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -79,6 +101,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -91,10 +117,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -126,6 +165,13 @@
         "type": "enum"
       },
       {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
+      {
         "default": "Bookkeeper",
         "label": "View as",
         "name": "persona",
@@ -153,7 +199,10 @@
     "accounts-receivable",
     "accounts-payable",
     "ageing",
-    "unpaid"
+    "unpaid",
+    "receivables",
+    "payables",
+    "bookkeeping"
   ],
   "title": "QuickBooks Unpaid & Aged Accounts"
 }

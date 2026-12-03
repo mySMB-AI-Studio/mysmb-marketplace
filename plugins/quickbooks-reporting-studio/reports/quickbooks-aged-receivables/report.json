@@ -3,7 +3,12 @@
     "bindings": [
       {
         "id": "aged_receivables",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_receivables"
@@ -11,7 +16,12 @@
       },
       {
         "id": "aged_receivable_detail",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_receivable_detail"
@@ -27,6 +37,10 @@
           "orderBy": {
             "kind": "static",
             "value": "DueDate"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           },
           "where": {
             "kind": "static",
@@ -48,6 +62,10 @@
           "end_date": {
             "kind": "context",
             "source": "now.date"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -58,6 +76,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -70,14 +92,34 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
         }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
+        }
       }
     ],
     "inputs": [
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
       {
         "default": "Bookkeeper",
         "label": "View as",
@@ -105,7 +147,8 @@
     "quickbooks",
     "receivables",
     "ageing",
-    "finance"
+    "finance",
+    "bookkeeping"
   ],
   "title": "QuickBooks Aged Receivables"
 }

@@ -5,7 +5,7 @@ description: QuickBooks Online Management reports (report packs) (Q04) as a live
 
 # Management reports (report packs) (Q04)
 
-Use when the user asks for a management report, board pack, report pack, company financials pack, month-end pack, BAS workpapers or a PDF pack of the statements. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Report Pack**. Template: `quickbooks-reporting-studio` / `quickbooks-management-reports` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `get_report_balance_sheet`, `get_report_cash_flow`, `get_report_aged_receivables`, `get_report_aged_payables`, `get_report_tax_summary`, `list_tax_agency`, `qbo_query`, `get_preferences`).
+Use when the user asks for a management report, board pack, report pack, company financials pack, month-end pack, BAS workpapers or a PDF pack of the statements. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Report Pack**. Template: `quickbooks-reporting-studio` / `quickbooks-management-reports` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `get_report_balance_sheet`, `get_report_cash_flow`, `get_report_aged_receivables`, `get_report_aged_payables`, `get_report_tax_summary`, `list_tax_agency`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Management reports. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q04. Delivery: Wave 1.
 
@@ -86,6 +86,13 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
       "default": ""
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -113,6 +120,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -138,6 +149,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "end_date": {
           "kind": "input",
           "input": "end_date"
@@ -159,6 +174,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "get_report_cash_flow"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -179,7 +198,12 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_receivables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "aged_payables",
@@ -187,7 +211,12 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "gst_summary",
@@ -196,6 +225,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "get_report_tax_summary"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -221,6 +254,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "list_tax_agency"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "maxResults": {
           "kind": "static",
           "value": 100
@@ -234,6 +271,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "get_report_tax_summary"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "static",
           "value": "2000-01-01"
@@ -259,6 +300,10 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -271,6 +316,19 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -282,8 +340,8 @@ Preset `last_month` (a month-end pack): `start_date` / `end_date` = last month. 
 ```js
 QB.app({
   title: 'Management Report', token: null, noHead: true, primary: 'pnl', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-09-01', end_date: '2026-09-30', basis: 'Accrual', agency_id: '', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-09-01', end_date: '2026-09-30', basis: 'Accrual', agency_id: '', persona: 'Executive',
     display: '{"cents":1,"k":0,"zeros":0,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_month","a":"custom","c":"none","v":"basic","x":""}' },
   uses: { pnl: ['start_date', 'end_date', 'basis'], balance_sheet: ['end_date', 'basis'], cash_flow: ['start_date', 'end_date'], gst_summary: ['start_date', 'end_date', 'basis', 'agency_id'], gst_probe: ['basis', 'agency_id'], tax_agencies: [], aged_receivables: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { pnl: 'get_report_profit_and_loss', balance_sheet: 'get_report_balance_sheet', cash_flow: 'get_report_cash_flow', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', gst_summary: 'get_report_tax_summary', gst_probe: 'get_report_tax_summary (all history — confirms a nil period)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

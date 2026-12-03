@@ -5,7 +5,7 @@ description: QuickBooks Online Sales & Get Paid overview (Q11) as a live, valida
 
 # Sales & Get Paid overview (Q11)
 
-Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, days sales outstanding (DSO), the customer hub, or what needs attention with customers. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Sales Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_invoice`, `list_payment`, `get_report_aged_receivables`, `qbo_query`, `get_preferences`).
+Use when the user asks for the sales overview, income over time, unpaid or overdue invoices, payments received, not-deposited payments, days sales outstanding (DSO), the customer hub, or what needs attention with customers. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Sales Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_invoice`, `list_payment`, `get_report_aged_receivables`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: All apps › Sales & Get Paid › Overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q11. Delivery: Wave 2 (Train 04).
 
@@ -79,6 +79,13 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
       "default": "2025-09-30"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -106,6 +113,10 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "inc_start"
@@ -131,6 +142,10 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "prev_start"
@@ -156,6 +171,10 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "name": "list_invoice"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -177,6 +196,10 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "name": "list_payment"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -193,7 +216,12 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_receivables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "company_info",
@@ -202,6 +230,10 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -214,6 +246,19 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -225,8 +270,8 @@ No manual dates: the 12-month (or 30-day) window and the previous-year window ar
 ```js
 QB.app({
   title: 'Sales Overview', token: null, primary: 'income_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { inc_start: '2025-10-01', inc_end: '2026-09-30', prev_start: '2024-10-01', prev_end: '2025-09-30', persona: 'Client',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', inc_start: '2025-10-01', inc_end: '2026-09-30', prev_start: '2024-10-01', prev_end: '2025-09-30', persona: 'Client',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"prev_year","v":"","x":"365"}' },
   uses: { income_monthly: ['inc_start', 'inc_end'], income_prev_year: ['prev_start', 'prev_end'], open_invoices: [], payments_received: [], aged_receivables: [], company_info: [], prefs: [] },
   tools: { income_monthly: 'get_report_profit_and_loss (income by month)', income_prev_year: 'get_report_profit_and_loss (same months last year)', open_invoices: "list_invoice (Balance > '0')", payments_received: 'list_payment (latest 1,000)', aged_receivables: 'get_report_aged_receivables', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -5,7 +5,7 @@ description: QuickBooks Online Cash flow forecast (Q07) as a live, validated rep
 
 # Cash flow forecast (Q07)
 
-Use when the user asks for the cash flow forecast or cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Cash Flow Forecast**. Template: `quickbooks-reporting-studio` / `quickbooks-cash-flow-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_cash_flow`, `list_invoice`, `list_bill`, `list_payment`, `list_bill_payment`, `list_purchase`, `qbo_query`, `get_preferences`).
+Use when the user asks for the cash flow forecast or cash flow overview, cash position today, money in and money out this month, overdue invoices and bills, or a cash projection. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Cash Flow Forecast**. Template: `quickbooks-reporting-studio` / `quickbooks-cash-flow-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_cash_flow`, `list_invoice`, `list_bill`, `list_payment`, `list_bill_payment`, `list_purchase`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Financial planning › Cash flow overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q07. Delivery: Wave 1.
 
@@ -62,6 +62,13 @@ No manual dates: the chart window (12 months to today) is set on every open.
       "default": "2025-10-01"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -89,6 +96,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_account"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "AccountType IN ('Bank', 'Credit Card') AND Active = true"
@@ -106,6 +117,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "get_report_cash_flow"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "cf_start"
@@ -127,6 +142,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_invoice"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -148,6 +167,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -169,6 +192,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_payment"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -186,6 +213,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_bill_payment"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -203,6 +234,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "list_purchase"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -220,6 +255,10 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -232,6 +271,19 @@ No manual dates: the chart window (12 months to today) is set on every open.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -243,8 +295,8 @@ No manual dates: the chart window (12 months to today) is set on every open.
 ```js
 QB.app({
   title: 'Cash Flow Forecast', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
   uses: { cash_flow_12m: ['cf_start'], cash_accounts: [], open_invoices: [], open_bills: [], payments_received: [], bill_payments: [], expenses_paid: [], company_info: [], prefs: [] },
   tools: { cash_accounts: 'list_account (Bank, Credit Card)', cash_flow_12m: 'get_report_cash_flow (12 months by month)', open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", payments_received: 'list_payment (latest 1,000)', bill_payments: 'list_bill_payment (latest 1,000)', expenses_paid: 'list_purchase (latest 1,000)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   views: [['balance', 'Cash balance'], ['inout', 'Money in/out']],

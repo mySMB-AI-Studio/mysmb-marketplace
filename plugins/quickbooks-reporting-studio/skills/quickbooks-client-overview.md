@@ -5,7 +5,7 @@ description: QuickBooks Online Client overview (accountant-only) (Q16) as a live
 
 # Client overview (accountant-only) (Q16)
 
-Use when the user (an accountant or bookkeeper) asks for the client overview, a books health check, common issues, undeposited funds, uncategorised transactions, negative accounts, opening balance equity or transaction volume. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Client Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-client-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_aged_receivables`, `get_report_aged_payables`, `get_report_transaction_list`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`).
+Use when the user (an accountant or bookkeeper) asks for the client overview, a books health check, common issues, undeposited funds, uncategorised transactions, negative accounts, opening balance equity or transaction volume. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Client Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-client-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_account`, `get_report_aged_receivables`, `get_report_aged_payables`, `get_report_transaction_list`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: All apps › Accounting › Client overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q16. Delivery: Wave 2 (Train 03).
 
@@ -61,6 +61,13 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
       "default": "2026-08-27"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -88,6 +95,10 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "name": "list_account"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -104,7 +115,12 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_receivables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "aged_payables",
@@ -112,7 +128,12 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "transactions_30d",
@@ -121,6 +142,10 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "name": "get_report_transaction_list"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "tx_start"
@@ -138,6 +163,10 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "end_date": {
           "kind": "context",
           "source": "now.date"
@@ -151,6 +180,10 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -163,6 +196,19 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -174,8 +220,8 @@ No manual dates: the transaction-volume window (last 30 days) is set on every op
 ```js
 QB.app({
   title: 'Client Overview', token: null, primary: 'aged_receivables', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { tx_start: '2026-08-27', persona: 'Practitioner',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', tx_start: '2026-08-27', persona: 'Practitioner',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
   uses: { transactions_30d: ['tx_start'], accounts: [], aged_receivables: [], aged_payables: [], balance_sheet: [], company_info: [], prefs: [] },
   tools: { accounts: 'list_account (active)', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', transactions_30d: 'get_report_transaction_list (last 30 days)', balance_sheet: 'get_report_balance_sheet (today — sign of each balance)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

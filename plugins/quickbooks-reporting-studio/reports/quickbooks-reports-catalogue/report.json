@@ -4,6 +4,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -16,14 +20,34 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
         }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
+        }
       }
     ],
     "inputs": [
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
       {
         "default": "Client",
         "label": "View as",
@@ -50,7 +74,9 @@
   "tags": [
     "quickbooks",
     "catalogue",
-    "library"
+    "library",
+    "packs",
+    "other-business-services"
   ],
   "title": "QuickBooks Reports Catalogue"
 }
