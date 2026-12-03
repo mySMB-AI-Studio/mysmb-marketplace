@@ -572,11 +572,14 @@ const folder_label_by_id = (args) => {
  * also consumes.
  * Args: { folders: array, excludePath?: string }
  */
+const SYSTEM_FOLDER_EXCLUSIONS = ['Outbox', 'Snoozed', 'Conversation History'];
+const is_system_folder = (path) => SYSTEM_FOLDER_EXCLUSIONS.includes(path) || path === 'Sync Issues' || path.startsWith('Sync Issues/');
 const move_destination_options = (args) => {
     const folders = Array.isArray(args.folders) ? args.folders : [];
     const excludePath = String(args.excludePath ?? '');
     return folders
         .filter((f) => String(f.path ?? '') !== excludePath)
+        .filter((f) => !is_system_folder(String(f.path ?? '')))
         .map((f) => ({ value: String(f.id ?? ''), label: String(f.path ?? '') }))
         .sort((a, b) => a.label.localeCompare(b.label));
 };
