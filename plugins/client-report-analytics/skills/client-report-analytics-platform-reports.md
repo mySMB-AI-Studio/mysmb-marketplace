@@ -10,7 +10,7 @@ Use when the user wants one of the platform's own library reports for a client. 
 1. Confirm the client and the report. Find the client's platform and id with the discovery call (Xero `list_connections`, MYOB `list_company_files`, QuickBooks `qbo_query` `SELECT * FROM CompanyInfo`).
 2. Pick the template from that platform's list below (match the title or code; ask if two fit). A report, code or slug in a platform's **Retired** list now lives in the kept template it names: use that slug and tell the user which view to pick.
 3. Call `artifact_from_template` with `plugin` = that platform's extension, `slug` = the template slug, `title` = "<Report> — <client name>", and `inputs` = only the client input (Xero `{ "org": "<tenantId>" }`, MYOB `{ "company_file": "<Id>" }`, QuickBooks: none). Leave the period to the template's defaults and tell the user to change the period in the report's controls; if they gave a period and the tool error lists the template's declared inputs, you may retry once with the matching date inputs.
-4. If the tool returns template_not_found for a slug in a **Retired** list (for example a schedule set up before 2 Dec 2026), retry once with the kept template it names. Otherwise the platform's Reporting Studio extension is not installed or not up to date in this workspace: say "Ask your admin to install or update <Platform> Reporting Studio" and stop. Never hand-write the report.
+4. If the tool returns template_not_found for a slug in a **Retired** list (for example a schedule set up before the template was retired), retry once with the kept template it names. Otherwise the platform's Reporting Studio extension is not installed or not up to date in this workspace: say "Ask your admin to install or update <Platform> Reporting Studio" and stop. Never hand-write the report.
 5. Reply with the report button. The report validates itself; point the user to its checks banner.
 
 ### Xero — extension `xero-reporting-studio` (client input `org`)
@@ -22,12 +22,11 @@ Use when the user wants one of the platform's own library reports for a client. 
 - Xero Budget vs Actual: `xero-budget-vs-actual`
 - P14 Xero Business Health Scorecard: `xero-business-health-scorecard`
 - P01 Xero Business Overview: `xero-business-overview`
-- P13 Xero Cash Flow Manager: `xero-cash-flow-manager`. Also covers P12 Xero Cash Position (today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview)
+- P13 Xero Cash Flow Forecast: `xero-cash-flow-manager`. Also covers P12 Xero Cash Position (today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview)
 - P10 Xero Cash Summary: `xero-cash-summary`
 - Xero Exceptions Dashboard: `xero-exceptions-dashboard`
 - Xero General Ledger: `xero-general-ledger`
-- Xero GST Reconciliation: `xero-gst-reconciliation-detail`
-- P05 Xero GST Summary (BAS): `xero-activity-statement`
+- P05 Xero GST Summary (BAS): `xero-activity-statement`. Also covers Xero GST Reconciliation (View = By tax rate: GST per tax rate, then the reconciliation to the GST account)
 - Xero Month-End Task List: `xero-month-end-task-list`
 - Xero Payroll Summary for Client: `xero-payroll-summary-for-client`
 - P11 Xero Performance Overview: `xero-performance-overview`. Also covers P15 Xero Visualise (profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard)
@@ -40,37 +39,34 @@ Use when the user wants one of the platform's own library reports for a client. 
 - Xero Trial Balance: `xero-trial-balance`
 - Xero Unpaid & Aged Accounts: `unpaid-aged-accounts-xero`
 
-Retired Xero templates (2 Dec 2026). Use the kept template instead and tell the user what to pick:
+Retired Xero templates (lean report plan, December 2026). Use the kept template instead and tell the user what to pick:
 
 - Xero Profit and Loss by Tracking Category (`xero-tracking-category-pnl`) → Xero Profit and Loss `xero-profit-and-loss`: Columns by tracking category, then pick the category
-- P12 Xero Cash Position (`xero-cash-position`) → Xero Cash Flow Manager `xero-cash-flow-manager`: today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview
+- P12 Xero Cash Position (`xero-cash-position`) → Xero Cash Flow Forecast `xero-cash-flow-manager`: today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview
 - P15 Xero Visualise (`xero-visualise`) → Xero Performance Overview `xero-performance-overview`: profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard
+- Xero GST Reconciliation (`xero-gst-reconciliation-detail`) → Xero GST Summary (BAS) `xero-activity-statement`: View = By tax rate: GST per tax rate, then the reconciliation to the GST account
 
 ### MYOB — extension `myob-reporting-studio` (client input `company_file`)
 
 - M40 MYOB Aged Payables: `unpaid-bills`
-- M32 MYOB Aged Receivables: `unpaid-invoices`
+- M32 MYOB Aged Receivables: `unpaid-invoices`. Also covers M12 MYOB Contacts (customer balances; for supplier balances open MYOB Aged Payables; for the contact list itself, list the MYOB contacts in chat)
 - M02 MYOB Balance Sheet: `balance-sheet`
-- M15 MYOB Bank Activity: `bank-activity`
 - M17 MYOB Bank Reconciliation Status: `myob-bank-reconciliation-status`
 - M16 MYOB Bank Transactions: `bank-transactions`. Also covers M18 MYOB Coding (Report = Coding)
 - M01 MYOB Budget vs Actual: `budget-management`
 - M00 MYOB Business Overview: `dashboard`
-- M12 MYOB Contacts: `contacts`
 - M37 MYOB Customer Transactions: `customer-transactions`
-- M59 MYOB Exceptions Dashboard: `exceptions-dashboard`
-- M08 MYOB General Ledger: `general-ledger`. Also covers M09 MYOB Journal Entries (Report = Journal entries); M11 MYOB Categories Transactions (Report = Category transactions)
+- M59 MYOB Exceptions Dashboard: `exceptions-dashboard`. Also covers M33 MYOB Receivables Reconciliation (Report = Receivables reconciliation with tax; the exceptions (M34) are in the Transaction review on the default view); M41 MYOB Payables Reconciliation (Report = Payables reconciliation with tax; the exceptions (M42) are in the Transaction review on the default view)
+- M08 MYOB General Ledger: `general-ledger`. Also covers M09 MYOB Journal Entries (Report = Journal entries); M11 MYOB Categories Transactions (Report = Category transactions); M15 MYOB Bank Activity (Report = Bank activity, then pick the bank account or leave it on all bank and credit-card accounts)
 - M06 MYOB GST Summary (BAS): `gst-summary`
 - M39 MYOB Item Sales: `item-sales`. Also covers M49 MYOB Item Sales Analysis (Report = Item sales analysis (by month)); M36 MYOB Customer Sales (Detail) (Report = Customer sales (detail))
 - M50 MYOB Items Register: `items-register`
 - M53 MYOB Job Profit and Loss: `job-profit-and-loss`. Also covers M54 MYOB Job Profit and Loss Comparison (Report = Jobs side by side)
 - M55 MYOB Job Transactions: `job-transactions`. Also covers M56 MYOB Job Activity (Report = Job activity by category); M57 MYOB Job Exceptions (Report = Job exceptions)
 - M28 MYOB Leave Balance: `leave-balance`
-- M41 MYOB Payables Reconciliation: `payables-reconciliation`
 - M23 MYOB Payroll Summary: `myob-pay-run-history`. Also covers M21 MYOB Payroll Register (Report = Payroll register); M25 MYOB Accrual by Fund (Report = Accrual by fund); M27 MYOB Superannuation Payments (Report = Superannuation payments); M30 MYOB Pay Item Transactions (Report = Pay item transactions)
 - M04 MYOB Profit and Loss: `profit-and-loss`
 - M46 MYOB Purchase Register: `purchase-register`. Also covers M43 MYOB Supplier Purchases (Report = Supplier purchases)
-- M33 MYOB Receivables Reconciliation: `receivables-reconciliation`
 - M60 MYOB Report Pack: `myob-report-pack`
 - M63 MYOB Reports Catalogue: `myob-reports-catalogue`
 - M38 MYOB Sales Register: `sales-register`. Also covers M35 MYOB Customer Sales (Report = Customer sales)
@@ -83,7 +79,7 @@ Retired Xero templates (2 Dec 2026). Use the kept template instead and tell the 
 - M03 MYOB Trial Balance: `trial-balance`. Also covers M10 MYOB Categories List (Report = Categories list)
 - MYOB Unpaid & Aged Accounts: `unpaid-aged-accounts-myob`
 
-Retired MYOB templates (2 Dec 2026). Use the kept template instead and tell the user what to pick:
+Retired MYOB templates (lean report plan, December 2026). Use the kept template instead and tell the user what to pick:
 
 - M32 MYOB Aged Receivables (`aged-receivables`) → MYOB Aged Receivables `unpaid-invoices`: Ageing method = Days since due date
 - M40 MYOB Aged Payables (`aged-payables`) → MYOB Aged Payables `unpaid-bills`: Ageing method = Days since due date
@@ -107,6 +103,10 @@ Retired MYOB templates (2 Dec 2026). Use the kept template instead and tell the 
 - M56 MYOB Job Activity (`job-activity`) → MYOB Job Transactions `job-transactions`: Report = Job activity by category
 - M57 MYOB Job Exceptions (`job-exceptions`) → MYOB Job Transactions `job-transactions`: Report = Job exceptions
 - M05 MYOB Cash Movement (`cash-movement`) → MYOB Statement of Cash Flows `myob-statement-of-cash-flows`: the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page
+- M33 MYOB Receivables Reconciliation (`receivables-reconciliation`) → MYOB Exceptions Dashboard `exceptions-dashboard`: Report = Receivables reconciliation with tax; the exceptions (M34) are in the Transaction review on the default view
+- M41 MYOB Payables Reconciliation (`payables-reconciliation`) → MYOB Exceptions Dashboard `exceptions-dashboard`: Report = Payables reconciliation with tax; the exceptions (M42) are in the Transaction review on the default view
+- M15 MYOB Bank Activity (`bank-activity`) → MYOB General Ledger `general-ledger`: Report = Bank activity, then pick the bank account or leave it on all bank and credit-card accounts
+- M12 MYOB Contacts (`contacts`) → MYOB Aged Receivables `unpaid-invoices`: customer balances; for supplier balances open MYOB Aged Payables; for the contact list itself, list the MYOB contacts in chat
 
 ### QuickBooks — extension `quickbooks-reporting-studio` (no client input: one company per connection)
 
@@ -115,10 +115,9 @@ Retired MYOB templates (2 Dec 2026). Use the kept template instead and tell the 
 - Q18 QuickBooks Balance Sheet: `quickbooks-balance-sheet`
 - Q08 QuickBooks Budget vs Actual: `quickbooks-budgets`
 - Q00 QuickBooks Business Overview: `quickbooks-homepage`. Also covers Q01 QuickBooks Business Feed (last month's Profit and Loss; for trends by month open QuickBooks Performance Overview); Q20 QuickBooks Business Snapshot (income and expenses; for the year-on-year comparison and A/R and A/P ageing open QuickBooks Performance Overview)
-- Q07 QuickBooks Cash Flow Overview: `quickbooks-cash-flow-overview`
+- Q07 QuickBooks Cash Flow Forecast: `quickbooks-cash-flow-overview`
 - Q16 QuickBooks Client Overview: `quickbooks-client-overview`
 - Q25 QuickBooks Customer Sales: `quickbooks-sales-and-customers`
-- Q31 QuickBooks Employees and Time: `quickbooks-employees-and-time`
 - Q36 QuickBooks Exchange Gains and Losses: `quickbooks-exchange-gains-losses`
 - Q09 QuickBooks Forecasts: `quickbooks-forecasts`
 - Q23 QuickBooks General Ledger: `quickbooks-general-ledger`
@@ -133,10 +132,11 @@ Retired MYOB templates (2 Dec 2026). Use the kept template instead and tell the 
 - Q11 QuickBooks Sales Overview: `quickbooks-sales-overview`. Also covers Q12 QuickBooks Customer Hub (unpaid and overdue invoices; for quotes open QuickBooks Customer Sales, Report = Quotes by Customer)
 - Q19 QuickBooks Statement of Cash Flows: `quickbooks-statement-of-cash-flows`
 - Q27 QuickBooks Supplier Purchases: `quickbooks-expenses-and-suppliers`
+- Q31 QuickBooks Timesheets: `quickbooks-employees-and-time`
 - Q22 QuickBooks Trial Balance: `quickbooks-trial-balance`
 - QuickBooks Unpaid & Aged Accounts: `unpaid-aged-accounts-quickbooks`
 
-Retired QuickBooks templates (2 Dec 2026). Use the kept template instead and tell the user what to pick:
+Retired QuickBooks templates (lean report plan, December 2026). Use the kept template instead and tell the user what to pick:
 
 - Q14 QuickBooks Inventory Overview (`quickbooks-inventory-overview`) → QuickBooks Inventory Valuation `quickbooks-inventory`: Report = Inventory overview
 - Q13 QuickBooks Projects Overview (`quickbooks-projects-overview`) → QuickBooks Project Profit and Loss `quickbooks-projects`: Report = Projects overview
