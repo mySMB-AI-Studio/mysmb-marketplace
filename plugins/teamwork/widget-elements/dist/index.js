@@ -75,6 +75,88 @@ const is_assigned_to = (args) => {
         return false;
     return String(assigneeId) === String(personId);
 };
+const WEEKDAY_META = [
+    { key: 'mon', label: 'Monday', shortLabel: 'Mon', jsDay: 1 },
+    { key: 'tue', label: 'Tuesday', shortLabel: 'Tue', jsDay: 2 },
+    { key: 'wed', label: 'Wednesday', shortLabel: 'Wed', jsDay: 3 },
+    { key: 'thu', label: 'Thursday', shortLabel: 'Thu', jsDay: 4 },
+    { key: 'fri', label: 'Friday', shortLabel: 'Fri', jsDay: 5 },
+    { key: 'sat', label: 'Saturday', shortLabel: 'Sat', jsDay: 6 },
+    { key: 'sun', label: 'Sunday', shortLabel: 'Sun', jsDay: 0 },
+];
+/**
+ * Buckets Teamwork time entries (list_time_entries' `timelogs`) into the
+ * current calendar week (Monday-Sunday, the viewer's local time), summing
+ * billable vs non-billable minutes overall and per weekday. Not scoped to
+ * "me" -- list_time_entries has no user filter and this connector has no
+ * whoami tool, so this covers every entry the connection can see (same gap,
+ * same resolution, as the Tasks tile's "not specifically delegated" note).
+ *
+ * Returned as one object (not a bare array) specifically so it can be
+ * stored at a single state path via a watch+setState and then read back
+ * with ordinary state-path drilling (/.../weekday/2/totalMinutes, etc.) --
+ * $computed results can't otherwise be indexed into from a widget spec.
+ *
+ * `person_id` (optional) scopes this to one person's own entries -- the
+ * viewer-picked "who am I" answer from the people_options picker, since
+ * there's still no whoami tool to resolve this automatically.
+ * Args: { entries: array (from list_time_entries' timelogs), person_id?: string|null }
+ */
+const logged_time_summary = (args) => {
+    const personId = args.person_id;
+    const scoped = personId !== null && personId !== undefined && personId !== '';
+    const allEntries = Array.isArray(args.entries) ? args.entries : [];
+    const entries = scoped ? allEntries.filter((e) => String(e.userId ?? '') === String(personId)) : allEntries;
+    const now = new Date();
+    const jsDay = now.getDay(); // 0=Sun..6=Sat
+    const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
+    const monday = new Date(now);
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() + mondayOffset);
+    const nextMonday = new Date(monday);
+    nextMonday.setDate(monday.getDate() + 7);
+    const weekday = WEEKDAY_META.map((meta) => ({
+        key: meta.key,
+        label: meta.label,
+        shortLabel: meta.shortLabel,
+        totalMinutes: 0,
+        billableMinutes: 0,
+        barPct: 0,
+        entries: [],
+    }));
+    let totalMinutes = 0;
+    let billableMinutes = 0;
+    for (const entry of entries) {
+        const when = entry.timeLogged ? new Date(String(entry.timeLogged)) : null;
+        if (!when || Number.isNaN(when.getTime()) || when < monday || when >= nextMonday)
+            continue;
+        const minutes = Number(entry.minutes ?? 0) || 0;
+        const billable = entry.billable !== false;
+        const bucket = weekday.find((w) => WEEKDAY_META.find((m) => m.key === w.key)?.jsDay === when.getDay());
+        if (!bucket)
+            continue;
+        bucket.totalMinutes += minutes;
+        if (billable)
+            bucket.billableMinutes += minutes;
+        bucket.entries.push(entry);
+        totalMinutes += minutes;
+        if (billable)
+            billableMinutes += minutes;
+    }
+    const maxDay = Math.max(1, ...weekday.map((w) => w.totalMinutes));
+    for (const w of weekday)
+        w.barPct = Math.round((w.totalMinutes / maxDay) * 100);
+    const nonBillableMinutes = totalMinutes - billableMinutes;
+    const billablePct = totalMinutes > 0 ? Math.round((billableMinutes / totalMinutes) * 100) : 0;
+    return {
+        totalMinutes,
+        billableMinutes,
+        nonBillableMinutes,
+        billablePct,
+        nonBillablePct: 100 - billablePct,
+        weekday,
+    };
+};
 const elements = {
     slug: 'teamwork',
     functions: {
@@ -83,6 +165,7 @@ const elements = {
         project_name_by_id,
         people_options,
         is_assigned_to,
+        logged_time_summary,
     },
 };
 export default elements;
