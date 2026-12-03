@@ -1,5 +1,5 @@
 {
-  "contentHash": "680a9fe9935751cea8b9034732478fee3a5aa602d1c69a89ee88e09e8b03665e",
+  "contentHash": "f8d6e68d0ba1ef6d293b33cf8653e0d98c2b8dd69185485b8d87bc6efaf333a2",
   "declaredScopes": [
     "connectors:google-workspace-gmail",
     "connectors:xero-accounting",
@@ -68,5 +68,25 @@
   "level": "org",
   "name": "Bookkeeping AP: Read bill emails (Gmail)",
   "originKey": "792b7c3f-9bd2-4c9f-91b8-7f0a60f35362",
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_labels"
+      },
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_connections"
+      },
+      {
+        "method": "put",
+        "ns": "files",
+        "summary": "files.put — bookkeeping-ap/gmail-intake-state.json"
+      }
+    ],
+    "version": 3
+  },
   "tags": []
 }
