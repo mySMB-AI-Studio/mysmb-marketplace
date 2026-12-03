@@ -1,0 +1,390 @@
+{
+  "id": "clockify-time-by-client",
+  "title": "Clockify — Time by Client",
+  "description": "Hours tracked in the last 30 days, grouped by client or project.",
+  "category": "productivity",
+  "tags": ["clockify", "time-tracking", "reporting"],
+  "keywords": ["clockify", "time", "client", "project", "hours", "summary"],
+  "connectorsUsed": ["clockify-core", "clockify-time-entries"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 5 },
+    "min": { "colSpan": 4, "rowSpan": 4 },
+    "max": { "colSpan": 8, "rowSpan": 8 }
+  },
+  "branding": { "color": "#14b8a6" },
+  "dataProvider": {
+    "mcp": "clockify-core",
+    "tool": "get_clockify_current_user",
+    "params": {}
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "sub", "toggleRow", "headerDivider", "body", "infoOverlay"],
+        "watch": {
+          "/clockify-core/get_clockify_current_user/id": [
+            {
+              "action": "clockify-time-entries.list_clockify_time_entries",
+              "params": {
+                "workspace_id": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                },
+                "user_id": { "$state": "/clockify-core/get_clockify_current_user/id" },
+                "start": "$days_ago_30",
+                "end": "$now",
+                "page_size": 50,
+                "hydrated": true
+              }
+            }
+          ]
+        }
+      },
+
+      "workspaceNameFetcher": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-core/get_clockify_current_user/id": [
+            { "action": "clockify-core.list_clockify_workspaces", "params": {} }
+          ]
+        }
+      },
+      "byClientViewBuilder": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-time-entries/list_clockify_time_entries": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/byClientView",
+                "value": {
+                  "$computed": "clockify_group_time_entries_by_field",
+                  "args": { "value": { "$state": "/clockify-time-entries/list_clockify_time_entries" }, "by": "client" }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "byProjectViewBuilder": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-time-entries/list_clockify_time_entries": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/byProjectView",
+                "value": {
+                  "$computed": "clockify_group_time_entries_by_field",
+                  "args": { "value": { "$state": "/clockify-time-entries/list_clockify_time_entries" }, "by": "project" }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "lastUpdatedStamper": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-time-entries/list_clockify_time_entries": [
+            {
+              "action": "setState",
+              "params": { "statePath": "/ui/lastUpdatedAt", "value": { "$computed": "clockify_now", "args": {} } }
+            }
+          ]
+        }
+      },
+      "defaultViewSetter": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/clockify-core/get_clockify_current_user/id": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/groupBy",
+                "value": { "$cond": { "$state": "/ui/groupBy" }, "$then": { "$state": "/ui/groupBy" }, "$else": "client" }
+              }
+            }
+          ]
+        }
+      },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "PieChart", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Time by client", "level": "h2" } },
+      "eyebrow": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$cond": {
+              "$computed": "clockify_workspace_name",
+              "args": {
+                "workspaces": { "$state": "/clockify-core/list_clockify_workspaces" },
+                "workspaceId": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                }
+              }
+            },
+            "$then": {
+              "$computed": "clockify_workspace_name",
+              "args": {
+                "workspaces": { "$state": "/clockify-core/list_clockify_workspaces" },
+                "workspaceId": {
+                  "$cond": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$then": { "$state": "/clockify-core/get_clockify_current_user/defaultWorkspace" },
+                  "$else": { "$state": "/clockify-core/get_clockify_current_user/activeWorkspace" }
+                }
+              }
+            },
+            "$else": "The connected Clockify account"
+          }
+        }
+      },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": {
+        "type": "Row",
+        "props": { "align": "center", "gap": "sm" },
+        "children": ["titleIcon", "titleStack", "workspaceNameFetcher", "byClientViewBuilder", "byProjectViewBuilder", "lastUpdatedStamper", "defaultViewSetter"]
+      },
+      "refreshBtn": {
+        "type": "IconButton",
+        "props": { "icon": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "infoBtn": {
+        "type": "IconButton",
+        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
+      },
+      "headerActions": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["infoBtn", "refreshBtn"] },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "headerActions"] },
+      "sub": {
+        "type": "Text",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "Last 30 days{updated}",
+              "updated": {
+                "$cond": { "$state": "/ui/lastUpdatedAt" },
+                "$then": { "$computed": "fmt", "args": { "pattern": " · Updated {ago}", "ago": { "$computed": "relative_time", "args": { "value": { "$state": "/ui/lastUpdatedAt" } } } } },
+                "$else": ""
+              }
+            }
+          },
+          "size": "xs",
+          "tone": "muted"
+        }
+      },
+
+      "byClientBtn": {
+        "type": "Button",
+        "props": {
+          "label": "By client",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/groupBy", "eq": "project" }, "$then": "secondary", "$else": "primary" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/groupBy", "value": "client" } } }
+      },
+      "byProjectBtn": {
+        "type": "Button",
+        "props": {
+          "label": "By project",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/groupBy", "eq": "project" }, "$then": "primary", "$else": "secondary" }
+        },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/groupBy", "value": "project" } } }
+      },
+      "toggleRow": { "type": "Row", "props": { "gap": "xs" }, "children": ["byClientBtn", "byProjectBtn"] },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "userErrorBanner": {
+        "type": "Caption",
+        "props": { "text": "Couldn't reach Clockify.", "tone": "destructive" },
+        "visible": { "$state": "/_errors/clockify-core.get_clockify_current_user" }
+      },
+      "userRetryBtn": {
+        "type": "Button",
+        "props": { "label": "Retry", "size": "sm", "variant": "secondary" },
+        "visible": { "$state": "/_errors/clockify-core.get_clockify_current_user" },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "entriesErrorBanner": {
+        "type": "Caption",
+        "props": { "text": "Couldn't reach Clockify.", "tone": "destructive" },
+        "visible": {
+          "$and": [
+            { "$state": "/_errors/clockify-core.get_clockify_current_user", "not": true },
+            { "$state": "/_errors/clockify-time-entries.list_clockify_time_entries" }
+          ]
+        }
+      },
+      "entriesRetryBtn": {
+        "type": "Button",
+        "props": { "label": "Retry", "size": "sm", "variant": "secondary" },
+        "visible": {
+          "$and": [
+            { "$state": "/_errors/clockify-core.get_clockify_current_user", "not": true },
+            { "$state": "/_errors/clockify-time-entries.list_clockify_time_entries" }
+          ]
+        },
+        "on": { "click": { "action": "clockify-core.get_clockify_current_user", "params": {} } }
+      },
+      "errorRow": { "type": "Stack", "props": { "gap": "sm" }, "children": ["userErrorBanner", "userRetryBtn", "entriesErrorBanner", "entriesRetryBtn"] },
+
+      "loading1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
+      "loading2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["loading1", "loading2"],
+        "visible": {
+          "$or": [
+            { "$state": "/_loading/clockify-core.get_clockify_current_user" },
+            { "$state": "/_loading/clockify-time-entries.list_clockify_time_entries" }
+          ]
+        }
+      },
+
+      "emptyIcon": { "type": "Icon", "props": { "name": "PieChart", "tone": "muted", "size": "md" } },
+      "emptyMessage": { "type": "Text", "props": { "text": "No time entries in the last 30 days.", "size": "sm", "tone": "muted", "align": "center" } },
+      "emptyLinkBtn": {
+        "type": "Button",
+        "props": { "label": "Open Clockify", "size": "sm", "variant": "secondary", "leadingIcon": "ExternalLink" },
+        "on": { "click": { "action": "open_url", "params": { "url": "https://app.clockify.me", "target": "_blank" } } }
+      },
+      "empty": {
+        "type": "Stack",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["emptyIcon", "emptyMessage", "emptyLinkBtn"],
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/clockify-time-entries.list_clockify_time_entries", "not": true },
+            { "$state": "/_errors/clockify-time-entries.list_clockify_time_entries", "not": true },
+            { "$state": "/clockify-time-entries/list_clockify_time_entries/0", "not": true }
+          ]
+        }
+      },
+
+      "rowDot": {
+        "type": "Dot",
+        "props": { "size": "sm", "tone": { "$computed": "clockify_project_tone", "args": { "value": { "$item": "label" } } } }
+      },
+      "rowLabelText": {
+        "type": "Text",
+        "props": { "text": { "$item": "label" }, "size": "sm", "weight": "medium", "tone": { "$cond": { "$item": "isSample" }, "$then": "muted", "$else": "default" } }
+      },
+      "rowLabelRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["rowDot", "rowLabelText"] },
+      "rowCountText": {
+        "type": "Caption",
+        "props": { "text": { "$computed": "fmt", "args": { "pattern": "{n} entries", "n": { "$item": "count" } } }, "tone": "muted" }
+      },
+      "rowLeftStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["rowLabelRow", "rowCountText"] },
+      "rowDurationText": { "type": "Text", "props": { "text": { "$item": "durationLabel" }, "size": "sm", "weight": "semibold" } },
+      "rowMain": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["rowLeftStack", "rowDurationText"] },
+      "rowProgressBar": {
+        "type": "ProgressBar",
+        "props": {
+          "value": { "$item": "percentOfTotal" },
+          "tone": { "$computed": "clockify_project_tone", "args": { "value": { "$item": "label" } } }
+        }
+      },
+      "rowDivider": { "type": "Divider", "props": {}, "visible": { "$item": "isLast", "not": true } },
+      "summaryRow": { "type": "Stack", "props": { "gap": "xs" }, "children": ["rowMain", "rowProgressBar", "rowDivider"] },
+
+      "byClientList": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["summaryRow"],
+        "repeat": { "key": "label", "statePath": "/ui/byClientView" },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/clockify-time-entries.list_clockify_time_entries", "not": true },
+            { "$state": "/ui/groupBy", "eq": "project", "not": true }
+          ]
+        }
+      },
+      "byProjectList": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["summaryRow"],
+        "repeat": { "key": "label", "statePath": "/ui/byProjectView" },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/clockify-time-entries.list_clockify_time_entries", "not": true },
+            { "$state": "/ui/groupBy", "eq": "project" }
+          ]
+        }
+      },
+      "body": { "type": "Body", "props": {}, "children": ["errorRow", "loading", "empty", "byClientList", "byProjectList"] },
+
+      "infoCloseBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      },
+      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
+      "infoTitleText": { "type": "Heading", "props": { "text": "About this tile", "level": "h2" } },
+      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
+      "infoDivider": { "type": "Divider", "props": {} },
+      "infoWhatLabel": { "type": "Caption", "props": { "text": "What you're seeing", "tone": "muted", "weight": "semibold" } },
+      "infoWhatText": {
+        "type": "Text",
+        "props": {
+          "text": "Total hours tracked in the last 30 days, grouped by client or project — toggle with the buttons above the list. A time entry still running counts its elapsed time so far.",
+          "size": "sm"
+        }
+      },
+      "infoCapLabel": { "type": "Caption", "props": { "text": "A real limit, not a bug", "tone": "muted", "weight": "semibold" } },
+      "infoCapText": {
+        "type": "Text",
+        "props": {
+          "text": "This pulls up to 50 time entries from the last 30 days. A very busy workspace with more than 50 entries in that window will undercount — this widget system can't automatically fetch further pages.",
+          "size": "sm"
+        }
+      },
+      "infoSharedLabel": { "type": "Caption", "props": { "text": "One shared Clockify account", "tone": "muted", "weight": "semibold" } },
+      "infoSharedText": {
+        "type": "Text",
+        "props": {
+          "text": "Clockify connects with a single mySMB-held API key shared across every tenant, not a per-user login — so this summary reflects that one account's workspace.",
+          "size": "sm"
+        }
+      },
+      "infoBody": {
+        "type": "Stack",
+        "props": { "gap": "md" },
+        "children": ["infoWhatLabel", "infoWhatText", "infoCapLabel", "infoCapText", "infoSharedLabel", "infoSharedText"]
+      },
+      "infoCard": { "type": "Card", "props": {}, "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"] },
+      "infoOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "28rem" },
+        "children": ["infoCard"],
+        "visible": { "$state": "/ui/showInfo" },
+        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      }
+    }
+  }
+}
