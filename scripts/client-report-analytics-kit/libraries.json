@@ -54,7 +54,7 @@
    },
    {
     "slug": "xero-cash-flow-manager",
-    "title": "Xero Cash Flow Manager",
+    "title": "Xero Cash Flow Forecast",
     "code": "P13",
     "blurb": "today's bank balance, today's movement, the next 1–7 and 8–30 days, a daily chart of the last 30 days (actual) and the next 30 (projected from invoices and bill",
     "client": "org",
@@ -88,18 +88,18 @@
     "client": "org"
    },
    {
-    "slug": "xero-gst-reconciliation-detail",
-    "title": "Xero GST Reconciliation",
-    "code": "",
-    "blurb": "GST collected and paid per tax rate from invoice, bill, credit-note and spend / receive money lines, reconciled to the GST account on the Balance Sheet",
-    "client": "org"
-   },
-   {
     "slug": "xero-activity-statement",
     "title": "Xero GST Summary (BAS)",
     "code": "P05",
     "blurb": "G1, G2, G3, G4, G10, G11, 1A and 1B from the tax on your invoices, bills, credit notes and spend/receive money, net GST and its due date, with a tie to the GST ",
-    "client": "org"
+    "client": "org",
+    "also": [
+     {
+      "code": "",
+      "title": "Xero GST Reconciliation",
+      "view": "View = By tax rate: GST per tax rate, then the reconciliation to the GST account"
+     }
+    ]
    },
    {
     "slug": "xero-month-end-task-list",
@@ -133,7 +133,7 @@
     "slug": "xero-profit-and-loss",
     "title": "Xero Profit and Loss",
     "code": "P06",
-    "blurb": "period presets on the organisation's financial year, accrual/cash basis, comparison columns and an organisation picker",
+    "blurb": "period presets on the organisation's financial year, accrual/cash basis, comparison columns, columns by tracking category and an organisation picker",
     "client": "org",
     "also": [
      {
@@ -208,7 +208,7 @@
     "code": "P12",
     "to": "xero-cash-flow-manager",
     "view": "today's balance and the 30-day projection; for cash in and out by month open Xero Business Overview, for bank balances and debtor and creditor days Xero Performance Overview",
-    "toTitle": "Xero Cash Flow Manager"
+    "toTitle": "Xero Cash Flow Forecast"
    },
    {
     "slug": "xero-visualise",
@@ -217,6 +217,14 @@
     "to": "xero-performance-overview",
     "view": "profit, margins and expenses by month; for ratios and KPIs against targets open Xero Business Health Scorecard",
     "toTitle": "Xero Performance Overview"
+   },
+   {
+    "slug": "xero-gst-reconciliation-detail",
+    "title": "Xero GST Reconciliation",
+    "code": "",
+    "to": "xero-activity-statement",
+    "view": "View = By tax rate: GST per tax rate, then the reconciliation to the GST account",
+    "toTitle": "Xero GST Summary (BAS)"
    }
   ]
  },
@@ -236,20 +244,20 @@
     "title": "MYOB Aged Receivables",
     "code": "M32",
     "blurb": "Unpaid invoices, Invoices, Ageing by due date",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M12",
+      "title": "MYOB Contacts",
+      "view": "customer balances; for supplier balances open MYOB Aged Payables; for the contact list itself, list the MYOB contacts in chat"
+     }
+    ]
    },
    {
     "slug": "balance-sheet",
     "title": "MYOB Balance Sheet",
     "code": "M02",
     "blurb": "Balance sheet, Balance sheet summary, Comparison with last year / last month end",
-    "client": "company_file"
-   },
-   {
-    "slug": "bank-activity",
-    "title": "MYOB Bank Activity",
-    "code": "M15",
-    "blurb": "Bank activity, Summary by account, Account picker",
     "client": "company_file"
    },
    {
@@ -263,7 +271,7 @@
     "slug": "bank-transactions",
     "title": "MYOB Bank Transactions",
     "code": "M16",
-    "blurb": "Bank transactions, Coding, Account picker",
+    "blurb": "Bank transactions, Coding (M18), Account picker",
     "client": "company_file",
     "also": [
      {
@@ -288,13 +296,6 @@
     "client": "company_file"
    },
    {
-    "slug": "contacts",
-    "title": "MYOB Contacts",
-    "code": "M12",
-    "blurb": "Contacts, Balances, Contact type, Search, hide inactive",
-    "client": "company_file"
-   },
-   {
     "slug": "customer-transactions",
     "title": "MYOB Customer Transactions",
     "code": "M37",
@@ -306,13 +307,25 @@
     "title": "MYOB Exceptions Dashboard",
     "code": "M59",
     "blurb": "Transaction review, Tax review, Tax code exceptions (invoice transactions), Readiness and dollarised risk",
-    "client": "company_file"
+    "client": "company_file",
+    "also": [
+     {
+      "code": "M33",
+      "title": "MYOB Receivables Reconciliation",
+      "view": "Report = Receivables reconciliation with tax; the exceptions (M34) are in the Transaction review on the default view"
+     },
+     {
+      "code": "M41",
+      "title": "MYOB Payables Reconciliation",
+      "view": "Report = Payables reconciliation with tax; the exceptions (M42) are in the Transaction review on the default view"
+     }
+    ]
    },
    {
     "slug": "general-ledger",
     "title": "MYOB General Ledger",
     "code": "M08",
-    "blurb": "General ledger, Transactions, Journal entries, Category transactions",
+    "blurb": "General ledger, Transactions, Journal entries (M09), Category transactions (M11)",
     "client": "company_file",
     "also": [
      {
@@ -324,6 +337,11 @@
       "code": "M11",
       "title": "MYOB Categories Transactions",
       "view": "Report = Category transactions"
+     },
+     {
+      "code": "M15",
+      "title": "MYOB Bank Activity",
+      "view": "Report = Bank activity, then pick the bank account or leave it on all bank and credit-card accounts"
      }
     ]
    },
@@ -338,7 +356,7 @@
     "slug": "item-sales",
     "title": "MYOB Item Sales",
     "code": "M39",
-    "blurb": "Item sales, Item sales analysis, Customer sales (detail)",
+    "blurb": "Item sales, Item sales analysis (M49), Customer sales (detail) (M36)",
     "client": "company_file",
     "also": [
      {
@@ -364,7 +382,7 @@
     "slug": "job-profit-and-loss",
     "title": "MYOB Job Profit and Loss",
     "code": "M53",
-    "blurb": "Profit and loss by job, Job picker, Jobs side by side",
+    "blurb": "Profit and loss by job, Job picker, Jobs side by side (M54)",
     "client": "company_file",
     "also": [
      {
@@ -378,7 +396,7 @@
     "slug": "job-transactions",
     "title": "MYOB Job Transactions",
     "code": "M55",
-    "blurb": "Job transactions, Job picker, Job activity, job exceptions",
+    "blurb": "Job transactions, Job picker, Job activity by category (M56), Job exceptions (M57, M58)",
     "client": "company_file",
     "also": [
      {
@@ -401,17 +419,10 @@
     "client": "company_file"
    },
    {
-    "slug": "payables-reconciliation",
-    "title": "MYOB Payables Reconciliation",
-    "code": "M41",
-    "blurb": "Payables reconciliation with tax (M41), Payables reconciliation exceptions (M42)",
-    "client": "company_file"
-   },
-   {
     "slug": "myob-pay-run-history",
     "title": "MYOB Payroll Summary",
     "code": "M23",
-    "blurb": "Pay run history, Payroll register / summary / accrual by fund / superannuation payments",
+    "blurb": "Pay run history, Payroll register (M21, M22), Payroll summary (M20), Pay item transactions (M30), Accrual by fund (M25, M26), Superannuation payments (M27)",
     "client": "company_file",
     "also": [
      {
@@ -447,7 +458,7 @@
     "slug": "purchase-register",
     "title": "MYOB Purchase Register",
     "code": "M46",
-    "blurb": "Purchase register, Supplier purchases",
+    "blurb": "Purchase register, Supplier purchases (M43)",
     "client": "company_file",
     "also": [
      {
@@ -456,13 +467,6 @@
       "view": "Report = Supplier purchases"
      }
     ]
-   },
-   {
-    "slug": "receivables-reconciliation",
-    "title": "MYOB Receivables Reconciliation",
-    "code": "M33",
-    "blurb": "Receivables reconciliation with tax (M33), Receivables reconciliation exceptions (M34)",
-    "client": "company_file"
    },
    {
     "slug": "myob-report-pack",
@@ -482,7 +486,7 @@
     "slug": "sales-register",
     "title": "MYOB Sales Register",
     "code": "M38",
-    "blurb": "Sales register, Customer sales",
+    "blurb": "Sales register, Customer sales (M35)",
     "client": "company_file",
     "also": [
      {
@@ -496,7 +500,7 @@
     "slug": "myob-statement-of-cash-flows",
     "title": "MYOB Statement of Cash Flows",
     "code": "M19",
-    "blurb": "Statement of cash flow, Collapsed",
+    "blurb": "Statement of cash flow, Collapsed, Cash movement (M05)",
     "client": "company_file",
     "also": [
      {
@@ -510,7 +514,7 @@
     "slug": "stock-on-hand",
     "title": "MYOB Stock on Hand",
     "code": "M48",
-    "blurb": "Stock on hand, Other inventory views",
+    "blurb": "Stock on hand, Reorder (M47), Item list (M51), Inventory value reconciliation (M52)",
     "client": "company_file",
     "also": [
      {
@@ -562,7 +566,7 @@
     "slug": "trial-balance",
     "title": "MYOB Trial Balance",
     "code": "M03",
-    "blurb": "Trial balance, By classification, Categories list, Activity columns for a date range",
+    "blurb": "Trial balance, By classification, Categories list (M10), Activity columns for a date range",
     "client": "company_file",
     "also": [
      {
@@ -756,6 +760,38 @@
     "to": "myob-statement-of-cash-flows",
     "view": "the same figures laid out by activity; MYOB Report Pack keeps a Cash movement page",
     "toTitle": "MYOB Statement of Cash Flows"
+   },
+   {
+    "slug": "receivables-reconciliation",
+    "title": "MYOB Receivables Reconciliation",
+    "code": "M33",
+    "to": "exceptions-dashboard",
+    "view": "Report = Receivables reconciliation with tax; the exceptions (M34) are in the Transaction review on the default view",
+    "toTitle": "MYOB Exceptions Dashboard"
+   },
+   {
+    "slug": "payables-reconciliation",
+    "title": "MYOB Payables Reconciliation",
+    "code": "M41",
+    "to": "exceptions-dashboard",
+    "view": "Report = Payables reconciliation with tax; the exceptions (M42) are in the Transaction review on the default view",
+    "toTitle": "MYOB Exceptions Dashboard"
+   },
+   {
+    "slug": "bank-activity",
+    "title": "MYOB Bank Activity",
+    "code": "M15",
+    "to": "general-ledger",
+    "view": "Report = Bank activity, then pick the bank account or leave it on all bank and credit-card accounts",
+    "toTitle": "MYOB General Ledger"
+   },
+   {
+    "slug": "contacts",
+    "title": "MYOB Contacts",
+    "code": "M12",
+    "to": "unpaid-invoices",
+    "view": "customer balances; for supplier balances open MYOB Aged Payables; for the contact list itself, list the MYOB contacts in chat",
+    "toTitle": "MYOB Aged Receivables"
    }
   ]
  },
@@ -812,7 +848,7 @@
    },
    {
     "slug": "quickbooks-cash-flow-overview",
-    "title": "QuickBooks Cash Flow Overview",
+    "title": "QuickBooks Cash Flow Forecast",
     "code": "Q07",
     "blurb": "Today's cash balance (all / bank / credit cards), Cash balance chart / Money in/out, Monthly outlook — Money in / Money out, Upcoming | Paid, 30-day projection",
     "client": null
@@ -829,13 +865,6 @@
     "title": "QuickBooks Customer Sales",
     "code": "Q25",
     "blurb": "Sales by Customer Summary, Sales by Product/Service Summary, Income by Customer Summary, Customer Contact List, Product/Service List, Quotes by Customer, Detail",
-    "client": null
-   },
-   {
-    "slug": "quickbooks-employees-and-time",
-    "title": "QuickBooks Employees and Time",
-    "code": "Q31",
-    "blurb": "Time Activities by Employee Detail, Timesheet Detail, Recent/Edited Time Activities, Time Summary by Pay Type, Employee Contact List, Employee filter",
     "client": null
    },
    {
@@ -877,7 +906,7 @@
     "slug": "quickbooks-inventory",
     "title": "QuickBooks Inventory Valuation",
     "code": "Q30",
-    "blurb": "Inventory Valuation Summary, Inventory Status, Open Purchase Order List, Stocktake Worksheet",
+    "blurb": "Inventory overview, Inventory Valuation Summary, Inventory Status, Open Purchase Order List, Stocktake Worksheet",
     "client": null,
     "also": [
      {
@@ -905,7 +934,7 @@
     "slug": "quickbooks-projects",
     "title": "QuickBooks Project Profit and Loss",
     "code": "Q29",
-    "blurb": "Project Profitability Summary, Estimates vs",
+    "blurb": "Projects overview, Project Profitability Summary, Estimates vs",
     "client": null,
     "also": [
      {
@@ -962,6 +991,13 @@
     "title": "QuickBooks Supplier Purchases",
     "code": "Q27",
     "blurb": "Expenses by Supplier Summary, Purchase List, Cheque Detail, Supplier Contact List, Purchases by Supplier / Product Detail, Transaction List by Supplier, Supplie",
+    "client": null
+   },
+   {
+    "slug": "quickbooks-employees-and-time",
+    "title": "QuickBooks Timesheets",
+    "code": "Q31",
+    "blurb": "Time Activities by Employee Detail, Timesheet Detail, Recent/Edited Time Activities, Time Summary by Pay Type, Employee Contact List, Employee filter",
     "client": null
    },
    {
