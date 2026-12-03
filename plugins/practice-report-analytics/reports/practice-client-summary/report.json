@@ -1,63 +1,17 @@
 {
-  "title": "Practice Client Summary Metrics",
-  "description": "Practice Report Analytics PRA-01: Counts of contacts, accounts, invoices, bills and employees per client — the practice’s one-page inventory. One row per client across Xero and MYOB (QuickBooks is one company per connection, so it is not consolidated). Live, validated; mySMB branding by default.",
-  "tags": [
-    "practice-report-analytics",
-    "PRA-01",
-    "client-summary"
-  ],
-  "fileName": "practice-client-summary.html",
   "dataBindings": {
-    "inputs": [
-      {
-        "name": "as_at",
-        "label": "As at",
-        "type": "date",
-        "default": "today"
-      },
-      {
-        "name": "clients",
-        "label": "Clients",
-        "type": "string",
-        "maxLength": 500,
-        "default": ""
-      },
-      {
-        "name": "org",
-        "label": "Xero organisation (set by the report, one per call: leave empty)",
-        "type": "string",
-        "maxLength": 64,
-        "default": ""
-      },
-      {
-        "name": "page",
-        "label": "Page (set by the report: leave at 1)",
-        "type": "number",
-        "min": 1,
-        "max": 100,
-        "default": 1
-      }
-    ],
     "bindings": [
       {
         "id": "xero_connections",
+        "params": {},
         "tool": {
           "mcp": "xero-api",
           "name": "list_connections"
-        },
-        "params": {}
+        }
       },
       {
         "id": "x_contacts",
-        "tool": {
-          "mcp": "xero-api",
-          "name": "list_contacts"
-        },
         "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
-          },
           "page": {
             "kind": "static",
             "value": 1
@@ -65,37 +19,58 @@
           "summaryOnly": {
             "kind": "static",
             "value": true
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
           }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_contacts"
         }
       },
       {
         "id": "x_accounts",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "xero-api",
           "name": "list_accounts"
-        },
-        "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
-          }
         }
       },
       {
         "id": "x_invoices",
-        "tool": {
-          "mcp": "xero-api",
-          "name": "list_invoices"
-        },
         "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
+          "page": {
+            "kind": "static",
+            "value": 1
+          },
+          "summaryOnly": {
+            "kind": "static",
+            "value": true
           },
           "where": {
             "kind": "static",
             "value": "Type==\"ACCREC\""
           },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "x_bills",
+        "params": {
           "page": {
             "kind": "static",
             "value": 1
@@ -103,72 +78,99 @@
           "summaryOnly": {
             "kind": "static",
             "value": true
-          }
-        }
-      },
-      {
-        "id": "x_bills",
-        "tool": {
-          "mcp": "xero-api",
-          "name": "list_invoices"
-        },
-        "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
           },
           "where": {
             "kind": "static",
             "value": "Type==\"ACCPAY\""
           },
-          "page": {
-            "kind": "static",
-            "value": 1
-          },
-          "summaryOnly": {
-            "kind": "static",
-            "value": true
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
           }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
         }
       },
       {
         "id": "x_employees",
-        "tool": {
-          "mcp": "xero-payroll-au-api",
-          "name": "list_employees"
-        },
         "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
+          "page": {
+            "input": "page",
+            "kind": "input"
           },
           "where": {
             "kind": "static",
             "value": "Status==\"ACTIVE\""
           },
-          "page": {
-            "kind": "input",
-            "input": "page"
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
           }
+        },
+        "tool": {
+          "mcp": "xero-payroll-au-api",
+          "name": "list_employees"
         }
       },
       {
         "id": "myob",
+        "params": {
+          "as_at": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "clients": {
+            "input": "clients",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "myob-accounting",
           "name": "get_practice_client_summary"
-        },
-        "params": {
-          "as_at": {
-            "kind": "input",
-            "input": "as_at"
-          },
-          "clients": {
-            "kind": "input",
-            "input": "clients"
-          }
         }
       }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "",
+        "label": "Clients",
+        "maxLength": 500,
+        "name": "clients",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Xero organisation (set by the report, one per call: leave empty)",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      },
+      {
+        "default": 1,
+        "label": "Page (set by the report: leave at 1)",
+        "max": 100,
+        "min": 1,
+        "name": "page",
+        "type": "number"
+      }
     ]
-  }
+  },
+  "description": "Practice Report Analytics PRA-01: Counts of contacts, accounts, invoices, bills and employees per client — the practice’s one-page inventory. One row per client across Xero and MYOB (QuickBooks is one company per connection, so it is not consolidated). Live, validated; mySMB branding by default.",
+  "fileName": "practice-client-summary.html",
+  "tags": [
+    "practice-report-analytics",
+    "PRA-01",
+    "client-summary",
+    "practice",
+    "other-business-services"
+  ],
+  "title": "Practice Client Summary Metrics"
 }
