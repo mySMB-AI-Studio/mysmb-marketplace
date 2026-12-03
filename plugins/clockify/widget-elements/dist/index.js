@@ -189,6 +189,73 @@ const group_time_entries_by_day = (args) => {
         };
     });
 };
+// ── sort_by_name_sample_last ──────────────────────────────────────────
+// Generic version of sort_projects for any array with a `name` field —
+// clients, tags, anything else Clockify seeds every workspace with a
+// "[SAMPLE] ..." prefix on. Real rows first (A–Z), sample rows last
+// (A–Z within that group), each annotated with `_isSample`/`_isLast`.
+// Args: { value: Array<{ name?: string }> }
+const sort_by_name_sample_last = (args) => {
+    const arr = Array.isArray(args.value) ? args.value : [];
+    const annotated = arr.map((row) => ({
+        ...row,
+        _isSample: String(row.name ?? '').startsWith('[SAMPLE]'),
+    }));
+    annotated.sort((a, b) => {
+        if (a._isSample !== b._isSample)
+            return a._isSample ? 1 : -1;
+        return String(a.name ?? '').localeCompare(String(b.name ?? ''));
+    });
+    return annotated.map((row, i) => ({ ...row, _isLast: i === annotated.length - 1 }));
+};
+// ── group_time_entries_by_field ───────────────────────────────────────
+// Sums elapsed minutes per client or per project across a flat list of
+// hydrated time entries, for a simple time-breakdown summary (distinct
+// from group_time_entries_by_day, which keeps entries flat and just
+// annotates day boundaries — this one actually collapses rows).
+//
+// A running entry (no `timeInterval.end`) counts its elapsed-so-far
+// minutes toward its group's total, same "as of this fetch, not a live
+// ticker" caveat as group_time_entries_by_day.
+//
+// Args: { value: TimeEntry[], by: "client" | "project" }
+const group_time_entries_by_field = (args) => {
+    const arr = Array.isArray(args.value) ? args.value : [];
+    const by = args.by === 'client' ? 'client' : 'project';
+    const nowMs = Date.now();
+    const groups = new Map();
+    for (const e of arr) {
+        const project = e.project;
+        const label = by === 'client' ? project?.clientName || 'No client' : project?.name || 'No project';
+        const startMs = parseMs(e.timeInterval?.start);
+        const endRaw = e.timeInterval?.end;
+        const endMs = endRaw == null ? nowMs : parseMs(endRaw);
+        const minutes = startMs != null && endMs != null && endMs >= startMs ? (endMs - startMs) / 60000 : 0;
+        const existing = groups.get(label) ?? {
+            label,
+            minutes: 0,
+            count: 0,
+            isSample: label.startsWith('[SAMPLE]'),
+        };
+        existing.minutes += minutes;
+        existing.count += 1;
+        groups.set(label, existing);
+    }
+    const grandTotalMinutes = Array.from(groups.values()).reduce((sum, g) => sum + g.minutes, 0);
+    return Array.from(groups.values())
+        .sort((a, b) => b.minutes - a.minutes)
+        .map((g, i, all) => ({
+        label: g.label,
+        count: g.count,
+        isSample: g.isSample,
+        durationLabel: formatMinutes(g.minutes),
+        isLast: i === all.length - 1,
+        // Share of the total across every group in this fetch — drives a
+        // proportion bar so it's clear at a glance which client/project
+        // dominates, not just the raw numbers.
+        percentOfTotal: grandTotalMinutes > 0 ? Math.round((g.minutes / grandTotalMinutes) * 100) : 0,
+    }));
+};
 const elements = {
     slug: 'clockify',
     functions: {
@@ -197,6 +264,8 @@ const elements = {
         now,
         sort_projects,
         group_time_entries_by_day,
+        sort_by_name_sample_last,
+        group_time_entries_by_field,
     },
 };
 export default elements;
