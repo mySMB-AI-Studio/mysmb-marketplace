@@ -1,11 +1,11 @@
 ---
 name: quickbooks-employees-and-time
-description: QuickBooks Online Employees and time family (Q31) as a live, validated report in QuickBooks styling. Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list.
+description: QuickBooks Online Timesheets family (Q31) as a live, validated report in QuickBooks styling. Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list.
 ---
 
-# Employees and time family (Q31)
+# Timesheets family (Q31)
 
-Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Employees and Time**. Template: `quickbooks-reporting-studio` / `quickbooks-employees-and-time` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_time_activity`, `list_employee`, `qbo_query`, `get_preferences`).
+Use when the user asks for time activities, timesheets, hours by employee, billable hours, recent or edited time entries, time by pay type, or the employee contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Timesheets**. Template: `quickbooks-reporting-studio` / `quickbooks-employees-and-time` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_time_activity`, `list_employee`, `qbo_query`, `get_preferences`).
 
 QuickBooks location: Reports › Standard reports › Employees / Payroll · Time. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q31. Delivery: Wave 4 (Feature F6).
 
@@ -37,7 +37,7 @@ Preset `this_month`. Time has no accounting basis.
 
 ## Save as
 
-`fileName`: `quickbooks-time-activities.html` · `tags`: ["quickbooks","time","employees"]
+`fileName`: `quickbooks-timesheets.html` · `tags`: ["quickbooks","time","employees","timesheets","employees-and-time"]
 
 ## QA test script (golden set)
 
