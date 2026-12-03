@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = process.argv[2] || path.resolve(__dirname, '..', '..');
 const SLUG = 'myob-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
 const FAM = require('./families.js'), STATIC = require('./families-static.js'), RETIRED = require('./retired.js');
+const { purposeTags, checkPurpose } = require(path.join(__dirname, '..', 'reporting-shared', 'purpose-tags.cjs'));
 if (RETIRED.some((r) => FAM.some((f) => f.skill === r.skill || f.report === r.id) || !FAM.some((f) => f.report === r.keep))) throw new Error('retired.js: a retired template is still a family, or the report it points to is not one');
 // [retired slug, what it was, the slug to use instead, what to pick] — for the foundation and the schedule skill
 const fmtSet = (r) => Object.entries(r.inputs || {}).map(([k, v]) => '`' + k + '` = `' + v + '`').concat(Object.entries(r.display || {}).map(([k, v]) => 'display `' + k + '` = `' + v + '`')).join(', ');
@@ -246,11 +247,12 @@ ${fence('html', page)}
 const deepSort = (v) => Array.isArray(v) ? v.map(deepSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, deepSort(v[k])])) : v;
 FAM.forEach((f) => {
   const live = f.members.filter((m) => !/^(N\/A|Not |Wave \d)/i.test(String(m[1]))).map((m) => m[0]).join(', ');
-  const meta = { title: 'MYOB ' + f.title, description: 'Live, validated MYOB ' + f.title + ' (' + f.m + ')' + (live ? ': ' + live : '') + '.', tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.report + '.manifest.json')) };
+  const meta = { title: 'MYOB ' + f.title, description: 'Live, validated MYOB ' + f.title + ' (' + f.m + ')' + (live ? ': ' + live : '') + '.', tags: purposeTags(SLUG, f.skill, f.tags), fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.report + '.manifest.json')) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
   w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', docOf(f));
 });
+checkPurpose(SLUG, FAM.map((f) => f.skill));
 // The retired templates' skills (retired.js); their template folders go with the sweep below.
 RETIRED.forEach((r) => fs.rmSync(path.join(P, 'skills', r.skill + '.md'), { force: true }));
 // Hand-built templates that ship beside the kit's own and must survive a regeneration (keep-templates.json).
