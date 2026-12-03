@@ -1,0 +1,267 @@
+{
+  "id": "teamwork-logged-time",
+  "title": "Teamwork — Logged Time",
+  "description": "Logged time this week, billable vs non-billable, broken down by weekday — click a day to see its individual entries. Defaults to everyone the connection can see (Teamwork has no whoami tool); pick yourself from the dropdown to scope it to just your own time.",
+  "category": "productivity",
+  "tags": ["teamwork", "time tracking", "timesheet", "billable"],
+  "keywords": ["teamwork", "logged time", "timesheet", "billable", "weekday", "hours"],
+  "connectorsUsed": ["teamwork"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 8, "rowSpan": 6 },
+    "min": { "colSpan": 6, "rowSpan": 5 },
+    "max": { "colSpan": 12, "rowSpan": 9 }
+  },
+  "branding": { "color": "#0b5fff" },
+  "dataProvider": {
+    "mcp": "teamwork",
+    "tool": "list_time_entries",
+    "params": { "page_size": 250, "page": 1 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "sub", "whoAmIRow", "headerDivider", "body", "footerDivider", "footer", "detailOverlay"],
+        "watch": {
+          "/teamwork/list_time_entries/timelogs": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/loggedTimeSummary",
+                "value": {
+                  "$computed": "teamwork_logged_time_summary",
+                  "args": { "entries": { "$state": "/teamwork/list_time_entries/timelogs" }, "person_id": { "$state": "/ui/myPersonId" } }
+                }
+              }
+            },
+            { "action": "teamwork.list_people", "params": { "page_size": 250 } }
+          ],
+          "/ui/myPersonId": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/loggedTimeSummary",
+                "value": {
+                  "$computed": "teamwork_logged_time_summary",
+                  "args": { "entries": { "$state": "/teamwork/list_time_entries/timelogs" }, "person_id": { "$state": "/ui/myPersonId" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "Clock", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "Logged Time", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "This week, across every visible project" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
+      "refreshBtn": {
+        "type": "IconButton",
+        "props": { "icon": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
+        "on": { "click": { "action": "teamwork.list_time_entries", "params": { "page_size": 250, "page": 1 } } }
+      },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "refreshBtn"] },
+      "sub": { "type": "Text", "props": { "text": "Billable split and a day-by-day breakdown", "size": "xs", "tone": "muted" } },
+
+      "whoAmILabel": { "type": "Caption", "props": { "text": "Show just:", "tone": "muted" } },
+      "whoAmISelect": {
+        "type": "Select",
+        "props": {
+          "value": { "$bindState": "/ui/myPersonId" },
+          "options": { "$computed": "teamwork_people_options", "args": { "people": { "$state": "/teamwork/list_people/people" } } },
+          "placeholder": "Everyone",
+          "size": "sm"
+        }
+      },
+      "whoAmIClearBtn": {
+        "type": "Button",
+        "props": { "label": "Everyone", "size": "sm", "variant": "secondary" },
+        "visible": { "$state": "/ui/myPersonId" },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/myPersonId", "value": null } } }
+      },
+      "whoAmIRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["whoAmILabel", "whoAmISelect", "whoAmIClearBtn"] },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": { "text": { "$template": "Couldn't load logged time: ${/_errors/teamwork.list_time_entries}" }, "tone": "destructive" },
+        "visible": { "$state": "/_errors/teamwork.list_time_entries" }
+      },
+      "loading1": { "type": "Skeleton", "props": { "height": "6rem", "rounded": "md" } },
+      "loading": { "type": "Stack", "props": { "gap": "sm" }, "children": ["loading1"], "visible": { "$state": "/_loading/teamwork.list_time_entries" } },
+
+      "statDonut": {
+        "type": "Donut",
+        "props": {
+          "segments": [
+            { "label": "Billable", "value": { "$state": "/ui/loggedTimeSummary/billableMinutes" }, "tone": "info" },
+            { "label": "Non-billable", "value": { "$state": "/ui/loggedTimeSummary/nonBillableMinutes" }, "tone": "muted" }
+          ],
+          "centerLabel": { "$computed": "xero_minutes", "args": { "value": { "$state": "/ui/loggedTimeSummary/totalMinutes" } } },
+          "size": 112,
+          "thickness": 14
+        }
+      },
+      "statTotalLabel": { "type": "Caption", "props": { "text": "Logged this week", "tone": "muted" } },
+      "billableDot": { "type": "Dot", "props": { "tone": "info" } },
+      "billableLabel": {
+        "type": "Caption",
+        "props": { "text": { "$computed": "fmt", "args": { "pattern": "Billable {p}%", "p": { "$state": "/ui/loggedTimeSummary/billablePct" } } } }
+      },
+      "billableRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["billableDot", "billableLabel"] },
+      "nonBillableDot": { "type": "Dot", "props": { "tone": "muted" } },
+      "nonBillableLabel": {
+        "type": "Caption",
+        "props": { "text": { "$computed": "fmt", "args": { "pattern": "Non-billable {p}%", "p": { "$state": "/ui/loggedTimeSummary/nonBillablePct" } } } }
+      },
+      "nonBillableRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["nonBillableDot", "nonBillableLabel"] },
+      "legendStack": { "type": "Stack", "props": { "gap": "xs" }, "children": ["billableRow", "nonBillableRow"] },
+      "statPanel": {
+        "type": "Stack",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["statDonut", "statTotalLabel", "legendStack"],
+        "visible": { "$state": "/_loading/teamwork.list_time_entries", "not": true }
+      },
+
+      "d0Label": { "type": "Caption", "props": { "text": { "$item": "shortLabel" }, "weight": "medium" } },
+      "dRowBar": {
+        "type": "ProgressBar",
+        "props": {
+          "value": { "$item": "barPct" },
+          "tone": {
+            "$cond": { "$item": "key", "eq": "mon" },
+            "$then": "info",
+            "$else": {
+              "$cond": { "$item": "key", "eq": "tue" },
+              "$then": "accent",
+              "$else": {
+                "$cond": { "$item": "key", "eq": "wed" },
+                "$then": "warning",
+                "$else": {
+                  "$cond": { "$item": "key", "eq": "thu" },
+                  "$then": "success",
+                  "$else": {
+                    "$cond": { "$item": "key", "eq": "fri" },
+                    "$then": "destructive",
+                    "$else": { "$cond": { "$item": "key", "eq": "sat" }, "$then": "info", "$else": "accent" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "dRowDuration": {
+        "type": "Caption",
+        "props": { "text": { "$computed": "xero_minutes", "args": { "value": { "$item": "totalMinutes" } } }, "tone": "muted", "weight": "semibold" }
+      },
+      "dRow": {
+        "type": "Row",
+        "props": { "align": "center", "gap": "sm", "clickable": true, "hover": true },
+        "children": ["d0Label", "dRowBar", "dRowDuration"],
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/showDayDetail", "value": true } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedDayLabel", "value": { "$bindItem": "label" } } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedDayTotalMinutes", "value": { "$bindItem": "totalMinutes" } } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedDayEntries", "value": { "$bindItem": "entries" } } }
+          ]
+        }
+      },
+      "chartTitle": { "type": "Caption", "props": { "text": "By weekday", "tone": "muted", "weight": "semibold" } },
+      "chartList": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["dRow"],
+        "repeat": { "key": "key", "statePath": "/ui/loggedTimeSummary/weekday" }
+      },
+      "chartPanel": {
+        "type": "Stack",
+        "props": { "gap": "sm", "grow": true },
+        "children": ["chartTitle", "chartList"],
+        "visible": { "$state": "/_loading/teamwork.list_time_entries", "not": true }
+      },
+
+      "body": {
+        "type": "Row",
+        "props": { "gap": "lg", "align": "start" },
+        "children": ["errorBanner", "loading", "statPanel", "chartPanel"]
+      },
+
+      "footerDivider": { "type": "Divider", "props": {} },
+      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
+      "footerNote": { "type": "Text", "props": { "text": "Live from your connected Teamwork.com account. Click a day's bar for its individual entries. Teamwork has no \"who am I\" lookup, so pick yourself above to scope this to just you — it resets if you reload.", "size": "xs", "tone": "muted" } },
+      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] },
+
+      "detailOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "28rem" },
+        "children": ["detailCard"],
+        "visible": { "$state": "/ui/showDayDetail" },
+        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showDayDetail", "value": false } } }
+      },
+      "detailCloseBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showDayDetail", "value": false } } }
+      },
+      "detailTitle": { "type": "Heading", "props": { "text": { "$state": "/ui/selectedDayLabel" }, "level": "h2" } },
+      "detailTotal": {
+        "type": "Caption",
+        "props": {
+          "text": { "$computed": "fmt", "args": { "pattern": "{d} logged", "d": { "$computed": "xero_minutes", "args": { "value": { "$state": "/ui/selectedDayTotalMinutes" } } } } },
+          "tone": "muted"
+        }
+      },
+      "detailHeaderStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["detailTitle", "detailTotal"] },
+      "detailDivider": { "type": "Divider", "props": {} },
+
+      "detailEntryAvatar": {
+        "type": "Avatar",
+        "props": {
+          "size": "sm",
+          "tone": "accent",
+          "imageUrl": { "$computed": "teamwork_person_avatar_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "userId" } } },
+          "initials": { "$computed": "teamwork_person_initials_by_id", "args": { "people": { "$state": "/teamwork/list_people/people" }, "id": { "$item": "userId" } } }
+        }
+      },
+      "detailEntryDesc": {
+        "type": "Text",
+        "props": {
+          "text": { "$cond": { "$item": "description" }, "$then": { "$item": "description" }, "$else": "No description" },
+          "size": "sm",
+          "weight": "medium"
+        }
+      },
+      "detailEntryMinutes": { "type": "Caption", "props": { "text": { "$computed": "xero_minutes", "args": { "value": { "$item": "minutes" } } }, "tone": "muted" } },
+      "detailEntryBillableBadge": {
+        "type": "Badge",
+        "props": {
+          "text": { "$cond": { "$item": "billable", "eq": false }, "$then": "Non-billable", "$else": "Billable" },
+          "tone": { "$cond": { "$item": "billable", "eq": false }, "$then": "default", "$else": "info" },
+          "variant": "soft"
+        }
+      },
+      "detailEntryMetaRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["detailEntryMinutes", "detailEntryBillableBadge"] },
+      "detailEntryTextStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["detailEntryDesc", "detailEntryMetaRow"] },
+      "detailEntryRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["detailEntryAvatar", "detailEntryTextStack"] },
+      "detailEntryList": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["detailEntryRow"],
+        "repeat": { "key": "id", "statePath": "/ui/selectedDayEntries" },
+        "visible": { "$state": "/ui/selectedDayEntries/0" }
+      },
+      "detailEmpty": { "type": "Empty", "props": { "message": "No entries logged this day." }, "visible": { "$state": "/ui/selectedDayEntries/0", "not": true } },
+      "detailCard": {
+        "type": "Card",
+        "props": {},
+        "children": ["detailCloseBtn", "detailHeaderStack", "detailDivider", "detailEntryList", "detailEmpty"]
+      }
+    }
+  }
+}
