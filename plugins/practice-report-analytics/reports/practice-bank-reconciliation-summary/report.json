@@ -1,118 +1,120 @@
 {
-  "title": "Practice Bank Reconciliation Summary",
-  "description": "Practice Report Analytics PRA-04: Statement vs ledger balance, unreconciled lines and last-reconciled date, across every client and bank account. One row per client across Xero and MYOB (QuickBooks is one company per connection, so it is not consolidated). Live, validated; mySMB branding by default.",
-  "tags": [
-    "practice-report-analytics",
-    "PRA-04",
-    "bank-reconciliation-summary"
-  ],
-  "fileName": "practice-bank-reconciliation-summary.html",
   "dataBindings": {
-    "inputs": [
-      {
-        "name": "as_at",
-        "label": "As at",
-        "type": "date",
-        "default": "today"
-      },
-      {
-        "name": "clients",
-        "label": "Clients",
-        "type": "string",
-        "maxLength": 500,
-        "default": ""
-      },
-      {
-        "name": "org",
-        "label": "Xero organisation (set by the report, one per call: leave empty)",
-        "type": "string",
-        "maxLength": 64,
-        "default": ""
-      },
-      {
-        "name": "where",
-        "label": "Xero filter (set by the report: leave empty)",
-        "type": "string",
-        "maxLength": 500,
-        "default": ""
-      },
-      {
-        "name": "page",
-        "label": "Page (set by the report: leave at 1)",
-        "type": "number",
-        "min": 1,
-        "max": 100,
-        "default": 1
-      }
-    ],
     "bindings": [
       {
         "id": "xero_connections",
+        "params": {},
         "tool": {
           "mcp": "xero-api",
           "name": "list_connections"
-        },
-        "params": {}
+        }
       },
       {
         "id": "x_bank",
+        "params": {
+          "fromDate": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "toDate": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "xero-api",
           "name": "get_bank_summary"
-        },
-        "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
-          },
-          "fromDate": {
-            "kind": "input",
-            "input": "as_at"
-          },
-          "toDate": {
-            "kind": "input",
-            "input": "as_at"
-          }
         }
       },
       {
         "id": "x_unrec",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "input": "where",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "xero-api",
           "name": "list_bank_transactions"
-        },
-        "params": {
-          "xero_tenant_id": {
-            "kind": "input",
-            "input": "org"
-          },
-          "where": {
-            "kind": "input",
-            "input": "where"
-          },
-          "page": {
-            "kind": "input",
-            "input": "page"
-          }
         }
       },
       {
         "id": "myob",
+        "params": {
+          "as_at": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "clients": {
+            "input": "clients",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "myob-accounting",
           "name": "get_practice_bank_reconciliation_summary"
-        },
-        "params": {
-          "as_at": {
-            "kind": "input",
-            "input": "as_at"
-          },
-          "clients": {
-            "kind": "input",
-            "input": "clients"
-          }
         }
       }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "",
+        "label": "Clients",
+        "maxLength": 500,
+        "name": "clients",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Xero organisation (set by the report, one per call: leave empty)",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Xero filter (set by the report: leave empty)",
+        "maxLength": 500,
+        "name": "where",
+        "type": "string"
+      },
+      {
+        "default": 1,
+        "label": "Page (set by the report: leave at 1)",
+        "max": 100,
+        "min": 1,
+        "name": "page",
+        "type": "number"
+      }
     ]
-  }
+  },
+  "description": "Practice Report Analytics PRA-04: Statement vs ledger balance, unreconciled lines and last-reconciled date, across every client and bank account. One row per client across Xero and MYOB (QuickBooks is one company per connection, so it is not consolidated). Live, validated; mySMB branding by default.",
+  "fileName": "practice-bank-reconciliation-summary.html",
+  "tags": [
+    "practice-report-analytics",
+    "PRA-04",
+    "bank-reconciliation-summary",
+    "practice",
+    "bookkeeping"
+  ],
+  "title": "Practice Bank Reconciliation Summary"
 }
