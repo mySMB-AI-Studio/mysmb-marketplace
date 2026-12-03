@@ -53,7 +53,7 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q22 Trial Balance family | `quickbooks-reporting-studio:quickbooks-trial-balance` |
 | Q28 GST and PAYG family (BAS) | `quickbooks-reporting-studio:quickbooks-gst-bas` |
 | Q00 Homepage — Business at a glance | `quickbooks-reporting-studio:quickbooks-homepage` |
-| Q07 Cash flow overview | `quickbooks-reporting-studio:quickbooks-cash-flow-overview` |
+| Q07 Cash flow forecast | `quickbooks-reporting-studio:quickbooks-cash-flow-overview` |
 | Q06 Performance centre (KPI charts) | `quickbooks-reporting-studio:quickbooks-performance-centre` |
 | Q04 Management reports (report packs) | `quickbooks-reporting-studio:quickbooks-management-reports` |
 | Q16 Client overview (accountant-only) | `quickbooks-reporting-studio:quickbooks-client-overview` |
@@ -69,7 +69,7 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q36 Exchange gains and losses (multi-currency) | `quickbooks-reporting-studio:quickbooks-exchange-gains-losses` |
 | Q35 Custom report builder | `quickbooks-reporting-studio:quickbooks-custom-report-builder` |
 | Q09 Forecasts | `quickbooks-reporting-studio:quickbooks-forecasts` |
-| Q31 Employees and time family | `quickbooks-reporting-studio:quickbooks-employees-and-time` |
+| Q31 Timesheets family | `quickbooks-reporting-studio:quickbooks-employees-and-time` |
 
 ## QA test script
 

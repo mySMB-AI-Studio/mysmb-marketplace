@@ -24,7 +24,7 @@ Pick the family skill from *Which skill for which report* below, and load this s
 - Q22 Trial Balance family → `quickbooks-reporting-studio:quickbooks-trial-balance`
 - Q28 GST and PAYG family (BAS) → `quickbooks-reporting-studio:quickbooks-gst-bas`
 - Q00 Homepage — Business at a glance → `quickbooks-reporting-studio:quickbooks-homepage`
-- Q07 Cash flow overview → `quickbooks-reporting-studio:quickbooks-cash-flow-overview`
+- Q07 Cash flow forecast → `quickbooks-reporting-studio:quickbooks-cash-flow-overview`
 - Q06 Performance centre (KPI charts) → `quickbooks-reporting-studio:quickbooks-performance-centre`
 - Q04 Management reports (report packs) → `quickbooks-reporting-studio:quickbooks-management-reports`
 - Q16 Client overview (accountant-only) → `quickbooks-reporting-studio:quickbooks-client-overview`
@@ -42,7 +42,7 @@ Pick the family skill from *Which skill for which report* below, and load this s
 - Q21 Audit Log → `quickbooks-reporting-studio:quickbooks-audit-log`
 - Q37 Ask a question → `quickbooks-reporting-studio:quickbooks-ask-a-question`
 - Q09 Forecasts → `quickbooks-reporting-studio:quickbooks-forecasts`
-- Q31 Employees and time family → `quickbooks-reporting-studio:quickbooks-employees-and-time`
+- Q31 Timesheets family → `quickbooks-reporting-studio:quickbooks-employees-and-time`
 - Q03 Custom reports (saved customisations) → `quickbooks-reporting-studio:quickbooks-custom-reports`
 - Q05 Spreadsheet Sync (Excel / Google Sheets) → `quickbooks-reporting-studio:quickbooks-spreadsheet-sync`
 

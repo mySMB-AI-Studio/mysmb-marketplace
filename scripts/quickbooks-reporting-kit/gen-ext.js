@@ -18,11 +18,11 @@ const fence = (lang, s) => '```' + lang + '\n' + s.trim() + '\n```';
 // The report name: a report template's title, and the saved report's title. Custom report builder has no template, because
 // the agent picks its QuickBooks report tool there, and a template copy can only change input defaults.
 const NAME = { pnl: 'Profit and Loss', bs: 'Balance Sheet', scf: 'Statement of Cash Flows', ar: 'Aged Receivables', ap: 'Aged Payables', tb: 'Trial Balance',
-  gst: 'GST Summary (BAS)', homepage: 'Business Overview', 'cash-flow-overview': 'Cash Flow Overview',
+  gst: 'GST Summary (BAS)', homepage: 'Business Overview', 'cash-flow-overview': 'Cash Flow Forecast',
   'performance-centre': 'Performance Overview', 'management-reports': 'Report Pack', 'client-overview': 'Client Overview', gl: 'General Ledger', sales: 'Customer Sales',
   expenses: 'Supplier Purchases', budgets: 'Budget vs Actual', 'expenses-overview': 'Purchases Overview', 'sales-overview': 'Sales Overview',
   catalogue: 'Reports Catalogue', inventory: 'Inventory Valuation',
-  projects: 'Project Profit and Loss', fx: 'Exchange Gains and Losses', custom: 'Custom Report', forecast: 'Forecasts', 'employees-time': 'Employees and Time',
+  projects: 'Project Profit and Loss', fx: 'Exchange Gains and Losses', custom: 'Custom Report', forecast: 'Forecasts', 'employees-time': 'Timesheets',
   payroll: 'Payroll Reports', employees: 'Employee Reports', ato: 'ATO Reports', ua: 'Unpaid & Aged Accounts' };
 // The connectors a family's bindings call (payroll families: Employment Hero Payroll, where AU QuickBooks payroll runs).
 const mcpsOf = (f) => [...new Set(JSON.parse(rd('reports/' + f.id + '.manifest.json')).bindings.map((b) => b.tool.mcp))];
