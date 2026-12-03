@@ -13,13 +13,13 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 
 ## How it works
 
-1. **Masters are your own Activity templates.** Make one per checklist in Templates. Tag a step `required`, or put `[required]` in its title or description, if it can't be skipped without approval (for example "Lodge the BAS" or "Reconcile the bank").
-2. **Attach a master to a client.** Run *Client checklists: Attach or sync* and choose the client, the master, how often it repeats, who it's assigned to and the approver. Every step of the master becomes a task on the client's copy, with the status **Kept**.
+1. **Masters are your own Activity templates.** Make one per checklist in Activity Templates. Start a step's title with `[required]` (for example "[required] Lodge the BAS") if it can't be skipped without approval; the marker is removed from the client's task name. A step tag `required` works too, where a template carries step tags.
+2. **Attach a master to a client.** Run *Client checklists: Attach or sync* and choose the client, the master, how often it repeats, who it's assigned to and the approver. Left empty, *Assigned to* and *Approver* default to you. Every step of the master becomes a task on the client's copy, with the status **Kept**.
 3. **Tailor the copy in Records › Client checklist tasks:**
    - **Change a task:** fill in *Task name for this client*, *Due* or *Assign to*, and set the status to **Changed for this client**.
    - **Add a task for this client only:** create a task linked to the client checklist, with the status **Added for this client**.
    - **Remove an optional task:** set the status to **Removed** and give a reason.
-   - **Remove a required task:** set the status to **Removal requested** and give a reason. The approver gets a WorkQ item and a notification. They approve by moving the task to **Removed**, or decline by moving it back to **Kept**. A required task moved straight to Removed by anyone but the approver goes back to Removal requested.
+   - **Remove a required task:** set the status to **Removal requested** and give a reason. The approver (or, if the checklist has none, the person it's assigned to) gets a WorkQ item and a notification. They approve by moving the task to **Removed**, or decline by moving it back to **Kept**. A required task moved straight to Removed by anyone but the approver goes back to Removal requested.
    - Every status change is kept in the task's history (who and when). The reason is on the task.
 4. **When a master changes**, the nightly sync updates every client's copy:
    - a new **required** step is added as Kept;
@@ -34,7 +34,7 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 ## Limits
 
 - Automations can't link a WorkQ item to a client record yet, so approval items name the client in their title.
-- The approver is a person on the client checklist; if it's empty, the practice manager set on *Removal approvals* approves. With neither set, anyone can approve.
+- The approver is a person on the client checklist; if it's empty, the person the checklist is assigned to approves. With neither set, anyone can approve.
 - Masters made in an extension are overwritten when that extension updates. Use your own Activity templates as masters.
 
 ## Configuration
@@ -43,4 +43,3 @@ No configuration variables are required. After installing:
 
 1. Review and publish the two custom tables during extension setup.
 2. Publish both automations (they install as drafts).
-3. On *Removal approvals*, set **Practice manager**.
