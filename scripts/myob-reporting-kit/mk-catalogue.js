@@ -18,16 +18,17 @@ FAM.forEach((f) => {
   (f.also || []).forEach((m) => { if (!S[m]) S[m] = { status: 'live', names: [], part: f.name }; });
 });
 STATIC.forEach((f) => { S[f.m] = { status: f.type, names: [f.name] }; });
-// a retired template's prompt IDs: open the kept report (and pick the view); Cash Movement points at the reports that show it
+// a retired template's prompt IDs: open the kept report (and pick the view, or what `picks` says for that ID); Cash Movement points
+// at the reports that show it; Contacts has no template (its own status and wording)
 RETIRED.forEach((r) => { const k = FAM.find((f) => f.report === r.keep), also = r.also && FAM.find((f) => f.report === r.also); if (!k || (r.also && !also)) throw new Error('retired.js: ' + r.id + ' keeps ' + r.keep + ', not a family');
-  r.m.split(/,\s*/).forEach((m) => { if (!S[m]) S[m] = { status: 'live', names: [k.name].concat(also ? [also.name] : []), pick: r.inputs || r.display ? r.pick : null }; }); });
+  r.m.split(/,\s*/).forEach((m) => { if (!S[m]) S[m] = { status: r.status || 'live', names: [k.name].concat(also ? [also.name] : []), pick: (r.picks || {})[m] || (r.inputs || r.display ? r.pick : null), ask: r.ask }; }); });
 const generated = new Set(FAM.map((f) => f.skill + '.md').concat(STATIC.map((f) => f.skill + '.md'), RETIRED.map((r) => r.skill + '.md'), ['myob-report-foundation.md']));
 for (const file of fs.existsSync(SKILLS) ? fs.readdirSync(SKILLS) : []) {
   if (generated.has(file) || !file.endsWith('.md')) continue;
   const md = fs.readFileSync(path.join(SKILLS, file), 'utf8'), name = (/^name: (.*)$/m.exec(md) || [])[1], line = (md.split(/\r?\n/).find((l) => /Prompt ID/.test(l)) || '');
   (line.match(/M\d\d/g) || []).forEach((m) => { if (!S[m]) S[m] = { status: 'request', names: [name] }; });
 }
-const ask = (s) => !s ? 'On the roadmap' : s.pick ? 'Ask for ' + q(s.names[0]) + ', then ' + s.pick : s.part ? 'Part of ' + q(s.part) : s.status === 'export' ? 'Attach the MYOB export, then ask for ' + q(s.names[0]) : s.status === 'guide' ? 'Ask to save any report with your settings (' + q(s.names[0]) + ')' : 'Ask for ' + s.names.map(q).join(' or ');
+const ask = (s) => !s ? 'On the roadmap' : s.ask ? s.ask : s.pick ? 'Ask for ' + q(s.names[0]) + ', then ' + s.pick : s.part ? 'Part of ' + q(s.part) : s.status === 'export' ? 'Attach the MYOB export, then ask for ' + q(s.names[0]) : s.status === 'guide' ? 'Ask to save any report with your settings (' + q(s.names[0]) + ')' : 'Ask for ' + s.names.map(q).join(' or ');
 const rows = INDEX.map((r) => ({ m: r.m, name: r.name, group: r.group, status: (S[r.m] || {}).status || 'none', ask: ask(S[r.m]), desc: r.desc }));
 const unknown = Object.keys(S).filter((m) => !INDEX.some((r) => r.m === m)); if (unknown.length) throw new Error('statuses for prompt IDs not in the index: ' + unknown);
 const data = '{"total": ' + rows.length + ', "groups": ' + JSON.stringify(GROUPS) + ', "rows": [\n' + rows.map((r) => JSON.stringify(r)).join(',\n') + '\n]}';

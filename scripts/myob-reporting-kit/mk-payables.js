@@ -1,5 +1,6 @@
 // node mk-payables.js — derive the payables kit reports from their tested receivables twins, then hand-check the result:
-//   ub (Aged Payables — MYOB's Unpaid bills, M40) from ar (Aged Receivables — MYOB's Unpaid invoices) · pr (Payables Reconciliation, M41/M42) from rr (Receivables Reconciliation)
+//   ub (Aged Payables — MYOB's Unpaid bills, M40) from ar (Aged Receivables — MYOB's Unpaid invoices)
+//   (pr, the Payables Reconciliation, was derived from rr until both became views of the Exceptions Dashboard on 3 Dec 2026)
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, 'reports') + '/';
 const SWAP = [
   ['AccountReceivable', 'AccountsPayable'], ['Accounts Receivable', 'Accounts Payable'], ['/receivable|debtors/i', '/payable|creditors/i'],
@@ -24,6 +25,5 @@ function derive(from, to, title, extra) {
   console.log('derived', to, 'from', from);
 }
 derive('ar', 'ub', 'Aged Payables');
-derive('rr', 'pr', 'Payables Reconciliation');
 // Supplier Transactions (M45) from Customer Transactions (M37): supplier payments in place of customer payments
 derive('tr', 'ts', 'Supplier Transactions', [['list_payments', 'list_supplier_payments'], ['AmountReceived', 'AmountPaid']]);

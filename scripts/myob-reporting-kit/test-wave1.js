@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const banner = (t) => text(t.doc, '#mk-banner'), body = (t) => text(t.doc, '#mk-body');
 const green = (t) => t.doc.querySelector('#mk-banner').className.includes('pass'), red = (t) => t.doc.querySelector('#mk-banner').className.includes('fail');
 const fmt = (v) => (v < 0 ? '\\(\\$' : '\\$') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '\\.') + (v < 0 ? '\\)' : '');
-const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_journal_transactions: L.listJournalTransactions };
+const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_tax_codes: L.listTaxCodes, list_journal_transactions: L.listJournalTransactions };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; return c; };
 const go = async (r, over, opts) => { const m = onFile(man(r)); const t = await run(RT.kept(r), m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
@@ -48,12 +48,14 @@ const E = L.expect, T = L.TODAY, FY = '2026-07-01';
     ok('ar: a customer without a card ID ("*None") shows a blank customer number', !/\*None/.test(body(nc)) && green(nc), body(nc).slice(0, 300));
   }
   if (!only || only === 'rr') {
+    // retired 3 Dec 2026: now the Exceptions Dashboard opened on Report = Receivables reconciliation with tax
     const t = await go('rr');
-    ok('rr: out of balance 0.00, in balance, green', green(t) && /Out of balance\$0\.00/.test(body(t)) && /In balance/.test(body(t)), banner(t).slice(0, 400));
-    await view(t, 'exceptions');
-    ok('rr: Exceptions view (M34) — the tie-out only, "No exceptions"', /No exceptions/.test(body(t)) && !t.doc.querySelector('#rr-grid'));
+    ok('rr: Exceptions Dashboard, Receivables reconciliation with tax — out of balance 0.00, in balance, green, titled as before', green(t) && /Out of balance\$0\.00/.test(body(t)) && /In balance/.test(body(t)) && !!t.doc.querySelector('#ex-rg') && text(t.doc, 'header .ti') === 'Receivables Reconciliation', banner(t).slice(0, 400));
+    ok('rr: one row per customer with amount and tax outstanding, and the total', t.doc.querySelectorAll('#ex-rg tbody tr').length === new Set(L.listInvoices({ myob_company_file_id: L.CF1, status: 'Open' }).Items.filter((i) => i.BalanceDueAmount).map((i) => i.Customer.UID)).size && /NameAmount outstanding \(\$\)Tax outstanding \(\$\)/.test(body(t)), body(t).slice(0, 300));
+    await view(t, 'review');
+    ok('rr: the exceptions (M34) are the review\'s Receivables reconciliation exceptions check — none', /Receivables reconciliation exceptions✓/.test(body(t)) && !t.doc.querySelector('#ex-rg') && text(t.doc, 'header .ti') === 'Exceptions Dashboard', body(t).slice(0, 400));
     const tr = await go('rr', { bs: tamperBs('1-1200', -75) });
-    ok('rr: receivables account $75 short → out of balance $75.00, red', /Out of balance amount\$75\.00/.test(body(tr)) && red(tr) && /Out of balance/.test(body(tr)), body(tr).slice(0, 300));
+    ok('rr: receivables account $75 short → out of balance $75.00, red, the possible causes listed', /Out of balance amount\$75\.00/.test(body(tr)) && red(tr) && /customer payment or credit not applied to an invoice/.test(body(tr)), body(tr).slice(0, 300));
   }
   if (!only || only === 'sr') {
     const t = await go('sr'), inc = E.plByAccount(FY, T, false, L.CF1), income = Math.round(((inc['4-1300'] || 0) + (inc['4-1400'] || 0)) * 100) / 100;

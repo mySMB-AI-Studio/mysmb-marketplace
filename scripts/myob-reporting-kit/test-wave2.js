@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const banner = (t) => text(t.doc, '#mk-banner'), body = (t) => text(t.doc, '#mk-body');
 const green = (t) => t.doc.querySelector('#mk-banner').className.includes('pass'), red = (t) => t.doc.querySelector('#mk-banner').className.includes('fail');
 const fmt = (v) => (v < 0 ? '\\(\\$' : '\\$') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\./g, '\\.') + (v < 0 ? '\\)' : '');
-const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_journal_transactions: L.listJournalTransactions };
+const TOOL = { get_profit_and_loss_3m: L.profitAndLoss, get_balance_sheet: L.balanceSheet, list_accounts: L.listAccounts, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_tax_codes: L.listTaxCodes, list_journal_transactions: L.listJournalTransactions };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m, set) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; Object.keys(set || {}).forEach((k) => { c.inputs.find((i) => i.name === k).default = set[k]; }); return c; };
 const go = async (r, over, opts, set) => { const m = onFile(man(r), set); const t = await run(RT.kept(r), m, FX(m, over), Object.assign({ bundleInputs: true }, opts || {})); await wait(80); return t; };
@@ -32,23 +32,24 @@ const E = L.expect, T = L.TODAY, FY = '2026-07-01';
     ok('ap (Aged payables): opens aged by due date (Not due column), same total, green', /Aged Payables/.test(text(a.doc, 'header')) && /Not due1 - 30/.test(body(a)) && new RegExp('Total due' + fmt(ap)).test(body(a)) && green(a), text(a.doc, 'header'));
   }
   if (!only || only === 'pr') {
+    // retired 3 Dec 2026: now the Exceptions Dashboard opened on Report = Payables reconciliation with tax
     const t = await go('pr');
-    ok('pr: out of balance 0.00, in balance, green', green(t) && /Out of balance\$0\.00/.test(body(t)) && /In balance/.test(body(t)), banner(t).slice(0, 400));
-    await view(t, 'exceptions');
-    ok('pr: Exceptions view (M42) — the tie-out only, "No exceptions"', /No exceptions/.test(body(t)) && /Payables reconciliation exceptions/.test(body(t)));
+    ok('pr: Exceptions Dashboard, Payables reconciliation with tax — out of balance 0.00, in balance, green, titled as before', green(t) && /Out of balance\$0\.00/.test(body(t)) && /In balance/.test(body(t)) && text(t.doc, 'header .ti') === 'Payables Reconciliation', banner(t).slice(0, 400));
+    await view(t, 'review');
+    ok('pr: the exceptions (M42) are the review\'s Payables reconciliation exceptions check — none', /Payables reconciliation exceptions✓/.test(body(t)) && !t.doc.querySelector('#ex-rg'), body(t).slice(0, 400));
     const tr = await go('pr', { bs: tamperBs('2-1200', -75) });
-    ok('pr: payables account $75 short → out of balance $75.00, red, possible causes listed', /Out of balance amount\$75\.00/.test(body(tr)) && red(tr), body(tr).slice(0, 300));
-    await view(tr, 'exceptions');
-    ok('pr: exceptions view names the possible causes', /supplier payment or debit not applied to a bill/.test(body(tr)), body(tr).slice(0, 500));
+    ok('pr: payables account $75 short → out of balance $75.00, red, the possible causes listed', /Out of balance amount\$75\.00/.test(body(tr)) && red(tr) && /supplier payment or debit not applied to a bill/.test(body(tr)), body(tr).slice(0, 500));
+    await view(tr, 'review');
+    ok('pr: the review flags the same $75.00 as a payables reconciliation exception', /Payables reconciliation exceptions1 \$75\.00/.test(body(tr)) && red(tr), body(tr).slice(0, 500));
     // live QA, 4 Oct 2026: tax-inclusive bills (MYOB's Subtotal already includes the tax) failed "subtotal + tax = total" — 9 of 10
     const incl = (p) => { const r = L.listBills(p); r.Items.forEach((b) => { b.IsTaxInclusive = true; b.Subtotal = b.TotalAmount; }); return r; };
-    const ti = await go('pr', { bills: incl });
+    const ti = await go('pr', { bills_open: incl });
     ok('pr: tax-inclusive bills (subtotal includes the tax) pass the per-bill check, green', green(ti) && /✓ Each bill: subtotal \+ freight \+ tax = total/.test(banner(ti)), banner(ti).slice(0, 500));
     const freight = (p) => { const r = L.listBills(p); r.Items.forEach((b, i) => { if (i === 0) { b.Freight = 50; b.TotalAmount = Math.round((b.TotalAmount + 50) * 100) / 100; } }); return r; };
-    const tf = await go('pr', { bills: freight });
+    const tf = await go('pr', { bills_open: freight });
     ok('pr: freight counts towards the total', /✓ Each bill: subtotal \+ freight \+ tax = total/.test(banner(tf)), banner(tf).slice(0, 500));
     const off = (p) => { const r = L.listBills(p); const b = r.Items.find((x) => x.TotalTax); b.Subtotal = Math.round((b.Subtotal + 10) * 100) / 100; return r; };
-    const to = await go('pr', { bills: off });
+    const to = await go('pr', { bills_open: off });
     ok('pr: a bill that does not add up is named with its figures', red(to) && /✗ Each bill: subtotal \+ freight \+ tax = total.*1 bill\(s\) differ, e\.g\. \d+ \(\$[\d,.]+ \+ tax \$[\d,.]+ = \$[\d,.]+ vs total \$[\d,.]+\)/.test(banner(to)), banner(to).slice(0, 600));
   }
   if (!only || only === 'pg') {

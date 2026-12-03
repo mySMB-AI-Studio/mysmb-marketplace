@@ -8,7 +8,7 @@ let total = 0, fails = 0;
 const ok = (name, cond, info) => { total++; if (cond) console.log('  ✓ ' + name); else { fails++; console.log('  FAIL ' + name + (info !== undefined ? ' ' + (typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 700) : '')); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const banner = (t) => text(t.doc, '#mk-banner'), green = (t) => t.doc.querySelector('#mk-banner').className.includes('pass'), red = (t) => t.doc.querySelector('#mk-banner').className.includes('fail');
-const TOOL = { list_journal_transactions: L.listJournalTransactions, list_accounts: L.listAccounts, get_balance_sheet: L.balanceSheet, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_payments: L.listPayments, list_supplier_payments: L.listSupplierPayments, list_bank_statement_lines: L.listBankStatementLines };
+const TOOL = { list_journal_transactions: L.listJournalTransactions, list_accounts: L.listAccounts, get_balance_sheet: L.balanceSheet, get_profit_and_loss_3m: L.profitAndLoss, list_company_files: L.companyFiles, list_invoices: L.listInvoices, list_bills: L.listBills, list_payments: L.listPayments, list_supplier_payments: L.listSupplierPayments, list_bank_statement_lines: L.listBankStatementLines };
 const FX = (m, over) => { const f = {}; m.bindings.forEach((b) => { f[b.id] = TOOL[b.tool.name]; }); return Object.assign(f, over || {}); };
 const onFile = (m, set) => { const c = JSON.parse(JSON.stringify(m)); c.inputs.find((i) => i.name === 'company_file').default = L.CF1; Object.keys(set || {}).forEach((k) => { c.inputs.find((i) => i.name === k).default = set[k]; }); return c; };
 const go = async (r, over, set) => { const m = onFile(man(r), set); const t = await run(RT.kept(r), m, FX(m, over), { bundleInputs: true }); await wait(80); return t; };
@@ -46,17 +46,18 @@ const drop = (fn, test) => (p) => { const r = fn(p); r.Items = r.Items.filter((x
   t = await go('ts', { payments: drop(L.listSupplierPayments, (x, i) => i === 0) });
   ok('supplier transactions: a payment missing from the list fails the tie', red(t) && /✗ Bills − payments/.test(banner(t)), banner(t).slice(0, 300));
 
-  // ---------------- Bank Activity (M15)
+  // ---------------- Bank Activity (M15) — retired 3 Dec 2026: now the General Ledger opened on Report = Bank activity
   t = await go('ba');
-  ok('bank activity: 2/2 checks — every bank and card account ties to the Balance Sheet', t.errs.length === 0 && green(t) && /2\/2 checks passed/.test(banner(t)) && /3 accounts/.test(banner(t)), banner(t).slice(0, 400));
+  ok('bank activity: 4/4 checks — the ledger\'s three, and every bank and card account tied to the Balance Sheet; titled as before', t.errs.length === 0 && green(t) && /4\/4 checks passed/.test(banner(t)) && /3 accounts/.test(banner(t)) && text(t.doc, 'header .ti') === 'Bank Activity', banner(t).slice(0, 400));
   ok('bank activity: a block per bank and card account, the card shown as owed', ['1-1110', '1-1120', '2-1110'].every((c) => text(t.doc, '#mk-body').includes(c)) && /credit card — balance owed/.test(text(t.doc, '#mk-body')));
   ok('bank activity: transaction types from the journal source', /Spend money/.test(text(t.doc, '#mk-body')) && /Customer payment/.test(text(t.doc, '#mk-body')));
   const accs = L.listAccounts({ myob_company_file_id: L.CF1 }).Items, bank = accs.find((a) => a.DisplayID === '1-1110');
   const close = L.expect.balances(P.to_date, L.CF1)['1-1110'], open = L.expect.balances(L.addDays(P.from_date, -1), L.CF1)['1-1110'];
-  n0 = t.calls.length; await pick(t, 'ba-acc', bank.UID);
+  n0 = t.calls.length; await pick(t, 'gl-bank', bank.UID);
   ok('bank activity: one account — opening ' + $(open) + ' and closing ' + $(close) + ' from the Balance Sheet, no refetch', t.calls.length === n0 && kpi(t, 'Opening balance') === $(open) && kpi(t, 'Closing balance') === $(close) && t.doc.querySelectorAll('#mk-body tbody').length === 1, [kpi(t, 'Opening balance'), kpi(t, 'Closing balance')]);
-  await view(t, 'summary');
-  ok('bank activity: summary by account', /Business Bank Account #1/.test(text(t.doc, '#mk-body')) && green(t));
+  ok('bank activity: a running balance on every line, and the account closes with its money in, money out and closing balance', /Money in \(\$\)Money out \(\$\)Balance \(\$\)/.test(text(t.doc, '#mk-body thead')) && new RegExp('Total for Business Bank Account #1.*' + $(close).replace(/[$.]/g, (x) => '\\' + x)).test(text(t.doc, '#mk-body')) && green(t), text(t.doc, '#mk-body').slice(-200));
+  await view(t, 'accounts');
+  ok('bank activity: the General Ledger\'s own views are one click away', text(t.doc, 'header .ti') === 'General Ledger' && !t.doc.getElementById('gl-bank'));
   t = await go('ba', { journals: (p) => { const r = L.listJournalTransactions(p); r.Items = r.Items.filter((x) => !(x.Lines.some((l) => l.Account.DisplayID === '1-1110') && x.JournalType === 'CashPayment')).concat(r.Items.filter((x) => x.Lines.some((l) => l.Account.DisplayID === '1-1110') && x.JournalType === 'CashPayment').slice(1)); return r; } });
   ok('bank activity: a missing bank journal fails the Balance Sheet tie', red(t) && /✗ Every bank and credit-card account/.test(banner(t)) && /1-1110/.test(banner(t)), banner(t).slice(0, 300));
 

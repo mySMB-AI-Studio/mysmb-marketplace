@@ -1,5 +1,5 @@
 // Ledger reports that were written specifications: Journal Entries (M09) and Categories Transactions (M11) — the General ledger's
-// journal and category views — Categories List (M10, the Trial balance's chart view) and Contacts (M12), against the ledger.
+// journal and category views — Categories List (M10, the Trial balance's chart view), against the ledger (Contacts, M12, retired 3 Dec 2026: a contact list, not a report).
 const { run } = require('./harness.js'); const L = require('./ledger.js'); const fs = require('fs'), path = require('path');
 // a retired template (retired.js) is tested as the report that kept it, opened the way the retired one opened
 const RT = require('./retired.js'), man = (n) => RT.manifest(n, (x) => JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', x + '.manifest.json'), 'utf8')));
@@ -65,31 +65,6 @@ const disp = (r, patch) => { const d = JSON.parse(man(r).inputs.find((i) => i.na
   ok('categories list: an inactive account is marked', /\(inactive\)/.test(text(t.doc, '#tb-grid')));
   await view(t, 'tb');
   ok('categories list: the Trial Balance views are there (title follows the view)', text(t.doc, 'header .ti') === 'Trial Balance');
-
-  // ---------------- Contacts (M12)
-  t = await go('co');
-  const C = L.listContacts({ myob_company_file_id: L.CF1, page_size: 1000 }).Items, kpi = (l) => { const k = [...t.doc.querySelectorAll('.mk-kpi')].find((x) => text(x, '.lbl') === l); return k ? text(k, '.val') : null; };
-  ok('contacts: 3/3 checks — count, customer balances = open invoices, supplier balances = open bills', t.errs.length === 0 && green(t) && /3\/3 checks passed/.test(banner(t)), banner(t).slice(0, 400));
-  ok('contacts: KPIs ' + C.length + ' contacts, 9 customers, 7 suppliers, 1 inactive, owed $13,699.50 / owing $2,817.73', kpi('Contacts') === String(C.length) && kpi('Customers') === '9' && kpi('Suppliers') === '7' && kpi('Inactive') === '1' && /13,699\.50/.test(kpi('Customers owe you')) && /2,817\.73/.test(kpi('You owe suppliers')),
-    ['Contacts', 'Customers', 'Suppliers', 'Inactive', 'Customers owe you', 'You owe suppliers'].map(kpi));
-  ok('contacts: grouped by type with counts', /Customers \(9\)/.test(text(t.doc, '#mk-body')) && /Suppliers \(7\)/.test(text(t.doc, '#mk-body')) && /Employees \(1\)/.test(text(t.doc, '#mk-body')));
-  ok('contacts: an individual is named by first and last name', /Jamie Nguyen/.test(text(t.doc, '#mk-body')));
-  ok('contacts: customer email shows; the employee\'s personal email and phone never do', /accounts@harbourcafegroup\.com\.au/.test(text(t.doc, '#mk-body')) && !/alex\.morgan@home\.example/.test(t.doc.body.innerHTML) && !/0400 000 000/.test(t.doc.body.innerHTML));
-  const qc = t.doc.getElementById('co-q'); qc.value = 'harbour'; qc.dispatchEvent(new t.w.Event('input'));
-  ok('contacts: search', [...t.doc.querySelectorAll('#mk-body tbody tr[data-text]')].filter((r) => !r.hidden).length === 1);
-  qc.value = ''; qc.dispatchEvent(new t.w.Event('input'));
-  const ia = t.doc.getElementById('co-active'); ia.checked = true; ia.dispatchEvent(new t.w.Event('change')); await t.settle();
-  ok('contacts: hide inactive', !/Old Printing Co/.test(text(t.doc, '#mk-body')) && JSON.parse(said(t).display).x === 'active');
-  await view(t, 'balances');
-  ok('contacts: balances view — customers who owe you, largest first', /Customers who owe you \(5\)/.test(text(t.doc, '#mk-body')) && text(t.doc, '#mk-body').indexOf('Coastal Freight Co') < text(t.doc, '#mk-body').indexOf('Redwood Dental') && text(t.doc, 'header .ti') === 'Contact Balances');
-  const n1 = t.calls.length, ty = t.doc.getElementById('mk-enum-0'); ty.value = 'Customer'; ty.dispatchEvent(new t.w.Event('change')); await t.settle(); await wait(20);
-  ok('contacts: Contact type refetches with the type; the supplier tie is N/A', t.calls.slice(n1).some((x) => x.id === 'contacts' && x.params.type === 'Customer') && /– Supplier balances = open bills .*N\/A — Contact type is Customer/.test(banner(t)) && green(t), banner(t).slice(0, 400));
-  t = await go('co', { contacts: (p) => { const r = L.listContacts(p); r.Items = JSON.parse(JSON.stringify(r.Items)); r.Items.find((x) => x.Type === 'Customer' && x.CurrentBalance > 0).CurrentBalance += 50; return r; } });
-  ok('contacts: a customer balance that disagrees with the open invoices fails', red(t) && /✗ Customer balances = open invoices/.test(banner(t)), banner(t).slice(0, 300));
-  t = await go('co', { contacts: () => ({ Items: Array.from({ length: 1000 }, (_, i) => ({ UID: 'u' + i, CompanyName: 'Co ' + i, DisplayID: 'C' + i, Type: 'Customer', IsActive: true, CurrentBalance: 0 })), Count: 1000 }) });
-  ok('contacts: 1,000 contacts → the list may be cut off (a warning, the count check N/A)', /may be cut off/.test(text(t.doc, '#mk-body')) && /– Contacts shown = the contacts MYOB returned/.test(banner(t)), banner(t).slice(0, 300));
-  t = await go('co', { contacts: () => ({ Items: [{ UID: 'x', CompanyName: 'Bare Co', Type: 'Customer', IsActive: true }] }) });
-  ok('contacts: no balances returned → the ties are N/A, never red', !red(t) && /N\/A — MYOB returned no contact balances/.test(banner(t)) && t.errs.length === 0, banner(t).slice(0, 300));
 
   console.log(fails ? `\n${fails}/${total} checks FAILED` : `\nALL ${total} checks passed`);
   process.exit(fails ? 1 : 0);
