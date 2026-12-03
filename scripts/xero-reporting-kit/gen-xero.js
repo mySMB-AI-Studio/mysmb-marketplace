@@ -7,6 +7,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = process.argv[2] || require('path').resolve(__dirname, '..', '..');
 const SLUG = 'xero-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
 const FAM = require('./families.js'), RETIRED = require('./retired.js');
+const { purposeTags, checkPurpose } = require(path.join(__dirname, '..', 'reporting-shared', 'purpose-tags.cjs'));
 if (RETIRED.some((r) => FAM.some((f) => f.skill === r[0]) || !FAM.some((f) => f.skill === r[2]))) throw new Error('retired.js: a retired slug is still a family, or its replacement is not one');
 const rd = (f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
@@ -173,12 +174,13 @@ ${fence('html', doc)}
   // The report template: the same document and manifest. report.json holds only the keys myHubV2 reads (report-templates.ts,
   // a strict schema); the description is the reader's, shown in Reports → Templates.
   const tdesc = f.description.replace(/^Build an? /, '').replace(/^Show the live/, 'Live').replace(' on the tested report kit', '').replace(/\. Use (for|when)[\s\S]*$/, '.');
-  const meta = { title: 'Xero ' + f.title, description: tdesc[0].toUpperCase() + tdesc.slice(1), tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(manifest) };
+  const meta = { title: 'Xero ' + f.title, description: tdesc[0].toUpperCase() + tdesc.slice(1), tags: purposeTags(SLUG, f.skill, f.tags), fileName: f.fileName, dataBindings: JSON.parse(manifest) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
   // keys sorted at every level, as the Developer Instance writes JSON (canonical-json.ts), so a Pull or a save after a regeneration changes nothing
   w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', doc + '\n');
 });
+checkPurpose(SLUG, FAM.map((f) => f.skill));
 // A template whose report is no longer a kit family would linger in Reports → Templates: remove it. Every template is a kit
 // report (Unpaid & Aged Accounts moved onto the kit on 1 Dec 2026), so there is no hand-authored exception.
 for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!FAM.some((f) => f.skill === d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });

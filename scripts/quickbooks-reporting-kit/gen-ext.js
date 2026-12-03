@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = process.argv[2] || path.resolve(__dirname, '..', '..');
 const SLUG = 'quickbooks-reporting-studio', P = path.join(ROOT, 'plugins', SLUG), K = __dirname;
 const { families: FAM, deferredFamilies, retired: RETIRED } = require('./release-families.js');
+const { purposeTags, checkPurpose } = require(path.join(__dirname, '..', 'reporting-shared', 'purpose-tags.cjs'));
 const rd = (f) => fs.readFileSync(path.join(K, f), 'utf8').replace(/\r\n/g, '\n');
 const w = (rel, s) => { const f = path.join(P, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.replace(/\r\n/g, '\n')); };
 // The kit as it goes into the foundation skill and every document: minified for whitespace and syntax with names kept, in lines
@@ -406,11 +407,12 @@ ${fence('js', cfg)}
 const deepSort = (v) => Array.isArray(v) ? v.map(deepSort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, deepSort(v[k])])) : v;
 const memberList =(f) => { let l = f.members.filter((m) => !/^(N\/A|Not |Wave \d|Use )/i.test(String(m[1]))).map((m) => m[0]).join(', '); if (l.length > 260) l = l.slice(0, l.lastIndexOf(', ', 260)) + ' and more'; return l; };
 FAM.filter(templated).forEach((f) => {
-  const meta = { title: 'QuickBooks ' + NAME[f.id], description: 'Live, validated QuickBooks Online ' + NAME[f.id] + ' (' + f.q + ')' + (memberList(f) ? ': ' + memberList(f) : '') + '.', tags: f.tags, fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.id + '.manifest.json')) };
+  const meta = { title: 'QuickBooks ' + NAME[f.id], description: 'Live, validated QuickBooks Online ' + NAME[f.id] + ' (' + f.q + ')' + (memberList(f) ? ': ' + memberList(f) : '') + '.', tags: purposeTags(SLUG, f.skill, f.tags), fileName: f.fileName, dataBindings: JSON.parse(rd('reports/' + f.id + '.manifest.json')) };
   if (meta.description.length > 2000 || meta.tags.length > 20) throw new Error(f.skill + ' template metadata is over the platform limits');
   w('reports/' + f.skill + '/report.json', JSON.stringify(deepSort(meta), null, 2) + '\n');
   w('reports/' + f.skill + '/report.html', docOf(f));
 });
+checkPurpose(SLUG, FAM.filter(templated).map((f) => f.skill));
 // A template whose report no longer ships as one would linger in the Reports library: remove it.
 for (const d of fs.existsSync(path.join(P, 'reports')) ? fs.readdirSync(path.join(P, 'reports')) : []) if (!FAM.some((f) => templated(f) && f.skill === d)) fs.rmSync(path.join(P, 'reports', d), { recursive: true, force: true });
 
