@@ -1,5 +1,5 @@
 {
-  "contentHash": "b2a30b64c5d028e077eadaf1c4c6b8fd2fac2e720a8a9f722161bfcca8d671c8",
+  "contentHash": "c5bf9c5ea4966ed7e2fd1e668364310158c5ff2d400ea7f2c2520211897b7c9c",
   "declaredScopes": [
     "connectors:m365-mail-read",
     "connectors:xero-accounting",
@@ -68,5 +68,30 @@
   "level": "org",
   "name": "Bookkeeping AP: Read bill emails (Outlook)",
   "originKey": "bdd39ece-32c3-4dbc-9d55-d8af1684163a",
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_emails"
+      },
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_connections"
+      },
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_emails"
+      },
+      {
+        "method": "put",
+        "ns": "files",
+        "summary": "files.put — bookkeeping-ap/outlook-intake-state.json"
+      }
+    ],
+    "version": 3
+  },
   "tags": []
 }
