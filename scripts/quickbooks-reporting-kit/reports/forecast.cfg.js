@@ -1,9 +1,9 @@
 QB.app({
   title: 'Forecast', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs', headerEnd: false,
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  personaInDisplay: true, inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', display: 'display' },
   presets: [['last_12m', 'Last 12 months'], ['last_24m', 'Last 24 months'], ['last_fy', 'Last financial year'], ['this_fy_td', 'This financial year to date'], ['custom', 'Custom']],
-  defaults: { start_date: '2025-09-01', end_date: '2026-08-31', basis: 'Accrual', horizon: '12', method: 'trend', adjust: '{}', persona: 'Executive',
-    display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_12m","a":"custom","c":"none","v":"grid","x":""}' },
+  defaults: { company: '', start_date: '2025-09-01', end_date: '2026-08-31', basis: 'Accrual', horizon: '12', method: 'trend', adjust: '{}',
+    display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_12m","a":"custom","c":"none","v":"grid","x":"","w":"Executive"}' },
   uses: { pnl_monthly: ['start_date', 'basis'], company_info: [], prefs: [] },
   tools: { pnl_monthly: 'get_report_profit_and_loss (base period to today, by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   enums: [{ input: 'horizon', label: 'Forecast months', options: [['3', '3 months'], ['6', '6 months'], ['12', '12 months'], ['18', '18 months'], ['24', '24 months']] },

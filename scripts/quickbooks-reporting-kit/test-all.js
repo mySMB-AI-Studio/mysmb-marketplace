@@ -1,5 +1,5 @@
 // Generic end-to-end runner for every report config. node test-all.js [name...]
-const { run, hydrate } = require('./harness.js');
+const { run, hydrate, ONE_COMPANY } = require('./harness.js');
 const F = require('./fixtures.js');
 const fs = require('fs'), path = require('path');
 const SPECS = require('./specs.js');
@@ -10,7 +10,7 @@ function ok(r, n, c, info) { total++; if (!c) { fails++; console.log('  FAIL', r
 (async () => {
   for (const name of names) {
     const spec = SPECS[name], report = spec.report || name, manifest = JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', report + '.manifest.json'), 'utf8'));
-    const fx = spec.fx(F), before = fails;
+    const fx = Object.assign({ companies: ONE_COMPANY }, spec.fx(F)), before = fails; // list_companies: one company unless the spec says otherwise
     // manifest sanity: ≤8 inputs, ≤12 bindings, every input param references a declared input
     ok(name, 'manifest limits', manifest.inputs.length <= 8 && manifest.bindings.length <= 12, [manifest.inputs.length, manifest.bindings.length]);
     const declared = new Set(manifest.inputs.map((i) => i.name));
@@ -71,7 +71,9 @@ function ok(r, n, c, info) { total++; if (!c) { fails++; console.log('  FAIL', r
     for (const bd of manifest.bindings) {
       if (bd.id === 'company_info' || bd.id === 'prefs') continue;
       const r = await run(report, manifest, fx, { fail: { [bd.id]: { code: 'tool_error', message: 'boom-' + bd.id } } });
-      const visible = r.doc.querySelector('#qb-banner').className.includes('fail') || text(r.doc, 'main').includes('boom-' + bd.id) || text(r.doc, 'main').includes('QuickBooks returned an error');
+      // the company list is the one exception to red: the figures are still the company's own, so the banner lists it for information
+      const visible = r.doc.querySelector('#qb-banner').className.includes('fail') || text(r.doc, 'main').includes('boom-' + bd.id) || text(r.doc, 'main').includes('QuickBooks returned an error') ||
+        (bd.id === 'companies' && text(r.doc, '#qb-banner').includes('boom-companies') && text(r.doc, '#qb-head .co') === 'Enterprise AI Pty Ltd');
       ok(name, 'failure of ' + bd.id + ' is visible', visible, text(r.doc, '#qb-banner').slice(0, 160));
       ok(name, 'failure of ' + bd.id + ' no script errors', r.errs.length === 0, r.errs);
     }

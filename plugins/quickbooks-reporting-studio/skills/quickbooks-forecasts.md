@@ -5,7 +5,7 @@ description: QuickBooks Online Forecasts (Q09) as a live, validated report in Qu
 
 # Forecasts (Q09)
 
-Use when the user asks for a forecast, a projection, a financial forecast, what next year might look like, forecast vs actual, or a what-if with income or expenses changed by a percentage. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Forecasts**. Template: `quickbooks-reporting-studio` / `quickbooks-forecasts` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `qbo_query`, `get_preferences`).
+Use when the user asks for a forecast, a projection, a financial forecast, what next year might look like, forecast vs actual, or a what-if with income or expenses changed by a percentage. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Forecasts**. Template: `quickbooks-reporting-studio` / `quickbooks-forecasts` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Financial planning › Forecasts. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q09. Delivery: Wave 4 (Feature F6).
 
@@ -112,23 +112,18 @@ Preset `last_12m` (the last 12 complete months) as the base period. Set `horizon
       "default": "{}"
     },
     {
-      "name": "persona",
-      "label": "View as",
-      "type": "enum",
-      "options": [
-        "Client",
-        "Bookkeeper",
-        "Practitioner",
-        "Executive"
-      ],
-      "default": "Executive"
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
     },
     {
       "name": "display",
       "label": "Display settings",
       "type": "string",
       "maxLength": 300,
-      "default": "{\"cents\":0,\"k\":0,\"zeros\":1,\"neg\":\"minus\",\"red\":0,\"hdr\":1,\"ftr\":1,\"style\":\"qbo\",\"dens\":\"100\",\"p\":\"last_12m\",\"a\":\"custom\",\"c\":\"none\",\"v\":\"grid\",\"x\":\"\"}"
+      "default": "{\"cents\":0,\"k\":0,\"zeros\":1,\"neg\":\"minus\",\"red\":0,\"hdr\":1,\"ftr\":1,\"style\":\"qbo\",\"dens\":\"100\",\"p\":\"last_12m\",\"a\":\"custom\",\"c\":\"none\",\"v\":\"grid\",\"x\":\"\",\"w\":\"Executive\"}"
     }
   ],
   "bindings": [
@@ -139,6 +134,10 @@ Preset `last_12m` (the last 12 complete months) as the base period. Set `horizon
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -164,6 +163,10 @@ Preset `last_12m` (the last 12 complete months) as the base period. Set `horizon
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -176,6 +179,19 @@ Preset `last_12m` (the last 12 complete months) as the base period. Set `horizon
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -187,10 +203,10 @@ Preset `last_12m` (the last 12 complete months) as the base period. Set `horizon
 ```js
 QB.app({
   title: 'Forecast', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs', headerEnd: false,
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  personaInDisplay: true, inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', display: 'display' },
   presets: [['last_12m', 'Last 12 months'], ['last_24m', 'Last 24 months'], ['last_fy', 'Last financial year'], ['this_fy_td', 'This financial year to date'], ['custom', 'Custom']],
-  defaults: { start_date: '2025-09-01', end_date: '2026-08-31', basis: 'Accrual', horizon: '12', method: 'trend', adjust: '{}', persona: 'Executive',
-    display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_12m","a":"custom","c":"none","v":"grid","x":""}' },
+  defaults: { company: '', start_date: '2025-09-01', end_date: '2026-08-31', basis: 'Accrual', horizon: '12', method: 'trend', adjust: '{}',
+    display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_12m","a":"custom","c":"none","v":"grid","x":"","w":"Executive"}' },
   uses: { pnl_monthly: ['start_date', 'basis'], company_info: [], prefs: [] },
   tools: { pnl_monthly: 'get_report_profit_and_loss (base period to today, by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   enums: [{ input: 'horizon', label: 'Forecast months', options: [['3', '3 months'], ['6', '6 months'], ['12', '12 months'], ['18', '18 months'], ['24', '24 months']] },

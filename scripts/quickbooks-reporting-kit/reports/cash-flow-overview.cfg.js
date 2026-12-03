@@ -1,7 +1,7 @@
 QB.app({
   title: 'Cash Flow Forecast', token: null, primary: 'cash_flow_12m', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', cf_start: '2025-10-01', persona: 'Client', display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"balance","x":"upcoming"}' },
   uses: { cash_flow_12m: ['cf_start'], cash_accounts: [], open_invoices: [], open_bills: [], payments_received: [], bill_payments: [], expenses_paid: [], company_info: [], prefs: [] },
   tools: { cash_accounts: 'list_account (Bank, Credit Card)', cash_flow_12m: 'get_report_cash_flow (12 months by month)', open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", payments_received: 'list_payment (latest 1,000)', bill_payments: 'list_bill_payment (latest 1,000)', expenses_paid: 'list_purchase (latest 1,000)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   views: [['balance', 'Cash balance'], ['inout', 'Money in/out']],

@@ -1,7 +1,7 @@
 QB.app({
   title: 'Time Activities by Employee Detail', token: 'TIME_ACTIVITIES_BY_EMPLOYEE', route: 'reportv2', primary: 'time_activities', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-09-01', end_date: '2026-09-30', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-09-01', end_date: '2026-09-30', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_month","a":"custom","c":"none","v":"by_employee","x":""}' },
   uses: { time_activities: [], employees: [], company_info: [], prefs: [] },
   tools: { time_activities: 'list_time_activity (latest 1,000)', employees: 'list_employee (active employees)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -23,10 +23,12 @@ const tpl = fs.readFileSync(path.join(__dirname, 'reports', 'catalogue.cfg.templ
 fs.writeFileSync(path.join(__dirname, 'reports', 'catalogue.cfg.js'), tpl.replace('/*CATALOGUE*/null', () => JSON.stringify(data).replace(/</g, '\\u003c')));
 fs.writeFileSync(path.join(__dirname, 'reports', 'catalogue.manifest.json'), JSON.stringify({
   inputs: [
+    { name: 'company', label: 'Company', type: 'string', maxLength: 64, default: '' }, // the Client box: every binding sends it as qbo_realm_id
     { name: 'persona', label: 'View as', type: 'enum', options: ['Client', 'Bookkeeper', 'Practitioner', 'Executive'], default: 'Client' },
     { name: 'display', label: 'Display settings', type: 'string', maxLength: 300, default: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":0,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' }],
   bindings: [
-    { id: 'company_info', tool: { mcp: 'quickbooks-accounting', name: 'qbo_query' }, params: { query: { kind: 'static', value: 'SELECT * FROM CompanyInfo' } } },
-    { id: 'prefs', tool: { mcp: 'quickbooks-accounting', name: 'get_preferences' }, params: {} }]
+    { id: 'company_info', tool: { mcp: 'quickbooks-accounting', name: 'qbo_query' }, params: { qbo_realm_id: { kind: 'input', input: 'company' }, query: { kind: 'static', value: 'SELECT * FROM CompanyInfo' } } },
+    { id: 'prefs', tool: { mcp: 'quickbooks-accounting', name: 'get_preferences' }, params: { qbo_realm_id: { kind: 'input', input: 'company' } } },
+    { id: 'companies', tool: { mcp: 'quickbooks-accounting', name: 'list_companies' }, params: {} }]
 }, null, 2) + '\n');
 console.log(rows.length, 'families,', cards.filter((x) => x.live).length, 'live; categories:', [...new Set(cards.map((x) => x.cat))].length);

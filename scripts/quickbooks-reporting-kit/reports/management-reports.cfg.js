@@ -1,7 +1,7 @@
 QB.app({
   title: 'Management Report', token: null, noHead: true, primary: 'pnl', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-09-01', end_date: '2026-09-30', basis: 'Accrual', agency_id: '', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-09-01', end_date: '2026-09-30', basis: 'Accrual', agency_id: '', persona: 'Executive',
     display: '{"cents":1,"k":0,"zeros":0,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"last_month","a":"custom","c":"none","v":"basic","x":""}' },
   uses: { pnl: ['start_date', 'end_date', 'basis'], balance_sheet: ['end_date', 'basis'], cash_flow: ['start_date', 'end_date'], gst_summary: ['start_date', 'end_date', 'basis', 'agency_id'], gst_probe: ['basis', 'agency_id'], tax_agencies: [], aged_receivables: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { pnl: 'get_report_profit_and_loss', balance_sheet: 'get_report_balance_sheet', cash_flow: 'get_report_cash_flow', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', gst_summary: 'get_report_tax_summary', gst_probe: 'get_report_tax_summary (all history — confirms a nil period)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

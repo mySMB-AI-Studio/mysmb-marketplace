@@ -30,8 +30,11 @@ function hydrate(manifest, fx, supplied, calls, fail) {
   }
   return { data, errors, fetchedAt: '2026-09-25T02:52:00.000Z' };
 }
+// list_companies for a connection that reaches one company (the fixtures' CompanyInfo); a test can pass its own.
+const ONE_COMPANY = () => ({ defaultRealmId: '9341453172472525', canAddCompanies: true, companies: [{ realmId: '9341453172472525', name: 'Enterprise AI Pty Ltd', status: 'ok', isDefault: true }] });
 async function run(name, manifest, fx, opts) {
   opts = opts || {};
+  fx = Object.assign({ companies: ONE_COMPANY }, fx);
   let html = build(name).replace('<html lang="en-AU">', '<html lang="en-AU" data-myhub-theme="' + (opts.theme || 'light') + '">');
   if (opts.htmlPatch) html = opts.htmlPatch(html);
   const calls = [], setInputsLog = [], downloads = [];
@@ -72,4 +75,4 @@ async function run(name, manifest, fx, opts) {
   await new Promise((r) => setTimeout(r, 30));
   return { w, doc: w.document, calls, setInputsLog, downloads, errs, settle: () => new Promise((r) => setTimeout(r, 30)) };
 }
-module.exports = { run, hydrate, resolve };
+module.exports = { run, hydrate, resolve, ONE_COMPANY };

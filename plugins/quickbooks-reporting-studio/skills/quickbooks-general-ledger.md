@@ -5,7 +5,7 @@ description: QuickBooks Online General Ledger and transaction-list family (Q23) 
 
 # General Ledger and transaction-list family (Q23)
 
-Use when the user asks for the general ledger, GL, ledger detail for an account, the journal report, a transaction list by date, the account list or the chart of accounts. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks General Ledger**. Template: `quickbooks-reporting-studio` / `quickbooks-general-ledger` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_general_ledger`, `get_report_journal_report`, `get_report_transaction_list`, `get_report_account_list`, `qbo_query`, `get_preferences`).
+Use when the user asks for the general ledger, GL, ledger detail for an account, the journal report, a transaction list by date, the account list or the chart of accounts. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks General Ledger**. Template: `quickbooks-reporting-studio` / `quickbooks-general-ledger` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_general_ledger`, `get_report_journal_report`, `get_report_transaction_list`, `get_report_account_list`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › For my accountant. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q23. Delivery: Wave 2 (Train 03).
 
@@ -78,6 +78,13 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -105,6 +112,10 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "name": "get_report_general_ledger"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -126,6 +137,10 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "name": "get_report_journal_report"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -147,6 +162,10 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "name": "get_report_transaction_list"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -167,7 +186,12 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "mcp": "quickbooks-accounting",
         "name": "get_report_account_list"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "company_info",
@@ -176,6 +200,10 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -188,6 +216,19 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -199,8 +240,8 @@ Preset `last_month`. Keep General Ledger periods to a month or a quarter — lar
 ```js
 QB.app({
   title: 'General Ledger', token: 'GEN_LEDGER', route: 'report/builder', primary: 'general_ledger', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-08-01', end_date: '2026-08-31', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-08-01', end_date: '2026-08-31', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"compact","p":"last_month","a":"custom","c":"none","v":"gl","x":""}' },
   uses: { general_ledger: ['start_date', 'end_date', 'basis'], journal: ['start_date', 'end_date', 'basis'], transaction_list: ['start_date', 'end_date', 'basis'], account_list: [], company_info: [], prefs: [] },
   tools: { general_ledger: 'get_report_general_ledger', journal: 'get_report_journal_report', transaction_list: 'get_report_transaction_list', account_list: 'get_report_account_list', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

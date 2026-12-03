@@ -12,6 +12,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "start_date",
             "kind": "input"
@@ -37,6 +41,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "summarize_column_by": {
             "kind": "static",
             "value": "Total"
@@ -52,6 +60,10 @@
         "params": {
           "end_date": {
             "input": "end_date",
+            "kind": "input"
+          },
+          "qbo_realm_id": {
+            "input": "company",
             "kind": "input"
           },
           "start_date": {
@@ -70,7 +82,12 @@
       },
       {
         "id": "aged_receivables",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_receivables"
@@ -78,7 +95,12 @@
       },
       {
         "id": "aged_payables",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_payables"
@@ -99,6 +121,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "start_date",
             "kind": "input"
@@ -115,6 +141,10 @@
           "maxResults": {
             "kind": "static",
             "value": 100
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -137,6 +167,10 @@
             "kind": "context",
             "source": "now.date"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "kind": "static",
             "value": "2000-01-01"
@@ -150,6 +184,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -162,10 +200,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -197,6 +248,13 @@
         "label": "Tax agency",
         "maxLength": 20,
         "name": "agency_id",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
         "type": "string"
       },
       {

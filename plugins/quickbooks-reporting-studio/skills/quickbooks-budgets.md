@@ -5,7 +5,7 @@ description: QuickBooks Online Budgets (Budget vs Actuals) (Q08) as a live, vali
 
 # Budgets (Budget vs Actuals) (Q08)
 
-Use when the user asks for budget vs actuals, a budget report, the budget overview, profit and loss budget performance, or how the business is tracking against budget. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Budget vs Actual**. Template: `quickbooks-reporting-studio` / `quickbooks-budgets` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_budget`, `get_report_profit_and_loss`, `qbo_query`, `get_preferences`).
+Use when the user asks for budget vs actuals, a budget report, the budget overview, profit and loss budget performance, or how the business is tracking against budget. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Budget vs Actual**. Template: `quickbooks-reporting-studio` / `quickbooks-budgets` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_budget`, `get_report_profit_and_loss`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Financial planning › Budgets. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q08. Delivery: Wave 2 (Train 04).
 
@@ -75,6 +75,13 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -102,6 +109,10 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
         "name": "list_budget"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "maxResults": {
           "kind": "static",
           "value": 100
@@ -115,6 +126,10 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -140,6 +155,10 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -152,6 +171,19 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -163,8 +195,8 @@ Set `start_date` / `end_date` to the chosen budget's StartDate / EndDate (defaul
 ```js
 QB.app({
   title: 'Budget vs Actuals', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2027-06-30', basis: 'Accrual', persona: 'Executive',
+  inputs: { company: 'company', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2027-06-30', basis: 'Accrual', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":1,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"bva","x":""}' },
   uses: { pnl_monthly: ['start_date', 'end_date', 'basis'], budgets: [], company_info: [], prefs: [] },
   tools: { budgets: 'list_budget', pnl_monthly: 'get_report_profit_and_loss (budget period, by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

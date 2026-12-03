@@ -5,7 +5,7 @@ description: QuickBooks Online Sales and customers family (Q25) as a live, valid
 
 # Sales and customers family (Q25)
 
-Use when the user asks for sales by customer, sales by product or service, income by customer, top customers, product mix, the customer contact list, the product/service list, quotes by customer or open quotes. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Customer Sales**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-and-customers` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_customer_sales`, `get_report_item_sales`, `get_report_customer_income`, `get_report_profit_and_loss`, `list_customer`, `list_item`, `list_estimate`, `qbo_query`, `get_preferences`).
+Use when the user asks for sales by customer, sales by product or service, income by customer, top customers, product mix, the customer contact list, the product/service list, quotes by customer or open quotes. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Customer Sales**. Template: `quickbooks-reporting-studio` / `quickbooks-sales-and-customers` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_customer_sales`, `get_report_item_sales`, `get_report_customer_income`, `get_report_profit_and_loss`, `list_customer`, `list_item`, `list_estimate`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Sales and customers. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q25. Delivery: Wave 2 (Train 03).
 
@@ -79,6 +79,13 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -106,6 +113,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "get_report_customer_sales"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -127,6 +138,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "get_report_item_sales"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -148,6 +163,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "get_report_customer_income"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -169,6 +188,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -190,6 +213,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "list_customer"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -207,6 +234,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "list_item"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -224,6 +255,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "list_estimate"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -241,6 +276,10 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -253,6 +292,19 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -264,8 +316,8 @@ Preset `this_fy_td`: `start_date` = FY start, `end_date` = `"today"`.
 ```js
 QB.app({
   title: 'Sales by Customer Summary', token: 'SALES_BY_CUSTOMER_SUMMARY', route: 'reportv2', primary: 'customer_sales', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Client',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Client',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"customers","x":""}' },
   uses: { customer_sales: ['start_date', 'end_date', 'basis'], item_sales: ['start_date', 'end_date', 'basis'], customer_income: ['start_date', 'end_date', 'basis'], pnl: ['start_date', 'end_date', 'basis'], customers: [], products: [], quotes: [], company_info: [], prefs: [] },
   tools: { customer_sales: 'get_report_customer_sales', item_sales: 'get_report_item_sales', customer_income: 'get_report_customer_income', pnl: 'get_report_profit_and_loss (income tie)', customers: 'list_customer', products: 'list_item', quotes: 'list_estimate', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -5,7 +5,7 @@ description: QuickBooks Online Performance centre (KPI charts) (Q06) as a live, 
 
 # Performance centre (KPI charts) (Q06)
 
-Use when the user asks for the performance centre, KPI charts, revenue / expenses / gross profit / net profit over time, current ratio, quick ratio, a KPI dashboard, income and expenses against last year, or who owes me and who I owe over time. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Performance Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-performance-centre` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `get_report_balance_sheet`, `get_report_cash_flow`, `get_report_aged_receivables`, `get_report_aged_payables`, `qbo_query`, `get_preferences`).
+Use when the user asks for the performance centre, KPI charts, revenue / expenses / gross profit / net profit over time, current ratio, quick ratio, a KPI dashboard, income and expenses against last year, or who owes me and who I owe over time. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Performance Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-performance-centre` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `get_report_balance_sheet`, `get_report_cash_flow`, `get_report_aged_receivables`, `get_report_aged_payables`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Performance centre. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q06. Delivery: Wave 1.
 
@@ -91,6 +91,13 @@ Preset `this_fy_td`; compare dates one year earlier.
       "default": "2025-09-25"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -118,6 +125,10 @@ Preset `this_fy_td`; compare dates one year earlier.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -143,6 +154,10 @@ Preset `this_fy_td`; compare dates one year earlier.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "compare_start"
@@ -168,6 +183,10 @@ Preset `this_fy_td`; compare dates one year earlier.
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -193,6 +212,10 @@ Preset `this_fy_td`; compare dates one year earlier.
         "name": "get_report_cash_flow"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -213,7 +236,12 @@ Preset `this_fy_td`; compare dates one year earlier.
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_receivables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "aged_payables",
@@ -221,7 +249,12 @@ Preset `this_fy_td`; compare dates one year earlier.
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "company_info",
@@ -230,6 +263,10 @@ Preset `this_fy_td`; compare dates one year earlier.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -242,6 +279,19 @@ Preset `this_fy_td`; compare dates one year earlier.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -253,8 +303,8 @@ Preset `this_fy_td`; compare dates one year earlier.
 ```js
 QB.app({
   title: 'Performance Overview', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', compare_start: '2025-07-01', compare_end: '2025-09-25', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', compare_start: '2025-07-01', compare_end: '2025-09-25', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"","x":""}' },
   uses: { pnl_monthly: ['start_date', 'end_date', 'basis'], pnl_compare: ['compare_start', 'compare_end', 'basis'], bs_monthly: ['start_date', 'end_date', 'basis'], cash_flow_monthly: ['start_date', 'end_date'], aged_receivables: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { pnl_monthly: 'get_report_profit_and_loss (by month)', pnl_compare: 'get_report_profit_and_loss (comparison, by month)', bs_monthly: 'get_report_balance_sheet (month ends)', cash_flow_monthly: 'get_report_cash_flow (by month)', aged_receivables: 'get_report_aged_receivables', aged_payables: 'get_report_aged_payables', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

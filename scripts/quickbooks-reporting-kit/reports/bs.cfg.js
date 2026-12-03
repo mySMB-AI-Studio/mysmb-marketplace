@@ -1,7 +1,7 @@
 QB.app({
   title: 'Balance Sheet', token: 'BAL_SHEET', route: 'reportv2', primary: 'bs', company: 'company_info', prefs: 'prefs',
-  inputs: { asAt: 'as_at', basis: 'basis', columnsBy: 'columns_by', cmpAsAt: 'compare_as_at', persona: 'persona', display: 'display' },
-  defaults: { as_at: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_as_at: '2025-09-25', fy_start: '2026-07-01', persona: 'Bookkeeper',
+  inputs: { company: 'company', asAt: 'as_at', basis: 'basis', columnsBy: 'columns_by', cmpAsAt: 'compare_as_at', persona: 'persona', display: 'display' },
+  defaults: { company: '', as_at: '2026-09-25', basis: 'Accrual', columns_by: 'Total', compare_as_at: '2025-09-25', fy_start: '2026-07-01', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"today","c":"none","v":"bs"}' },
   uses: { bs: ['fy_start', 'as_at', 'basis', 'columns_by'], bs_compare: ['compare_as_at', 'basis'], pnl_ytd: ['fy_start', 'as_at', 'basis'], company_info: [], prefs: [] },
   tools: { bs: 'get_report_balance_sheet', bs_compare: 'get_report_balance_sheet (comparison date)', pnl_ytd: 'get_report_profit_and_loss (financial year to date, for the Net Earnings tie)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

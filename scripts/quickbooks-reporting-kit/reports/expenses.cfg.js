@@ -1,7 +1,7 @@
 QB.app({
   title: 'Expenses by Supplier Summary', token: 'VENDOR_EXPENSES', route: 'reportv2', primary: 'vendor_expenses', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"suppliers","x":""}' },
   uses: { vendor_expenses: ['start_date', 'end_date', 'basis'], pnl: ['start_date', 'end_date', 'basis'], purchases: [], bills: [], suppliers: [], company_info: [], prefs: [] },
   tools: { vendor_expenses: 'get_report_vendor_expenses', pnl: 'get_report_profit_and_loss (expense tie)', purchases: 'list_purchase (latest 1,000)', bills: 'list_bill (latest 1,000)', suppliers: 'list_vendor', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

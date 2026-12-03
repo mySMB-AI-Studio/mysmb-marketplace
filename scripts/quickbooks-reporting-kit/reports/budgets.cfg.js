@@ -1,7 +1,7 @@
 QB.app({
   title: 'Budget vs Actuals', token: null, primary: 'pnl_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2027-06-30', basis: 'Accrual', persona: 'Executive',
+  inputs: { company: 'company', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2027-06-30', basis: 'Accrual', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":1,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"bva","x":""}' },
   uses: { pnl_monthly: ['start_date', 'end_date', 'basis'], budgets: [], company_info: [], prefs: [] },
   tools: { budgets: 'list_budget', pnl_monthly: 'get_report_profit_and_loss (budget period, by month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -5,7 +5,7 @@ description: QuickBooks Online Unpaid & Aged Accounts (Q24, Q26) as a live, vali
 
 # Unpaid & Aged Accounts (Q24, Q26)
 
-Use when the user asks for unpaid and aged accounts, receivables and payables together, who owes them and who they owe, overdue invoices and bills by contact, or an email draft chasing a customer's unpaid invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Unpaid & Aged Accounts**. Template: `quickbooks-reporting-studio` / `unpaid-aged-accounts-quickbooks` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_invoice`, `list_bill`, `get_report_aged_receivable_detail`, `get_report_aged_payable_detail`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`).
+Use when the user asks for unpaid and aged accounts, receivables and payables together, who owes them and who they owe, overdue invoices and bills by contact, or an email draft chasing a customer's unpaid invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Unpaid & Aged Accounts**. Template: `quickbooks-reporting-studio` / `unpaid-aged-accounts-quickbooks` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_invoice`, `list_bill`, `get_report_aged_receivable_detail`, `get_report_aged_payable_detail`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: No single QuickBooks report: Reports › Standard reports › Who owes you and What you owe, from the open invoices and bills, side by side. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q24, Q26. Delivery: Extra (not a library row: first built by Neil Simon on 19 Nov 2026, rebuilt on the kit 1 Dec 2026).
 
@@ -82,6 +82,13 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
       "default": "Any date"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -109,6 +116,10 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "name": "list_invoice"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -130,6 +141,10 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -150,7 +165,12 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_receivable_detail"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "ap_detail",
@@ -158,7 +178,12 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payable_detail"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "bs_today",
@@ -167,6 +192,10 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "end_date": {
           "kind": "context",
           "source": "now.date"
@@ -184,6 +213,10 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -195,6 +228,19 @@ No date inputs: the open balances are today's. Ageing is days past the due date 
       "tool": {
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
+      },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
       },
       "params": {}
     }
@@ -209,8 +255,8 @@ QB.app({
   title: 'Unpaid & Aged Accounts', primary: 'bs_today', company: 'company_info', prefs: 'prefs',
   // Receivables and payables side by side, aged by days past the due date, with a review-only email draft per contact.
   // No date inputs: the open invoices and bills are today's, so the report is always as of today (bs_today feeds the A/R and A/P ties).
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { show: 'Receivables and payables', issued: 'Any date', persona: 'Bookkeeper',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', show: 'Receivables and payables', issued: 'Any date', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"contacts"}' },
   uses: {},
   tools: { open_invoices: "list_invoice (Balance > '0')", open_bills: "list_bill (Balance > '0')", ar_detail: 'get_report_aged_receivable_detail (credit memos, unapplied payments and other open A/R items)', ap_detail: 'get_report_aged_payable_detail (supplier credits, bill payments and other open A/P items)', bs_today: 'get_report_balance_sheet (today, for the A/R and A/P ties)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

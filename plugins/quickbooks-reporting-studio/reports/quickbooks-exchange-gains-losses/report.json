@@ -12,6 +12,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "start_date",
             "kind": "input"
@@ -28,6 +32,10 @@
           "maxResults": {
             "kind": "static",
             "value": 1000
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           },
           "where": {
             "kind": "static",
@@ -46,6 +54,10 @@
             "kind": "static",
             "value": 1000
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Balance > '0'"
@@ -62,6 +74,10 @@
           "maxResults": {
             "kind": "static",
             "value": 200
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -72,6 +88,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -84,10 +104,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -113,6 +146,13 @@
           "Cash"
         ],
         "type": "enum"
+      },
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
       },
       {
         "default": "Bookkeeper",

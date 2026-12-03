@@ -5,7 +5,7 @@ description: QuickBooks Online Projects family (Q29) as a live, validated report
 
 # Projects family (Q29)
 
-Use when the user asks for project profitability, the project profitability summary, profit or margin by project, estimates vs actuals by project, the projects overview, how projects are going, or project income and profit. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Project Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-projects` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_customer`, `list_estimate`, `qbo_query`, `get_preferences`).
+Use when the user asks for project profitability, the project profitability summary, profit or margin by project, estimates vs actuals by project, the projects overview, how projects are going, or project income and profit. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Project Profit and Loss**. Template: `quickbooks-reporting-studio` / `quickbooks-projects` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_customer`, `list_estimate`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Projects. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q29. Delivery: Wave 3 (Train 05).
 
@@ -74,6 +74,13 @@ Preset `this_fy_td`.
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -101,6 +108,10 @@ Preset `this_fy_td`.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -126,6 +137,10 @@ Preset `this_fy_td`.
         "name": "list_customer"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -143,6 +158,10 @@ Preset `this_fy_td`.
         "name": "list_estimate"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -160,6 +179,10 @@ Preset `this_fy_td`.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -172,6 +195,19 @@ Preset `this_fy_td`.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -183,8 +219,8 @@ Preset `this_fy_td`.
 ```js
 QB.app({
   title: 'Project Profitability Summary', token: 'PROJECT_PROFITABILITY', route: 'reportv2', primary: 'pnl_by_customer', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Executive',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"profitability","x":""}' },
   uses: { pnl_by_customer: ['start_date', 'end_date', 'basis'], customers: [], estimates: [], company_info: [], prefs: [] },
   tools: { pnl_by_customer: 'get_report_profit_and_loss (Display columns by Customers)', customers: 'list_customer (projects flagged IsProject)', estimates: 'list_estimate (latest 1,000)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

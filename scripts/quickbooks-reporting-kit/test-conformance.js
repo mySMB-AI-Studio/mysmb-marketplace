@@ -20,11 +20,15 @@ function ok(r, n, c, info) { total++; if (!c) { fails++; console.log('  FAIL', r
     const manifest = JSON.parse(fs.readFileSync(path.join(process.env.KIT_DIR || __dirname, 'reports', report + '.manifest.json'), 'utf8'));
     const persona = manifest.inputs.find((i) => i.name === 'persona'), display = manifest.inputs.find((i) => i.name === 'display');
     const d = JSON.parse(display.default); if (d.p) d.p = 'custom'; if (d.a) d.a = 'custom'; d.cents = d.cents ? 0 : 1;
-    const changed = Object.assign({}, spec.snapshotInputs || {}, { persona: persona.options.find((o) => o !== persona.default), display: JSON.stringify(d) });
+    const PV = (p) => (p === 'Executive' ? 'Client' : p === 'Practitioner' ? 'Bookkeeper' : p);
+    // A report with no room for a persona input (cfg.personaInDisplay) keeps Detail level in display.w.
+    const who = persona ? persona.options.find((o) => o !== persona.default) : PV(d.w || 'Bookkeeper') === 'Client' ? 'Bookkeeper' : 'Client';
+    if (!persona) d.w = who;
+    const changed = Object.assign({}, spec.snapshotInputs || {}, persona ? { persona: who } : {}, { display: JSON.stringify(d) });
     const copy = JSON.parse(JSON.stringify(manifest)); copy.inputs.forEach((i) => { if (i.name in changed) i.default = changed[i.name]; });
     const t = await run(report, copy, spec.fx(F), { bundleInputs: true });
     ok(name, 'no script errors', t.errs.length === 0, t.errs);
-    ok(name, 'View as shows the copy\'s value', (t.doc.getElementById('qb-persona') || {}).value === changed.persona, (t.doc.getElementById('qb-persona') || {}).value);
+    ok(name, 'View as shows the copy\'s value', (t.doc.getElementById('qb-persona') || {}).value === PV(who), [(t.doc.getElementById('qb-persona') || {}).value, who]);
     const said = t.setInputsLog[0] || {};
     Object.keys(spec.snapshotInputs || {}).forEach((k) => ok(name, 'announces the copy\'s ' + k, said[k] === changed[k], [said[k], changed[k]]));
     const sd = JSON.parse(said.display || '{}');

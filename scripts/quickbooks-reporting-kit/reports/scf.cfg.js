@@ -1,7 +1,7 @@
 QB.app({
   title: 'Statement of Cash Flows', token: 'CASH_FLOW', route: 'reportv2', primary: 'cash_flow', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', columnsBy: 'columns_by', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', columns_by: 'Total', compare_start: '2025-07-01', compare_end: '2026-06-30', persona: 'Executive',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', columnsBy: 'columns_by', cmpStart: 'compare_start', cmpEnd: 'compare_end', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', columns_by: 'Total', compare_start: '2025-07-01', compare_end: '2026-06-30', persona: 'Executive',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":""}' },
   uses: { cash_flow: ['start_date', 'end_date', 'columns_by'], cash_flow_compare: ['compare_start', 'compare_end'], bs_end: ['end_date'], bank_accounts: [], company_info: [], prefs: [] },
   tools: { cash_flow: 'get_report_cash_flow', cash_flow_compare: 'get_report_cash_flow (comparison period)', bs_end: 'get_report_balance_sheet (closing cash when the cash flow has no closing-cash line)', bank_accounts: 'list_account (Bank)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
