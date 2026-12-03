@@ -296,7 +296,7 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('cs: a month disagrees with the period total → Fail', /✗ Month columns add up to the period total/.test(banner(s2)), banner(s2).slice(0, 400));
   }
   if (!only || only === 'cf') {
-    // ---------------- P13 Cash flow manager ----------------
+    // ---------------- P13 Cash flow forecast (Xero's Cash flow manager) ----------------
     const CF = (extra) => Object.assign({ bank: L.bankSummary, bank_past: L.bankSummary, receivables: L.listInvoices, payables: L.listInvoices, bank_tx: L.listBankTransactions, payments: L.listPayments, tb: L.trialBalance, org: L.organisation, connections: L.connections }, extra || {});
     const f = await run('cf', man('cf'), CF()); await wait(40);
     const bal = L.r2(E.bankBalance('090', L.TODAY) + E.bankBalance('091', L.TODAY)), md = (v) => (v < 0 ? '(' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-AU') + (v < 0 ? ')' : '');
@@ -363,6 +363,11 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     { const gm = await run('gst', man('gst'), GS({ org: (q) => { const o = L.organisation(q); o.Organisations[0].SalesTaxPeriod = 'MONTHLY'; return o; } })); await set(gm, 'xk-view', 'list');
       const per = [...gm.doc.querySelectorAll('#xk-body .xk-grid tbody tr')].map((tr) => tr.children[0].textContent);
       ok('gst: a monthly GST filer’s statements list shows the last 6 months, not quarters', /monthly GST/.test(body(gm)) && per.length === 6 && per.every((p) => /^month ended/.test(p)), per); }
+    await set(g, 'xk-view', 'rates');
+    { const rr = g.doc.querySelectorAll('#gst-rates tbody tr').length, tot = text(g.doc, '#gst-rates tfoot').trim(), net = E.gst('2026-04-01', '2026-06-30');
+      ok('gst: By tax rate (the GST Reconciliation, retired 3 Dec) — a row per tax rate, net GST total = the books, no note that it differs from 1A − 1B, no refetch', rr >= 2 && new RegExp(fmt(net) + '$').test(tot) && !/differs from 1A − 1B/.test(body(g)) && g.calls.filter((x) => x.requery).length === 0, [rr, tot, net]);
+      ok('gst: By tax rate reconciles the GST account line by line — opening + 1A − 1B − paid to the ATO = the Balance Sheet, difference $0.00', /Reconciliation to the GST account \(GST/.test(body(g)) && /Difference\$0\.00/.test(body(g).replace(/\s/g, '')) && !/Possible causes/.test(body(g)), body(g).slice(0, 900));
+      const xg = await xlsxOf(g); ok('gst: Excel carries the By tax rate sheet with the reconciliation', /By tax rate/.test(xg) && /Reconciliation to the GST account/.test(xg) && /GST collected/.test(xg)); }
     await set(g, 'xk-view', 'lines');
     ok('gst: Tax lines view lists every line with its BAS fields', g.doc.querySelectorAll('#gst-lines tbody tr').length === lines.length && /G1, 1A/.test(text(g.doc, '#gst-lines')), [g.doc.querySelectorAll('#gst-lines tbody tr').length, lines.length]);
     await set(g, 'xk-view', 'list');
@@ -373,6 +378,8 @@ const AGED = () => ({ paid_after: L.listInvoices, pays_after: L.listPayments, in
     ok('gst: a quarter with the capital purchase → G10 filled, still ties', /G10Capital purchases \(including any GST\)\$2,640\.00/.test(text(g2.doc, '.xk-grid')) && green(g2), [text(g2.doc, '.xk-grid').slice(0, 400), banner(g2).slice(0, 300)]);
     const g3 = await run('gst', man('gst'), GS({ bs_end: tamper(L.bs, (rows) => { cellOf(rows, 'GST')[1].Value = '1.00'; }) }));
     ok('gst: GST account on the Balance Sheet disagrees → Fail', /✗ GST account movement/.test(banner(g3)) && red(g3), banner(g3).slice(0, 300));
+    await set(g3, 'xk-view', 'rates');
+    ok('gst: By tax rate with the GST account out → a difference and possible causes (not asserted), still red', !/Difference\$0\.00/.test(body(g3).replace(/\s/g, '')) && /Possible causes \(not checked\)/.test(body(g3)) && red(g3), body(g3).slice(0, 900));
     const g4 = await run('gst', man('gst'), GS({ invoices: (q) => { const r = L.listInvoices(q); const d = r.Invoices.find((x) => x.Type === 'ACCREC'); if (d) d.LineItems = d.LineItems.map((l, i) => (i === 0 ? Object.assign({}, l, { TaxType: 'TAX002' }) : l)); return r; } }));
     ok('gst: a custom tax rate missing from the tax-rate list → "Every tax rate used maps to a BAS field" fails and names it', /✗ Every tax rate used maps to a BAS field — Not mapped: TAX002/.test(banner(g4)), banner(g4).slice(0, 400));
     const gnz = await run('gst', man('gst'), GS({ org: () => { const o = L.organisation({}); o.Organisations[0].SalesTaxBasis = 'PAYMENTS'; return o; } })); await wait(120);

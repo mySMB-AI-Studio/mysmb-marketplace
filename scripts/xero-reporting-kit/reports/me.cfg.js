@@ -63,7 +63,7 @@ XK.app({
     var bsw = c.data.bs ? XK.walk(c.data.bs) : null, bp = bsw ? XK.bsParts(bsw) : null;
     if (c.errors.bs) task('Balance sheet', 'Information-required', 'Balance sheet checks — confirm directly in Xero', c.err('bs'), 'The Balance Sheet could not be loaded');
     else if (bsw) {
-      if (bp.gst != null) task('GST', 'Review', 'GST balance at the period end', money(bp.gst) + ' at ' + day(pe), 'Confirm with GST Reconciliation Detail (or the GST summary) before lodging');
+      if (bp.gst != null) task('GST', 'Review', 'GST balance at the period end', money(bp.gst) + ' at ' + day(pe), 'Confirm with the GST Summary (BAS), By tax rate view, before lodging');
       bsw.lines.filter(function (l) { return l.kind === 'row' && /suspense|uncategori[sz]ed|clearing/i.test(l.label) && Math.abs(l.values[0] || 0) >= 0.005; }).forEach(function (l) { task('Balance sheet', 'Required', 'Clear ' + l.label, 'Balance ' + money(l.values[0]) + ' at ' + day(pe), 'A non-zero suspense, uncategorised or clearing account'); });
     }
     if (c.errors.assets) task('Fixed assets', 'Information-required', 'Fixed asset register — confirm directly in Xero', c.err('assets'), why('assets'));
