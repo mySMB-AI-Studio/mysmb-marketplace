@@ -5,7 +5,7 @@
         "process"
       ],
       "id": "how-it-works",
-      "intro": "Order Desk takes customer orders off your team's hands. An order comes in, and it does the typing and the checking:\n\n1. **Reads the order.** Emails, PDFs, spreadsheets and scans are all fine.\n2. **Finds the customer** in Pronto and matches each line to your products there.\n3. **Applies that customer's rules**, such as full cartons only or a usual delivery day.\n4. **Checks its own work** and flags anything it is not sure about.\n5. **Asks a person**, who can approve the order, fix a line or reject it.\n6. **Sends the order to Pronto** as a sales order draft.\n\nYou stay in charge. Below is the path every order takes.",
+      "intro": "Order Desk takes in customer orders for you:\n\n1. **Reads the order** (email, PDF, spreadsheet or scan).\n2. **Finds the customer and products** in Pronto.\n3. **Applies the customer's rules.**\n4. **Flags anything unsure.**\n5. **Asks a person** to approve, fix or reject.\n6. **Sends it to Pronto** as a draft sales order.\n\nHere is the path every order takes.",
       "process": "order-intake",
       "title": "Meet Order Desk"
     },
@@ -13,18 +13,18 @@
       "builtin": [
         "connections"
       ],
-      "description": "Order Desk cannot take an order until Pronto is connected.",
+      "description": "Needed before it can take orders.",
       "id": "connect-pronto",
-      "intro": "Order Desk reads your customers, delivery addresses, products and each customer's own item codes from Pronto, and sends every approved order there as a sales order draft. It keeps no copy of those lists, so there is nothing to upload and nothing to keep in step.\n\nConnect the Pronto account Order Desk should use. You will be asked for its address and its key.",
+      "intro": "Order Desk reads customers and products from Pronto and sends approved orders back. Nothing to upload.\n\nYou will need the Pronto address and key.",
       "title": "Connect Pronto"
     },
     {
       "builtin": [
         "settings"
       ],
-      "description": "You can change this at any time on the Setup page.",
+      "description": "You can change this later.",
       "id": "how-careful",
-      "intro": "Choose how much Order Desk does on its own. Most teams start with **Check everything** and loosen it once they trust the results.\n\n- **Check everything.** A person approves every order.\n- **Check only problems.** Clean orders go through on their own. Anything flagged waits for a person.\n- **Hands-off within limits.** As above, and Order Desk also settles small doubts itself: it accepts a product when exactly one fits, and assumes the selling unit when a line has none.\n\nThe three limits below apply to every choice. They are the guard rails: a large order, a new customer's first orders and the occasional spot check always go to a person.\n\nOne more switch lives on the agent's **Policies** tab: sending an order to Pronto without a person starts at *ask every time*. Clean orders go through on their own only after a manager sets it to run within a daily limit there.",
+      "intro": "Most teams start with **Check everything**.\n\nThe limits below always send some orders to a person.\n\nTo let clean orders go to Pronto on their own, a manager also sets that on the **Policies** tab.",
       "keys": [
         "care",
         "order_size_limit",
@@ -37,9 +37,8 @@
       "builtin": [
         "settings"
       ],
-      "description": "Safe choices are already filled in. You can change any of these later on the Setup page.",
+      "description": "Safe choices are filled in. Change them later if needed.",
       "id": "order-rules",
-      "intro": "Every business answers these a little differently. If you are not sure, leave them as they are.",
       "keys": [
         "time_zone",
         "cutoff_time",
@@ -52,7 +51,7 @@
     {
       "builtin": [],
       "id": "your-part",
-      "intro": "**Orders come in.** Orders sent to Order Desk's **Orders door** (from your order mailbox or help desk) start by themselves. You can also open Order Desk's **Files** tab and drop an order into the **Orders** folder. Each one becomes one order and Order Desk starts on it straight away.\n\n**Answer when it asks.** An order that needs a person shows up under *Waiting for you*. You see what the customer wrote next to what Order Desk will send, with anything doubtful at the top. Then choose one:\n\n- **Approve order.** It goes to Pronto as a sales order draft.\n- **Fix a line.** Change the product, quantity or unit right there. Order Desk checks the order again and asks you once more. It remembers the fix for that customer.\n- **Reject order.** Nothing is sent.\n\n**Keep Pronto current.** Customers, delivery addresses, products and customers' own item codes are read from Pronto each time, so a change there is picked up on the next order. What Order Desk learns about a customer (rules, notes, the product names you taught it) is kept in its **Customer memory** table.",
+      "intro": "**Send orders in.** Orders come through the **Orders door**, or drop a file into the **Orders** folder on the **Files** tab.\n\n**Answer when asked.** Orders that need you show under *Waiting for you*:\n\n- **Approve** sends it to Pronto.\n- **Fix a line** to correct it. Order Desk remembers the fix.\n- **Reject** sends nothing.\n\n**Keep Pronto current.** Order Desk reads it fresh each time.",
       "title": "What your team does"
     },
     {
@@ -61,9 +60,9 @@
         "budget",
         "quietHours"
       ],
-      "description": "Already filled in with safe choices. Change these only if you need to.",
+      "description": "Safe choices are filled in. Most teams leave these.",
       "id": "advanced",
-      "intro": "These are set for you and most teams never change them.\n\n**Extra checks.** How far above a customer's usual quantity is worth a second look, how long the same PO number counts as a duplicate, whether substitutions are ever allowed, and what to do when a line has no unit.\n\n**Budget and quiet hours.** How much AI the agent may use each month, and the hours it should not work.",
+      "intro": "Extra checks, spending limits and quiet hours.",
       "keys": [
         "unusual_quantity_factor",
         "duplicate_window_days",
