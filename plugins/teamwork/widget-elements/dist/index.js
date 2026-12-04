@@ -20,12 +20,21 @@ const person_initials_by_id = (args) => {
     const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
     return initials || null;
 };
+const GENERATED_AVATAR_PREFIX = 'twia_';
+const resolveRealAvatarUrl = (rawUrl) => {
+    const url = typeof rawUrl === 'string' ? rawUrl : '';
+    if (!url)
+        return null;
+    const fileName = url.split('/').pop() ?? '';
+    return fileName.startsWith(GENERATED_AVATAR_PREFIX) ? null : url;
+};
 /** Same lookup, but for the person's real avatarUrl (Avatar falls back to initials when this is null). */
 const person_avatar_by_id = (args) => {
     const person = findById(args.people, args.id);
-    const url = person ? String(person.avatarUrl ?? '') : '';
-    return url || null;
+    return resolveRealAvatarUrl(person?.avatarUrl);
 };
+/** Direct (non-lookup) version for a tile that iterates people itself, e.g. a people directory row. Args: { avatarUrl: string } */
+const person_avatar_url = (args) => resolveRealAvatarUrl(args.avatarUrl);
 /**
  * Teamwork's task/milestone objects carry only a projectId (or a
  * {id,type} project reference), never the project's name inline --
@@ -162,6 +171,7 @@ const elements = {
     functions: {
         person_initials_by_id,
         person_avatar_by_id,
+        person_avatar_url,
         project_name_by_id,
         people_options,
         is_assigned_to,
