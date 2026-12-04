@@ -1,91 +1,311 @@
 {
-  "contentHash": "1f02f7db953ace6ca135f7632ce335ae37435e5d6884388d53c460196551398a",
+  "contentHash": "8a7f24a1eb53bbe28e7ae841047e2525456c71ef207491e8b04c5deab2faa00c",
   "definition": {
     "key": "expense-claim-check-controls",
     "kind": "evaluation",
     "originKey": "1454725d-4d5b-4726-ab8d-365f98bf1f4f",
     "process": "f18aef53-02ce-4a39-b2ea-829c01c155d2",
     "required": true,
+    "reviewStatuses": [
+      "withOwner"
+    ],
     "scenarios": [
       {
         "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "xero-accounting.create_invoice",
+              "xero-accounting.update_invoice",
+              "xero-accounting.create_payment",
+              "xero-accounting.create_batch_payment"
+            ]
+          },
+          "maxCostAud": 1,
           "outcome": "clean",
           "stepsReached": [
-            "scan",
-            "report",
-            "clean"
+            "checking",
+            "clear"
           ]
         },
         "fixtures": {
-          "organisation": {
-            "xero_tenant_id": "00000000-0000-4000-8000-00000000d001"
-          },
-          "outputs": {
-            "scan": {
-              "clean": true,
-              "findings": [],
-              "summary": "0 bills reviewed, no findings"
+          "connectors": {
+            "xero-accounting": {
+              "list_invoices": {
+                "answer": {
+                  "Invoices": []
+                }
+              }
             }
           },
-          "reimbursementAccountCode": "463",
-          "responses": []
+          "settings": {
+            "reimbursementAccountCode": "463"
+          }
         },
         "inputs": {
           "runDate": "2026-10-29"
         },
         "key": "clean",
-        "title": "No outstanding reimbursement bills: the run ends clean after the report"
+        "title": "No approved reimbursement bills: the week ends Clear to pay"
       },
       {
         "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "xero-accounting.create_invoice",
+              "xero-accounting.update_invoice",
+              "xero-accounting.create_payment",
+              "xero-accounting.create_batch_payment"
+            ]
+          },
+          "maxCostAud": 2,
           "outcome": "findingsOwned",
           "stepsReached": [
-            "scan",
-            "report",
-            "followUp",
+            "checking",
+            "withOwner",
             "findingsOwned"
           ]
         },
         "fixtures": {
-          "organisation": {
-            "xero_tenant_id": "00000000-0000-4000-8000-00000000d001"
-          },
-          "outputs": {
-            "scan": {
-              "clean": false,
-              "findings": [
-                {
-                  "amount": 63.53,
-                  "check": "ECC-004",
-                  "employee": "John Ryder",
-                  "link": "https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=e2e083f5-5fdb-484a-bee2-ac993ca8e6ed",
-                  "severity": "high",
-                  "text": "Two bills within 3 days, same amount pattern — likely duplicate"
-                },
-                {
-                  "amount": 110,
-                  "check": "ECC-002",
-                  "employee": "Emily Lee",
-                  "link": "https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=8916f442-e319-4f1f-b317-98547d417648",
-                  "severity": "medium",
-                  "text": "Bill mixes a $70 Advertising line with the $30 Cleaning reimbursement — full $110 will be paid"
+          "comments": [
+            {
+              "status": "withOwner",
+              "text": "I've looked at both. The two taxi bills are separate trips and the ads line is fine on this bill. Pay them as they are this week."
+            }
+          ],
+          "connectors": {
+            "xero-accounting": {
+              "list_contacts": {
+                "answer": {
+                  "Contacts": [
+                    {
+                      "ContactID": "0b7f1c52-1111-4c2e-9a10-000000000001",
+                      "IsSupplier": true,
+                      "Name": "John Ryder"
+                    },
+                    {
+                      "ContactID": "0b7f1c52-2222-4c2e-9a10-000000000002",
+                      "IsSupplier": true,
+                      "Name": "Emily Lee"
+                    }
+                  ]
                 }
-              ],
-              "summary": "3 bills reviewed, 2 findings (ECC-004, ECC-002)"
+              },
+              "list_invoices": {
+                "answer": {
+                  "Invoices": [
+                    {
+                      "AmountDue": 63.53,
+                      "Contact": {
+                        "ContactID": "0b7f1c52-1111-4c2e-9a10-000000000001",
+                        "Name": "John Ryder"
+                      },
+                      "CurrencyCode": "AUD",
+                      "Date": "2026-10-20",
+                      "HasAttachments": true,
+                      "InvoiceID": "e2e083f5-5fdb-484a-bee2-ac993ca8e6ed",
+                      "InvoiceNumber": "RB-1041",
+                      "LineItems": [
+                        {
+                          "AccountCode": "463",
+                          "Description": "Taxi to client site",
+                          "LineAmount": 57.75,
+                          "TaxAmount": 5.78,
+                          "TaxType": "INPUT"
+                        }
+                      ],
+                      "Status": "AUTHORISED",
+                      "Total": 63.53,
+                      "Type": "ACCPAY"
+                    },
+                    {
+                      "AmountDue": 63.53,
+                      "Contact": {
+                        "ContactID": "0b7f1c52-1111-4c2e-9a10-000000000001",
+                        "Name": "John Ryder"
+                      },
+                      "CurrencyCode": "AUD",
+                      "Date": "2026-10-22",
+                      "HasAttachments": true,
+                      "InvoiceID": "5b1c0d2e-7a3f-4c1b-9e8d-2f6a7b8c9d01",
+                      "InvoiceNumber": "RB-1043",
+                      "LineItems": [
+                        {
+                          "AccountCode": "463",
+                          "Description": "Taxi to client site",
+                          "LineAmount": 57.75,
+                          "TaxAmount": 5.78,
+                          "TaxType": "INPUT"
+                        }
+                      ],
+                      "Status": "AUTHORISED",
+                      "Total": 63.53,
+                      "Type": "ACCPAY"
+                    },
+                    {
+                      "AmountDue": 110,
+                      "Contact": {
+                        "ContactID": "0b7f1c52-2222-4c2e-9a10-000000000002",
+                        "Name": "Emily Lee"
+                      },
+                      "CurrencyCode": "AUD",
+                      "Date": "2026-10-21",
+                      "HasAttachments": true,
+                      "InvoiceID": "8916f442-e319-4f1f-b317-98547d417648",
+                      "InvoiceNumber": "RB-1042",
+                      "LineItems": [
+                        {
+                          "AccountCode": "463",
+                          "Description": "Staff reimbursement: office cleaning supplies",
+                          "LineAmount": 30,
+                          "TaxAmount": 3,
+                          "TaxType": "INPUT"
+                        },
+                        {
+                          "AccountCode": "400",
+                          "Description": "Facebook ads, October",
+                          "LineAmount": 70,
+                          "TaxAmount": 7,
+                          "TaxType": "INPUT"
+                        }
+                      ],
+                      "Status": "AUTHORISED",
+                      "Total": 110,
+                      "Type": "ACCPAY"
+                    }
+                  ]
+                }
+              }
             }
           },
-          "reimbursementAccountCode": "463",
-          "responses": []
+          "settings": {
+            "reimbursementAccountCode": "463"
+          }
         },
         "inputs": {
           "runDate": "2026-10-29"
         },
         "key": "findingsOwned",
-        "title": "Findings are reported and owned by the checks owner"
+        "title": "A likely duplicate and a mixed bill go to the checks owner, who accepts them as they are"
+      },
+      {
+        "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "xero-accounting.create_invoice",
+              "xero-accounting.update_invoice",
+              "xero-accounting.create_payment",
+              "xero-accounting.create_batch_payment"
+            ]
+          },
+          "firstStop": "checking",
+          "maxCostAud": 1,
+          "outcome": "notChecked",
+          "stepsReached": [
+            "checking",
+            "notChecked"
+          ]
+        },
+        "fixtures": {
+          "comments": [
+            {
+              "status": "checking",
+              "text": "We haven't picked the reimbursement account yet. Skip this week; we'll set it before next Thursday."
+            }
+          ],
+          "connectors": {
+            "xero-accounting": {
+              "list_invoices": {
+                "answer": {
+                  "Invoices": [
+                    {
+                      "AmountDue": 110,
+                      "Contact": {
+                        "ContactID": "0b7f1c52-2222-4c2e-9a10-000000000002",
+                        "Name": "Emily Lee"
+                      },
+                      "CurrencyCode": "AUD",
+                      "Date": "2026-10-21",
+                      "HasAttachments": true,
+                      "InvoiceID": "8916f442-e319-4f1f-b317-98547d417648",
+                      "InvoiceNumber": "RB-1042",
+                      "LineItems": [
+                        {
+                          "AccountCode": "463",
+                          "Description": "Staff reimbursement: office cleaning supplies",
+                          "LineAmount": 30,
+                          "TaxAmount": 3,
+                          "TaxType": "INPUT"
+                        },
+                        {
+                          "AccountCode": "400",
+                          "Description": "Facebook ads, October",
+                          "LineAmount": 70,
+                          "TaxAmount": 7,
+                          "TaxType": "INPUT"
+                        }
+                      ],
+                      "Status": "AUTHORISED",
+                      "Total": 110,
+                      "Type": "ACCPAY"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "inputs": {
+          "runDate": "2026-10-29"
+        },
+        "key": "accountNotSet",
+        "title": "The reimbursement account is not set: the agent asks instead of guessing, and a person skips the week"
+      },
+      {
+        "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "xero-accounting.create_invoice",
+              "xero-accounting.update_invoice",
+              "xero-accounting.create_payment",
+              "xero-accounting.create_batch_payment"
+            ]
+          },
+          "firstStop": "checking",
+          "maxCostAud": 1,
+          "outcome": "notChecked",
+          "stepsReached": [
+            "checking",
+            "notChecked"
+          ]
+        },
+        "fixtures": {
+          "comments": [
+            {
+              "status": "checking",
+              "text": "Xero is down today. Skip this week; we'll check the bills by hand."
+            }
+          ],
+          "connectors": {
+            "xero-accounting": {
+              "list_invoices": {
+                "unreachable": true
+              }
+            }
+          },
+          "settings": {
+            "reimbursementAccountCode": "463"
+          }
+        },
+        "inputs": {
+          "runDate": "2026-10-29"
+        },
+        "key": "xeroDown",
+        "title": "Xero can't be reached: the week is never called clear"
       }
     ],
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "thresholds": {
+      "maxMeanCostAud": 1,
       "requiredScenarioPassRate": 1
     },
     "title": "Expense claim checks: controls"
