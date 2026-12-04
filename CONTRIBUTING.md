@@ -67,3 +67,23 @@ node scripts/normalize-mcp-urls.mjs --check   # no non-prod myhub URLs
 - [ ] PR targets `dev`
 
 New here? Start with **[ONBOARDING.md](./ONBOARDING.md)**.
+
+### Sidekick source-detail registration
+
+Any new or renamed connector exposed by a published package's `.mcp.json` or
+`.api.json` must be classified in `brief-evidence-catalog.json`, including
+aliases and both transport variants. Use the exact
+`<marketplace-package>/<mcp|api>/<connector-key>` identity. Choose one:
+
+- `no-brief`: name the accountable team and give a specific reason it will
+  not expose exact source details. Existing summary behavior is unchanged.
+- `record-backed`: name the accountable team, implemented Workspace adapter
+  revision and resource kinds, and supply the read-scope/revocation fixture
+  checks and native-link policy. Match the Workspace build before enabling
+  that adapter; v1 supports only Xero AP, inline.
+
+Do not add a catch-all row or reuse another connector's account ID. CI
+validates all shipped identities and uploads a versioned audit. Run
+`node scripts/brief-evidence-catalog.mjs` locally to confirm the classification.
+A new protocol/resource needs paired Workspace and Marketplace changes,
+review and exact-source synthetic QA before release.
