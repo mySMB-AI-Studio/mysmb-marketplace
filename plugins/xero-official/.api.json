@@ -5,16 +5,21 @@
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "accounting.transactions",
+          "accounting.invoices",
+          "accounting.payments",
+          "accounting.banktransactions",
+          "accounting.manualjournals",
           "accounting.contacts",
           "accounting.settings",
-          "accounting.transactions.read",
-          "accounting.contacts.read",
-          "accounting.settings.read",
-          "accounting.reports.read",
-          "accounting.journals.read",
+          "accounting.attachments",
           "accounting.budgets.read",
-          "accounting.attachments.read"
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.banksummary.read",
+          "accounting.reports.budgetsummary.read",
+          "accounting.reports.executivesummary.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.reports.trialbalance.read"
         ],
         "type": "oauth2"
       },
@@ -41,16 +46,21 @@
         "instructions": "Create a Web app at developer.xero.com, add this workspace's redirect URL, then paste its Client ID and Client Secret here.",
         "scopes": [
           "offline_access",
-          "accounting.transactions",
+          "accounting.invoices",
+          "accounting.payments",
+          "accounting.banktransactions",
+          "accounting.manualjournals",
           "accounting.contacts",
           "accounting.settings",
-          "accounting.transactions.read",
-          "accounting.contacts.read",
-          "accounting.settings.read",
-          "accounting.reports.read",
-          "accounting.journals.read",
+          "accounting.attachments",
           "accounting.budgets.read",
-          "accounting.attachments.read"
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.banksummary.read",
+          "accounting.reports.budgetsummary.read",
+          "accounting.reports.executivesummary.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.reports.trialbalance.read"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2058,12 +2068,13 @@
       },
       "verify": "list_connections"
     },
-    "xero-projects-api": {
+    "xero-assets-api": {
       "auth": {
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "projects.read"
+          "assets",
+          "assets.read"
         ],
         "type": "oauth2"
       },
@@ -2087,10 +2098,11 @@
             "type": "password"
           }
         ],
-        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Projects (projects, tasks, time entries and project users).",
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read and write access to Xero Fixed Assets: assets, asset types and fixed asset settings, and registering new assets.",
         "scopes": [
           "offline_access",
-          "projects.read"
+          "assets",
+          "assets.read"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2109,156 +2121,92 @@
           "required": true
         }
       },
-      "description": "Read Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Read-only. Operation names and inputs match the xero-projects connector.",
-      "displayName": "Xero Projects API",
+      "description": "Read Xero fixed assets, asset types and fixed asset settings, and register new assets, straight from the Xero Assets API for tiles, automations and reports. Operation names and inputs match the xero-assets connector, and responses are Xero's raw JSON (camelCase; lists as {pagination, items}).",
+      "displayName": "Xero Assets API",
       "operations": {
+        "create_asset": {
+          "bodyFrom": "asset",
+          "description": "Register a new fixed asset in Xero. The body is Xero's Asset: assetName is required; common fields are assetNumber, purchaseDate, purchasePrice, assetTypeId, assetStatus (Draft unless set) and bookDepreciationSetting {depreciationMethod, averagingMethod, depreciationRate, depreciationCalculationMethod}. Confirm with the person before calling: Xero does not ask.",
+          "effect": "write",
+          "input": {
+            "asset": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/assets.xro/1.0/Assets"
+        },
+        "get_asset": {
+          "description": "Get one Xero fixed asset by ID, with its depreciation settings and details.",
+          "effect": "read",
+          "input": {
+            "assetId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/assets.xro/1.0/Assets/{assetId}"
+        },
+        "get_asset_settings": {
+          "description": "Get the organisation's fixed asset settings: assetNumberPrefix, assetNumberSequence, assetStartDate, lastDepreciationDate, defaultGainOnDisposalAccountId, defaultLossOnDisposalAccountId, defaultCapitalGainOnDisposalAccountId and optInForTax.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/assets.xro/1.0/Settings"
+        },
+        "list_asset_types": {
+          "description": "List the organisation's fixed asset types (assetTypeId, assetTypeName, fixedAssetAccountId, depreciationExpenseAccountId, accumulatedDepreciationAccountId, bookDepreciationSetting, locks). Use an assetTypeId when registering an asset.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/assets.xro/1.0/AssetTypes"
+        },
+        "list_assets": {
+          "description": "List Xero fixed assets with one status: Draft, Registered or Disposed (Xero requires it). Returns {pagination: {page, pageSize, pageCount, itemCount}, items: [...]}; each item has assetId, assetName, assetNumber, assetStatus, purchaseDate, purchasePrice, disposalDate, assetTypeId, bookDepreciationSetting and bookDepreciationDetail. Up to 500 a page.",
+          "effect": "read",
+          "input": {
+            "filterBy": {
+              "description": "Text matched against the asset name, number, description and type.",
+              "in": "query",
+              "type": "string"
+            },
+            "orderBy": {
+              "description": "AssetType, AssetName, AssetNumber, PurchaseDate, PurchasePrice, DisposalDate or DisposalPrice.",
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "description": "1 to 500.",
+              "in": "query",
+              "type": "integer"
+            },
+            "sortDirection": {
+              "description": "ASC or DESC.",
+              "in": "query",
+              "type": "string"
+            },
+            "status": {
+              "description": "Draft, Registered or Disposed.",
+              "in": "query",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/assets.xro/1.0/Assets"
+        },
         "list_connections": {
           "context": false,
           "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
           "effect": "read",
           "method": "GET",
           "path": "/connections"
-        },
-        "list_projects": {
-          "description": "List Xero Projects with optional filters (state, contact, project ids, pagination).",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projects",
-          "input": {
-            "projectIds": {
-              "in": "query",
-              "type": "string"
-            },
-            "contactId": {
-              "in": "query",
-              "type": "string"
-            },
-            "states": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "pageSize": {
-              "in": "query",
-              "type": "integer"
-            }
-          }
-        },
-        "get_project": {
-          "description": "Get a single Xero Project by ID.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projects/{projectId}",
-          "input": {
-            "projectId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            }
-          }
-        },
-        "list_project_users": {
-          "description": "List Xero users who can be assigned to projects.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projectsusers",
-          "input": {
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "pageSize": {
-              "in": "query",
-              "type": "integer"
-            }
-          }
-        },
-        "list_tasks": {
-          "description": "List the tasks of one Xero Project (with time estimates and totals).",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projects/{projectId}/tasks",
-          "input": {
-            "projectId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            },
-            "taskIds": {
-              "in": "query",
-              "type": "string"
-            },
-            "chargeType": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "pageSize": {
-              "in": "query",
-              "type": "integer"
-            }
-          }
-        },
-        "get_task": {
-          "description": "Get one task of a Xero Project.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}",
-          "input": {
-            "projectId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            },
-            "taskId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            }
-          }
-        },
-        "list_time_entries": {
-          "description": "List the time entries logged against one Xero Project, optionally by user, task or date range.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/projects.xro/2.0/projects/{projectId}/time",
-          "input": {
-            "projectId": {
-              "in": "path",
-              "required": true,
-              "type": "string"
-            },
-            "userId": {
-              "in": "query",
-              "type": "string"
-            },
-            "taskId": {
-              "in": "query",
-              "type": "string"
-            },
-            "dateAfterUtc": {
-              "in": "query",
-              "type": "string"
-            },
-            "dateBeforeUtc": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            },
-            "pageSize": {
-              "in": "query",
-              "type": "integer"
-            }
-          }
         }
       },
       "verify": "list_connections"
@@ -2325,65 +2273,18 @@
       "description": "Read Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave applications, pay items and payroll calendars straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
       "displayName": "Xero Payroll AU API",
       "operations": {
-        "list_connections": {
-          "context": false,
-          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/connections"
-        },
-        "list_employees": {
-          "description": "List Xero Payroll AU employees, up to 100 per page. Filter with where (e.g. Status==\"ACTIVE\"). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
-          "effect": "read",
-          "method": "GET",
-          "path": "/payroll.xro/1.0/Employees",
-          "input": {
-            "where": {
-              "in": "query",
-              "type": "string"
-            },
-            "order": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            }
-          }
-        },
         "get_employee": {
           "description": "Get a single Xero Payroll AU employee by ID.",
           "effect": "read",
-          "method": "GET",
-          "path": "/payroll.xro/1.0/Employees/{employeeId}",
           "input": {
             "employeeId": {
               "in": "path",
               "required": true,
               "type": "string"
             }
-          }
-        },
-        "list_pay_runs": {
-          "description": "List Xero Payroll AU pay runs, up to 100 per page: PayRunID, PayrollCalendarID, PayRunPeriodStartDate, PayRunPeriodEndDate, PaymentDate, PayRunStatus (DRAFT or POSTED) and the totals Wages, Deductions, Tax, Super, Reimbursement and NetPay (no payslips; dates are /Date()/). Filter with where (e.g. PayRunStatus==\"DRAFT\") and sort with order (e.g. PaymentDate DESC). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
-          "effect": "read",
-          "input": {
-            "where": {
-              "in": "query",
-              "type": "string"
-            },
-            "order": {
-              "in": "query",
-              "type": "string"
-            },
-            "page": {
-              "in": "query",
-              "type": "integer"
-            }
           },
           "method": "GET",
-          "path": "/payroll.xro/1.0/PayRuns"
+          "path": "/payroll.xro/1.0/Employees/{employeeId}"
         },
         "get_pay_run": {
           "description": "Get one Xero Payroll AU pay run by ID, with its Payslips (EmployeeID, PayslipID, FirstName, LastName, Wages, Deductions, Tax, Super, Reimbursements, NetPay). A pay run carries no hours: they are on each payslip (get_payslip).",
@@ -2411,14 +2312,17 @@
           "method": "GET",
           "path": "/payroll.xro/1.0/Payslip/{payslipId}"
         },
-        "list_timesheets": {
-          "description": "List Xero Payroll AU timesheets, up to 100 per page: TimesheetID, EmployeeID, StartDate, EndDate, Status (DRAFT, APPROVED or PROCESSED), Hours and TimesheetLines (EarningsRateID and NumberOfUnits, one number per day). Filter with where (e.g. StartDate>=DateTime(2026,09,01)&&EndDate<=DateTime(2026,09,30)).",
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_employees": {
+          "description": "List Xero Payroll AU employees, up to 100 per page. Filter with where (e.g. Status==\"ACTIVE\"). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
           "effect": "read",
           "input": {
-            "where": {
-              "in": "query",
-              "type": "string"
-            },
             "order": {
               "in": "query",
               "type": "string"
@@ -2426,19 +2330,19 @@
             "page": {
               "in": "query",
               "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
             }
           },
           "method": "GET",
-          "path": "/payroll.xro/1.0/Timesheets"
+          "path": "/payroll.xro/1.0/Employees"
         },
         "list_leave_applications": {
           "description": "List Xero Payroll AU leave applications, up to 100 per page: LeaveApplicationID, EmployeeID, LeaveTypeID, Title, StartDate, EndDate and LeavePeriods (NumberOfUnits, PayPeriodStartDate, PayPeriodEndDate, LeavePeriodStatus SCHEDULED, PROCESSED, REQUESTED or REJECTED).",
           "effect": "read",
           "input": {
-            "where": {
-              "in": "query",
-              "type": "string"
-            },
             "order": {
               "in": "query",
               "type": "string"
@@ -2446,6 +2350,10 @@
             "page": {
               "in": "query",
               "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
             }
           },
           "method": "GET",
@@ -2457,14 +2365,10 @@
           "method": "GET",
           "path": "/payroll.xro/1.0/PayItems"
         },
-        "list_payroll_calendars": {
-          "description": "List the organisation's Xero Payroll AU payroll calendars: PayrollCalendarID, Name, CalendarType (WEEKLY, FORTNIGHTLY, FOURWEEKLY, MONTHLY, TWICEMONTHLY or QUARTERLY), StartDate and PaymentDate.",
+        "list_pay_runs": {
+          "description": "List Xero Payroll AU pay runs, up to 100 per page: PayRunID, PayrollCalendarID, PayRunPeriodStartDate, PayRunPeriodEndDate, PaymentDate, PayRunStatus (DRAFT or POSTED) and the totals Wages, Deductions, Tax, Super, Reimbursement and NetPay (no payslips; dates are /Date()/). Filter with where (e.g. PayRunStatus==\"DRAFT\") and sort with order (e.g. PaymentDate DESC). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
           "effect": "read",
           "input": {
-            "where": {
-              "in": "query",
-              "type": "string"
-            },
             "order": {
               "in": "query",
               "type": "string"
@@ -2472,21 +2376,64 @@
             "page": {
               "in": "query",
               "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayRuns"
+        },
+        "list_payroll_calendars": {
+          "description": "List the organisation's Xero Payroll AU payroll calendars: PayrollCalendarID, Name, CalendarType (WEEKLY, FORTNIGHTLY, FOURWEEKLY, MONTHLY, TWICEMONTHLY or QUARTERLY), StartDate and PaymentDate.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
             }
           },
           "method": "GET",
           "path": "/payroll.xro/1.0/PayrollCalendars"
+        },
+        "list_timesheets": {
+          "description": "List Xero Payroll AU timesheets, up to 100 per page: TimesheetID, EmployeeID, StartDate, EndDate, Status (DRAFT, APPROVED or PROCESSED), Hours and TimesheetLines (EarningsRateID and NumberOfUnits, one number per day). Filter with where (e.g. StartDate>=DateTime(2026,09,01)&&EndDate<=DateTime(2026,09,30)).",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Timesheets"
         }
       },
       "verify": "list_connections"
     },
-    "xero-assets-api": {
+    "xero-projects-api": {
       "auth": {
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "assets",
-          "assets.read"
+          "projects.read"
         ],
         "type": "oauth2"
       },
@@ -2510,11 +2457,10 @@
             "type": "password"
           }
         ],
-        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read and write access to Xero Fixed Assets: assets, asset types and fixed asset settings, and registering new assets.",
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Projects (projects, tasks, time entries and project users).",
         "scopes": [
           "offline_access",
-          "assets",
-          "assets.read"
+          "projects.read"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2533,9 +2479,40 @@
           "required": true
         }
       },
-      "description": "Read Xero fixed assets, asset types and fixed asset settings, and register new assets, straight from the Xero Assets API for tiles, automations and reports. Operation names and inputs match the xero-assets connector, and responses are Xero's raw JSON (camelCase; lists as {pagination, items}).",
-      "displayName": "Xero Assets API",
+      "description": "Read Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Read-only. Operation names and inputs match the xero-projects connector.",
+      "displayName": "Xero Projects API",
       "operations": {
+        "get_project": {
+          "description": "Get a single Xero Project by ID.",
+          "effect": "read",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}"
+        },
+        "get_task": {
+          "description": "Get one task of a Xero Project.",
+          "effect": "read",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}"
+        },
         "list_connections": {
           "context": false,
           "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
@@ -2543,17 +2520,29 @@
           "method": "GET",
           "path": "/connections"
         },
-        "list_assets": {
-          "description": "List Xero fixed assets with one status: Draft, Registered or Disposed (Xero requires it). Returns {pagination: {page, pageSize, pageCount, itemCount}, items: [...]}; each item has assetId, assetName, assetNumber, assetStatus, purchaseDate, purchasePrice, disposalDate, assetTypeId, bookDepreciationSetting and bookDepreciationDetail. Up to 500 a page.",
+        "list_project_users": {
+          "description": "List Xero users who can be assigned to projects.",
           "effect": "read",
-          "method": "GET",
-          "path": "/assets.xro/1.0/Assets",
           "input": {
-            "status": {
+            "page": {
               "in": "query",
-              "type": "string",
-              "description": "Draft, Registered or Disposed.",
-              "required": true
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projectsusers"
+        },
+        "list_projects": {
+          "description": "List Xero Projects with optional filters (state, contact, project ids, pagination).",
+          "effect": "read",
+          "input": {
+            "contactId": {
+              "in": "query",
+              "type": "string"
             },
             "page": {
               "in": "query",
@@ -2561,64 +2550,85 @@
             },
             "pageSize": {
               "in": "query",
-              "type": "integer",
-              "description": "1 to 500."
+              "type": "integer"
             },
-            "orderBy": {
+            "projectIds": {
               "in": "query",
-              "type": "string",
-              "description": "AssetType, AssetName, AssetNumber, PurchaseDate, PurchasePrice, DisposalDate or DisposalPrice."
+              "type": "string"
             },
-            "sortDirection": {
+            "states": {
               "in": "query",
-              "type": "string",
-              "description": "ASC or DESC."
-            },
-            "filterBy": {
-              "in": "query",
-              "type": "string",
-              "description": "Text matched against the asset name, number, description and type."
+              "type": "string"
             }
-          }
-        },
-        "get_asset": {
-          "description": "Get one Xero fixed asset by ID, with its depreciation settings and details.",
-          "effect": "read",
+          },
           "method": "GET",
-          "path": "/assets.xro/1.0/Assets/{assetId}",
+          "path": "/projects.xro/2.0/projects"
+        },
+        "list_tasks": {
+          "description": "List the tasks of one Xero Project (with time estimates and totals).",
+          "effect": "read",
           "input": {
-            "assetId": {
+            "chargeType": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            },
+            "projectId": {
               "in": "path",
               "required": true,
               "type": "string"
+            },
+            "taskIds": {
+              "in": "query",
+              "type": "string"
             }
-          }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks"
         },
-        "create_asset": {
-          "bodyFrom": "asset",
-          "description": "Register a new fixed asset in Xero. The body is Xero's Asset: assetName is required; common fields are assetNumber, purchaseDate, purchasePrice, assetTypeId, assetStatus (Draft unless set) and bookDepreciationSetting {depreciationMethod, averagingMethod, depreciationRate, depreciationCalculationMethod}. Confirm with the person before calling: Xero does not ask.",
-          "effect": "write",
-          "method": "POST",
-          "path": "/assets.xro/1.0/Assets",
+        "list_time_entries": {
+          "description": "List the time entries logged against one Xero Project, optionally by user, task or date range.",
+          "effect": "read",
           "input": {
-            "asset": {
-              "in": "body",
+            "dateAfterUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateBeforeUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            },
+            "projectId": {
+              "in": "path",
               "required": true,
-              "type": "object"
+              "type": "string"
+            },
+            "taskId": {
+              "in": "query",
+              "type": "string"
+            },
+            "userId": {
+              "in": "query",
+              "type": "string"
             }
-          }
-        },
-        "list_asset_types": {
-          "description": "List the organisation's fixed asset types (assetTypeId, assetTypeName, fixedAssetAccountId, depreciationExpenseAccountId, accumulatedDepreciationAccountId, bookDepreciationSetting, locks). Use an assetTypeId when registering an asset.",
-          "effect": "read",
+          },
           "method": "GET",
-          "path": "/assets.xro/1.0/AssetTypes"
-        },
-        "get_asset_settings": {
-          "description": "Get the organisation's fixed asset settings: assetNumberPrefix, assetNumberSequence, assetStartDate, lastDepreciationDate, defaultGainOnDisposalAccountId, defaultLossOnDisposalAccountId, defaultCapitalGainOnDisposalAccountId and optInForTax.",
-          "effect": "read",
-          "method": "GET",
-          "path": "/assets.xro/1.0/Settings"
+          "path": "/projects.xro/2.0/projects/{projectId}/time"
         }
       },
       "verify": "list_connections"
