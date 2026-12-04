@@ -25,12 +25,32 @@ const person_initials_by_id: ComputedFunction = (args) => {
   return initials || null;
 };
 
+/**
+ * Teamwork's avatarUrl is never actually empty -- a person with no uploaded
+ * photo still gets a real URL, just one pointing at a generated placeholder
+ * image, whose filename starts with "twia_" (confirmed live, 2026-12-04,
+ * against a real Teamwork trial site: every person without a photo had this
+ * prefix, the one person with an uploaded photo didn't). Treat that prefix
+ * as "no real photo" so the Avatar component's own initials fallback
+ * actually triggers -- otherwise every avatar silently shows the same
+ * generated placeholder instead of initials.
+ */
+const GENERATED_AVATAR_PREFIX = 'twia_';
+const resolveRealAvatarUrl = (rawUrl: unknown): string | null => {
+  const url = typeof rawUrl === 'string' ? rawUrl : '';
+  if (!url) return null;
+  const fileName = url.split('/').pop() ?? '';
+  return fileName.startsWith(GENERATED_AVATAR_PREFIX) ? null : url;
+};
+
 /** Same lookup, but for the person's real avatarUrl (Avatar falls back to initials when this is null). */
 const person_avatar_by_id: ComputedFunction = (args) => {
   const person = findById(args.people, args.id) as Person | undefined;
-  const url = person ? String(person.avatarUrl ?? '') : '';
-  return url || null;
+  return resolveRealAvatarUrl(person?.avatarUrl);
 };
+
+/** Direct (non-lookup) version for a tile that iterates people itself, e.g. a people directory row. Args: { avatarUrl: string } */
+const person_avatar_url: ComputedFunction = (args) => resolveRealAvatarUrl(args.avatarUrl);
 
 /**
  * Teamwork's task/milestone objects carry only a projectId (or a
@@ -175,6 +195,7 @@ const elements: PluginElementsModule = {
   functions: {
     person_initials_by_id,
     person_avatar_by_id,
+    person_avatar_url,
     project_name_by_id,
     people_options,
     is_assigned_to,

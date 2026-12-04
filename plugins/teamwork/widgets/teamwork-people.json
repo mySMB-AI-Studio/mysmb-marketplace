@@ -1,0 +1,241 @@
+{
+  "id": "teamwork-people",
+  "title": "Teamwork — People",
+  "description": "Everyone on the connected Teamwork.com site — name, title, email, company, and whether they're an account user, collaborator, or contact. Filter by type with the buttons above the list.",
+  "category": "productivity",
+  "tags": ["teamwork", "people", "team", "directory"],
+  "keywords": ["teamwork", "people", "team", "directory", "contacts", "users", "collaborators"],
+  "connectorsUsed": ["teamwork"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 7 },
+    "min": { "colSpan": 5, "rowSpan": 5 },
+    "max": { "colSpan": 10, "rowSpan": 12 }
+  },
+  "branding": { "color": "#0b5fff" },
+  "dataProvider": {
+    "mcp": "teamwork",
+    "tool": "list_people",
+    "params": { "page_size": 250 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "sub", "filterRow", "headerDivider", "body", "footerDivider", "footer"]
+      },
+
+      "peopleViewBuilder": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/teamwork/list_people/people": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/peopleView",
+                "value": {
+                  "$computed": "sort_by_priority",
+                  "args": {
+                    "value": { "$state": "/teamwork/list_people/people" },
+                    "by": [{ "field": "firstName", "direction": "asc" }, { "field": "lastName", "direction": "asc" }]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "titleIcon": { "type": "Icon", "props": { "name": "Users", "tone": "brand", "size": "sm" } },
+      "title": { "type": "Heading", "props": { "text": "People", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "Team directory" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack", "peopleViewBuilder"] },
+      "refreshBtn": {
+        "type": "IconButton",
+        "props": { "icon": "RefreshCw", "size": "sm", "ariaLabel": "Refresh" },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/userTypeFilter", "value": "" } },
+            { "action": "teamwork.list_people", "params": { "page_size": 250 } }
+          ]
+        }
+      },
+      "header": { "type": "Row", "props": { "align": "center", "justify": "between", "gap": "sm" }, "children": ["titleGroup", "refreshBtn"] },
+      "sub": { "type": "Text", "props": { "text": "Everyone on this Teamwork.com site, A to Z", "size": "xs", "tone": "muted" } },
+
+      "allTypeBtn": {
+        "type": "Button",
+        "props": {
+          "label": "All",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/userTypeFilter" }, "$then": "secondary", "$else": "primary" },
+          "tone": { "$cond": { "$state": "/ui/userTypeFilter" }, "$then": "default", "$else": "info" }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/userTypeFilter", "value": "" } },
+            { "action": "teamwork.list_people", "params": { "page_size": 250 } }
+          ]
+        }
+      },
+      "accountTypeBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Account",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "account" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "account" }, "$then": "info", "$else": "default" }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/userTypeFilter", "value": "account" } },
+            { "action": "teamwork.list_people", "params": { "page_size": 250, "user_type": "account" } }
+          ]
+        }
+      },
+      "collaboratorTypeBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Collaborator",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "collaborator" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "collaborator" }, "$then": "info", "$else": "default" }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/userTypeFilter", "value": "collaborator" } },
+            { "action": "teamwork.list_people", "params": { "page_size": 250, "user_type": "collaborator" } }
+          ]
+        }
+      },
+      "contactTypeBtn": {
+        "type": "Button",
+        "props": {
+          "label": "Contact",
+          "size": "sm",
+          "variant": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "contact" }, "$then": "primary", "$else": "secondary" },
+          "tone": { "$cond": { "$state": "/ui/userTypeFilter", "eq": "contact" }, "$then": "info", "$else": "default" }
+        },
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/userTypeFilter", "value": "contact" } },
+            { "action": "teamwork.list_people", "params": { "page_size": 250, "user_type": "contact" } }
+          ]
+        }
+      },
+      "filterRow": { "type": "Row", "props": { "gap": "xs", "wrap": true }, "children": ["allTypeBtn", "accountTypeBtn", "collaboratorTypeBtn", "contactTypeBtn"] },
+      "headerDivider": { "type": "Divider", "props": {} },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": { "text": { "$template": "Couldn't load people: ${/_errors/teamwork.list_people}" }, "tone": "destructive" },
+        "visible": { "$state": "/_errors/teamwork.list_people" }
+      },
+      "loading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "loading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "loading3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["loading1", "loading2", "loading3"],
+        "visible": { "$state": "/_loading/teamwork.list_people" }
+      },
+
+      "personAvatar": {
+        "type": "Avatar",
+        "props": {
+          "size": "sm",
+          "tone": "accent",
+          "imageUrl": { "$computed": "teamwork_person_avatar_url", "args": { "avatarUrl": { "$item": "avatarUrl" } } },
+          "initials": {
+            "$computed": "initials",
+            "args": { "value": { "$computed": "fmt", "args": { "pattern": "{first} {last}", "first": { "$item": "firstName" }, "last": { "$item": "lastName" } } } }
+          }
+        }
+      },
+      "personNameText": {
+        "type": "Text",
+        "props": {
+          "text": { "$computed": "fmt", "args": { "pattern": "{first} {last}", "first": { "$item": "firstName" }, "last": { "$item": "lastName" } } },
+          "size": "sm",
+          "weight": "semibold"
+        }
+      },
+      "personTypeBadge": {
+        "type": "Badge",
+        "props": {
+          "text": { "$item": "type" },
+          "variant": "soft",
+          "tone": {
+            "$cond": { "$item": "type", "eq": "account" },
+            "$then": "info",
+            "$else": { "$cond": { "$item": "type", "eq": "contact" }, "$then": "warning", "$else": "accent" }
+          }
+        },
+        "visible": { "$item": "type" }
+      },
+      "personAdminBadge": { "type": "Badge", "props": { "text": "Admin", "tone": "warning", "variant": "soft" }, "visible": { "$item": "isAdmin" } },
+      "personNameRow": { "type": "Row", "props": { "align": "center", "gap": "xs" }, "children": ["personNameText", "personTypeBadge", "personAdminBadge"] },
+      "personTitleEmailText": {
+        "type": "Caption",
+        "props": {
+          "text": {
+            "$cond": { "$item": "title" },
+            "$then": {
+              "$cond": { "$item": "email" },
+              "$then": { "$computed": "fmt", "args": { "pattern": "{title} · {email}", "title": { "$item": "title" }, "email": { "$item": "email" } } },
+              "$else": { "$item": "title" }
+            },
+            "$else": { "$cond": { "$item": "email" }, "$then": { "$item": "email" }, "$else": "No title or email" }
+          },
+          "tone": "muted"
+        }
+      },
+      "personCompanyText": {
+        "type": "Caption",
+        "props": { "text": { "$cond": { "$item": "company/name" }, "$then": { "$item": "company/name" }, "$else": "No company" }, "tone": "muted" }
+      },
+      "personLeftStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["personNameRow", "personTitleEmailText", "personCompanyText"] },
+      "personRowMain": { "type": "Row", "props": { "align": "start", "gap": "sm" }, "children": ["personAvatar", "personLeftStack"] },
+      "personRowDivider": { "type": "Divider", "props": {}, "visible": { "$item": "_isLast", "not": true } },
+      "personRow": { "type": "Stack", "props": { "gap": "xs" }, "children": ["personRowMain", "personRowDivider"] },
+
+      "list": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "children": ["personRow"],
+        "repeat": { "key": "id", "statePath": "/ui/peopleView" },
+        "visible": { "$state": "/ui/peopleView/0" }
+      },
+      "empty": {
+        "type": "Empty",
+        "props": { "message": "No one matches this filter." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/teamwork.list_people", "not": true },
+            { "$state": "/ui/peopleView/0", "not": true }
+          ]
+        }
+      },
+      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "loading", "empty", "list"] },
+
+      "footerDivider": { "type": "Divider", "props": {} },
+      "footerIcon": { "type": "Icon", "props": { "name": "Info", "tone": "muted", "size": "xs" } },
+      "footerNote": {
+        "type": "Text",
+        "props": {
+          "text": "Live from your connected Teamwork.com account. Job title, email and company name come directly from Teamwork's people list — company name specifically hasn't been independently re-verified against a live account yet.",
+          "size": "xs",
+          "tone": "muted"
+        }
+      },
+      "footer": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerNote"] }
+    }
+  }
+}
