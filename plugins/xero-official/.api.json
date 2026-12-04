@@ -2064,6 +2064,47 @@
           },
           "method": "POST",
           "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}/Options/{trackingOptionId}"
+        },
+        "get_attachment": {
+          "description": "Download one attachment of a Xero record (for example the bill PDF Hubdoc or Dext attached), as { contentType, base64 }. Name it by fileName from list_attachments.",
+          "effect": "read",
+          "headers": {
+            "Accept": "application/pdf"
+          },
+          "input": {
+            "fileName": {
+              "description": "The attachment's FileName as list_attachments gives it.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostId": {
+              "description": "The record's ID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Accounts",
+                "BankTransfers",
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "Receipts",
+                "ManualJournals",
+                "Contacts",
+                "RepeatingInvoices",
+                "PurchaseOrders"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/Attachments/{fileName}"
         }
       },
       "verify": "list_connections"
