@@ -65,6 +65,8 @@ class FakeApi:
     def invoke(self, *, server, tool, args):
         self.calls.append((server, tool, args))
         if tool == "list_connections":
+            if server == "xero-api":
+                return [{"tenantId": "xero-a", "tenantName": "Alpha", "tenantType": "ORGANISATION"}]
             return {"tenants": [{"tenantId": "xero-a", "tenantName": "Alpha"}]}
         if tool == "list_invoices":
             return {"Invoices": [{"InvoiceID": "xero-bill-a", "InvoiceNumber": "INV-1", "UpdatedDateUTC": "2026-11-17T01:00:00Z", "Contact": {"Name": "Supplier"}, "Total": 123.45, "TotalTax": 11.22, "CurrencyCode": "AUD", "Status": "DRAFT"}]}
@@ -80,6 +82,8 @@ class FakeApi:
             return {"emails": [{"id": "email-a", "receivedDateTime": "2026-11-17T01:00:00Z", "from": "supplier@example.test", "subject": "Invoice", "hasAttachments": True}]}
         if tool == "list_email_attachments":
             return {"attachments": [{"id": "attachment-a", "name": "bill.pdf", "contentType": "application/pdf", "size": 500}]}
+        if server == "xero-api" and tool == "get_attachment":
+            return {"contentType": "application/pdf", "base64": base64.b64encode(b"synthetic PDF").decode()}
         if tool in ("get_email_attachment", "get_attachment"):
             return {"name": "bill.pdf", "contentType": "application/pdf", "contentBase64": base64.b64encode(b"synthetic PDF").decode()}
         if tool == "upload_attachment":
@@ -197,7 +201,8 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertNotIn("bill_name", record["data"])
                 self.assertNotIn("client", record["data"])
                 self.assertTrue(all("hold" not in value for value in json.loads(api.persisted).values()))
-                self.assertTrue(all(args.get("xero_tenant_id") == "xero-a" for server, tool, args in api.calls if server == "xero-accounting" and tool != "list_connections"))
+                self.assertTrue(all(args.get("xero_tenant_id") == "xero-a" for server, tool, args in api.calls if server == "xero-api" and tool != "list_connections"))
+                self.assertFalse([call for call in api.calls if call[0] == "xero-accounting"])
 
     def test_unmatched_mail_bill_has_no_client_relation_or_title_in_data(self):
         document, code = next((doc, code) for doc, code in scripts() if "(Outlook)" in doc["name"])
@@ -212,8 +217,40 @@ class PackagedRecordCalls(unittest.TestCase):
             self.assertNotIn("client", api.created[0]["data"])
             self.assertNotIn("bill_name", api.created[0]["data"])
 
+    def test_no_packaged_automation_calls_xero_accounting(self):
+        # Bookkeeping AP reads and writes Xero only through the Xero API connector (4 Dec 2026).
+        for document, code in scripts():
+            with self.subTest(automation=document["name"]):
+                self.assertNotIn("xero-accounting", code)
+                self.assertNotIn("connectors:xero-accounting", document["declaredScopes"])
+
+    def test_read_xero_tool_reads_only_through_xero_api(self):
+        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: read Xero")
+        with tempfile.TemporaryDirectory() as scratch:
+            def run(params):
+                api = FakeApi(scratch)
+                namespace = {"api": api, "params": params}
+                exec(compile(code, document["name"], "exec"), namespace)
+                return namespace, api.calls
+            ns, calls = run({"operation": "list_invoices", "xero_tenant_id": "xero-a", "args": {"invoiceNumbers": ["INV-1", "INV-2"], "where": 'Type=="ACCPAY"'}})
+            self.assertTrue(ns["ok"], ns["error"])
+            self.assertEqual(ns["result"]["Invoices"][0]["InvoiceID"], "xero-bill-a")
+            self.assertEqual(calls, [("xero-api", "list_invoices", {"invoiceNumbers": "INV-1,INV-2", "where": 'Type=="ACCPAY"', "xero_tenant_id": "xero-a"})])
+            for params, message in (
+                ({"operation": "create_invoice", "xero_tenant_id": "xero-a", "args": {}}, "operation must be"),
+                ({"operation": "get_invoice", "xero_tenant_id": "", "args": {"invoiceId": "x"}}, "xero_tenant_id"),
+                ({"operation": "list_contacts", "xero_tenant_id": "xero-a", "args": {"bogus": 1}}, "doesn't take bogus"),
+            ):
+                ns, calls = run(params)
+                self.assertFalse(ns["ok"])
+                self.assertIn(message, ns["error"])
+                self.assertEqual(calls, [])
+
     def test_attach_pdf_uses_strict_patch_and_tenant_bound_connector_calls(self):
-        document, code = next((doc, code) for doc, code in scripts() if "Attach bill PDFs" in doc["name"])
+        found = next(((doc, code) for doc, code in scripts() if "Attach bill PDFs" in doc["name"]), None)
+        if found is None:
+            self.skipTest("Attach bill PDFs is paused: API connectors can't upload files yet (4 Dec 2026)")
+        document, code = found
         with tempfile.TemporaryDirectory() as scratch:
             api = FakeApi(scratch)
             api.records.list = lambda **kw: {"records": [{"id": "bill-a", "data": {"document_artifact_id": "artifact-a", "xero_tenant_id": "xero-a", "invoice_number": "INV-1", "supplier_name": "Supplier"}}], "nextCursor": None}
