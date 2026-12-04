@@ -6,7 +6,7 @@ This is the foundation step of a larger build (agent + connectors). Automations 
 
 ## What's in the box
 
-- **Connectors reused, not re-registered:** `cliniko-scheduling`, `cliniko-patients`, `cliniko-clinical`, `cliniko-billing`, `cliniko-practice` (the Cliniko extensions), `microsoft-365` (`m365-mail-read`, `m365-mail-send`, `m365-calendar`) and/or `google-workspace` (`google-workspace-gmail`, read-only), and `xero-accounting`. This extension does not add its own Connect flow for any of these — it reuses whichever of these extensions are already installed and connected on the workspace, matching the practice's actual platforms.
+- **Connectors reused, not re-registered:** `cliniko-scheduling`, `cliniko-patients`, `cliniko-clinical`, `cliniko-billing`, `cliniko-practice` (the Cliniko extensions), `microsoft-365` (`m365-mail-read`, `m365-mail-send`, `m365-calendar`) and/or `google-workspace` (`google-workspace-gmail`, read-only), `xero-api` (Xero API, from the Xero Official extension) for the automations, and `xero-accounting` for the Practice Manager Agent until it moves off the retiring connector. This extension does not add its own Connect flow for any of these — it reuses whichever of these extensions are already installed and connected on the workspace, matching the practice's actual platforms.
 - **Agent (1):** Practice Manager Agent. Answers status questions, explains a draft or a guardrail decision, drafts replies and reports for approval. It never sends an email, changes a Cliniko booking, or updates an invoice itself — those are approve-then-apply automations, built in a later step. It is also **read-only against this extension's own Knowledge files** — see the platform gap below — so it routes anything needing approval through a real WorkQ item (`todo_create`) rather than a Knowledge write it architecturally cannot make.
 - **Skills (15):** `healthcare-practice-management-foundation` (the Knowledge folder layout every other skill depends on, and the read/write split between the agent and automations) plus the 14 MVP skills (SK-01 to SK-13, SK-18 in the scope spec): email triage, practitioner-voice drafting, patient/payer resolution, scheduling reasoning, practice policy, document extraction, clinical summarisation (summaries only, never clinical interpretation), payment matching, debtor follow-up, daily brief composition, practice data Q&A, commitment memory (read-only for the agent), guardrail enforcement and audit (read-only for the agent; approval routing is a real WorkQ item), and report narration.
 - **Form (1) + automations (2):** **Practice setup** form, with **Healthcare Practice Management: Start practice setup** (manual trigger — creates the WorkQ item with the form attached) and **Healthcare Practice Management: Apply practice setup** (runs on form submission — writes `PracticeManager/Practices/<slug>.json`). This pair exists because a chat agent cannot write organisation-scoped Knowledge at all (see below) — an automation is the only way this file can ever be created or updated, the same reason `bookkeeping-xero` uses a Start setup/Apply setup pair instead of having its own agent write `Bookkeeping/settings.json` directly.
@@ -16,9 +16,13 @@ This is the foundation step of a larger build (agent + connectors). Automations 
 
 ## Configuration
 
-| Variable | Used by |
-|---|---|
-| `CLINIKO_API_KEY` | `cliniko-billing` MCP server, `cliniko-clinical` MCP server, `cliniko-patients` MCP server, `cliniko-practice` MCP server, `cliniko-scheduling` MCP server |
+No configuration variables are set by this extension itself.
+
+**Requires**, already installed and connected on the workspace:
+- The five Cliniko extensions (`cliniko-scheduling`, `cliniko-patients`, `cliniko-clinical`, `cliniko-billing`, `cliniko-practice`), connected with the practice's `CLINIKO_API_KEY` (one personal API key per Cliniko user — a clinic-owned Cliniko account needs the owner's approval and its own dedicated key, per Cliniko's one-key-per-user model).
+- The **Microsoft 365** extension (Outlook) and/or the **Google Workspace** extension (Gmail), matching the practice's actual email platform. Gmail send is production-only today — see the note below.
+- The **Xero Official** extension with **Xero API** connected, as the person who owns invoice and payment data for this practice. The automations read Xero through it.
+- The **Xero Accounting** extension, connected the same way, for the Practice Manager Agent until it moves off the retiring connector.
 
 ## Known platform gaps that shape later steps
 
@@ -40,7 +44,7 @@ See the `healthcare-practice-management-foundation` skill for the full schema. I
 
 ## After installing
 
-1. Install and connect the five Cliniko extensions, Microsoft 365 and/or Google Workspace, and Xero Accounting, as the person who will own this agent's and automations' connections.
+1. Install and connect the five Cliniko extensions, Microsoft 365 and/or Google Workspace, Xero Official (connect Xero API) and Xero Accounting, as the person who will own this agent's and automations' connections.
 2. Turn on Automations for the workspace if it isn't already (`features.automations`), then publish both **Healthcare Practice Management: Start practice setup** and **Apply practice setup** (they install as drafts).
 3. Run **Start practice setup** once per practice. It creates a WorkQ item with the **Practice setup** form attached — fill it in (practice name, Cliniko business ID, email platform, Xero organisation name exactly as it appears in Xero, time zone, cancellation window, reviewer and, optionally, a WorkQ group for reviews) and submit it. Every scheduled automation runs on that practice's own time zone: the schedules tick in UTC and each run handles only the practices whose local time it is, so the times in this README are each clinic's local time.
 4. **Apply practice setup** runs automatically on submission and writes `PracticeManager/Practices/<slug>.json`, matching the Xero organisation name to its tenant id the same way `bookkeeping-xero` does. Sensible defaults are applied for tone, email tiers, approval rules and the never-do list — edit the file directly in Knowledge to change them.

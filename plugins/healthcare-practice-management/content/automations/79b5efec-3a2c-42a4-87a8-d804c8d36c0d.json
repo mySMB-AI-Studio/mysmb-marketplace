@@ -1,9 +1,15 @@
 {
-  "contentHash": "efc9f17beeee0d9c84e8f52ea3518d5ec6cd7fdebe9fd03f3fb0549298daeeff",
+  "contentHash": "f6b3025d160aca9a0bfd158465d8eafa18935a501f451ef0b7519d3a3865cb2e",
   "declaredScopes": [
     "workq:write"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "de15cd55-0617-410c-bc8b-5435b5ec0549",
+      "sourceId": "d40791b5-9590-4b71-8af2-88d285284c42"
+    }
+  ],
   "description": "Creates a WorkQ item with the Practice setup form attached. Run it once for the pilot practice, and again any time a second practice needs onboarding.",
   "flowIr": {
     "description": "Creates a WorkQ item with the Practice setup form attached. Run it once for the pilot practice, and again any time a second practice needs onboarding.",
@@ -36,7 +42,7 @@
             "name": "setup_form",
             "required": true,
             "type": "uuid",
-            "value": "b7d263b2-0083-4bfc-bee5-3244a86a6b2d"
+            "value": "d40791b5-9590-4b71-8af2-88d285284c42"
           }
         ],
         "summary": "Creates a WorkQ item with the Practice setup form attached.",
@@ -54,23 +60,12 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: Start practice setup",
   "originKey": "79b5efec-3a2c-42a4-87a8-d804c8d36c0d",
-  "practiceRun": {
-    "intendedActions": [
-      {
-        "method": "create",
-        "ns": "workq",
-        "summary": "workq.create — Set up a practice for Healthcare Practice Management"
-      },
-      {
-        "method": "attach_form",
-        "ns": "workq",
-        "summary": "workq.attach_form — todo-mock-0001"
-      }
-    ],
-    "version": 3
-  },
-  "tags": []
+  "tags": [
+    "healthcare-practice-management",
+    "setup"
+  ]
 }
