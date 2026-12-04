@@ -3,10 +3,11 @@ import { resolve, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Protocol v1, not a second registry. Workspace owns the actual resolver;
- // the marketplace owns release classifications for every shipped identity.
+// the marketplace owns release classifications for every shipped identity.
 export const CONTRACT_REVISION = 1;
 export const VERSIONED_ADAPTERS = new Map([
   ['xero-official/api/xero-api', 'xero-ap-v1'],
+  ['xero-accounting/api/xero-api', 'xero-ap-v1'],
   ['xero-accounting/mcp/xero-accounting', 'xero-ap-v1'],
 ]);
 const key = /^[a-z0-9][a-z0-9-]{0,99}$/;
@@ -69,7 +70,7 @@ export function auditBriefEvidence(root, catalog = read(join(root, 'brief-eviden
     } else if (entry.mode === 'record-backed') {
       const recorded = VERSIONED_ADAPTERS.get(id);
       if (!recorded || entry.adapter !== recorded || entry.revision !== CONTRACT_REVISION ||
-          JSON.stringify(entry.resources) !== JSON.stringify(['xero-bill']) || entry.nativeLink !== 'none') {
+          JSON.stringify(entry.resources) !== JSON.stringify(['xero-bill']) || entry.nativeLink !== (id.endsWith('/api/xero-api') ? 'verified-xero-bill' : 'none')) {
         errors.push(`No matching Workspace v${CONTRACT_REVISION} adapter contract: ${id}`);
       }
       if (!Array.isArray(entry.checks) || !['exact-source', 'wrong-account', 'wrong-organisation', 'revoked'].every(name => entry.checks.includes(name))) {
