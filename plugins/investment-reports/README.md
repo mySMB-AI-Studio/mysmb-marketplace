@@ -7,7 +7,7 @@ Turns the investment documents in SharePoint into reports for the family: an inv
 ### Connectors
 
 - **m365-sharepoint** reads SharePoint and OneDrive folders and files by link, using `list_sharepoint_folder` and `read_sharepoint_file`. It reads Word, Excel, PowerPoint, PDF, text, CSV and HTML files. Older formats such as .doc and .xls are converted by Microsoft first.
-- **xero-accounting** looks up bank receipts, using `list_bank_transactions`. Nothing is changed in Xero.
+- **xero-api** (Xero API, from the Xero Official extension) looks up bank receipts, using `list_bank_transactions`. Nothing is changed in Xero.
 - **m365-mail-send** emails the one-page summary with the PDF attached, using `send_email`.
 - **m365-sharepoint-write** saves the finished investment register into SharePoint as a new file, using `read_sharepoint_file_bytes` and `write_sharepoint_file`. This is the only connector here that writes anything, and only the register automation uses it. It adds files; it does not change the spreadsheet it built from.
 
@@ -76,7 +76,7 @@ No environment variables are required.
 **Connect** these connectors (OAuth):
 
 - **m365-sharepoint:** asks for delegated `Files.Read.All` and `Sites.Read.All`. You only see what you can already open in SharePoint.
-- **xero-accounting:** sign in to the Xero organisation the dividends are paid into. The one-page summary uses this connector.
+- **xero-api:** install Xero Official, connect Xero API and sign in to the Xero organisation the dividends are paid into. The one-page summary uses this connector.
 - **m365-mail-send:** asks for `Mail.Send`, which needs a Microsoft 365 admin to consent once for the organisation. The one-page summary uses this connector.
 
 **Run the one-page summary:** publish the automation, click **Run now** and paste the investment folder's link (open the folder in SharePoint, then Share → Copy link). These fields are optional:
@@ -93,7 +93,7 @@ No environment variables are required.
 
 **Scopes:**
 
-- The one-page summary needs `connectors:m365-sharepoint`, `connectors:xero-accounting`, `connectors:m365-mail-send`, `ai:generate`, `artifacts:write`, `files:read` and `files:write`.
+- The one-page summary needs `connectors:m365-sharepoint`, `connectors:xero-api`, `connectors:m365-mail-send`, `ai:generate`, `artifacts:write`, `files:read` and `files:write`.
 - The combined report needs `connectors:m365-sharepoint`, `ai:generate`, `files:read` and `files:write`.
 
 ## Limits
