@@ -53,6 +53,8 @@ reports, journals, budgets and attachments.
 Only one extension can own an API connector, so every Xero extension binds to `xero-api` from here; this extension
 has to be installed wherever those tiles, reports and automations run.
 
+`get_attachment` downloads one attachment of a record (`hostType`, `hostId`, `fileName` from `list_attachments`), such as the bill PDF Hubdoc or Dext attached. It asks Xero for `application/pdf` and returns `{contentType, base64}` (4 Dec 2026, for Bookkeeping AP's "Find new bills in Xero").
+
 ## Xero Projects API connector (tiles, reports, automations)
 
 A second API connector, **Xero Projects API** (name `xero-projects-api`), reads Xero Projects: `list_projects`,
