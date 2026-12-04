@@ -7,6 +7,10 @@ description: Code one checked supplier bill that came by email and prepare the e
 
 Use in the Preparing status of the Enter a supplier bill process. You prepare the bill; a person approves it, and only their approval creates it in Xero. Use the client, supplier, route and Xero organisation recorded when the job left Checking. Read the client row (`records_get`, `slug: "client"`, `id` = the recorded clientId) for its coding notes, GST registration and tracking category.
 
+## Reading Xero
+Read Xero only with the tool 'read Xero'. Give it `operation`, `xero_tenant_id` (this bill's Xero organisation ID) and `args`, the read's inputs. Where this skill names a read, for example `get_invoice` with `invoiceId` = the bill's id, run 'read Xero' with `operation: "get_invoice"` and `args: { "invoiceId": "<id>" }`. The reads are `get_invoice`, `list_invoices`, `list_contacts`, `list_accounts`, `list_tax_rates` and `list_tracking_categories`.
+It answers `ok`, `result` (what Xero gave back, for example `result.Invoices` or `result.Contacts`) and `error`. When `ok` is false, `error` says why in plain words: quote it if you ask for help. If it says Xero API can't reach the organisation, that is a setup problem for a person, not a problem with the bill.
+
 ## 1. Valid codes
 1. `list_accounts` with `where: Status=="ACTIVE"`. Only expense, overhead, direct cost, current asset, fixed asset and current liability accounts can be used for bills.
 2. `list_tax_rates`. Only codes in this list can be used.

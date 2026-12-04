@@ -1,7 +1,6 @@
 ---
 name: Bookkeeping AP
 description: Accounts payable bookkeeper for Xero: checks and codes each supplier bill from email, Hubdoc or Dext, and enters or approves it in the client's Xero once a person says yes.
-connectors: xero-accounting
 skills: xero-bookkeeping-ap-bill-checks, xero-bookkeeping-ap-bill-coding, xero-bookkeeping-ap-bill-in-xero, xero-bookkeeping-ap-creditors-report
 model: sonnet
 ---

@@ -1,0 +1,105 @@
+{
+  "contentHash": "9762f2eba02a657fde29209fc0d3a15523451f0d80cbd92b05d919b541711ab7",
+  "declaredScopes": [
+    "connectors:xero-api"
+  ],
+  "dependencies": [],
+  "description": "Reads one client's Xero for a Bookkeeping AP job: one bill, bills, contacts, accounts, tax rates or tracking categories, through the Xero API connector. Read only: nothing in Xero changes. The job calls it whenever a skill says to read Xero.",
+  "flowIr": {
+    "description": "Reads one client's Xero for a Bookkeeping AP job, through the Xero API connector.",
+    "irVersion": 1,
+    "name": "Bookkeeping AP: read Xero",
+    "nodes": [
+      {
+        "code": "import json\n\n# A Bookkeeping AP job reads the client's Xero here. Agents can't call the Xero API connector themselves,\n# so every read the skills describe comes through this tool. Read only: nothing in Xero changes.\nALLOWED = {\n    \"get_invoice\": (\"invoiceId\",),\n    \"list_invoices\": (\"invoiceNumbers\", \"contactIDs\", \"statuses\", \"where\", \"order\", \"page\", \"searchTerm\", \"summaryOnly\"),\n    \"list_contacts\": (\"ids\", \"searchTerm\", \"where\", \"page\", \"includeArchived\"),\n    \"list_accounts\": (\"where\", \"order\"),\n    \"list_tax_rates\": (\"where\", \"order\"),\n    \"list_tracking_categories\": (\"where\", \"order\", \"includeArchived\"),\n}\n\n\ndef as_text(value):\n    \"\"\"Xero filters such as invoiceNumbers and contactIDs are text: a list becomes comma-separated text.\"\"\"\n    if isinstance(value, (list, tuple)):\n        return \",\".join(str(v).strip() for v in value if str(v).strip())\n    return value\n\n\ndef read(operation, args):\n    if operation == \"get_invoice\":\n        return api.connectors.invoke(server=\"xero-api\", tool=\"get_invoice\", args=args)\n    if operation == \"list_invoices\":\n        return api.connectors.invoke(server=\"xero-api\", tool=\"list_invoices\", args=args)\n    if operation == \"list_contacts\":\n        return api.connectors.invoke(server=\"xero-api\", tool=\"list_contacts\", args=args)\n    if operation == \"list_accounts\":\n        return api.connectors.invoke(server=\"xero-api\", tool=\"list_accounts\", args=args)\n    if operation == \"list_tax_rates\":\n        return api.connectors.invoke(server=\"xero-api\", tool=\"list_tax_rates\", args=args)\n    return api.connectors.invoke(server=\"xero-api\", tool=\"list_tracking_categories\", args=args)\n\n\ndef explain(err):\n    text = str(err)\n    low = text.lower()\n    if \"(401)\" in low or \"(403)\" in low or \"401 unauthorized\" in low or \"authenticationunsuccessful\" in low or \"not connected\" in low:\n        return \"Xero API can't reach this organisation. Connect Xero API (it comes with the Xero Official extension) with a login that can see this client's organisation, then try again. Details: \" + text[:300]\n    if \"rate_limited\" in low or \"(429)\" in low:\n        return \"Xero is busy (60 calls a minute per organisation). Wait a minute and try again. Details: \" + text[:200]\n    return text[:500]\n\n\noperation = str(params.get(\"operation\") or \"\").strip()\ntenant = str(params.get(\"xero_tenant_id\") or \"\").strip()\ngiven = params.get(\"args\") or {}\nif isinstance(given, str):\n    try:\n        given = json.loads(given) if given.strip() else {}\n    except Exception:\n        given = None\n\nok = False\nresult = {}\nerror = \"\"\nif operation not in ALLOWED:\n    error = \"operation must be one of: \" + \", \".join(sorted(ALLOWED)) + \".\"\nelif not tenant:\n    error = \"xero_tenant_id is needed: every read names this bill's Xero organisation.\"\nelif not isinstance(given, dict):\n    error = \"args must be an object with the read's inputs, for example {\\\"invoiceId\\\": \\\"...\\\"}.\"\nelse:\n    extra = sorted(k for k in given if k not in ALLOWED[operation] and k != \"xero_tenant_id\")\n    if extra:\n        error = operation + \" doesn't take \" + \", \".join(extra) + \". It takes: \" + \", \".join(ALLOWED[operation]) + \".\"\n    elif operation == \"get_invoice\" and not str(given.get(\"invoiceId\") or \"\").strip():\n        error = \"get_invoice needs invoiceId.\"\n    else:\n        call = {}\n        for key, value in given.items():\n            if key != \"xero_tenant_id\" and value is not None and value != \"\":\n                call[key] = as_text(value)\n        call[\"xero_tenant_id\"] = tenant\n        try:\n            answer = read(operation, call)\n            if isinstance(answer, str):\n                try:\n                    answer = json.loads(answer)\n                except Exception:\n                    answer = {\"text\": answer}\n            if isinstance(answer, dict):\n                result = answer\n            elif isinstance(answer, list):\n                result = {\"items\": answer}\n            ok = True\n        except Exception as err:\n            error = explain(err)\n",
+        "id": "read_xero",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when Xero answered",
+            "name": "ok",
+            "type": "bool"
+          },
+          {
+            "description": "What Xero gave back, as Xero sends it (for example Invoices, Contacts, Accounts, TaxRates or TrackingCategories)",
+            "name": "result",
+            "type": "dict"
+          },
+          {
+            "description": "Why the read failed, in plain words, or empty",
+            "name": "error",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.operation }}",
+            "control": "hidden",
+            "name": "operation",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.xero_tenant_id }}",
+            "control": "hidden",
+            "name": "xero_tenant_id",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.args }}",
+            "control": "hidden",
+            "name": "args",
+            "required": false,
+            "type": "dict"
+          }
+        ],
+        "summary": "Makes one read-only call to the client's Xero and returns what Xero gave back.",
+        "title": "Read Xero"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "get_invoice, list_invoices, list_contacts, list_accounts, list_tax_rates or list_tracking_categories",
+        "label": "Read",
+        "name": "operation",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The client's Xero organisation ID",
+        "label": "Xero organisation ID",
+        "name": "xero_tenant_id",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The read's inputs, for example {\"invoiceId\": \"...\"} or {\"invoiceNumbers\": \"INV-1042\", \"where\": \"Type==\\\"ACCPAY\\\"\"}",
+        "label": "Inputs",
+        "name": "args",
+        "required": false,
+        "type": "dict"
+      }
+    ],
+    "rootOrder": [
+      "read_xero"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AP: read Xero",
+  "originKey": "1321f696-f1d6-4af9-8a1e-eaf94f3fdf14",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}

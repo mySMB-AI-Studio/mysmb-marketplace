@@ -9,6 +9,10 @@ Use in the Checking status of the Enter a supplier bill process. You read; you n
 
 Xero filters such as `invoiceNumbers`, `contactIDs`, `statuses` and `ids` are text, never a list: one value, or several separated by commas. Write `invoiceNumbers: "INV-1042"`, not `["INV-1042"]`.
 
+## Reading Xero
+Read Xero only with the tool 'read Xero'. Give it `operation`, `xero_tenant_id` (this bill's Xero organisation ID) and `args`, the read's inputs. Where this skill names a read, for example `get_invoice` with `invoiceId` = the bill's id, run 'read Xero' with `operation: "get_invoice"` and `args: { "invoiceId": "<id>" }`. The reads are `get_invoice`, `list_invoices`, `list_contacts`, `list_accounts`, `list_tax_rates` and `list_tracking_categories`.
+It answers `ok`, `result` (what Xero gave back, for example `result.Invoices` or `result.Contacts`) and `error`. When `ok` is false, `error` says why in plain words: quote it if you ask for help. If it says Xero API can't reach the organisation, that is a setup problem for a person, not a problem with the bill.
+
 ## 1. Read the bill and the client
 1. `records_get` with `slug: "ap_bill"` and `id` = the job input `billRecordId`. If it isn't found, ask for help: the bill row is missing.
 2. The bill came by email when the row has no `xero_bill_id` (source `email`). Otherwise Hubdoc, Dext or a person put it in Xero (source `xero`).
