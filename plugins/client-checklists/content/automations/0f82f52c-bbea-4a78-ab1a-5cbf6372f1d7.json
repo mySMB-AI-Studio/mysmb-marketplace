@@ -1,5 +1,5 @@
 {
-  "contentHash": "4b6fcc5b8080022dbb91a96fd20608ce18404fa4e9b792d624108df62d68d778",
+  "contentHash": "458f6213368aa79191f1cc12dfeea038be3c8207ada8b40b3a373de65caa3741",
   "declaredScopes": [
     "records:client_checklist:read",
     "records:client_checklist_task:read",
@@ -31,24 +31,28 @@
             "binding": "{{ trigger.event.subject.record_id }}",
             "control": "hidden",
             "name": "record_id",
+            "required": false,
             "type": "str"
           },
           {
             "binding": "{{ trigger.event.subject.to }}",
             "control": "hidden",
             "name": "to_stage",
+            "required": false,
             "type": "str"
           },
           {
             "binding": "{{ trigger.event.subject.from }}",
             "control": "hidden",
             "name": "from_stage",
+            "required": false,
             "type": "str"
           },
           {
             "binding": "{{ trigger.actor_user_id }}",
             "control": "hidden",
             "name": "actor_id",
+            "required": false,
             "type": "str"
           }
         ],
@@ -77,7 +81,5 @@
   "level": "org",
   "name": "Client checklists: Removal approvals",
   "originKey": "0f82f52c-bbea-4a78-ab1a-5cbf6372f1d7",
-  "tags": [
-    "checklists"
-  ]
+  "tags": []
 }
