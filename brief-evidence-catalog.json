@@ -902,6 +902,23 @@
       "reason": "Existing connector: exact-record briefing details are not registered in v1. Existing read summaries are unchanged."
     },
     {
+      "id": "xero-accounting/api/xero-api",
+      "owner": "Workspace Integrations",
+      "mode": "record-backed",
+      "adapter": "xero-ap-v1",
+      "revision": 1,
+      "resources": [
+        "xero-bill"
+      ],
+      "nativeLink": "verified-xero-bill",
+      "checks": [
+        "exact-source",
+        "wrong-account",
+        "wrong-organisation",
+        "revoked"
+      ]
+    },
+    {
       "id": "xero-accounting/mcp/xero-accounting",
       "owner": "Workspace Integrations",
       "mode": "record-backed",
@@ -961,12 +978,6 @@
       "reason": "Existing connector: exact-record briefing details are not registered in v1. Existing read summaries are unchanged."
     },
     {
-      "id": "xero-bookkeeping-ap/mcp/xero-accounting",
-      "owner": "AI Studio Connector Maintainers",
-      "mode": "no-brief",
-      "reason": "Existing connector: exact-record briefing details are not registered in v1. Existing read summaries are unchanged."
-    },
-    {
       "id": "xero-invoice-nudge/mcp/m365-mail-send",
       "owner": "AI Studio Connector Maintainers",
       "mode": "no-brief",
@@ -987,7 +998,7 @@
       "resources": [
         "xero-bill"
       ],
-      "nativeLink": "none",
+      "nativeLink": "verified-xero-bill",
       "checks": [
         "exact-source",
         "wrong-account",
