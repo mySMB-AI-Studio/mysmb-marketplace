@@ -1,5 +1,5 @@
 {
-  "contentHash": "6988a15dca33ef3a0f11528c199cf906962ba9ed237f08bb62ae3361558c09ea",
+  "contentHash": "1fd42ccaf5382fe1ee9026eabe08f1e5735612be1767704ef83bc550e2e2a4b1",
   "declaredScopes": [
     "ai:generate",
     "files:read",
@@ -13,7 +13,13 @@
     "connectors:cliniko-patients",
     "connectors:cliniko-clinical"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "f660cc88-e525-4b42-b3fb-a6f6537fb763",
+      "sourceId": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
+    }
+  ],
   "description": "Rebuild of New Enquiry to Booked Patient (item 7). One automation, two trigger kinds: every 30 minutes it polls the inbox for new patient enquiries (drafting a reply via the shared Patient message approval form) and for replies confirming a proposed time (raising a booking-confirmation approval); on that form's submission, it applies the reviewer's decision - creating the Cliniko patient, booking the appointment, emailing the intake form link, or re-offering a time that was taken before approval. Sending the enquiry reply itself is handled by the existing Apply no-show follow-up decision automation, which this reuses unchanged. Shares one Knowledge state file per thread (PracticeManager/EnquiryThreads) tracking enquiry -> patient -> appointment -> form.",
   "flowIr": {
     "description": "Rebuild of New Enquiry to Booked Patient (item 7). One automation, two trigger kinds: every 30 minutes it polls the inbox for new patient enquiries (drafting a reply via the shared Patient message approval form) and for replies confirming a proposed time (raising a booking-confirmation approval); on that form's submission, it applies the reviewer's decision - creating the Cliniko patient, booking the appointment, emailing the intake form link, or re-offering a time that was taken before approval. Sending the enquiry reply itself is handled by the existing Apply no-show follow-up decision automation, which this reuses unchanged. Shares one Knowledge state file per thread (PracticeManager/EnquiryThreads) tracking enquiry -> patient -> appointment -> form.",
@@ -151,7 +157,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "f450e837-2906-42be-903d-d7fed38b122e"
+            "value": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
           }
         ],
         "summary": "Triages one candidate email with AI, drafts a reply from real Cliniko data, and raises an approval item if it's a genuine, confident enquiry.",
@@ -209,7 +215,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "f450e837-2906-42be-903d-d7fed38b122e"
+            "value": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
           }
         ],
         "summary": "Decides whether a reply confirms the proposed time; raises a booking approval, or drafts a clarifying reply when it doesn't.",
@@ -230,7 +236,7 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "f450e837-2906-42be-903d-d7fed38b122e"
+          "form_id": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
         },
         "kind": "event"
       },
@@ -240,23 +246,13 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: New enquiry handling",
   "originKey": "4f49f9c6-c8b5-4f10-a146-6d25d75a0b9a",
-  "practiceRun": {
-    "intendedActions": [
-      {
-        "method": "invoke",
-        "ns": "connectors",
-        "summary": "connectors.invoke — list_emails"
-      },
-      {
-        "method": "put",
-        "ns": "files",
-        "summary": "files.put — PracticeManager/EnquirySeen/seen.json"
-      }
-    ],
-    "version": 3
-  },
-  "tags": []
+  "tags": [
+    "healthcare-practice-management",
+    "new-enquiry",
+    "scheduling"
+  ]
 }

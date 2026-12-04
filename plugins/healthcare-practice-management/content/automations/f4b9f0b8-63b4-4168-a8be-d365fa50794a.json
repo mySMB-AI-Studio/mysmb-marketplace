@@ -1,5 +1,4 @@
 {
-  "contentHash": "fa0e8704fb9ac1d95981b6c4caa8c25d442372f4d8b7d1604997dab6a273ea13",
   "declaredScopes": [
     "ai:generate",
     "files:read",
@@ -8,7 +7,13 @@
     "connectors:cliniko-patients",
     "connectors:cliniko-scheduling"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "1bc02844-6ee1-4ed1-b945-d6ed15084a3f",
+      "sourceId": "1bc02844-6ee1-4ed1-b945-d6ed15084a3f"
+    }
+  ],
   "description": "Every 30 minutes from 7 AM to 8 PM practice time, checks Cliniko for appointments cancelled in the last 48 hours across every configured practice. Outside the practice's cancellation window, offers up to three real open times (same practitioner and appointment type, within working hours) and raises a WorkQ item with the Practice Manager message approval form attached; inside the window, or when no times are open, raises a plain alert instead. Skips cancellations the cliniko-automations email reschedule desk already handled. Nothing is sent until approved.",
   "flowIr": {
     "description": "Every 30 minutes from 7 AM to 8 PM practice time, checks Cliniko for appointments cancelled in the last 48 hours across every configured practice. Outside the practice's cancellation window, offers up to three real open times (same practitioner and appointment type, within working hours) and raises a WorkQ item with the Practice Manager message approval form attached; inside the window, or when no times are open, raises a plain alert instead. Skips cancellations the cliniko-automations email reschedule desk already handled. Nothing is sent until approved.",
@@ -67,7 +72,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "aefeee49-887a-4c68-8287-2084a60f1246"
+            "value": "1bc02844-6ee1-4ed1-b945-d6ed15084a3f"
           }
         ],
         "summary": "Applies the cancellation-window policy, then either drafts a reschedule offer or raises a plain alert.",
@@ -91,12 +96,14 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: Detect cancellation, draft reschedule offer",
   "originKey": "f4b9f0b8-63b4-4168-a8be-d365fa50794a",
-  "practiceRun": {
-    "intendedActions": [],
-    "version": 3
-  },
-  "tags": []
+  "tags": [
+    "healthcare-practice-management",
+    "cancellation",
+    "scheduling"
+  ],
+  "contentHash": "e02b68e7ec9cac3eec0fec87ecc76cae5ce40b5b84af15a0618e5c8ddf7d3e42"
 }

@@ -1,102 +1,108 @@
 {
-  "contentHash": "9c64944b57c926afb7d010ff0ea4ef3f234108f7789f7cc8dd867c50c7f85b57",
   "kind": "form",
   "originKey": "de15cd55-0617-410c-bc8b-5435b5ec0549",
+  "title": "Practice setup",
   "schema": {
+    "version": 1,
+    "title": "Practice setup",
     "description": "The Practice Manager Agent can't read or act for a practice until this is saved. Sensible defaults are applied for anything not asked here (tone, email tiers, never-do list) — those can be refined by editing the practice's settings file directly later.",
     "sections": [
       {
         "id": "practice",
+        "title": "Practice details",
         "questions": [
           {
             "id": "q_practice_name",
+            "type": "short_text",
             "label": "Practice name",
-            "maxLength": 120,
             "required": true,
-            "type": "short_text"
+            "maxLength": 120
           },
           {
             "id": "q_cliniko_business_id",
+            "type": "short_text",
             "label": "Cliniko business ID",
             "required": true,
-            "type": "short_text"
+            "helpText": "Ask the agent to \"list the Cliniko businesses\" if you don't have this to hand."
           }
-        ],
-        "title": "Practice details"
+        ]
       },
       {
         "id": "connections",
+        "title": "Connections",
         "questions": [
           {
             "id": "q_email_provider",
+            "type": "single_choice",
             "label": "Which email platform does this practice use?",
+            "required": true,
             "options": [
               "Outlook (Microsoft 365)",
               "Gmail (Google Workspace)"
-            ],
-            "required": true,
-            "type": "single_choice"
+            ]
           },
           {
             "id": "q_xero_org",
+            "type": "short_text",
             "label": "Xero organisation name (exactly as it appears in Xero)",
-            "maxLength": 200,
             "required": false,
-            "type": "short_text"
+            "helpText": "Leave blank if this practice doesn't use Xero yet.",
+            "maxLength": 200
           }
-        ],
-        "title": "Connections"
+        ]
       },
       {
         "id": "policy",
+        "title": "Policy basics",
         "questions": [
           {
             "id": "q_timezone",
+            "type": "short_text",
             "label": "Time zone (IANA, e.g. Australia/Sydney or Asia/Kuala_Lumpur)",
-            "placeholder": "Australia/Sydney",
             "required": false,
-            "type": "short_text"
+            "placeholder": "Australia/Sydney",
+            "helpText": "The automations run on this practice's local time: inbox and diary checks from 7 AM, the morning brief at 7:30 and so on. Leave blank for Australia/Sydney."
           },
           {
             "id": "q_cancellation_window",
+            "type": "short_text",
             "label": "Cancellation window in hours, before a reschedule stops being auto-offered",
-            "placeholder": "24",
             "required": false,
-            "type": "short_text"
+            "placeholder": "24"
           },
           {
-            "entity": "user",
             "id": "q_reviewer",
+            "type": "lookup",
+            "entity": "user",
             "label": "Who reviews and approves drafts and diary changes for this practice?",
-            "required": true,
-            "type": "lookup"
+            "required": true
           },
           {
             "id": "q_review_group",
+            "type": "short_text",
             "label": "WorkQ group for reviews (optional)",
-            "maxLength": 120,
             "required": false,
-            "type": "short_text"
+            "maxLength": 120,
+            "helpText": "Review items go to this group if the reviewer above is no longer a workspace user. Type the group's name exactly as it appears in WorkQ."
           },
           {
             "id": "q_new_patient_appointment_type",
+            "type": "short_text",
             "label": "New-patient appointment type (exact name as it appears in Cliniko)",
-            "maxLength": 120,
             "required": false,
-            "type": "short_text"
+            "helpText": "Used to propose and book new-patient enquiries at the right appointment type. There's no reliable way to guess this automatically — appointment type names vary by practice. Leave blank if you're not using the New Enquiry automation yet.",
+            "maxLength": 120
           },
           {
             "id": "q_intake_form_template_id",
+            "type": "short_text",
             "label": "Intake form template ID in Cliniko",
             "required": false,
-            "type": "short_text"
+            "helpText": "The patient-form template Cliniko sends new patients before their first visit. There's no tool to look this up automatically — find it in Cliniko's own form template settings and paste the ID here. Leave blank if you're not using the New Enquiry automation yet."
           }
-        ],
-        "title": "Policy basics"
+        ]
       }
-    ],
-    "title": "Practice setup",
-    "version": 1
+    ]
   },
-  "title": "Practice setup"
+  "contentHash": "1a061267732244f0ba249323b5e3ecfea4653ed6757e51aeee4660387ab9913f"
 }

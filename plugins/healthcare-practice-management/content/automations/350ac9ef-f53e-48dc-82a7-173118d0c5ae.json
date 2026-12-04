@@ -1,5 +1,5 @@
 {
-  "contentHash": "679e9d0163ae9eab0ddd483a45b81cfe0cfbb9a0722295f2229c8047b0ee8e4e",
+  "contentHash": "e68015408eef488203a25729249da86db0514ddc45d0e9e5bc670ddb7bad23d5",
   "declaredScopes": [
     "ai:generate",
     "files:read",
@@ -11,7 +11,13 @@
     "connectors:m365-calendar",
     "connectors:google-workspace-calendar"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "f660cc88-e525-4b42-b3fb-a6f6537fb763",
+      "sourceId": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
+    }
+  ],
   "description": "Every 30 minutes, checks each configured practice's own calendar (Outlook or Google, per the practice's email provider) for new or moved events over the next 30 days, keeps a matching Cliniko unavailable block in sync, and checks for bookings that now clash. On a clash, drafts a reschedule offer and raises a WorkQ item with the same No-show follow-up approval form used by No-show Recovery — so sending it is handled by that automation's existing Apply no-show follow-up decision flow, not a new one.",
   "flowIr": {
     "description": "Every 30 minutes, checks each configured practice's own calendar (Outlook or Google, per the practice's email provider) for new or moved events over the next 30 days, keeps a matching Cliniko unavailable block in sync, and checks for bookings that now clash. On a clash, drafts a reschedule offer and raises a WorkQ item with the same No-show follow-up approval form used by No-show Recovery — so sending it is handled by that automation's existing Apply no-show follow-up decision flow, not a new one.",
@@ -75,7 +81,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "f450e837-2906-42be-903d-d7fed38b122e"
+            "value": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
           }
         ],
         "summary": "Syncs the matching Cliniko unavailable block and raises a reschedule-offer WorkQ item for any booking that now clashes.",
@@ -99,12 +105,13 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: Calendar guard",
   "originKey": "350ac9ef-f53e-48dc-82a7-173118d0c5ae",
-  "practiceRun": {
-    "intendedActions": [],
-    "version": 3
-  },
-  "tags": []
+  "tags": [
+    "healthcare-practice-management",
+    "calendar-guard",
+    "scheduling"
+  ]
 }

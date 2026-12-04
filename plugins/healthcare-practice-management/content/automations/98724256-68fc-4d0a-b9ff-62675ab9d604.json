@@ -1,5 +1,5 @@
 {
-  "contentHash": "ebf3f05e8405a707baa14a6c791df1af951204e23fa10af1a42ccc75c20590ad",
+  "contentHash": "d79416ddbcfe1a7a85a0330585a37d56e97b683fbd29cd8eba7f2ba9385c96c4",
   "declaredScopes": [
     "ai:generate",
     "files:read",
@@ -8,7 +8,13 @@
     "connectors:cliniko-scheduling",
     "connectors:cliniko-patients"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "f660cc88-e525-4b42-b3fb-a6f6537fb763",
+      "sourceId": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
+    }
+  ],
   "description": "Every 30 minutes, checks Cliniko for newly-marked Did Not Arrive appointments across every configured practice, drafts a courteous follow-up with real open times and the practice's cancellation policy, and raises a WorkQ item with the No-show follow-up approval form attached. Nothing is sent until that item is approved.",
   "flowIr": {
     "description": "Every 30 minutes, checks Cliniko for newly-marked Did Not Arrive appointments across every configured practice, drafts a courteous follow-up with real open times and the practice's cancellation policy, and raises a WorkQ item with the No-show follow-up approval form attached. Nothing is sent until that item is approved.",
@@ -72,7 +78,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "f450e837-2906-42be-903d-d7fed38b122e"
+            "value": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
           }
         ],
         "summary": "Drafts the follow-up and raises a WorkQ item with the approval form attached.",
@@ -96,18 +102,13 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: Detect no-show, draft follow-up",
   "originKey": "98724256-68fc-4d0a-b9ff-62675ab9d604",
-  "practiceRun": {
-    "intendedActions": [
-      {
-        "method": "invoke",
-        "ns": "connectors",
-        "summary": "connectors.invoke — list_individual_appointments"
-      }
-    ],
-    "version": 3
-  },
-  "tags": []
+  "tags": [
+    "healthcare-practice-management",
+    "no-show-recovery",
+    "scheduling"
+  ]
 }
