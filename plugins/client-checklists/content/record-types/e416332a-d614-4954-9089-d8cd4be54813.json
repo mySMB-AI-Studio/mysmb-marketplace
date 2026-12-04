@@ -1,10 +1,11 @@
 {
-  "contentHash": "3fa443be1d77f6bd5e352383621f43e0a338769fb9d8adfe0c5fdfba115b816c",
+  "contentHash": "9ea06da80f4c3660a705878b3e83ffa7d071196bdfc776433fd24eb2e6d9c488",
   "definition": {
     "color": null,
     "description": "One row per task in a client's copy of a master checklist: every master step, plus tasks added for this client. The stage records what was decided; removing a task needs a reason, and removing a required task needs the approver.",
     "fields": [
       {
+        "groupLabel": null,
         "key": "task_name",
         "kind": "text",
         "label": "Task",
@@ -55,11 +56,13 @@
             }
           ]
         },
+        "groupLabel": null,
         "key": "status",
         "kind": "pipeline",
         "label": "Status",
         "position": 1,
         "promoted": "stage",
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": true
@@ -70,6 +73,7 @@
           "onTargetDelete": "unlink",
           "target": "record:client_checklist"
         },
+        "groupLabel": null,
         "key": "checklist",
         "kind": "relation",
         "label": "Client checklist",
@@ -85,10 +89,12 @@
           "onTargetDelete": "unlink",
           "target": "client"
         },
+        "groupLabel": null,
         "key": "client",
         "kind": "relation",
         "label": "Client",
         "position": 3,
+        "required": false,
         "searchable": true,
         "showInDetail": true,
         "showInList": true
@@ -97,10 +103,12 @@
         "config": {
           "helpText": "From the master: a step tagged 'required' (or with [required] in its text)."
         },
+        "groupLabel": null,
         "key": "required_task",
         "kind": "boolean",
         "label": "Required",
         "position": 4,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": true
@@ -109,10 +117,12 @@
         "config": {
           "helpText": "Why this task is removed for this client. Required to remove a task."
         },
+        "groupLabel": null,
         "key": "reason",
         "kind": "long_text",
         "label": "Reason",
         "position": 5,
+        "required": false,
         "rules": [
           {
             "kind": "required_when",
@@ -136,6 +146,7 @@
         "kind": "text",
         "label": "Task name for this client",
         "position": 6,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -149,6 +160,7 @@
         "kind": "number",
         "label": "Due (days after the period starts)",
         "position": 7,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -159,6 +171,7 @@
         "kind": "user",
         "label": "Assign to",
         "position": 8,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -169,6 +182,7 @@
         "kind": "text",
         "label": "Task in the master",
         "position": 9,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -179,6 +193,7 @@
         "kind": "text",
         "label": "Master step ID",
         "position": 10,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -192,6 +207,7 @@
         "kind": "number",
         "label": "Order",
         "position": 11,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
@@ -221,6 +237,7 @@
         "kind": "text",
         "label": "Approval WorkQ item",
         "position": 13,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
