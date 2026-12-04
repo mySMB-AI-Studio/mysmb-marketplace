@@ -6,7 +6,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
 
-- **Automations:** Daily feedback digest (installed as Draft — publish in the installing workspace)
+- **Automations:** Daily feedback digest, Feedback: close as noted, Feedback: mark for follow-up, Feedback: escalate to the team (installed as Draft — publish in the installing workspace)
 - **Activity templates:** Feedback follow-up
 - **Forms:** Follow-up outcome
 - **Custom tables:** Customer feedback (review and publish during extension setup)
@@ -15,6 +15,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 - **Processes:** Triage customer feedback
 - **Evaluations:** Triage customer feedback: release gate
 - **Agent views:** Overview, Setup pages
+- **Menu section:** Feedback Triage Desk (its pages and tables are added to the sidebar under it on install)
 - **Reports:** Feedback follow-up activity (templates — "Use this report" copies one into the workspace)
 - **Skills:** 1
 - **Agents:** 1
