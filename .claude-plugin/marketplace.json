@@ -3963,6 +3963,7 @@
         "automations": [],
         "capabilities": [
           "content/capabilities/9f574b80-1c37-4b14-8f08-18a2d8b0ca21.json",
+          "content/capabilities/a4254f3d-7531-4c9c-9519-6fca532dae1e.json",
           "content/capabilities/7b1f198b-2322-41fe-8bf9-c922c666fea9.json",
           "content/capabilities/f19e03a8-941b-42bd-b478-aa64647ebdd1.json"
         ],
@@ -3985,14 +3986,21 @@
             "Xero's leave application reflects what was actually agreed, not what was asked for",
             "Unclear or ambiguous replies are flagged for a person, never guessed at"
           ],
-          "processes": [],
-          "requiredCapabilities": [],
+          "processes": [
+            "interpret-leave-reply"
+          ],
+          "requiredCapabilities": [
+            "xero.employee.list",
+            "xero.employee.read",
+            "xero.leave.read",
+            "xero.leave.create"
+          ],
           "role": "Payroll officer"
         }
       },
       "name": "leave-reply-interpreter",
       "tags": [],
-      "version": "0.0.3",
+      "version": "1.0.4",
       "displayName": "Leave Reply Interpreter",
       "source": "./plugins/leave-reply-interpreter"
     },
