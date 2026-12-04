@@ -6,7 +6,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
 
-- **Automations:** Bookkeeping AP: Read bill emails (Outlook), Bookkeeping AP: Attach bill PDFs in Xero, Bookkeeping AP: Read bill emails (Hotmail), Bookkeeping AP: Read bill emails (Gmail), Bookkeeping AP: Find new bills in Xero (Hubdoc, Dext) (installed as Draft — publish in the installing workspace)
+- **Automations:** Bookkeeping AP: Read bill emails (Outlook), Bookkeeping AP: Read bill emails (Hotmail), Bookkeeping AP: Read bill emails (Gmail), Bookkeeping AP: Find new bills in Xero (Hubdoc, Dext), Bookkeeping AP: read Xero, Bookkeeping AP: build review sheet, Bookkeeping AP: send to internal review, Bookkeeping AP: approve in Xero, Bookkeeping AP: approve in Xero after internal review (installed as Draft — publish in the installing workspace)
 - **Custom tables:** AP bills (review and publish during extension setup)
 - **Fields on built-in tables:** Client AP settings (10 fields) (added on install; uninstalling keeps them and their data)
 - **Setup:** Bookkeeping AP setup (each person reviews their configuration and account bindings)
@@ -14,9 +14,16 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 - **Capabilities:** Correct and approve a bill in Xero, Create bill in Xero, Find Xero bills, Find Xero contacts, Read one Xero bill, Read Xero chart of accounts, Read Xero tax rates, Read Xero tracking categories
 - **Evaluations:** Enter a supplier bill: bills already in Xero, Enter a supplier bill: controls
 - **Agent views:** Setup
-- **MCP servers:** xero-accounting, m365-mail-read, hotmail-mail, google-workspace-gmail
-- **Skills:** 3
+- **MCP servers:** m365-mail-read, hotmail-mail, google-workspace-gmail
+- **Reports:** Creditors Report
+- **Skills:** 4
 - **Agents:** 1
+
+## Xero
+
+Bookkeeping AP reads and writes Xero only through the **Xero API** connector (`xero-api`), which ships in the Xero Official extension. Install Xero Official and connect Xero API with a login that can see your clients' organisations. Setup asks for that account as the one Bookkeeping AP's Xero capabilities run with. The agent itself has no Xero connector: a job reads Xero through the 'read Xero' tool, and only the approval tools change Xero, after a person's yes. No Xero Accounting connection is used (4 Dec 2026).
+
+Attaching the bill PDF to bills created from email is paused until API connectors can upload files. The PDF stays on the AP bill row.
 
 ## Configuration
 
