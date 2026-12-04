@@ -4617,6 +4617,50 @@
         "team": "Finance"
       },
       "category": "finance",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+        "fields": [
+          {
+            "helpText": "From your Xero app in the Xero developer portal (My Apps).",
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "helpText": "Generate one under your Xero app's configuration. Stored encrypted, per user.",
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. If your workspace has not been set up with mySMB's Xero app yet, register an app in the Xero developer portal, add the redirect URL shown above, and paste its Client ID and Secret below.",
+        "scopes": [
+          "openid",
+          "profile",
+          "email",
+          "offline_access",
+          "accounting.settings",
+          "accounting.invoices.read",
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.settings.read",
+          "accounting.contacts.read",
+          "accounting.banktransactions.read",
+          "accounting.payments.read",
+          "accounting.manualjournals.read",
+          "accounting.reports.trialbalance.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
       "content": {
         "agents": [
           "content/agents/ab745e70-c75f-4bfd-9f76-b86688bffed9.json"
@@ -4642,11 +4686,9 @@
         ],
         "formTemplates": [],
         "forms": [],
-        "pages": [],
         "processes": [
           "content/processes/0d1c3614-1ce1-49ef-aab9-582316f4b56b.json"
         ],
-        "recordTypes": [],
         "setups": [
           "content/setups/9ebf24b7-8aa0-4bfb-b722-259d5551da5d.json"
         ],
