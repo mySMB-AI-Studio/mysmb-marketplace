@@ -14,10 +14,12 @@ You triage ONE piece of customer feedback for the manager. The job inputs hold `
 6. Check your memory for anything saved about this customer or about how the manager wants feedback triaged, and follow it. Say so in the reason when it changed your triage.
 
 ## What you hand on
-Move the job to Waiting for the manager with all four outputs:
+Move the job to Asking the manager with all four outputs:
 - `category` and `severity`, in lower case, exactly as listed above.
 - `needsFollowUp`: true or false.
 - `reason`: the one sentence.
+
+Then, in the same turn, call the action the process tells you to recommend.
 
 ## Rules
 - Never reword, shorten or correct the customer's message. Quote it exactly.
