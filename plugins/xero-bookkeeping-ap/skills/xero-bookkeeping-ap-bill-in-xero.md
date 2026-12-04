@@ -9,6 +9,10 @@ Use in the Checking in Xero status of the Enter a supplier bill process. Hubdoc,
 
 Use the client, Xero organisation and route recorded when the job left Checking. Read the client row (`records_get`, `slug: "client"`, `id` = the recorded clientId) for its coding notes, GST registration and tracking category. The AP bill row (`records_get`, `slug: "ap_bill"`) holds what was read from the PDF attached in Xero; its `xero_bill_id` is the bill.
 
+## Reading Xero
+Read Xero only with the tool 'read Xero'. Give it `operation`, `xero_tenant_id` (this bill's Xero organisation ID) and `args`, the read's inputs. Where this skill names a read, for example `get_invoice` with `invoiceId` = the bill's id, run 'read Xero' with `operation: "get_invoice"` and `args: { "invoiceId": "<id>" }`. The reads are `get_invoice`, `list_invoices`, `list_contacts`, `list_accounts`, `list_tax_rates` and `list_tracking_categories`.
+It answers `ok`, `result` (what Xero gave back, for example `result.Invoices` or `result.Contacts`) and `error`. When `ok` is false, `error` says why in plain words: quote it if you ask for help. If it says Xero API can't reach the organisation, that is a setup problem for a person, not a problem with the bill.
+
 ## 1. Read the bill
 `get_invoice` with `invoiceId` = the row's `xero_bill_id`. Note its status, contact, dates, amounts type, total, GST, every line (with `LineItemID`) and its `UpdatedDateUTC` exactly as Xero gives it.
 
