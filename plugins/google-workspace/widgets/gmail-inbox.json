@@ -1,7 +1,7 @@
 {
   "id": "google-workspace-gmail-inbox",
   "title": "Gmail Inbox",
-  "description": "Recent Gmail messages grouped by sender and day, with unread/attachment/alert tabs. Repeat notifications from the same sender on the same day (e.g. security alerts) collapse into one row with a count. Click a row to open its thread in Gmail.",
+  "description": "Recent Gmail messages from your Primary inbox tab, matching what you see in Gmail. Pick All inbox to include Promotions, Social and Updates. Messages are grouped by sender and day, with unread/attachment/alert tabs. Repeat notifications from the same sender on the same day (e.g. security alerts) collapse into one row with a count. Click a row to open its thread in Gmail.",
   "category": "productivity",
   "tags": [
     "google",
@@ -19,7 +19,8 @@
     "mail",
     "google",
     "alerts",
-    "attachments"
+    "attachments",
+    "primary"
   ],
   "connectorsUsed": [
     "google-workspace-gmail"
@@ -44,7 +45,7 @@
     "mcp": "google-workspace-gmail",
     "tool": "list_messages",
     "params": {
-      "labelIds": ["INBOX"],
+      "labelIds": ["INBOX", "CATEGORY_PERSONAL"],
       "maxResults": 20
     }
   },
@@ -94,12 +95,22 @@
         "type": "Header",
         "children": [
           "headerStack"
-        ]
+        ],
+        "watch": {
+          "/_fetchedAt/google-workspace-gmail.list_messages": [
+            { "action": "setState", "params": { "statePath": "/ui/gmailInboxView", "value": "primary" } }
+          ]
+        }
       },
       "headerStack": {
         "type": "Stack",
         "props": {
           "gap": "sm"
+        },
+        "watch": {
+          "/_fetchedAt/google-workspace-gmail.list_messages": [
+            { "action": "setState", "params": { "statePath": "/_errors/google-workspace-gmail.list_messages", "value": "" } }
+          ]
         },
         "children": [
           "titleRow",
@@ -110,12 +121,58 @@
         "type": "Row",
         "props": {
           "gap": "sm",
+          "align": "center",
+          "justify": "between"
+        },
+        "children": [
+          "titleGroup",
+          "viewPicker"
+        ]
+      },
+      "titleGroup": {
+        "type": "Row",
+        "props": {
+          "gap": "sm",
           "align": "center"
         },
         "children": [
           "titleIcon",
           "titleStack"
         ]
+      },
+      "viewPicker": {
+        "type": "Stack",
+        "props": {
+          "gap": "none"
+        },
+        "children": [
+          "viewSelect"
+        ]
+      },
+      "viewSelect": {
+        "type": "Select",
+        "props": {
+          "value": { "$bindState": "/ui/gmailInboxView" },
+          "options": [
+            { "value": "primary", "label": "Primary" },
+            { "value": "all", "label": "All inbox" }
+          ],
+          "ariaLabel": "Which Gmail inbox to show",
+          "size": "sm"
+        },
+        "on": {
+          "change": {
+            "action": "google-workspace-gmail.list_messages",
+            "params": {
+              "labelIds": {
+                "$cond": { "$state": "/ui/gmailInboxView", "eq": "all" },
+                "$then": ["INBOX"],
+                "$else": ["INBOX", "CATEGORY_PERSONAL"]
+              },
+              "maxResults": 20
+            }
+          }
+        }
       },
       "titleIcon": {
         "type": "Icon",
@@ -322,9 +379,23 @@
         "type": "Body",
         "children": [
           "loading",
+          "loadError",
           "empty",
           "content"
         ]
+      },
+      "loadError": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load this view from Gmail: ${/_errors/google-workspace-gmail.list_messages}. Try again, or refresh the tile." },
+          "tone": "destructive"
+        },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/google-workspace-gmail.list_messages", "not": true },
+            { "$state": "/_errors/google-workspace-gmail.list_messages" }
+          ]
+        }
       },
       "loading": {
         "type": "Stack",
@@ -348,12 +419,20 @@
       "empty": {
         "type": "Empty",
         "props": {
-          "message": "No messages in your inbox."
+          "message": {
+            "$cond": { "$state": "/ui/gmailInboxView", "eq": "all" },
+            "$then": "No messages in your inbox.",
+            "$else": "No messages in your Primary tab."
+          }
         },
         "visible": {
           "$and": [
             {
               "$state": "/_loading/google-workspace-gmail.list_messages",
+              "not": true
+            },
+            {
+              "$state": "/_errors/google-workspace-gmail.list_messages",
               "not": true
             },
             {
@@ -369,8 +448,10 @@
           "gap": "md"
         },
         "visible": {
-          "$state": "/_loading/google-workspace-gmail.list_messages",
-          "not": true
+          "$and": [
+            { "$state": "/_loading/google-workspace-gmail.list_messages", "not": true },
+            { "$state": "/_errors/google-workspace-gmail.list_messages", "not": true }
+          ]
         },
         "children": [
           "list",
