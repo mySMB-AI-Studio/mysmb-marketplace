@@ -1,5 +1,5 @@
 {
-  "contentHash": "9ea06da80f4c3660a705878b3e83ffa7d071196bdfc776433fd24eb2e6d9c488",
+  "contentHash": "010ae8644e957c2186e950aa00c1de1cde2c226c9fd2a2caed7622b994cda4b2",
   "definition": {
     "color": null,
     "description": "One row per task in a client's copy of a master checklist: every master step, plus tasks added for this client. The stage records what was decided; removing a task needs a reason, and removing a required task needs the approver.",
@@ -241,6 +241,36 @@
         "searchable": false,
         "showInDetail": true,
         "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Keep, change or remove this task for this client. Removing needs a Reason; removing a required task needs the approver.",
+          "options": [
+            {
+              "key": "keep",
+              "label": "Keep"
+            },
+            {
+              "key": "change",
+              "label": "Change for this client"
+            },
+            {
+              "key": "remove",
+              "label": "Remove"
+            },
+            {
+              "key": "request_removal",
+              "label": "Request removal"
+            }
+          ]
+        },
+        "key": "decision",
+        "kind": "select",
+        "label": "Decision for this client",
+        "position": 14,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
       }
     ],
     "icon": "list-todo",
