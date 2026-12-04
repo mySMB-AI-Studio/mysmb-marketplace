@@ -1,0 +1,84 @@
+{
+  "contentHash": "967c1ffe85efa55be7941b4829c491775cd4e92ebc717ffed22521fbf94af496",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order",
+          "page": "page",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "payroll.employees.read"
+        ],
+        "server": "xero-payroll-au",
+        "tool": "list_employees"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "where": {
+          "description": "Xero filter expression, e.g. FirstName==\"Jordan\"&&LastName==\"Lee\".",
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "key": "xero.employee.list",
+    "kind": "capability",
+    "originKey": "a4254f3d-7531-4c9c-9519-6fca532dae1e",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Employees": {
+          "items": {
+            "properties": {
+              "EmployeeID": {
+                "type": "string"
+              },
+              "FirstName": {
+                "type": "string"
+              },
+              "LastName": {
+                "type": "string"
+              },
+              "Status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "Employees"
+      ],
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-payroll-au"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Find Xero Payroll AU employees"
+  },
+  "kind": "capability",
+  "name": "Find Xero Payroll AU employees",
+  "originKey": "a4254f3d-7531-4c9c-9519-6fca532dae1e"
+}
