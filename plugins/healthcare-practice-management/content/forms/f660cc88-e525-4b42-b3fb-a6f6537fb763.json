@@ -1,37 +1,36 @@
 {
+  "contentHash": "131071f61eaeca33d3042c2c2bac5adf389f5496862202b61a570dce6abbf8a6",
   "kind": "form",
   "originKey": "f660cc88-e525-4b42-b3fb-a6f6537fb763",
-  "title": "Patient message approval",
   "schema": {
-    "version": 1,
-    "title": "Patient message approval",
     "description": "The Practice Manager Agent has drafted a patient-facing message (a follow-up, a reschedule offer, or similar). Nothing is sent until this is approved.",
     "sections": [
       {
         "id": "decision",
-        "title": "Decision",
         "questions": [
           {
             "id": "q_decision",
-            "type": "single_choice",
             "label": "What should happen with this draft?",
-            "required": true,
             "options": [
               "Send as drafted",
               "Edit and send",
               "Don't send"
-            ]
+            ],
+            "required": true,
+            "type": "single_choice"
           },
           {
             "id": "q_edited_message",
-            "type": "long_text",
             "label": "Edited message",
             "required": false,
-            "helpText": "Only used when you chose \"Edit and send\" above. Replaces the drafted message body."
+            "type": "long_text"
           }
-        ]
+        ],
+        "title": "Decision"
       }
-    ]
+    ],
+    "title": "Patient message approval",
+    "version": 1
   },
-  "contentHash": "a6931d77415698a941de60ace2640d776c5ec5ec276a180d85e29b00cb265953"
+  "title": "Patient message approval"
 }

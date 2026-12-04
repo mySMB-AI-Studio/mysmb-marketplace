@@ -16,12 +16,9 @@ This is the foundation step of a larger build (agent + connectors). Automations 
 
 ## Configuration
 
-No configuration variables are set by this extension itself.
-
-**Requires**, already installed and connected on the workspace:
-- The five Cliniko extensions (`cliniko-scheduling`, `cliniko-patients`, `cliniko-clinical`, `cliniko-billing`, `cliniko-practice`), connected with the practice's `CLINIKO_API_KEY` (one personal API key per Cliniko user — a clinic-owned Cliniko account needs the owner's approval and its own dedicated key, per Cliniko's one-key-per-user model).
-- The **Microsoft 365** extension (Outlook) and/or the **Google Workspace** extension (Gmail), matching the practice's actual email platform. Gmail send is production-only today — see the note below.
-- The **Xero Accounting** extension, connected as the person who owns invoice and payment data for this practice.
+| Variable | Used by |
+|---|---|
+| `CLINIKO_API_KEY` | `cliniko-billing` MCP server, `cliniko-clinical` MCP server, `cliniko-patients` MCP server, `cliniko-practice` MCP server, `cliniko-scheduling` MCP server |
 
 ## Known platform gaps that shape later steps
 

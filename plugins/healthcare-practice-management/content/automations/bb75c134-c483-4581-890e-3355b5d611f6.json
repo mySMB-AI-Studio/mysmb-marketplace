@@ -1,17 +1,12 @@
 {
+  "contentHash": "a0927247f0e3f34dfd7f9cff70fccd9b2f44b75574d5209dd1b89c77f3da90ca",
   "declaredScopes": [
     "files:read",
     "workq:write",
     "connectors:cliniko-scheduling",
     "connectors:m365-mail-send"
   ],
-  "dependencies": [
-    {
-      "entityKind": "form",
-      "originKey": "f660cc88-e525-4b42-b3fb-a6f6537fb763",
-      "sourceId": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
-    }
-  ],
+  "dependencies": [],
   "description": "Applies the reviewer's decision on a No-show follow-up approval form: sends the (possibly edited) message through the practice's own email provider, or leaves the item open with instructions when that provider can't send yet. On a successful send, checks the patient's no-show history and flags the practitioner if this is a repeat (2+ in the same history).",
   "flowIr": {
     "description": "Applies the reviewer's decision on a No-show follow-up approval form: sends the (possibly edited) message through the practice's own email provider, or leaves the item open with instructions when that provider can't send yet. On a successful send, checks the patient's no-show history and flags the practitioner if this is a repeat (2+ in the same history).",
@@ -57,23 +52,21 @@
     ],
     "triggers": [
       {
-        "kind": "event",
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "f660cc88-e525-4b42-b3fb-a6f6537fb763"
-        }
+          "form_id": "f450e837-2906-42be-903d-d7fed38b122e"
+        },
+        "kind": "event"
       }
     ]
   },
   "kind": "automation",
-  "knowledgeFiles": [],
   "level": "org",
   "name": "Healthcare Practice Management: Apply no-show follow-up decision",
   "originKey": "bb75c134-c483-4581-890e-3355b5d611f6",
-  "tags": [
-    "healthcare-practice-management",
-    "no-show-recovery",
-    "scheduling"
-  ],
-  "contentHash": "6d6b95f7af765a73ee14c9ae687ead6d2912a847fa1c22589ddf171b21ef3984"
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
 }
