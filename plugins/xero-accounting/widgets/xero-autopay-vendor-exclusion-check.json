@@ -1,11 +1,11 @@
 {
   "id": "xero-autopay-vendor-exclusion-check",
   "title": "Autopay Vendor Exclusion Check",
-  "description": "Flags which Xero repeating-bill vendors are fully automated (AUTHORISED repeating invoices that post without a human touching them — effectively 'autopay') versus still requiring manual approval each cycle (DRAFT repeating invoices). AUTHORISED vendors are 'Excluded from Check' — an automated routine bill review doesn't need to re-examine them every cycle. DRAFT vendors are flagged 'Needs Review' since a person has to approve each generated bill. 'New Exclusions' counts AUTHORISED vendors whose repeating schedule started in roughly the last 40 days — the closest real proxy available, since Xero's RepeatingInvoice object has no 'date authorised' field. Live-wired to xero-accounting: list_repeating_invoices (ACCPAY only) fires on mount, fans out to get_organisation for the real deep-link ShortCode, and analyze_autopay_exclusions computes the stats and detail rows.",
+  "description": "Flags which Xero repeating-bill vendors are fully automated (AUTHORISED repeating invoices that post without a human touching them — effectively 'autopay') versus still requiring manual approval each cycle (DRAFT repeating invoices). AUTHORISED vendors are 'Excluded from Check' — an automated routine bill review doesn't need to re-examine them every cycle. DRAFT vendors are flagged 'Needs Review' since a person has to approve each generated bill. 'New Exclusions' counts AUTHORISED vendors whose repeating schedule started in roughly the last 40 days — the closest real proxy available, since Xero's RepeatingInvoice object has no 'date authorised' field. Live-wired to the Xero API connector (xero-api): list_repeating_invoices (ACCPAY only) fires on mount, fans out to get_organisation for the real deep-link ShortCode, and analyze_autopay_exclusions computes the stats and detail rows.",
   "category": "finance",
   "tags": ["xero", "autopay", "repeating", "vendors", "exclusions", "compliance"],
   "keywords": ["autopay", "vendor", "exclusion", "repeating invoice", "needs review", "excluded", "xero"],
-  "connectorsUsed": ["xero-accounting"],
+  "connectorsUsed": ["xero-api"],
   "popularity": 0,
   "brandColor": "#2F6FED",
   "sizing": {
@@ -14,7 +14,7 @@
     "max":       { "colSpan": 12, "rowSpan": 10 }
   },
   "dataProvider": {
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "tool": "list_repeating_invoices",
     "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
   },
@@ -27,8 +27,8 @@
         "props": {},
         "children": ["headerRow", "div0", "body"],
         "watch": {
-          "/xero-accounting/list_repeating_invoices/RepeatingInvoices": [
-            { "action": "xero-accounting.get_organisation", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } },
+          "/xero-api/list_repeating_invoices/RepeatingInvoices": [
+            { "action": "xero-api.get_organisation", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } },
             {
               "action": "setState",
               "params": {
@@ -36,23 +36,23 @@
                 "value": {
                   "$computed": "xero-accounting_analyze_autopay_exclusions",
                   "args": {
-                    "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                    "organisation": { "$state": "/xero-accounting/get_organisation" },
+                    "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                    "organisation": { "$state": "/xero-api/get_organisation" },
                     "filter": { "$state": "/ui/autopay/filter" }
                   }
                 }
               }
             }
           ],
-          "/xero-accounting/get_organisation": {
+          "/xero-api/get_organisation": {
             "action": "setState",
             "params": {
               "statePath": "/ui/autopay",
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" }
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" }
                 }
               }
             }
@@ -76,8 +76,8 @@
         "children": ["sk1", "sk2", "sk3"],
         "visible": {
           "$or": [
-            { "$state": "/_loading/xero-accounting.list_repeating_invoices" },
-            { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices", "not": true }
+            { "$state": "/_loading/xero-api.list_repeating_invoices" },
+            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices", "not": true }
           ]
         }
       },
@@ -90,8 +90,8 @@
         "props": { "message": "No repeating bills found — nothing to check for autopay exclusions." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-accounting.list_repeating_invoices", "not": true },
-            { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
+            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
+            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
             { "$state": "/ui/autopay/vendorCount", "not": true }
           ]
         }
@@ -103,8 +103,8 @@
         "children": ["statGrid", "div1", "sectionHeadingRow", "tableBox", "div2", "footerRow"],
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-accounting.list_repeating_invoices", "not": true },
-            { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
+            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
+            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
             { "$state": "/ui/autopay/vendorCount" }
           ]
         }
@@ -126,8 +126,8 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" },
                   "filter": ""
                 }
               }
@@ -154,8 +154,8 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" },
                   "filter": "excluded"
                 }
               }
@@ -182,8 +182,8 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" },
                   "filter": "new"
                 }
               }
@@ -210,8 +210,8 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" },
                   "filter": "needsReview"
                 }
               }
@@ -241,8 +241,8 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
+                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
+                  "organisation": { "$state": "/xero-api/get_organisation" },
                   "filter": ""
                 }
               }
@@ -304,13 +304,13 @@
       "rescanBtn": {
         "type": "Button",
         "props": { "label": "Rescan Data", "variant": "primary", "tone": "success", "size": "sm", "leadingIcon": "RotateCw" },
-        "on": { "click": { "action": "xero-accounting.list_repeating_invoices", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } } }
+        "on": { "click": { "action": "xero-api.list_repeating_invoices", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } } }
       },
 
       "lastScannedScanning": {
         "type": "Caption",
         "props": { "text": "Scanning…", "tone": "accent" },
-        "visible": { "$state": "/_loading/xero-accounting.list_repeating_invoices" }
+        "visible": { "$state": "/_loading/xero-api.list_repeating_invoices" }
       },
       "lastScannedDone": {
         "type": "Caption",
@@ -320,7 +320,7 @@
         },
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-accounting.list_repeating_invoices", "not": true },
+            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
             { "$state": "/ui/autopay/scannedAt" }
           ]
         }

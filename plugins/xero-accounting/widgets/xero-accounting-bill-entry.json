@@ -1,11 +1,11 @@
 {
   "id": "xero-accounting-bill-entry",
   "title": "Bill Entry",
-  "description": "Record a new supplier bill as a Xero draft — pick the supplier, date, and line items (account + tax rate per line), with inline validation before it can be submitted. Always creates the bill as DRAFT in Xero; nothing is authorised or paid from here. Never resolves its own xero_tenant_id — relies on the dashboard's org switcher to inject the correct tenant, same as every other xero-accounting tile.",
+  "description": "Record a new supplier bill as a Xero draft — pick the supplier, date, and line items (account + tax rate per line), with inline validation before it can be submitted. Always creates the bill as DRAFT in Xero; nothing is authorised or paid from here. Never resolves its own xero_tenant_id — relies on the dashboard's org switcher to inject the correct tenant, same as every other Xero tile.",
   "category": "accounting",
   "tags": ["xero", "accounting", "bills", "accounts-payable", "data-entry"],
   "keywords": ["bill entry", "record bill", "draft bill", "create bill", "accounts payable", "xero", "supplier bill"],
-  "connectorsUsed": ["xero-accounting"],
+  "connectorsUsed": ["xero-api"],
   "popularity": 0,
   "sizing": {
     "preferred": { "colSpan": 8, "rowSpan": 10 },
@@ -14,7 +14,7 @@
   },
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "tool": "list_contacts",
     "params": { "where": "ContactStatus==\"ACTIVE\"&&IsSupplier==true", "order": "Name" }
   },
@@ -26,7 +26,7 @@
         "props": {},
         "children": ["header", "divider1", "body", "divider2", "footer"],
         "watch": {
-          "/xero-accounting/list_contacts/Contacts": [
+          "/xero-api/list_contacts/Contacts": [
             {
               "action": "setState",
               "params": {
@@ -34,7 +34,7 @@
                 "value": {
                   "$computed": "to_options",
                   "args": {
-                    "value": { "$state": "/xero-accounting/list_contacts/Contacts" },
+                    "value": { "$state": "/xero-api/list_contacts/Contacts" },
                     "valueField": "ContactID",
                     "labelField": "Name"
                   }
@@ -43,9 +43,9 @@
             }
           ],
           "/ui/contactOptions": [
-            { "action": "xero-accounting.list_accounts", "params": { "where": "Status==\"ACTIVE\"" } }
+            { "action": "xero-api.list_accounts", "params": { "where": "Status==\"ACTIVE\"" } }
           ],
-          "/xero-accounting/list_accounts/Accounts": [
+          "/xero-api/list_accounts/Accounts": [
             {
               "action": "setState",
               "params": {
@@ -53,7 +53,7 @@
                 "value": {
                   "$computed": "to_options",
                   "args": {
-                    "value": { "$state": "/xero-accounting/list_accounts/Accounts" },
+                    "value": { "$state": "/xero-api/list_accounts/Accounts" },
                     "valueField": "Code",
                     "labelField": "Name"
                   }
@@ -62,9 +62,9 @@
             }
           ],
           "/ui/accountOptions": [
-            { "action": "xero-accounting.list_tax_rates", "params": {} }
+            { "action": "xero-api.list_tax_rates", "params": {} }
           ],
-          "/xero-accounting/list_tax_rates/TaxRates": [
+          "/xero-api/list_tax_rates/TaxRates": [
             {
               "action": "setState",
               "params": {
@@ -72,7 +72,7 @@
                 "value": {
                   "$computed": "to_options",
                   "args": {
-                    "value": { "$state": "/xero-accounting/list_tax_rates/TaxRates" },
+                    "value": { "$state": "/xero-api/list_tax_rates/TaxRates" },
                     "valueField": "TaxType",
                     "labelField": "Name"
                   }
@@ -87,7 +87,7 @@
                 "statePath": "/ui/taxRateByType",
                 "value": {
                   "$computed": "xero-accounting_bill_entry_tax_rate_lookup",
-                  "args": { "taxRates": { "$state": "/xero-accounting/list_tax_rates/TaxRates" } }
+                  "args": { "taxRates": { "$state": "/xero-api/list_tax_rates/TaxRates" } }
                 }
               }
             }
@@ -100,17 +100,17 @@
                 "value": {
                   "$computed": "xero-accounting_bill_entry_supplier_balances",
                   "args": {
-                    "contacts": { "$state": "/xero-accounting/list_contacts/Contacts" },
+                    "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
                     "contactId": { "$state": "/ui/form/contactId" }
                   }
                 }
               }
             }
           ],
-          "/xero-accounting/create_invoice/Invoices": [
+          "/xero-api/create_invoice/Invoices": [
             {
               "action": "setState",
-              "params": { "statePath": "/ui/lastCreatedInvoiceId", "value": { "$state": "/xero-accounting/create_invoice/Invoices/0/InvoiceID" } }
+              "params": { "statePath": "/ui/lastCreatedInvoiceId", "value": { "$state": "/xero-api/create_invoice/Invoices/0/InvoiceID" } }
             }
           ],
           "/ui/lastCreatedInvoiceId": [
@@ -158,10 +158,10 @@
       "errorBanner": {
         "type": "Caption",
         "props": {
-          "text": { "$template": "Couldn't create the bill: ${/_errors/xero-accounting.create_invoice}" },
+          "text": { "$template": "Couldn't create the bill: ${/_errors/xero-api.create_invoice}" },
           "tone": "destructive"
         },
-        "visible": { "$state": "/_errors/xero-accounting.create_invoice" }
+        "visible": { "$state": "/_errors/xero-api.create_invoice" }
       },
 
       "formStack": { "type": "Stack", "props": { "gap": "sm" }, "children": ["supplierRow", "supplierBalanceRow", "datesRow", "referenceRow", "lineItemsSection", "totalsRow", "validationRow", "submitRow"] },
@@ -435,7 +435,7 @@
         },
         "on": {
           "click": {
-            "action": "xero-accounting.create_invoice",
+            "action": "xero-api.create_invoice",
             "params": {
               "invoice": {
                 "$computed": "xero-accounting_bill_entry_build_payload",

@@ -1,18 +1,18 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "Date DESC",
       "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
     },
     "tool": "list_invoices"
   },
-  "description": "Flags Xero invoices and bills that are Voided, Deleted, or stuck in Draft for more than 30 days — all of which sit outside standard P&L reporting. Live-wired to xero-accounting: list_invoices fires on mount, and analyze_excluded_documents computes the hero total + total value, a 3-way exact-count split bar (Voided / Deleted / Stale draft), and a most-recent-first detail list. Unlike the prior 5-check Exclusion Check design, all three signals here are real Status/Date fields available at Xero's list-endpoint level — no per-line LineItems limitation applies to this check.",
+  "description": "Flags Xero invoices and bills that are Voided, Deleted, or stuck in Draft for more than 30 days — all of which sit outside standard P&L reporting. Live-wired to the Xero API connector (xero-api): list_invoices fires on mount, and analyze_excluded_documents computes the hero total + total value, a 3-way exact-count split bar (Voided / Deleted / Stale draft), and a most-recent-first detail list. Unlike the prior 5-check Exclusion Check design, all three signals here are real Status/Date fields available at Xero's list-endpoint level — no per-line LineItems limitation applies to this check.",
   "id": "xero-exclusion-check",
   "keywords": [
     "excluded",
@@ -82,7 +82,7 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_invoices/Invoices": {
+          "/xero-api/list_invoices/Invoices": {
             "action": "setState",
             "params": {
               "statePath": "/ui/exc",
@@ -90,7 +90,7 @@
                 "$computed": "xero-accounting_analyze_excluded_documents",
                 "args": {
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   }
                 }
               }
@@ -118,11 +118,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_invoices",
+              "$state": "/_loading/xero-api.list_invoices",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices"
+              "$state": "/xero-api/list_invoices/Invoices"
             },
             {
               "$state": "/ui/exc/totalCount"
@@ -255,11 +255,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_invoices",
+              "$state": "/_loading/xero-api.list_invoices",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices"
+              "$state": "/xero-api/list_invoices/Invoices"
             },
             {
               "$state": "/ui/exc/totalCount",
@@ -412,10 +412,10 @@
         "visible": {
           "$or": [
             {
-              "$state": "/_loading/xero-accounting.list_invoices"
+              "$state": "/_loading/xero-api.list_invoices"
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices",
+              "$state": "/xero-api/list_invoices/Invoices",
               "not": true
             }
           ]

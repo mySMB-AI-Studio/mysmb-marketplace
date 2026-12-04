@@ -5,7 +5,7 @@
   "category": "finance",
   "tags": ["xero", "contra", "offset", "clearing account", "accounts receivable", "accounts payable", "finance"],
   "keywords": ["contra", "offset", "net off", "clearing account", "customer and supplier", "accounts receivable", "accounts payable"],
-  "connectorsUsed": ["xero-accounting"],
+  "connectorsUsed": ["xero-api"],
   "popularity": 0,
   "sizing": {
     "preferred": { "colSpan": 7, "rowSpan": 9 },
@@ -14,7 +14,7 @@
   },
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "tool": "list_contacts",
     "params": { "where": "IsCustomer==true&&IsSupplier==true" }
   },
@@ -27,9 +27,9 @@
         "props": {},
         "children": ["header", "divider1", "summaryRow", "clearingBanner", "divider2", "body", "divider3", "footer", "infoOverlay", "confirmOverlay"],
         "watch": {
-          "/xero-accounting/list_contacts": [
+          "/xero-api/list_contacts": [
             {
-              "action": "xero-accounting.list_invoices",
+              "action": "xero-api.list_invoices",
               "params": { "where": "Status==\"AUTHORISED\"&&AmountDue>0", "order": "Date DESC", "page": 1 }
             }
           ]
@@ -41,8 +41,8 @@
         "props": {},
         "children": ["titleRow"],
         "watch": {
-          "/xero-accounting/list_contacts": [
-            { "action": "xero-accounting.list_accounts", "params": { "where": "EnablePaymentsToAccount==true" } }
+          "/xero-api/list_contacts": [
+            { "action": "xero-api.list_accounts", "params": { "where": "EnablePaymentsToAccount==true" } }
           ]
         }
       },
@@ -63,7 +63,7 @@
             "$computed": "fmt",
             "args": {
               "pattern": "Xero · {n} customer+supplier contacts",
-              "n": { "$computed": "count", "args": { "value": { "$state": "/xero-accounting/list_contacts/Contacts" } } }
+              "n": { "$computed": "count", "args": { "value": { "$state": "/xero-api/list_contacts/Contacts" } } }
             }
           }
         }
@@ -73,7 +73,7 @@
         "type": "Divider",
         "props": {},
         "watch": {
-          "/xero-accounting/list_invoices/Invoices": [
+          "/xero-api/list_invoices/Invoices": [
             {
               "action": "setState",
               "params": {
@@ -81,8 +81,8 @@
                 "value": {
                   "$computed": "xero-accounting_contra_opportunities",
                   "args": {
-                    "contacts": { "$state": "/xero-accounting/list_contacts/Contacts" },
-                    "invoices": { "$state": "/xero-accounting/list_invoices/Invoices" }
+                    "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
+                    "invoices": { "$state": "/xero-api/list_invoices/Invoices" }
                   }
                 }
               }
@@ -96,14 +96,14 @@
         "props": { "gap": "md" },
         "children": ["statOpportunities", "statOffsettable"],
         "watch": {
-          "/xero-accounting/list_accounts/Accounts": [
+          "/xero-api/list_accounts/Accounts": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/clearing",
                 "value": {
                   "$computed": "xero-accounting_find_clearing_account",
-                  "args": { "accounts": { "$state": "/xero-accounting/list_accounts/Accounts" } }
+                  "args": { "accounts": { "$state": "/xero-api/list_accounts/Accounts" } }
                 }
               }
             }
@@ -139,8 +139,8 @@
         "props": { "gap": "xs" },
         "children": ["clearingFoundCaption", "clearingMissingCaption", "clearingMissingSteps"],
         "watch": {
-          "/xero-accounting/list_contacts": [
-            { "action": "xero-accounting.get_organisation", "params": {} }
+          "/xero-api/list_contacts": [
+            { "action": "xero-api.get_organisation", "params": {} }
           ]
         }
       },
@@ -174,13 +174,13 @@
 
       "errorBannerContacts": {
         "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load contacts: ${/_errors/xero-accounting.list_contacts}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/xero-accounting.list_contacts" }
+        "props": { "text": { "$template": "Couldn't load contacts: ${/_errors/xero-api.list_contacts}" }, "tone": "destructive" },
+        "visible": { "$state": "/_errors/xero-api.list_contacts" }
       },
       "errorBannerInvoices": {
         "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load invoices/bills: ${/_errors/xero-accounting.list_invoices}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/xero-accounting.list_invoices" }
+        "props": { "text": { "$template": "Couldn't load invoices/bills: ${/_errors/xero-api.list_invoices}" }, "tone": "destructive" },
+        "visible": { "$state": "/_errors/xero-api.list_invoices" }
       },
 
       "emptyState": {
@@ -189,8 +189,8 @@
         "children": ["emptyIcon", "emptyText"],
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-accounting.list_contacts", "not": true },
-            { "$state": "/_loading/xero-accounting.list_invoices", "not": true },
+            { "$state": "/_loading/xero-api.list_contacts", "not": true },
+            { "$state": "/_loading/xero-api.list_invoices", "not": true },
             { "$state": "/ui/contra/rows/0", "not": true }
           ]
         }
@@ -229,7 +229,7 @@
               "url": {
                 "$computed": "xero-accounting_contra_document_link",
                 "args": {
-                  "shortCode": { "$state": "/xero-accounting/get_organisation/Organisations/0/ShortCode" },
+                  "shortCode": { "$state": "/xero-api/get_organisation/Organisations/0/ShortCode" },
                   "invoiceId": { "$item": "invoiceId" },
                   "type": "ACCREC"
                 }
@@ -259,7 +259,7 @@
               "url": {
                 "$computed": "xero-accounting_contra_document_link",
                 "args": {
-                  "shortCode": { "$state": "/xero-accounting/get_organisation/Organisations/0/ShortCode" },
+                  "shortCode": { "$state": "/xero-api/get_organisation/Organisations/0/ShortCode" },
                   "invoiceId": { "$item": "billId" },
                   "type": "ACCPAY"
                 }
@@ -326,7 +326,7 @@
         "props": { "label": "Refresh", "leadingIcon": "RefreshCw", "size": "sm", "tone": "info", "variant": "ghost" },
         "on": {
           "click": {
-            "action": "xero-accounting.list_contacts",
+            "action": "xero-api.list_contacts",
             "params": { "where": "IsCustomer==true&&IsSupplier==true" }
           }
         }
@@ -467,7 +467,7 @@
         "on": {
           "click": [
             {
-              "action": "xero-accounting.create_payment",
+              "action": "xero-api.create_payment",
               "params": {
                 "payment": {
                   "Invoice": { "InvoiceID": { "$state": "/ui/pendingContra/invoiceId" } },
@@ -479,7 +479,7 @@
               }
             },
             {
-              "action": "xero-accounting.create_payment",
+              "action": "xero-api.create_payment",
               "params": {
                 "payment": {
                   "Invoice": { "InvoiceID": { "$state": "/ui/pendingContra/billId" } },
