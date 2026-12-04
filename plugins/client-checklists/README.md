@@ -39,4 +39,7 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 
 ## Configuration
 
-No configuration variables are required.
+No configuration variables are required. After installing:
+
+1. Review and publish the two custom tables during extension setup.
+2. Publish both automations (they install as drafts).
