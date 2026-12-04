@@ -8,7 +8,7 @@ One run makes both. The balances are a one-page glance that most of a team can s
 
 ### Connectors
 
-- **xero-accounting** reads each bank account's balance today, its closing balance on the previous business day and the transactions in between, using `get_xero_bank_balance_difference`. Nothing is changed in Xero.
+- **xero-api** (Xero API, from the Xero Official extension) reads each bank account's balance today, its closing balance on the previous business day and the transactions in between, using plain Xero reads (`get_bank_summary`, `list_accounts`, `list_bank_transactions`, `list_payments`, `list_invoices`). The automation works out the change itself, the way the retiring `xero-accounting` connector's `get_xero_bank_balance_difference` did. Nothing is changed in Xero.
 - **m365-mail-send** emails each report with its PDF attached, using `send_email`.
 
 ### Automation: Bank Balance Report: daily
@@ -48,7 +48,7 @@ No environment variables are required.
 
 **Connect** these connectors (OAuth):
 
-- **xero-accounting:** sign in to the Xero organisation whose bank accounts you want reported. An automation runs on the workspace connection, which is not the personal connection a dashboard tile reads - if the two sit on different Xero organisations, these reports and the Bank Balance Change tile will disagree. Every report names the organisation it read, so check that line against the tile the first time it runs.
+- **xero-api:** install Xero Official, connect Xero API and sign in to the Xero organisation whose bank accounts you want reported. An automation runs on the workspace connection, which is not the personal connection a dashboard tile reads - if the two sit on different Xero organisations, these reports and the Bank Balance Change tile will disagree. Every report names the organisation it read, so check that line against the tile the first time it runs.
 - **m365-mail-send:** asks for `Mail.Send`, which needs a Microsoft 365 admin to consent once for the organisation.
 
 **Set it up:** publish the automation, then fill in its fields. Everything is optional, but read **Xero organisation** and **Send to person** before the schedule fires.
@@ -66,7 +66,7 @@ Each run sends two emails, one per report, and the run summary names the address
 
 **Scopes:**
 
-- `connectors:xero-accounting`, `connectors:m365-mail-send`, `artifacts:write`, `files:read`, `files:write`, `users:read`, plus `ai:generate` for the explanation in the transaction detail.
+- `connectors:xero-api`, `connectors:m365-mail-send`, `artifacts:write`, `files:read`, `files:write`, `users:read`, plus `ai:generate` for the explanation in the transaction detail.
 
 ## Limits
 
