@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "includeArchived": false,
       "order": "Name ASC",
@@ -13,7 +13,7 @@
     },
     "tool": "list_contacts"
   },
-  "description": "Cross-checks Xero contacts, invoices (bills + sales), and bank transactions for likely duplicates, split into exact vs. likely matches. Live-wired to xero-accounting: list_contacts fires on mount, fans out to list_invoices / list_bank_transactions / list_payments, and a combined analyze_duplicates computation converges as each result arrives. Compact layout: hero total + exact/likely split bar, 4 category rows (Contacts, Sales invoices, Bills, Spend & receive money — Payments dropped from this view per the reference mockup). Clicking a category, or the Review duplicates button, opens an in-tile detail table listing the underlying duplicate records (filtered to that category, or all of them). Rescan re-fetches live data and updates the Last Scanned timestamp. The underlying analyze_duplicates defaults to a 90-day, exact+fuzzy, open-status scan.",
+  "description": "Cross-checks Xero contacts, invoices (bills + sales), and bank transactions for likely duplicates, split into exact vs. likely matches. Live-wired to the Xero API connector (xero-api): list_contacts fires on mount, fans out to list_invoices / list_bank_transactions / list_payments, and a combined analyze_duplicates computation converges as each result arrives. Compact layout: hero total + exact/likely split bar, 4 category rows (Contacts, Sales invoices, Bills, Spend & receive money — Payments dropped from this view per the reference mockup). Clicking a category, or the Review duplicates button, opens an in-tile detail table listing the underlying duplicate records (filtered to that category, or all of them). Rescan re-fetches live data and updates the Last Scanned timestamp. The underlying analyze_duplicates defaults to a 90-day, exact+fuzzy, open-status scan.",
   "id": "xero-duplicate-check",
   "keywords": [
     "duplicate",
@@ -51,14 +51,14 @@
         "props": {},
         "type": "Body",
         "watch": {
-          "/xero-accounting/list_contacts/Contacts": {
-            "action": "xero-accounting.list_payments",
+          "/xero-api/list_contacts/Contacts": {
+            "action": "xero-api.list_payments",
             "params": {
               "order": "Date DESC",
               "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
             }
           },
-          "/xero-accounting/list_payments/Payments": {
+          "/xero-api/list_payments/Payments": {
             "action": "setState",
             "params": {
               "statePath": "/ui/dup",
@@ -66,16 +66,16 @@
                 "$computed": "xero-accounting_analyze_duplicates",
                 "args": {
                   "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                    "$state": "/xero-api/list_bank_transactions/BankTransactions"
                   },
                   "contacts": {
-                    "$state": "/xero-accounting/list_contacts/Contacts"
+                    "$state": "/xero-api/list_contacts/Contacts"
                   },
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
+                    "$state": "/xero-api/list_payments/Payments"
                   }
                 }
               }
@@ -92,9 +92,9 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_contacts/Contacts": [
+          "/xero-api/list_contacts/Contacts": [
             {
-              "action": "xero-accounting.list_invoices",
+              "action": "xero-api.list_invoices",
               "params": {
                 "order": "Date DESC",
                 "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
@@ -108,23 +108,23 @@
                   "$computed": "xero-accounting_analyze_duplicates",
                   "args": {
                     "bankTransactions": {
-                      "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                      "$state": "/xero-api/list_bank_transactions/BankTransactions"
                     },
                     "contacts": {
-                      "$state": "/xero-accounting/list_contacts/Contacts"
+                      "$state": "/xero-api/list_contacts/Contacts"
                     },
                     "invoices": {
-                      "$state": "/xero-accounting/list_invoices/Invoices"
+                      "$state": "/xero-api/list_invoices/Invoices"
                     },
                     "payments": {
-                      "$state": "/xero-accounting/list_payments/Payments"
+                      "$state": "/xero-api/list_payments/Payments"
                     }
                   }
                 }
               }
             }
           ],
-          "/xero-accounting/list_invoices/Invoices": {
+          "/xero-api/list_invoices/Invoices": {
             "action": "setState",
             "params": {
               "statePath": "/ui/dup",
@@ -132,16 +132,16 @@
                 "$computed": "xero-accounting_analyze_duplicates",
                 "args": {
                   "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                    "$state": "/xero-api/list_bank_transactions/BankTransactions"
                   },
                   "contacts": {
-                    "$state": "/xero-accounting/list_contacts/Contacts"
+                    "$state": "/xero-api/list_contacts/Contacts"
                   },
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
+                    "$state": "/xero-api/list_payments/Payments"
                   }
                 }
               }
@@ -566,17 +566,17 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_contacts",
+              "$state": "/_loading/xero-api.list_contacts",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices"
+              "$state": "/xero-api/list_invoices/Invoices"
             },
             {
-              "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+              "$state": "/xero-api/list_bank_transactions/BankTransactions"
             },
             {
-              "$state": "/xero-accounting/list_payments/Payments"
+              "$state": "/xero-api/list_payments/Payments"
             },
             {
               "$state": "/ui/dup/recordsScanned"
@@ -748,17 +748,17 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_contacts",
+              "$state": "/_loading/xero-api.list_contacts",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices"
+              "$state": "/xero-api/list_invoices/Invoices"
             },
             {
-              "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+              "$state": "/xero-api/list_bank_transactions/BankTransactions"
             },
             {
-              "$state": "/xero-accounting/list_payments/Payments"
+              "$state": "/xero-api/list_payments/Payments"
             },
             {
               "$state": "/ui/dup/recordsScanned",
@@ -823,7 +823,7 @@
         "props": {},
         "type": "Header",
         "watch": {
-          "/xero-accounting/list_bank_transactions/BankTransactions": {
+          "/xero-api/list_bank_transactions/BankTransactions": {
             "action": "setState",
             "params": {
               "statePath": "/ui/dup",
@@ -831,23 +831,23 @@
                 "$computed": "xero-accounting_analyze_duplicates",
                 "args": {
                   "bankTransactions": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                    "$state": "/xero-api/list_bank_transactions/BankTransactions"
                   },
                   "contacts": {
-                    "$state": "/xero-accounting/list_contacts/Contacts"
+                    "$state": "/xero-api/list_contacts/Contacts"
                   },
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "payments": {
-                    "$state": "/xero-accounting/list_payments/Payments"
+                    "$state": "/xero-api/list_payments/Payments"
                   }
                 }
               }
             }
           },
-          "/xero-accounting/list_contacts/Contacts": {
-            "action": "xero-accounting.list_bank_transactions",
+          "/xero-api/list_contacts/Contacts": {
+            "action": "xero-api.list_bank_transactions",
             "params": {
               "order": "Date DESC",
               "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
@@ -998,18 +998,18 @@
         "visible": {
           "$or": [
             {
-              "$state": "/_loading/xero-accounting.list_contacts"
+              "$state": "/_loading/xero-api.list_contacts"
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices",
+              "$state": "/xero-api/list_invoices/Invoices",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_bank_transactions/BankTransactions",
+              "$state": "/xero-api/list_bank_transactions/BankTransactions",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_payments/Payments",
+              "$state": "/xero-api/list_payments/Payments",
               "not": true
             }
           ]
@@ -1026,7 +1026,7 @@
       "rescanBtn": {
         "on": {
           "click": {
-            "action": "xero-accounting.list_contacts",
+            "action": "xero-api.list_contacts",
             "params": {
               "includeArchived": false,
               "order": "Name ASC",

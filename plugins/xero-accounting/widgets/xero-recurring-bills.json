@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "where": "Type==\"ACCPAY\""
     },
@@ -77,12 +77,12 @@
             {
               "action": "bust_tool_cache",
               "params": {
-                "mcp": "xero-accounting",
+                "mcp": "xero-api",
                 "tool": "list_repeating_invoices"
               }
             },
             {
-              "action": "xero-accounting.list_repeating_invoices",
+              "action": "xero-api.list_repeating_invoices",
               "params": {
                 "where": "Type==\"ACCPAY\"",
                 "xero_tenant_id": {
@@ -93,12 +93,12 @@
             {
               "action": "bust_tool_cache",
               "params": {
-                "mcp": "xero-accounting",
+                "mcp": "xero-api",
                 "tool": "get_organisation"
               }
             },
             {
-              "action": "xero-accounting.get_organisation",
+              "action": "xero-api.get_organisation",
               "params": {
                 "xero_tenant_id": {
                   "$state": "/ui/selectedTenantId"
@@ -106,20 +106,20 @@
               }
             }
           ],
-          "/xero-accounting/list_connections/activeTenantId": [
+          "/xero-api/list_connections/activeTenantId": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/selectedTenantId",
                 "value": {
-                  "$state": "/xero-accounting/list_connections/activeTenantId"
+                  "$state": "/xero-api/list_connections/activeTenantId"
                 }
               }
             }
           ],
-          "/xero-accounting/list_repeating_invoices/RepeatingInvoices": [
+          "/xero-api/list_repeating_invoices/RepeatingInvoices": [
             {
-              "action": "xero-accounting.list_connections",
+              "action": "xero-api.list_connections",
               "params": {}
             }
           ]
@@ -134,7 +134,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices"
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
                   }
                 }
               },
@@ -152,11 +152,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_repeating_invoices",
+              "$state": "/_loading/xero-api.list_repeating_invoices",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_repeating_invoices/RepeatingInvoices/0",
+              "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices/0",
               "not": true
             }
           ]
@@ -221,11 +221,11 @@
         },
         "repeat": {
           "key": "RepeatingInvoiceID",
-          "statePath": "/xero-accounting/list_repeating_invoices/RepeatingInvoices"
+          "statePath": "/xero-api/list_repeating_invoices/RepeatingInvoices"
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_repeating_invoices",
+          "$state": "/_loading/xero-api.list_repeating_invoices",
           "not": true
         }
       },
@@ -240,7 +240,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_repeating_invoices"
+          "$state": "/_loading/xero-api.list_repeating_invoices"
         }
       },
       "next": {
@@ -267,7 +267,7 @@
               "target": "_blank",
               "url": {
                 "$cond": {
-                  "$state": "/xero-accounting/get_organisation/Organisations/0/ShortCode"
+                  "$state": "/xero-api/get_organisation/Organisations/0/ShortCode"
                 },
                 "$else": "https://go.xero.com/",
                 "$then": {
@@ -275,7 +275,7 @@
                   "args": {
                     "pattern": "https://go.xero.com/app/{shortCode}/bills/list/repeating",
                     "shortCode": {
-                      "$state": "/xero-accounting/get_organisation/Organisations/0/ShortCode"
+                      "$state": "/xero-api/get_organisation/Organisations/0/ShortCode"
                     }
                   }
                 }
@@ -302,7 +302,7 @@
         },
         "type": "Row",
         "visible": {
-          "$state": "/xero-accounting/list_connections/tenants/1"
+          "$state": "/xero-api/list_connections/tenants/1"
         }
       },
       "orgSelect": {
@@ -313,7 +313,7 @@
             "args": {
               "labelField": "tenantName",
               "value": {
-                "$state": "/xero-accounting/list_connections/tenants"
+                "$state": "/xero-api/list_connections/tenants"
               },
               "valueField": "tenantId"
             }

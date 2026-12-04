@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "Date DESC",
       "where": "Status==\"AUTHORISED\""
@@ -113,7 +113,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_bank_transactions",
+              "$state": "/_loading/xero-api.list_bank_transactions",
               "not": true
             },
             {
@@ -156,7 +156,7 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_bank_transactions/BankTransactions": [
+          "/xero-api/list_bank_transactions/BankTransactions": [
             {
               "action": "setState",
               "params": {
@@ -165,7 +165,7 @@
                   "$computed": "xero-accounting_reconciliation_breakdown",
                   "args": {
                     "transactions": {
-                      "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                      "$state": "/xero-api/list_bank_transactions/BankTransactions"
                     }
                   }
                 }
@@ -181,7 +181,7 @@
                   "$computed": "xero-accounting_reconciliation_rows",
                   "args": {
                     "transactions": {
-                      "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                      "$state": "/xero-api/list_bank_transactions/BankTransactions"
                     }
                   }
                 }
@@ -198,7 +198,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_bank_transactions",
+              "$state": "/_loading/xero-api.list_bank_transactions",
               "not": true
             },
             {
@@ -295,7 +295,7 @@
             { "id": "status", "header": "Status", "field": "statusLabel", "width": 100 },
             { "id": "date", "header": "Date", "field": "date", "format": "xero_date_short", "width": 90 }
           ],
-          "loading": { "$state": "/_loading/xero-accounting.list_bank_transactions" },
+          "loading": { "$state": "/_loading/xero-api.list_bank_transactions" },
           "rowAction": {
             "action": "open_url",
             "params": { "target": "_blank" },
@@ -306,7 +306,7 @@
         "type": "Table",
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-accounting.list_bank_transactions", "not": true },
+            { "$state": "/_loading/xero-api.list_bank_transactions", "not": true },
             { "$state": "/ui/rows/0" }
           ]
         }
@@ -357,7 +357,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/list_bank_transactions/BankTransactions"
+                    "$state": "/xero-api/list_bank_transactions/BankTransactions"
                   }
                 }
               }
@@ -367,7 +367,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-accounting/list_bank_transactions/BankTransactions/20"
+          "$state": "/xero-api/list_bank_transactions/BankTransactions/20"
         }
       }
     },
