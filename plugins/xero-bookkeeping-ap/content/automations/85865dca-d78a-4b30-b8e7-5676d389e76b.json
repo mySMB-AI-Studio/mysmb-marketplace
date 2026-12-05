@@ -1,0 +1,78 @@
+{
+  "contentHash": "59e0b25004aaa5e1e2a1efe278ac021759aa42dff5dbd667d9b0ccdc5f6df03f",
+  "declaredScopes": [
+    "connectors:xero-api",
+    "records:client:read",
+    "records:ap_payment_run:read",
+    "records:ap_payment_run:write"
+  ],
+  "dependencies": [],
+  "description": "Every weekday at 7am (Sydney), starts a payment run for each AP client whose payment day is today (the client's 'Payment days'). Each run is one row in AP payment runs, and each new row starts a Bookkeeping AP job that builds the payment proposal. Run it by hand with a client's name to start a run for that client now. It only reads Xero (to find the organisation) and changes nothing there.",
+  "flowIr": {
+    "description": "Starts today's supplier payment runs, one per AP client whose payment day is today.",
+    "irVersion": 1,
+    "name": "Bookkeeping AP: Start payment runs",
+    "nodes": [
+      {
+        "code": "import json\nimport re\nfrom datetime import date, datetime, timedelta, timezone\nfrom typing import Any\n\nWEEKDAY_NAMES = [\"monday\", \"tuesday\", \"wednesday\", \"thursday\", \"friday\", \"saturday\", \"sunday\"]\nMONTHS = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"]\nFILLER = {\"and\", \"every\", \"each\", \"on\", \"the\", \"of\", \"month\", \"months\", \"day\", \"days\", \"weekly\", \"pay\", \"payment\", \"payments\", \"run\", \"runs\", \"a\", \"in\"}\n\n\ndef as_data(value: Any) -> Any:\n    if isinstance(value, str):\n        try:\n            return json.loads(value)\n        except Exception:\n            return value\n    return value\n\n\ndef as_list(value: Any, *keys: str) -> list:\n    value = as_data(value)\n    if isinstance(value, list):\n        return value\n    if isinstance(value, dict):\n        for key in keys:\n            if isinstance(value.get(key), list):\n                return value[key]\n    return []\n\n\ndef field(row: dict, key: str) -> Any:\n    data = row.get(\"data\") or row.get(\"fields\") or {}\n    return data.get(key, row.get(key))\n\n\ndef norm(text: Any) -> str:\n    text = str(text or \"\").lower()\n    text = re.sub(r\"\\b(pty|ltd|limited|the|trust|atf|as trustee for|trading as|t/as)\\b\", \" \", text)\n    return re.sub(r\"[^a-z0-9]+\", \" \", text).strip()\n\n\ndef sydney_today() -> date:\n    now = datetime.now(timezone.utc)\n    try:\n        from zoneinfo import ZoneInfo\n        return now.astimezone(ZoneInfo(\"Australia/Sydney\")).date()\n    except Exception:\n        pass\n    # Without time zone data: AEDT (UTC+11) runs from the first Sunday of October to the first Sunday of April.\n    def first_sunday(year: int, month: int) -> date:\n        first = date(year, month, 1)\n        return first + timedelta(days=(6 - first.weekday()) % 7)\n    starts = datetime(now.year, 10, first_sunday(now.year, 10).day, 16, tzinfo=timezone.utc) - timedelta(days=1)\n    ends = datetime(now.year, 4, first_sunday(now.year, 4).day, 16, tzinfo=timezone.utc) - timedelta(days=1)\n    summer = now >= starts or now < ends\n    return (now + timedelta(hours=11 if summer else 10)).date()\n\n\ndef nice(day: date) -> str:\n    return f\"{day.day} {MONTHS[day.month - 1]} {day.year}\"\n\n\ndef parse_days(text: Any) -> tuple:\n    \"\"\"A client's payment days as people write them: weekdays, dates of the month, or last.\"\"\"\n    weekdays: set = set()\n    monthdays: set = set()\n    last = False\n    unread: list = []\n    for word in re.split(r\"[\\s,;/&+]+\", str(text or \"\").lower()):\n        word = word.strip(\".()\")\n        if not word or word in FILLER:\n            continue\n        found = [i for i, name in enumerate(WEEKDAY_NAMES) if len(word) >= 3 and name.startswith(word)]\n        number = re.fullmatch(r\"(\\d{1,2})(st|nd|rd|th)?\", word)\n        if found:\n            weekdays.add(found[0])\n        elif number and 1 <= int(number.group(1)) <= 31:\n            monthdays.add(int(number.group(1)))\n        elif word in (\"last\", \"end\", \"eom\"):\n            last = True\n        else:\n            unread.append(word)\n    return weekdays, monthdays, last, unread\n\n\ndef month_end(year: int, month: int) -> date:\n    nxt = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)\n    return nxt - timedelta(days=1)\n\n\ndef weekday_or_friday_before(day: date) -> date:\n    return day - timedelta(days=day.weekday() - 4) if day.weekday() >= 5 else day\n\n\ndef payment_days(rule: tuple, start: date, end: date) -> list:\n    \"\"\"Every payment day from start to end. A date of the month that falls on a weekend moves to the Friday before.\"\"\"\n    weekdays, monthdays, last, _ = rule\n    days = set()\n    cursor = start\n    while cursor <= end:\n        if cursor.weekday() in weekdays:\n            days.add(cursor)\n        cursor += timedelta(days=1)\n    year, month = start.year, start.month\n    for _ in range(5):\n        final = month_end(year, month)\n        for n in monthdays:\n            days.add(weekday_or_friday_before(date(year, month, min(n, final.day))))\n        if last:\n            days.add(weekday_or_friday_before(final))\n        year, month = (year + 1, 1) if month == 12 else (year, month + 1)\n    return sorted(d for d in days if start <= d <= end)\n\n\nmanual_client = str(params.get(\"client_name\") or \"\").strip()\ntoday = sydney_today()\nruns_started = 0\nproblems_found: list = []\n\n# Clients with AP on.\nclients: list = []\ncursor = None\nfor _ in range(25):\n    page = as_data(api.records.list(type_slug=\"client\", limit=200, cursor=cursor) if cursor else api.records.list(type_slug=\"client\", limit=200))\n    page = page if isinstance(page, dict) else {}\n    for row in page.get(\"records\") or page.get(\"items\") or []:\n        if isinstance(row, dict) and field(row, \"ap_enabled\") is True:\n            clients.append(row)\n    cursor = page.get(\"nextCursor\") or page.get(\"next_cursor\")\n    if not cursor:\n        break\n\n# Runs already started, so a client never gets two for one day.\nexisting: set = set()\ncursor = None\nfor _ in range(25):\n    page = as_data(api.records.list(type_slug=\"ap_payment_run\", limit=200, cursor=cursor) if cursor else api.records.list(type_slug=\"ap_payment_run\", limit=200))\n    page = page if isinstance(page, dict) else {}\n    for row in page.get(\"records\") or page.get(\"items\") or []:\n        if not isinstance(row, dict):\n            continue\n        raw_links = row.get(\"links\")\n        links = raw_links if isinstance(raw_links, dict) else {}\n        linked = links.get(\"client\") or field(row, \"client\")\n        if isinstance(linked, list):\n            linked = linked[0] if linked else \"\"\n        if isinstance(linked, dict):\n            linked = linked.get(\"id\") or linked.get(\"record_id\") or \"\"\n        existing.add((str(linked or \"\"), str(field(row, \"run_date\") or \"\")[:10]))\n    cursor = page.get(\"nextCursor\") or page.get(\"next_cursor\")\n    if not cursor:\n        break\n\norgs: dict = {}\norgs_read = False\nmatched_manual = False\nfor client in clients:\n    client_id = str(client.get(\"id\") or \"\")\n    name = str(client.get(\"title\") or \"\")\n    rule = parse_days(field(client, \"ap_payment_days\"))\n    has_days = bool(rule[0] or rule[1] or rule[2])\n    if manual_client:\n        if norm(manual_client) not in (norm(name), norm(field(client, \"ap_xero_org_name\"))):\n            continue\n        matched_manual = True\n    else:\n        if rule[3]:\n            problems_found.append(f\"{name}: couldn't read the payment days ({', '.join(rule[3])}). Write weekdays or dates of the month, for example Wednesday or 10, 25.\")\n            continue\n        if not has_days:\n            continue\n        if today not in payment_days(rule, today, today):\n            continue\n    if (client_id, today.isoformat()) in existing:\n        if manual_client:\n            problems_found.append(f\"{name} already has a payment run for {nice(today)}.\")\n        continue\n    upcoming = [d for d in payment_days(rule, today + timedelta(days=1), today + timedelta(days=70)) if d > today] if has_days else []\n    pay_up_to = (upcoming[0] - timedelta(days=1)) if upcoming else today + timedelta(days=6)\n    tenant_id = str(field(client, \"ap_xero_tenant_id\") or \"\")\n    org_name = str(field(client, \"ap_xero_org_name\") or \"\")\n    if not tenant_id:\n        if not orgs_read:\n            orgs_read = True\n            try:\n                for org in as_list(api.connectors.invoke(server=\"xero-api\", tool=\"list_connections\", args={}), \"tenants\", \"connections\"):\n                    if isinstance(org, dict):\n                        orgs[norm(org.get(\"tenantName\"))] = org\n            except Exception as err:\n                problems_found.append(f\"Couldn't list the Xero organisations: {err}\")\n        org = orgs.get(norm(org_name)) or orgs.get(norm(name)) or {}\n        tenant_id = str(org.get(\"tenantId\") or \"\")\n        org_name = str(org.get(\"tenantName\") or org_name)\n    data = {\n        \"run_date\": today.isoformat(),\n        \"pay_up_to\": pay_up_to.isoformat(),\n        \"run_status\": \"open\",\n        \"xero_tenant_id\": tenant_id,\n        \"xero_org_name\": org_name,\n        \"pay_from_account\": str(field(client, \"ap_pay_from_account\") or \"\"),\n        \"approvers\": str(field(client, \"ap_payment_approvers\") or \"\")[:2000],\n    }\n    data = {k: v for k, v in data.items() if v not in (None, \"\")}\n    try:\n        api.records.create(type_slug=\"ap_payment_run\", record={\"title\": f\"{name} · {nice(today)}\"[:200], \"data\": data, \"links\": {\"client\": [client_id]} if client_id else {}})\n        existing.add((client_id, today.isoformat()))\n        runs_started += 1\n    except Exception as err:\n        problems_found.append(f\"{name}: couldn't start the payment run ({err})\")\n\nif manual_client and not matched_manual:\n    problems_found.append(f\"No client with Bookkeeping AP turned on is called {manual_client}.\")\nproblems = \"\\n\".join(problems_found)\n",
+        "id": "start_runs",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "Payment runs started this time.",
+            "name": "runs_started",
+            "type": "int"
+          },
+          {
+            "description": "Anything that went wrong, one per line.",
+            "name": "problems",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.client_name }}",
+            "control": "hidden",
+            "name": "client_name",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Reads each AP client's payment days, and for each client paid today adds one AP payment run row with the day's cut-off (the day before the client's next payment day).",
+        "title": "Start today's payment runs"
+      }
+    ],
+    "params": [
+      {
+        "control": "text",
+        "description": "Leave blank for the daily run. Give a client's name to start a payment run for them today.",
+        "label": "Client (to start a run now)",
+        "name": "client_name",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "start_runs"
+    ],
+    "triggers": [
+      {
+        "cron": "0 7 * * 1-5",
+        "kind": "schedule",
+        "timezone": "Australia/Sydney"
+      },
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AP: Start payment runs",
+  "originKey": "85865dca-d78a-4b30-b8e7-5676d389e76b",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}

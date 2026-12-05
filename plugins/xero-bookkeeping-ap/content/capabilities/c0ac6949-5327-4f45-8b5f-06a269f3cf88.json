@@ -1,0 +1,123 @@
+{
+  "contentHash": "da13db6fc839ab1920a73cd828cd44c7f8d27481b6f45bc01c3e1099234ea125",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "batchPayment": "batchPayment",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.payments"
+        ],
+        "server": "xero-api",
+        "tool": "create_batch_payment"
+      }
+    ],
+    "idempotency": {
+      "supported": false
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "batchPayment": {
+          "additionalProperties": false,
+          "properties": {
+            "Account": {
+              "additionalProperties": false,
+              "properties": {
+                "AccountID": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "AccountID"
+              ],
+              "type": "object"
+            },
+            "Date": {
+              "description": "Payment date, YYYY-MM-DD.",
+              "type": "string"
+            },
+            "Payments": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "Amount": {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  "Invoice": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "InvoiceID": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "InvoiceID"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "Invoice",
+                  "Amount"
+                ],
+                "type": "object"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "type": "array"
+            },
+            "Reference": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          "required": [
+            "Account",
+            "Date",
+            "Reference",
+            "Payments"
+          ],
+          "type": "object"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "batchPayment"
+      ],
+      "type": "object"
+    },
+    "key": "xero.batch_payment.create",
+    "kind": "capability",
+    "originKey": "c0ac6949-5327-4f45-8b5f-06a269f3cf88",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "BatchPayments": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "financial",
+    "title": "Make a batch payment in Xero"
+  },
+  "kind": "capability",
+  "name": "Make a batch payment in Xero",
+  "originKey": "c0ac6949-5327-4f45-8b5f-06a269f3cf88"
+}
