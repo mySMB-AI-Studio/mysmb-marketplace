@@ -462,9 +462,17 @@ const decode_entities = (args) => {
 // with a count (e.g. 4 same-day "Security alert" emails from Google become
 // one row showing the latest snippet and "4").
 //
-// Grouping key: sender + subject + local calendar day — tight enough that
-// two unrelated emails from the same sender on the same day never merge,
-// while still catching the repeat-notification case the mockup shows.
+// Grouping key: source account + sender + subject + local calendar day —
+// tight enough that two unrelated emails from the same sender on the same
+// day never merge, while still catching the repeat-notification case the
+// mockup shows.
+//
+// Source account: the Workspace stamps every Gmail message with the verified
+// address of the Google account it was read from (`_gmailAccountEmail`), and
+// a row's "open in Gmail" click is refused unless the clicked row carries
+// that stamp (myHubV2 widgets-system/gmail-links.ts). Each row keeps the
+// stamp of its messages, and messages from two connected accounts never
+// share a row, so a click always opens the account the email came from.
 //
 // "Alert" is a soft content classification (Gmail has no such label) — the
 // subject literally contains "security alert", a narrow deliberately-tight
@@ -479,7 +487,8 @@ const decode_entities = (args) => {
 //
 // Args: {
 //   messages: { id, threadId, from, subject, snippet, internalDate,
-//               isUnread, isStarred, hasAttachments }[],
+//               isUnread, isStarred, hasAttachments,
+//               _gmailAccountEmail }[],
 //   tab?: "all" | "unread" | "attachments" | "alerts",
 // }
 // Returns: { rows: Row[], counts: { all, unread, attachments, alerts } }
@@ -507,7 +516,8 @@ const build_inbox_rows = (args) => {
         const ms = parseUtcMs(m.internalDate) ?? now;
         const bucket = dayBucket(ms, now);
         const tag = ALERT_RE.test(`${subject} ${sender}`) ? 'Security' : '';
-        const key = `${sender.toLowerCase()}|${subject.toLowerCase()}|${bucket}`;
+        const account = typeof m._gmailAccountEmail === 'string' ? m._gmailAccountEmail : null;
+        const key = `${(account ?? '').toLowerCase()}|${sender.toLowerCase()}|${subject.toLowerCase()}|${bucket}`;
         const existing = groups.get(key);
         if (existing && ms >= existing.latestMs) {
             existing.ids.push(str(m.id));
@@ -527,6 +537,7 @@ const build_inbox_rows = (args) => {
         else {
             groups.set(key, {
                 key,
+                account,
                 ids: [str(m.id)],
                 threadId: str(m.threadId),
                 sender,
@@ -580,6 +591,7 @@ const build_inbox_rows = (args) => {
             dayLabel: g.bucket.charAt(0) + g.bucket.slice(1).toLowerCase(),
             showDayHeader,
             internalDate: new Date(g.latestMs).toISOString(),
+            _gmailAccountEmail: g.account,
         };
     });
     return { rows, counts };
