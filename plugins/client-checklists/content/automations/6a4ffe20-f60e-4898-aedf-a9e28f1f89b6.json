@@ -1,0 +1,91 @@
+{
+  "contentHash": "a69b5587a4590959ee395c7348a1ea19a3cb9fe8970b27e9be67ce638a8d42fb",
+  "declaredScopes": [
+    "records:client_checklist:read",
+    "records:client_checklist:write",
+    "records:client_checklist_task:read",
+    "workq:write",
+    "clients:read"
+  ],
+  "dependencies": [],
+  "description": "Every morning, creates this period's WorkQ items for each active client checklist: one item per task the client keeps (removed, retired and not-yet-reviewed tasks are left out), with the client's own task name, assignee and due date where set. Monthly checklists are due on the checklist's due day, quarterly ones on the BAS due date, yearly ones on 31 October. Each period is created once.",
+  "flowIr": {
+    "description": "Every morning, creates this period's WorkQ items for each active client checklist: one item per task the client keeps (removed, retired and not-yet-reviewed tasks are left out), with the client's own task name, assignee and due date where set. Monthly checklists are due on the checklist's due day, quarterly ones on the BAS due date, yearly ones on 31 October. Each period is created once.",
+    "irVersion": 1,
+    "name": "Client checklists: Create this period's items",
+    "nodes": [
+      {
+        "code": "import datetime\nimport json\nimport re\nfrom zoneinfo import ZoneInfo\n\nCL = \"client_checklist\"\nTK = \"client_checklist_task\"\n# Tasks that belong on a period's checklist. Removed / retired ones are dropped; \"New in master\" waits for a decision;\n# a removal still waiting for approval is listed until it's approved.\nLIVE_STAGES = (\"kept\", \"changed\", \"added\", \"removal_requested\")\nMONTHS = [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"]\n\n\ndef _s(v):\n    return str(v if v is not None else \"\").strip()\n\n\ndef _link_ids(rec, key):\n    out = []\n    for v in ((rec or {}).get(\"links\") or {}).get(key) or []:\n        if isinstance(v, dict):\n            if v.get(\"id\"):\n                out.append(str(v[\"id\"]))\n        elif v:\n            out.append(str(v))\n    return out\n\n\ndef _list_all(slug):\n    rows, cursor = [], None\n    for _ in range(200):\n        kw = {\"type_slug\": slug, \"limit\": 200}\n        if cursor:\n            kw[\"cursor\"] = cursor\n        res = api.records.list(**kw) or {}\n        rows.extend(res.get(\"records\") or [])\n        cursor = res.get(\"nextCursor\")\n        if not cursor:\n            break\n    return rows\n\n\ndef _date(text):\n    m = re.match(r\"^(\\d{4})-(\\d{2})-(\\d{2})\", _s(text))\n    return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None\n\n\ndef _month_end(y, m):\n    nxt = datetime.date(y + (m // 12), (m % 12) + 1, 1)\n    return nxt - datetime.timedelta(days=1)\n\n\ndef _period(cadence, today, due_day):\n    \"\"\"(key, label, start, due) of the period `today` falls in.\n\n    monthly: calendar month, due on the checklist's due day (default the 28th, capped at the month's end);\n    quarterly: ATO quarters, due on the standard BAS date (28 Oct, 28 Feb, 28 Apr, 28 Jul);\n    yearly: the financial year ending 30 June, starting work on 1 July and due 31 October;\n    once: a single period.\"\"\"\n    if cadence == \"quarterly\":\n        q = {7: 1, 8: 1, 9: 1, 10: 2, 11: 2, 12: 2, 1: 3, 2: 3, 3: 3, 4: 4, 5: 4, 6: 4}[today.month]\n        fy = today.year + 1 if today.month >= 7 else today.year\n        start_month = {1: 7, 2: 10, 3: 1, 4: 4}[q]\n        start = datetime.date(fy - 1 if q <= 2 else fy, start_month, 1)\n        due = {1: datetime.date(fy - 1, 10, 28), 2: datetime.date(fy, 2, 28),\n               3: datetime.date(fy, 4, 28), 4: datetime.date(fy, 7, 28)}[q]\n        return \"FY%d-Q%d\" % (fy, q), \"Q%d FY%d\" % (q, fy), start, due\n    if cadence == \"yearly\":\n        fy = today.year if today.month >= 7 else today.year - 1  # the year that ended on 30 June\n        return \"FY%d\" % fy, \"year ended 30 June %d\" % fy, datetime.date(fy, 7, 1), datetime.date(fy, 10, 31)\n    if cadence == \"once\":\n        return \"once\", \"onboarding\", today, today + datetime.timedelta(days=14)\n    day = min(max(due_day or 28, 1), _month_end(today.year, today.month).day)\n    start = datetime.date(today.year, today.month, 1)\n    return today.strftime(\"%Y-%m\"), \"%s %d\" % (MONTHS[today.month - 1], today.year), start, datetime.date(today.year, today.month, day)\n\n\ndef _position(rec) -> float:\n    v = (rec.get(\"data\") or {}).get(\"position\")\n    return float(v) if isinstance(v, (int, float)) else 999.0\n\n\ndef _slug(text):\n    return re.sub(r\"[^a-z0-9]+\", \"-\", _s(text).lower()).strip(\"-\")[:40] or \"client\"\n\n\ntry:\n    tz = ZoneInfo(\"Australia/Sydney\")\nexcept Exception:\n    tz = datetime.timezone(datetime.timedelta(hours=10))\ntoday = _date(params.get(\"as_of\")) or datetime.datetime.now(tz).date()\nonly = _s(params.get(\"checklist_name\")).lower()\n\nlines = []\ncreated = 0\nall_tasks = None\nfor cl in _list_all(CL):\n    d = cl.get(\"data\") or {}\n    if d.get(\"active\") is False:\n        continue\n    if only and only not in _s(cl.get(\"title\")).lower():\n        continue\n    starts = _date(d.get(\"starts_on\"))\n    if starts and today < starts:\n        continue\n    cadence = _s(d.get(\"cadence\")) or \"monthly\"\n    due_day = None\n    try:\n        due_day = int(float(_s(d.get(\"due_day\")))) if _s(d.get(\"due_day\")) else None\n    except ValueError:\n        due_day = None\n    key, label, start, due = _period(cadence, today, due_day)\n    if _s(d.get(\"last_period\")) == key:\n        continue  # this period's items already exist\n    client_ids = _link_ids(cl, \"client\")\n    client = api.clients.get(client_id=client_ids[0]) if client_ids else None\n    client_name = _s((client or {}).get(\"name\")) or _s(cl.get(\"title\")).split(\" · \")[0]\n    master = _s(d.get(\"master_name\")) or \"checklist\"\n    owner = _s(cl.get(\"ownerUserId\"))\n    if all_tasks is None:\n        all_tasks = _list_all(TK)\n    rows = [r for r in all_tasks if cl[\"id\"] in _link_ids(r, \"checklist\") and _s(r.get(\"stage\")) in LIVE_STAGES]\n    rows.sort(key=_position)\n    items = []\n    for r in rows:\n        rd = r.get(\"data\") or {}\n        name = _s(rd.get(\"changed_title\")) or _s(r.get(\"title\"))\n        item_due = due\n        if _s(rd.get(\"changed_due_days\")):\n            try:\n                item_due = start + datetime.timedelta(days=int(float(_s(rd.get(\"changed_due_days\")))))\n            except ValueError:\n                item_due = due\n        assignee = _s(rd.get(\"changed_assignee\")) or owner\n        desc = (\"Part of **\" + client_name + \"'s \" + master + \"** checklist for \" + label + \".\"\n                + (\"\\n\\nThis task is **required** for this client.\" if rd.get(\"required_task\") else \"\")\n                + \"\\n\\n[Open the task in the client's checklist](/records/\" + TK + \"/\" + _s(r.get(\"id\")) + \")\")\n        kw = {\"title\": client_name + \": \" + name + \" (\" + label + \")\", \"description\": desc, \"scope\": \"org\",\n              \"priority\": \"high\" if rd.get(\"required_task\") else \"medium\", \"due_date\": item_due.isoformat(),\n              \"labels\": [\"checklist\", _slug(client_name), _slug(master), key]}\n        if assignee:\n            kw[\"assignee_ids\"] = [assignee]\n        item = api.workq.create(**kw)\n        items.append({\"task\": _s(r.get(\"id\")), \"item\": _s(item.get(\"id\"))})\n    api.records.update(type_slug=CL, record_id=cl[\"id\"], record={\"data\": {\n        \"last_period\": key, \"period_items\": json.dumps({\"period\": key, \"items\": items})}})\n    created += len(items)\n    lines.append(_s(cl.get(\"title\")) + \": \" + str(len(items)) + \" item(s) for \" + label + \", due \" + due.isoformat() + \".\")\n\nsummary = \"\\n\".join(lines) if lines else \"Nothing new: every active checklist already has this period's items.\"\nitems_created = created\n",
+        "id": "create_items",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "What was created.",
+            "name": "summary",
+            "type": "str"
+          },
+          {
+            "description": "How many WorkQ items were created.",
+            "name": "items_created",
+            "type": "int"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.checklist }}",
+            "control": "hidden",
+            "name": "checklist_name",
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.as_of }}",
+            "control": "hidden",
+            "name": "as_of",
+            "type": "str"
+          }
+        ],
+        "summary": "Creates the current period's WorkQ items for every active client checklist that doesn't have them yet.",
+        "title": "Create this period's checklist items"
+      }
+    ],
+    "params": [
+      {
+        "control": "text",
+        "description": "Leave empty for every active client checklist.",
+        "label": "Only this checklist (part of its name)",
+        "name": "checklist",
+        "required": false,
+        "type": "str",
+        "value": ""
+      },
+      {
+        "control": "date",
+        "label": "As of (for testing; default today)",
+        "name": "as_of",
+        "required": false,
+        "type": "str",
+        "value": ""
+      }
+    ],
+    "rootOrder": [
+      "create_items"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      },
+      {
+        "cron": "0 6 * * *",
+        "kind": "schedule",
+        "timezone": "Australia/Sydney"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Client checklists: Create this period's items",
+  "originKey": "6a4ffe20-f60e-4898-aedf-a9e28f1f89b6",
+  "tags": [
+    "checklists"
+  ]
+}
