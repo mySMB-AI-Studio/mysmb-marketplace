@@ -38,6 +38,31 @@ for (const [key, el] of Object.entries(spec.elements as Record<string, { props?:
   el.props = { ...(el.props ?? {}), __key: key };
 }
 
+// The host's Gmail link guard, row case (myHubV2 widgets-system/gmail-links.ts
+// bindGmailLinkAccounts): every open_url inside a repeated element gets
+// `_gmailAccountEmail` read from the clicked row, and open_url refuses a
+// Gmail link without a verified address ("This Gmail link could not be
+// opened safely").
+const ACCOUNT_KEY = '_gmailAccountEmail';
+{
+  type El = { repeat?: unknown; children?: string[]; on?: Record<string, unknown> };
+  const els = spec.elements as Record<string, El>;
+  const inRow = new Set<string>();
+  const visit = (id: string): void => {
+    if (inRow.has(id)) return;
+    inRow.add(id);
+    for (const child of els[id]?.children ?? []) visit(child);
+  };
+  for (const [id, el] of Object.entries(els)) if (el.repeat) visit(id);
+  for (const id of inRow) {
+    for (const action of Object.values(els[id].on ?? {}) as Array<{ action?: string; params?: Record<string, unknown> }>) {
+      if (action?.action === 'open_url') {
+        action.params = { ...action.params, [ACCOUNT_KEY]: { $computed: 'identity', args: { value: { $item: ACCOUNT_KEY } } } };
+      }
+    }
+  }
+}
+
 function SelectStub({ p, bindings, emit }: { p: Record<string, unknown>; bindings?: Record<string, string>; emit: (e: string) => void }) {
   const { set } = useStateStore();
   const options = Array.isArray(p.options) ? (p.options as Array<{ value: string; label: string }>) : [];
@@ -81,7 +106,7 @@ function Stub({
     case 'Eyebrow':
       return h('span', { 'data-key': key }, text);
     default:
-      return h('div', { 'data-key': key, 'data-type': element.type }, children);
+      return h('div', { 'data-key': key, 'data-type': element.type, onClick: () => emit('click') }, children);
   }
 }
 
@@ -112,6 +137,7 @@ interface Tile {
   store: StateStore;
   container: HTMLElement;
   calls: Array<Record<string, unknown>>;
+  opened: Array<Record<string, unknown>>;
 }
 
 const mounted: Root[] = [];
@@ -125,14 +151,24 @@ const writeResult = (store: StateStore, data: Record<string, unknown>) => {
   for (const [k, v] of Object.entries(data)) store.set(`/${MCP}/${TOOL}/${k}`, v);
 };
 
+// The host's system functions this tile's row links use (identity, fmt);
+// any other unknown function resolves to undefined.
+const hostFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
+  identity: (args) => args.value,
+  fmt: (args) => String(args.pattern ?? '').replace(/\{(\w+)\}/g, (_, k: string) => String(args[k] ?? '')),
+};
 const functions = new Proxy(
-  Object.fromEntries(Object.entries(elements.functions ?? {}).map(([k, f]) => [`${elements.slug}_${k}`, f])) as Record<string, unknown>,
+  {
+    ...hostFunctions,
+    ...Object.fromEntries(Object.entries(elements.functions ?? {}).map(([k, f]) => [`${elements.slug}_${k}`, f])),
+  } as Record<string, unknown>,
   { get: (t, k: string) => t[k] ?? (() => undefined), has: () => true },
 );
 
 async function mount(answer: (labelIds: unknown) => Record<string, unknown> | Error): Promise<Tile> {
   const store = createStateStore({});
   const calls: Tile['calls'] = [];
+  const opened: Tile['opened'] = [];
   const handlers: Record<string, (params: Record<string, unknown>) => Promise<void>> = {
     [`${MCP}.${TOOL}`]: async (params) => {
       calls.push(JSON.parse(JSON.stringify(params ?? {})));
@@ -150,7 +186,9 @@ async function mount(answer: (labelIds: unknown) => Record<string, unknown> | Er
         store.set(`/_loading/${MCP}.${TOOL}`, false);
       }
     },
-    open_url: async () => {},
+    open_url: async (params) => {
+      opened.push(JSON.parse(JSON.stringify(params ?? {})));
+    },
   };
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -159,7 +197,7 @@ async function mount(answer: (labelIds: unknown) => Record<string, unknown> | Er
   await act(async () => {
     root.render(h(JSONUIProvider, { registry: {}, store, handlers, functions } as never, h(Renderer, { spec, registry: {}, fallback: Stub } as never)));
   });
-  return { store, container, calls };
+  return { store, container, calls, opened };
 }
 
 /** The host's dataProvider fetch (first load, or the tile's Refresh button). */
@@ -196,6 +234,22 @@ const text = (tile: Tile, key: string) => tile.container.querySelector(`[data-ke
 const subjects = (tile: Tile) =>
   [...tile.container.querySelectorAll('[data-key="subjectText"]')].map((n) => n.textContent);
 const view = (tile: Tile) => tile.store.get('/ui/gmailInboxView');
+
+async function clickRow(tile: Tile, index: number) {
+  const row = tile.container.querySelectorAll<HTMLElement>('[data-key="rowContent"]')[index];
+  if (!row) throw new Error(`row ${index} is not rendered`);
+  await act(async () => {
+    row.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await settle();
+}
+
+/** What the Workspace's call-tool route does to every Gmail result. */
+const stamped = (data: { messages: Array<Record<string, unknown>> }, email: string | null) => ({
+  ...data,
+  [ACCOUNT_KEY]: email,
+  messages: data.messages.map((m) => ({ ...m, [ACCOUNT_KEY]: email })),
+});
 
 const answerByLabels = (labelIds: unknown) =>
   JSON.stringify(labelIds) === JSON.stringify(ALL) ? ALL_MAIL : PRIMARY_MAIL;
@@ -259,5 +313,46 @@ describe('Gmail Inbox in the real widget runtime', () => {
     await hostFetch(tile, PRIMARY_MAIL);
     expect(shown(tile, 'loadError')).toBe(false);
     expect(subjects(tile)).toEqual(['BAS question']);
+  });
+
+  it('clicking an email passes the account it was read from, so Gmail opens it', async () => {
+    const tile = await mount(answerByLabels);
+    await hostFetch(tile, stamped(PRIMARY_MAIL, 'books@example.test'));
+
+    await clickRow(tile, 0);
+    expect(tile.opened).toHaveLength(1);
+    expect(tile.opened[0]).toMatchObject({
+      url: 'https://mail.google.com/mail/u/0/#inbox/t-p1',
+      [ACCOUNT_KEY]: 'books@example.test',
+    });
+  });
+
+  it('rows from the All inbox view carry the account too', async () => {
+    const tile = await mount((labelIds) => stamped(answerByLabels(labelIds), 'books@example.test'));
+    await hostFetch(tile, stamped(PRIMARY_MAIL, 'books@example.test'));
+    await pick(tile, 'all');
+
+    await clickRow(tile, 1);
+    expect(tile.opened[0]).toMatchObject({ url: 'https://mail.google.com/mail/u/0/#inbox/t-u1', [ACCOUNT_KEY]: 'books@example.test' });
+  });
+
+  it('the same email in two connected accounts stays as two rows, each opening its own account', async () => {
+    const tile = await mount(answerByLabels);
+    const a = stamped({ messages: [msg('a1', 'ATO <ato@example.gov>', 'BAS due')] }, 'books@example.test');
+    const b = stamped({ messages: [msg('b1', 'ATO <ato@example.gov>', 'BAS due')] }, 'personal@example.test');
+    await hostFetch(tile, { messages: [...a.messages, ...b.messages] });
+
+    expect(subjects(tile)).toEqual(['BAS due', 'BAS due']);
+    await clickRow(tile, 0);
+    await clickRow(tile, 1);
+    expect(tile.opened.map((p) => p[ACCOUNT_KEY]).sort()).toEqual(['books@example.test', 'personal@example.test']);
+  });
+
+  it('without a verified account the click carries none, so the Workspace asks to reconnect instead of guessing', async () => {
+    const tile = await mount(answerByLabels);
+    await hostFetch(tile, stamped(PRIMARY_MAIL, null));
+
+    await clickRow(tile, 0);
+    expect(tile.opened[0][ACCOUNT_KEY] ?? null).toBeNull();
   });
 });
