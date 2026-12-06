@@ -5,7 +5,7 @@
   "category": "productivity",
   "tags": ["m365", "outlook", "mail", "email", "folders", "search", "productivity"],
   "keywords": ["outlook", "mail folders", "inbox", "email", "m365", "office", "reading pane", "search", "find email"],
-  "connectorsUsed": ["m365-mail-read", "m365-mail-send"],
+  "connectorsUsed": ["m365-mail-read", "m365-mail-send", "records"],
   "popularity": 0,
   "sizing": {
     "preferred": { "colSpan": 8, "rowSpan": 10 },
@@ -36,9 +36,20 @@
         "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
       },
       "titleIcon": { "type": "Icon", "props": { "name": "Mail", "tone": "info", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow", "exclusionsFetcher"] },
       "title": { "type": "Heading", "props": { "text": "myOutlook", "level": "h2" } },
       "eyebrow": { "type": "Eyebrow", "props": { "text": "Outlook · Microsoft 365" } },
+      "exclusionsFetcher": {
+        "type": "Row",
+        "props": {},
+        "children": [],
+        "visible": false,
+        "watch": {
+          "/m365-mail-read/list_mail_folders": [
+            { "action": "records.list_excluded_senders", "params": { "limit": 200 } }
+          ]
+        }
+      },
 
       "divider1": { "type": "Divider", "props": {} },
 
@@ -276,7 +287,7 @@
             "$computed": "fmt",
             "args": {
               "pattern": "{n} found",
-              "n": { "$computed": "count", "args": { "value": { "$state": "/m365-mail-read/search_emails" } } }
+              "n": { "$computed": "count", "args": { "value": { "$state": "/ui/searchResultsView" } } }
             }
           }
         },
@@ -315,7 +326,7 @@
           "$and": [
             { "$state": "/ui/mailSearch/active", "not": true },
             { "$state": "/_loading/m365-mail-read.list_emails", "not": true },
-            { "$state": "/m365-mail-read/list_emails/0", "not": true }
+            { "$state": "/ui/messagesView/0", "not": true }
           ]
         }
       },
@@ -340,7 +351,10 @@
                 "value": {
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
-                    "items": { "$state": "/m365-mail-read/list_emails" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": { "items": { "$state": "/m365-mail-read/list_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                    },
                     "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
                     "pendingMoveId": { "$state": "/ui/pendingMoveId" },
                     "moveConfirmId": { "$state": "/ui/moveConfirmId" }
@@ -357,7 +371,10 @@
                 "value": {
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
-                    "items": { "$state": "/m365-mail-read/list_emails" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": { "items": { "$state": "/m365-mail-read/list_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                    },
                     "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
                     "pendingMoveId": { "$state": "/ui/pendingMoveId" },
                     "moveConfirmId": { "$state": "/ui/moveConfirmId" }
@@ -374,7 +391,10 @@
                 "value": {
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
-                    "items": { "$state": "/m365-mail-read/list_emails" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": { "items": { "$state": "/m365-mail-read/list_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                    },
                     "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
                     "pendingMoveId": { "$state": "/ui/pendingMoveId" },
                     "moveConfirmId": { "$state": "/ui/moveConfirmId" }
@@ -391,7 +411,30 @@
                 "value": {
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
-                    "items": { "$state": "/m365-mail-read/list_emails" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": { "items": { "$state": "/m365-mail-read/list_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                    },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/records/list_excluded_senders/data": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": { "items": { "$state": "/m365-mail-read/list_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                    },
                     "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
                     "pendingMoveId": { "$state": "/ui/pendingMoveId" },
                     "moveConfirmId": { "$state": "/ui/moveConfirmId" }
@@ -614,7 +657,7 @@
             { "$state": "/ui/mailSearch/active" },
             { "$state": "/_loading/m365-mail-read.search_emails", "not": true },
             { "$state": "/_errors/m365-mail-read.search_emails", "not": true },
-            { "$state": "/m365-mail-read/search_emails/0", "not": true }
+            { "$state": "/ui/searchResultsView/0", "not": true }
           ]
         }
       },
@@ -623,11 +666,37 @@
         "type": "Stack",
         "props": { "gap": "none" },
         "children": ["searchRow"],
-        "repeat": { "statePath": "/m365-mail-read/search_emails", "key": "id" },
+        "repeat": { "statePath": "/ui/searchResultsView", "key": "id" },
         "visible": {
           "$and": [
             { "$state": "/ui/mailSearch/active" },
             { "$state": "/_loading/m365-mail-read.search_emails", "not": true }
+          ]
+        },
+        "watch": {
+          "/m365-mail-read/search_emails": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_filter_excluded_senders",
+                  "args": { "items": { "$state": "/m365-mail-read/search_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                }
+              }
+            }
+          ],
+          "/records/list_excluded_senders/data": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_filter_excluded_senders",
+                  "args": { "items": { "$state": "/m365-mail-read/search_emails" }, "exclusions": { "$state": "/records/list_excluded_senders/data" } }
+                }
+              }
+            }
           ]
         }
       },
@@ -881,7 +950,7 @@
       "infoHowText": {
         "type": "Text",
         "props": {
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them.",
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal.",
           "size": "sm"
         }
       },

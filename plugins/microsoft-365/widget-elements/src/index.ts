@@ -539,6 +539,48 @@ const mail_folder_tone: ComputedFunction = (args) => {
 };
 
 /**
+ * Filters out messages whose sender matches a tenant's practice-specific
+ * exclusion list (a Records Engine Custom Table, conventionally named
+ * "excluded_senders") -- so personal/junk/irrelevant senders a specific
+ * practice doesn't want never show up in the inbox, separate from
+ * Outlook's own Junk folder (already excluded at the MCP layer). Each
+ * exclusion row's pattern can be a full address ("bob@example.com") or a
+ * bare domain ("example.com" or "@example.com") to drop every sender from
+ * that domain at once. Matching is case-insensitive.
+ *
+ * Gracefully returns `items` completely unfiltered when the exclusion
+ * table doesn't exist for a tenant yet (an absent/empty/non-array
+ * `exclusions` arg) -- this is an opt-in, practice-specific feature, not a
+ * hard requirement, and a tenant that never set one up should see the
+ * tile behave exactly as it did before this existed.
+ * Args: { items: array (mail messages), exclusions: array (from
+ * records.list_excluded_senders), field?: string (the exclusion row's
+ * pattern field name, default "pattern") }
+ */
+const getSenderAddress = (item: Record<string, unknown>): string => {
+  const from = item.from as Record<string, unknown> | undefined;
+  const emailAddress = from?.emailAddress as Record<string, unknown> | undefined;
+  return String(emailAddress?.address ?? '');
+};
+const filter_excluded_senders: ComputedFunction = (args) => {
+  const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+  const exclusions = Array.isArray(args.exclusions) ? (args.exclusions as Record<string, unknown>[]) : [];
+  if (exclusions.length === 0) return items;
+  const field = typeof args.field === 'string' && args.field ? args.field : 'pattern';
+  const patterns = exclusions
+    .map((row) => String(row[field] ?? '').trim().toLowerCase())
+    .filter(Boolean)
+    .map((p) => (p.startsWith('@') ? p.slice(1) : p));
+  if (patterns.length === 0) return items;
+  return items.filter((item) => {
+    const address = getSenderAddress(item).toLowerCase();
+    if (!address) return true;
+    const domain = address.split('@')[1] ?? '';
+    return !patterns.some((p) => p === address || (domain !== '' && p === domain));
+  });
+};
+
+/**
  * Tags each message with `isPendingDelete`, `isPendingMove` and
  * `isMoveConfirming` so the per-row delete/move buttons vs their
  * confirm/cancel pairs can read a plain `{"$item":"isPendingDelete"}` /
@@ -697,6 +739,7 @@ const elements: PluginElementsModule = {
     mail_folder_tone,
     compose_to_list,
     compose_send_disabled,
+    filter_excluded_senders,
     mark_pending_actions,
     move_destination_options,
     move_error_message,

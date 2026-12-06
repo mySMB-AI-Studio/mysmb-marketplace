@@ -536,6 +536,31 @@ const mail_folder_tone = (args) => {
  * `isMoveConfirming` is the second "Move to X?" step after a destination has
  * been picked -- the two are mutually exclusive per row.
  */
+const getSenderAddress = (item) => {
+    const from = item.from;
+    const emailAddress = from?.emailAddress;
+    return String(emailAddress?.address ?? '');
+};
+const filter_excluded_senders = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const exclusions = Array.isArray(args.exclusions) ? args.exclusions : [];
+    if (exclusions.length === 0)
+        return items;
+    const field = typeof args.field === 'string' && args.field ? args.field : 'pattern';
+    const patterns = exclusions
+        .map((row) => String(row[field] ?? '').trim().toLowerCase())
+        .filter(Boolean)
+        .map((p) => (p.startsWith('@') ? p.slice(1) : p));
+    if (patterns.length === 0)
+        return items;
+    return items.filter((item) => {
+        const address = getSenderAddress(item).toLowerCase();
+        if (!address)
+            return true;
+        const domain = address.split('@')[1] ?? '';
+        return !patterns.some((p) => p === address || (domain !== '' && p === domain));
+    });
+};
 const mark_pending_actions = (args) => {
     const items = Array.isArray(args.items) ? args.items : [];
     const pendingDeleteId = String(args.pendingDeleteId ?? '');
@@ -660,6 +685,7 @@ const elements = {
         mail_folder_tone,
         compose_to_list,
         compose_send_disabled,
+        filter_excluded_senders,
         mark_pending_actions,
         move_destination_options,
         move_error_message,
