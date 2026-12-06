@@ -1,0 +1,101 @@
+{
+  "contentHash": "9fec6e69459cf35754a459a816c9e0cd2a1a4df3ff30ad05a4bd568c45474a54",
+  "declaredScopes": [
+    "records:ar_invoice_request:read",
+    "records:ar_invoice_request:write"
+  ],
+  "dependencies": [],
+  "description": "Notes where an AR invoice request stands on its row (waiting for approval, not raised, already in Xero, or not an invoice request) with a short reason, so the AR invoice requests table shows it. It changes only the row; nothing in Xero. A request already raised in Xero keeps its Raised status.",
+  "flowIr": {
+    "description": "Notes where an AR invoice request stands on its row, with a short reason.",
+    "irVersion": 1,
+    "name": "Bookkeeping AR: note request outcome",
+    "nodes": [
+      {
+        "code": "import json\nfrom datetime import datetime, timezone\n\n# Notes where an AR invoice request stands on its row. It changes only the row; nothing in Xero.\nOUTCOMES = {\"waiting\": \"Waiting for approval\", \"not_raised\": \"Not raised\", \"duplicate\": \"Already in Xero\", \"not_a_request\": \"Not an invoice request\", \"new\": \"New\"}\n\n\ndef as_data(value):\n    if isinstance(value, str):\n        try:\n            return json.loads(value)\n        except Exception:\n            return value\n    return value\n\n\ndef field(row, key):\n    data = row.get(\"data\") or row.get(\"fields\") or {}\n    if not isinstance(data, dict):\n        data = {}\n    return data.get(key, row.get(key))\n\n\nrecord_id = str(params.get(\"request_record_id\") or \"\").strip()\noutcome = str(params.get(\"outcome\") or \"\").strip().lower()\nreason = \" \".join(str(params.get(\"reason\") or \"\").split())[:500]\nnoted = False\nerror = \"\"\nif outcome not in OUTCOMES:\n    error = \"outcome must be one of: \" + \", \".join(sorted(OUTCOMES)) + \".\"\nelif not record_id:\n    error = \"request_record_id is needed.\"\nelse:\n    try:\n        row = as_data(api.records.get(type_slug=\"ar_invoice_request\", record_id=record_id))\n        if isinstance(row, dict) and isinstance(row.get(\"record\"), dict):\n            row = row[\"record\"]\n        row = row if isinstance(row, dict) else {}\n        if field(row, \"xero_invoice_id\") and outcome != \"duplicate\":\n            error = \"This request is already raised in Xero; its status stays Raised.\"\n        else:\n            data = {\"request_status\": outcome}\n            if reason:\n                stamp = datetime.now(timezone.utc).strftime(\"%Y-%m-%d\")\n                before = str(field(row, \"read_notes\") or \"\").strip()\n                data[\"read_notes\"] = ((before + chr(10)) if before else \"\") + f\"{stamp} {OUTCOMES[outcome]}: {reason}\"\n                data[\"read_notes\"] = data[\"read_notes\"][-3900:]\n            api.records.update(type_slug=\"ar_invoice_request\", record_id=record_id, record={\"data\": data})\n            noted = True\n    except Exception as err:\n        error = str(err)[:300]\n",
+        "id": "note_outcome",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when the row was updated",
+            "name": "noted",
+            "type": "bool"
+          },
+          {
+            "description": "Why it wasn't, or empty",
+            "name": "error",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.request_record_id }}",
+            "control": "hidden",
+            "name": "request_record_id",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.outcome }}",
+            "control": "hidden",
+            "name": "outcome",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.reason }}",
+            "control": "hidden",
+            "name": "reason",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Sets the request's status on its row and adds the reason to its notes. Nothing in Xero changes.",
+        "title": "Note the outcome on the request"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "The AR invoice request",
+        "label": "AR invoice request row",
+        "name": "request_record_id",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "waiting, not_raised, duplicate, not_a_request or new",
+        "label": "Outcome",
+        "name": "outcome",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "One short sentence on why",
+        "label": "Reason",
+        "name": "reason",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "note_outcome"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AR: note request outcome",
+  "originKey": "6f8394fd-4e31-45a8-90de-5908d2d1f68a",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}
