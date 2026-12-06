@@ -1,5 +1,7 @@
 # Bookkeeping AR
 
+Reads clients' requests to raise sales invoices from your mailbox, prepares each invoice from the client's Xero, and creates it in the client's Xero once a person says yes. Also makes each client's debtors report.
+
 Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
