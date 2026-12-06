@@ -1,0 +1,382 @@
+{
+  "contentHash": "aad0efd98908ec37f4e6051f25d1a5701232ecd85ce3d6342354e095ee4ef939",
+  "definition": {
+    "color": null,
+    "description": "One row per sales invoice a client asks the practice to raise. Each new row starts a Bookkeeping AR job that prepares the invoice and, once a person approves, creates it in the client's Xero.",
+    "fields": [
+      {
+        "config": {
+          "helpText": "Client and customer, for example Irvine Jackson · invoice to Acme Pty Ltd."
+        },
+        "groupLabel": null,
+        "key": "request_name",
+        "kind": "text",
+        "label": "Request",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "many": false,
+          "onTargetDelete": "unlink",
+          "target": "client"
+        },
+        "groupLabel": null,
+        "key": "client",
+        "kind": "relation",
+        "label": "Client",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "new",
+              "label": "New"
+            },
+            {
+              "key": "waiting",
+              "label": "Waiting for approval"
+            },
+            {
+              "key": "raised",
+              "label": "Raised in Xero"
+            },
+            {
+              "key": "not_raised",
+              "label": "Not raised"
+            },
+            {
+              "key": "duplicate",
+              "label": "Already in Xero"
+            },
+            {
+              "key": "not_a_request",
+              "label": "Not an invoice request"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "request_status",
+        "kind": "select",
+        "label": "Status",
+        "position": 2,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "customer_name",
+        "kind": "text",
+        "label": "Customer (as asked)",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "What the intake read from the request: items, quantities, prices, dates and references.",
+          "maxLength": 4000
+        },
+        "groupLabel": null,
+        "key": "request_summary",
+        "kind": "long_text",
+        "label": "What to invoice",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "amount_requested",
+        "kind": "money",
+        "label": "Amount asked for",
+        "position": 5,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "The email text, and the text read from any attachment.",
+          "maxLength": 20000
+        },
+        "groupLabel": null,
+        "key": "request_text",
+        "kind": "long_text",
+        "label": "Request text",
+        "position": 6,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "outlook",
+              "label": "Outlook"
+            },
+            {
+              "key": "hotmail",
+              "label": "Hotmail"
+            },
+            {
+              "key": "gmail",
+              "label": "Gmail"
+            },
+            {
+              "key": "manual",
+              "label": "Added by a person"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "source",
+        "kind": "select",
+        "label": "Came from",
+        "position": 7,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "mailbox",
+        "kind": "text",
+        "label": "Mailbox",
+        "position": 8,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "email_from",
+        "kind": "text",
+        "label": "From",
+        "position": 9,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "email_subject",
+        "kind": "text",
+        "label": "Email subject",
+        "position": 10,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "email_received_at",
+        "kind": "datetime",
+        "label": "Received",
+        "position": 11,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "email_message_id",
+        "kind": "text",
+        "label": "Email ID",
+        "position": 12,
+        "required": false,
+        "searchable": true,
+        "showInDetail": false,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "When one email asks for several invoices, which one this row is, for example 2 of 3."
+        },
+        "groupLabel": null,
+        "key": "request_part",
+        "kind": "text",
+        "label": "Part of the email",
+        "position": 13,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "attachment_names",
+        "kind": "text",
+        "label": "Attachments",
+        "position": 14,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "document_artifact_id",
+        "kind": "text",
+        "label": "Saved attachment",
+        "position": 15,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "maxLength": 4000
+        },
+        "groupLabel": null,
+        "key": "read_notes",
+        "kind": "long_text",
+        "label": "Intake notes",
+        "position": 16,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "xero_org_name",
+        "kind": "text",
+        "label": "Xero organisation",
+        "position": 17,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "xero_tenant_id",
+        "kind": "text",
+        "label": "Xero organisation ID",
+        "position": 18,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "xero_contact_id",
+        "kind": "text",
+        "label": "Xero customer",
+        "position": 19,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "xero_invoice_id",
+        "kind": "text",
+        "label": "Xero invoice",
+        "position": 20,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "invoice_number",
+        "kind": "text",
+        "label": "Invoice number",
+        "position": 21,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "invoice_total",
+        "kind": "money",
+        "label": "Invoice total",
+        "position": 22,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "invoice_status",
+        "kind": "text",
+        "label": "Status in Xero",
+        "position": 23,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The email the bookkeeper sends the customer with the invoice. The agent never sends it.",
+          "maxLength": 8000
+        },
+        "groupLabel": "Agent records",
+        "key": "customer_email_text",
+        "kind": "long_text",
+        "label": "Email for the customer",
+        "position": 24,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The agent's record of each approved Xero write, so none is carried out twice. The agent keeps this; don't edit it.",
+          "maxLength": 10000
+        },
+        "groupLabel": "Agent records",
+        "key": "xero_write_claims",
+        "kind": "long_text",
+        "label": "Approved Xero writes",
+        "position": 25,
+        "required": false,
+        "searchable": false,
+        "showInDetail": false,
+        "showInList": false
+      }
+    ],
+    "icon": null,
+    "labelPlural": "AR invoice requests",
+    "labelSingular": "AR invoice request",
+    "slug": "ar_invoice_request",
+    "titleFieldKey": "request_name"
+  },
+  "kind": "record_type",
+  "name": "AR invoice requests",
+  "originKey": "7f1a4b83-80e3-47f1-8e3d-1d793560f07e"
+}

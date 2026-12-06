@@ -1,0 +1,79 @@
+{
+  "contentHash": "7d7dd953679cf8deee450cccfaaa87ebb1e752e2bb81e0d6cd33c9c31fe67861",
+  "fields": [
+    {
+      "config": {
+        "helpText": "Turn on to have the agent pick up this client's requests to raise sales invoices."
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_enabled",
+      "kind": "boolean",
+      "label": "Raise sales invoices with Bookkeeping AR",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "The client's Xero organisation name. Leave blank to use the Bookkeeping AP setting."
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_xero_org_name",
+      "kind": "text",
+      "label": "Xero organisation (AR)",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Filled in by the agent the first time it finds the organisation. Leave blank to use the Bookkeeping AP setting."
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_xero_tenant_id",
+      "kind": "text",
+      "label": "Xero organisation ID (AR)",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Email addresses of the client's people who send invoice requests, one per line. Leave blank to use the Bookkeeping AP list."
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_contact_emails",
+      "kind": "long_text",
+      "label": "Client contacts who ask for invoices",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Blank means Draft.",
+        "options": [
+          {
+            "key": "draft",
+            "label": "Draft (someone approves it in Xero later)"
+          },
+          {
+            "key": "approved",
+            "label": "Approved (ready to send to the customer)"
+          }
+        ]
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_invoice_status",
+      "kind": "select",
+      "label": "New sales invoices go into Xero as",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "How this client invoices: the usual sales account, GST, payment terms, invoice theme, tracking, how they describe their items, and anything else the agent should know."
+      },
+      "groupLabel": "Accounts receivable",
+      "key": "ar_invoicing_notes",
+      "kind": "long_text",
+      "label": "Invoicing notes",
+      "showInList": false
+    }
+  ],
+  "kind": "anchor_fields",
+  "name": "Client fields (Bookkeeping AR)",
+  "originKey": "eca6f8c5-33e8-4f7f-a8c3-10310b0020da",
+  "table": "client"
+}
