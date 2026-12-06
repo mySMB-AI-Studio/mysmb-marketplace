@@ -71,30 +71,7 @@ The register's `Folder` column is what the one-page summary's **Reference sheet*
 
 ## Configuration
 
-No environment variables are required.
-
-**Connect** these connectors (OAuth):
-
-- **m365-sharepoint:** asks for delegated `Files.Read.All` and `Sites.Read.All`. You only see what you can already open in SharePoint.
-- **xero-api:** install Xero Official, connect Xero API and sign in to the Xero organisation the dividends are paid into. The one-page summary uses this connector.
-- **m365-mail-send:** asks for `Mail.Send`, which needs a Microsoft 365 admin to consent once for the organisation. The one-page summary uses this connector.
-
-**Run the one-page summary:** publish the automation, click **Run now** and paste the investment folder's link (open the folder in SharePoint, then Share → Copy link). These fields are optional:
-
-- **Investment name:** use it when the link is to the folder that holds every investment. The folder whose name contains it is used, wherever it sits below the link, so you can paste the top folder and type "Fund 1". If nothing matches, the run stops and lists the folders that are there rather than reading them all as one investment. You can leave it blank when the link goes straight to one investment's own folder; if the link turns out to sit above several, the run stops and names them, because one report can only cover one investment.
-- **Reference sheet:** the link to the Excel file described in step 5 (open it in SharePoint, then Share → Copy link). Leave it blank to take everything from the documents. If the file can't be opened, or has no row that matches, the report still goes out from the documents and the summary says why.
-- **Email to:** defaults to the address set in the automation. Separate several addresses with commas.
-- **Name on the report:** defaults to Future Now.
-- **Logo file:** a PNG or JPEG in Knowledge, `Automations/logo.png` by default, drawn at the top of the PDF
-  and of the page in Reports, beside the name rather than in place of it. The page carries the image inline, so it renders for
-  anyone the report reaches without them needing rights to the file. Leave it blank for the name in text;
-  if the file is missing the report still goes out with the name in text and says so in its summary.
-- **Xero contact or reference to match:** use it when the dividends in Xero don't name the company, for example a share registry's name.
-
-**Scopes:**
-
-- The one-page summary needs `connectors:m365-sharepoint`, `connectors:xero-api`, `connectors:m365-mail-send`, `ai:generate`, `artifacts:write`, `files:read` and `files:write`.
-- The combined report needs `connectors:m365-sharepoint`, `ai:generate`, `files:read` and `files:write`.
+No configuration variables are required.
 
 ## Limits
 

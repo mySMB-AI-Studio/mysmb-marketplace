@@ -1,5 +1,5 @@
 {
-  "contentHash": "95834997537305e7b19f1a69a14941130e7bb399645cdcdd62dbcc1d853e7c72",
+  "contentHash": "18f62c417ed4297c1cefbcd7f939db44c996cb33cb7c96399802fb99626fc9cc",
   "declaredScopes": [
     "ai:generate",
     "artifacts:write",
@@ -390,11 +390,20 @@
   "level": "org",
   "name": "Investments: One-page summary from SharePoint",
   "originKey": "aa216c11-5bf2-4ad7-92e2-d70681fee53e",
-  "tags": [
-    "investments",
-    "sharepoint",
-    "xero",
-    "report",
-    "pdf"
-  ]
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_sharepoint_folder"
+      },
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — read_sharepoint_file"
+      }
+    ],
+    "version": 3
+  },
+  "tags": []
 }
