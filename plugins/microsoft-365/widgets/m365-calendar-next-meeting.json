@@ -1,15 +1,21 @@
 {
-  "id": "m365-calendar-next-meeting",
-  "title": "Next Meeting",
-  "description": "Countdown and details for your next upcoming meeting with attendees.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "calendar",
-    "next",
-    "meeting",
-    "countdown"
+  "connectorsUsed": [
+    "m365-calendar"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-calendar",
+    "params": {
+      "endDateTime": "$month_end",
+      "limit": 1,
+      "startDateTime": "$now",
+      "startsAfter": "$now"
+    },
+    "tool": "list_events"
+  },
+  "description": "Countdown and details for your next upcoming meeting with attendees.",
+  "id": "m365-calendar-next-meeting",
   "keywords": [
     "next",
     "meeting",
@@ -17,99 +23,84 @@
     "countdown",
     "event"
   ],
-  "connectorsUsed": [
-    "m365-calendar"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 4,
-      "rowSpan": 4
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 8
     },
     "min": {
       "colSpan": 3,
       "rowSpan": 3
     },
-    "max": {
-      "colSpan": 8,
-      "rowSpan": 8
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-calendar",
-    "tool": "list_events",
-    "params": {
-      "startDateTime": "$now",
-      "endDateTime": "$month_end",
-      "startsAfter": "$now",
-      "limit": 1
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 4
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "attendees": {
         "children": [
-          "header",
-          "body"
-        ]
-      },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
+          "peopleIcon",
+          "organizer"
+        ],
         "props": {
-          "gap": "sm",
-          "align": "center"
+          "align": "center",
+          "gap": "xs"
         },
-        "children": [
-          "titleIcon",
-          "title"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Clock",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Next Meeting",
-          "level": "h2"
-        }
+        "type": "Row"
       },
       "body": {
-        "type": "Body",
         "children": [
           "loading",
           "empty",
           "detail"
-        ]
+        ],
+        "type": "Body"
       },
-      "loading": {
-        "type": "Skeleton",
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "countdown": {
         "props": {
-          "height": "6rem",
-          "rounded": "md"
+          "tone": "accent",
+          "value": {
+            "$computed": "relative_time",
+            "args": {
+              "value": {
+                "$state": "/m365-calendar/list_events/0/start/dateTime"
+              }
+            }
+          }
         },
+        "type": "Stat"
+      },
+      "detail": {
+        "children": [
+          "countdown",
+          "subject",
+          "when",
+          "location",
+          "attendees"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
         "visible": {
-          "$state": "/_loading/m365-calendar.list_events"
+          "$state": "/m365-calendar/list_events/0/id"
         }
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "Nothing upcoming."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -123,118 +114,128 @@
           ]
         }
       },
-      "detail": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
+      "header": {
         "children": [
-          "countdown",
-          "subject",
-          "when",
-          "location",
-          "attendees"
+          "titleRow"
         ],
-        "visible": {
-          "$state": "/m365-calendar/list_events/0/id"
-        }
+        "type": "Header"
       },
-      "countdown": {
-        "type": "Stat",
+      "loading": {
         "props": {
-          "value": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$state": "/m365-calendar/list_events/0/start/dateTime"
-              }
-            }
-          },
-          "tone": "accent"
-        }
-      },
-      "subject": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$state": "/m365-calendar/list_events/0/subject"
-          },
-          "size": "md",
-          "weight": "semibold",
-          "truncate": true
-        }
-      },
-      "when": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "format_date",
-            "args": {
-              "value": {
-                "$state": "/m365-calendar/list_events/0/start/dateTime"
-              },
-              "format": "long"
-            }
-          }
-        }
-      },
-      "location": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
+          "height": "6rem",
+          "rounded": "md"
         },
-        "children": [
-          "locIcon",
-          "locText"
-        ],
+        "type": "Skeleton",
         "visible": {
-          "$state": "/m365-calendar/list_events/0/location/displayName"
+          "$state": "/_loading/m365-calendar.list_events"
         }
       },
       "locIcon": {
-        "type": "Icon",
         "props": {
           "name": "MapPin",
-          "tone": "muted",
-          "size": "xs"
-        }
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
       },
       "locText": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/m365-calendar/list_events/0/location/displayName"
           }
-        }
-      },
-      "attendees": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
         },
-        "children": [
-          "peopleIcon",
-          "organizer"
-        ]
+        "type": "Caption"
       },
-      "peopleIcon": {
-        "type": "Icon",
+      "location": {
+        "children": [
+          "locIcon",
+          "locText"
+        ],
         "props": {
-          "name": "Users",
-          "tone": "muted",
-          "size": "xs"
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/m365-calendar/list_events/0/location/displayName"
         }
       },
       "organizer": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/m365-calendar/list_events/0/organizer/emailAddress/name"
           }
-        }
+        },
+        "type": "Caption"
+      },
+      "peopleIcon": {
+        "props": {
+          "name": "Users",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "subject": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$state": "/m365-calendar/list_events/0/subject"
+          },
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Next Meeting"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Clock",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "when": {
+        "props": {
+          "text": {
+            "$computed": "format_date",
+            "args": {
+              "format": "long",
+              "value": {
+                "$state": "/m365-calendar/list_events/0/start/dateTime"
+              }
+            }
+          }
+        },
+        "type": "Caption"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "calendar",
+    "next",
+    "meeting",
+    "countdown"
+  ],
+  "title": "Next Meeting"
 }

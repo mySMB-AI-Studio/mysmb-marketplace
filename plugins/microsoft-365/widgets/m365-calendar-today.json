@@ -1,15 +1,20 @@
 {
-  "id": "m365-calendar-today",
-  "title": "Today",
-  "description": "Timeline of today's meetings with attendees, description, and quick links to join or open in Outlook.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "calendar",
-    "outlook",
-    "meetings",
-    "schedule"
+  "connectorsUsed": [
+    "m365-calendar"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-calendar",
+    "params": {
+      "endDateTime": "$today_end",
+      "limit": 50,
+      "startDateTime": "$today"
+    },
+    "tool": "list_events"
+  },
+  "description": "Timeline of today's meetings with attendees, description, and quick links to join or open in Outlook.",
+  "id": "m365-calendar-today",
   "keywords": [
     "today",
     "schedule",
@@ -17,43 +22,108 @@
     "meetings",
     "events"
   ],
-  "connectorsUsed": [
-    "m365-calendar"
-  ],
   "popularity": 92,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 6
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 12
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 12
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-calendar",
-    "tool": "list_events",
-    "params": {
-      "startDateTime": "$today",
-      "endDateTime": "$today_end",
-      "limit": 50
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "attAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "emailAddress/name"
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
+      },
+      "attDivider": {
+        "type": "Divider"
+      },
+      "attHeader": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/m365-calendar/get_event/attendees"
+                  }
+                }
+              },
+              "pattern": "{n} Attendees"
+            }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "attList": {
+        "children": [
+          "attRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "emailAddress/address",
+          "statePath": "/m365-calendar/get_event/attendees"
+        },
+        "type": "Stack"
+      },
+      "attName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "emailAddress/name"
+          },
+          "truncate": true
+        },
+        "type": "Text"
+      },
+      "attRow": {
+        "children": [
+          "attAvatar",
+          "attName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "list"
+        ],
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
         "children": [
           "header",
           "body",
           "overlay"
         ],
+        "type": "Card",
         "watch": {
           "/m365-calendar/list_events": {
             "action": "setState",
@@ -62,70 +132,9 @@
               "value": {
                 "$computed": "filter_date_range",
                 "args": {
+                  "field": "start.dateTime",
                   "value": {
                     "$state": "/m365-calendar/list_events"
-                  },
-                  "field": "start.dateTime"
-                }
-              }
-            }
-          }
-        }
-      },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start"
-        },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
-        "children": [
-          "title",
-          "count"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "CalendarDays",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Today's Schedule",
-          "level": "h2"
-        }
-      },
-      "count": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} Meetings",
-              "n": {
-                "$computed": "count",
-                "args": {
-                  "value": {
-                    "$state": "/ui/todayEvents"
                   }
                 }
               }
@@ -133,54 +142,163 @@
           }
         }
       },
-      "body": {
-        "type": "Body",
-        "children": [
-          "loading",
-          "empty",
-          "list"
-        ]
+      "count": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/ui/todayEvents"
+                  }
+                }
+              },
+              "pattern": "{n} Meetings"
+            }
+          }
+        },
+        "type": "Eyebrow"
       },
-      "loading": {
+      "descHtml": {
+        "props": {
+          "html": {
+            "$state": "/m365-calendar/get_event/body/content"
+          },
+          "maxHeight": 320,
+          "minHeight": 80
+        },
+        "type": "RichHtml"
+      },
+      "descSection": {
+        "children": [
+          "descHtml"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
+        "visible": {
+          "$state": "/m365-calendar/get_event/body/content"
+        }
+      },
+      "detailBody": {
+        "children": [
+          "detailMeta",
+          "attDivider",
+          "attHeader",
+          "attList",
+          "descSection",
+          "linksRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
         "type": "Stack",
+        "visible": {
+          "$state": "/m365-calendar/get_event/id",
+          "eq": {
+            "$state": "/ui/selectedEventId"
+          }
+        }
+      },
+      "detailCard": {
+        "children": [
+          "detailHeader",
+          "detailSpinner",
+          "detailError",
+          "detailBody"
+        ],
+        "type": "Card"
+      },
+      "detailClose": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEventId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "detailError": {
+        "props": {
+          "message": "Couldn’t load this event. Close and try again."
+        },
+        "type": "Empty",
+        "visible": {
+          "$state": "/_errors/m365-calendar.get_event"
+        }
+      },
+      "detailHeader": {
+        "children": [
+          "detailTitle",
+          "detailClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "detailMeta": {
+        "children": [
+          "kvWhen",
+          "kvOrganizer",
+          "kvLocation"
+        ],
         "props": {
           "gap": "sm"
         },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3"
-        ],
+        "type": "Stack"
+      },
+      "detailSpinner": {
+        "props": {
+          "label": "Loading meeting…"
+        },
+        "type": "Spinner",
         "visible": {
-          "$state": "/_loading/m365-calendar.list_events"
+          "$and": [
+            {
+              "$state": "/_errors/m365-calendar.get_event",
+              "not": true
+            },
+            {
+              "$state": "/m365-calendar/get_event/id",
+              "neq": {
+                "$state": "/ui/selectedEventId"
+              }
+            }
+          ]
         }
       },
-      "sk1": {
-        "type": "Skeleton",
+      "detailTitle": {
         "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk2": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
+          "level": "h2",
+          "text": {
+            "$state": "/m365-calendar/get_event/subject"
+          }
+        },
+        "type": "Heading"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "No meetings — go do deep work."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -194,32 +312,186 @@
           ]
         }
       },
-      "list": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "joinBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/m365-calendar/get_event/onlineMeeting/joinUrl"
+              }
+            }
+          }
         },
+        "props": {
+          "label": "Join meeting",
+          "leadingIcon": "Video",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/m365-calendar/get_event/onlineMeeting/joinUrl"
+        }
+      },
+      "kvLocation": {
+        "props": {
+          "label": "Where",
+          "value": {
+            "$state": "/m365-calendar/get_event/location/displayName"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvOrganizer": {
+        "props": {
+          "label": "Organizer",
+          "value": {
+            "$state": "/m365-calendar/get_event/organizer/emailAddress/name"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvWhen": {
+        "props": {
+          "label": "When",
+          "value": {
+            "$computed": "fmt",
+            "args": {
+              "date": {
+                "$computed": "format_date",
+                "args": {
+                  "format": "long",
+                  "value": {
+                    "$state": "/m365-calendar/get_event/start/dateTime"
+                  }
+                }
+              },
+              "end": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$state": "/m365-calendar/get_event/end/dateTime"
+                  }
+                }
+              },
+              "pattern": "{date} · {start} – {end}",
+              "start": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$state": "/m365-calendar/get_event/start/dateTime"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "labels": {
+        "children": [
+          "subject",
+          "scheduleRow",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "linksRow": {
+        "children": [
+          "joinBtn",
+          "outlookBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "list": {
         "children": [
           "row"
         ],
-        "repeat": {
-          "statePath": "/ui/todayEvents",
-          "key": "id"
+        "props": {
+          "gap": "none"
         },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/todayEvents"
+        },
+        "type": "Stack",
         "visible": {
           "$state": "/_loading/m365-calendar.list_events",
           "not": true
         }
       },
-      "row": {
-        "type": "Row",
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
         "props": {
-          "gap": "sm",
-          "align": "start",
-          "hover": true,
-          "clickable": true,
-          "template": "4.5rem 1fr"
+          "gap": "sm"
         },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-calendar.list_events"
+        }
+      },
+      "outlookBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/m365-calendar/get_event/webLink"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Outlook",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "overlay": {
+        "children": [
+          "detailCard"
+        ],
+        "on": {
+          "backdropClick": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEventId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "maxWidth": "36rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedEventId"
+        }
+      },
+      "row": {
         "children": [
           "timePill",
           "labels"
@@ -257,14 +529,6 @@
             {
               "action": "m365-calendar.get_event",
               "params": {
-                "id": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                },
                 "_accountId": {
                   "$computed": "identity",
                   "args": {
@@ -272,14 +536,120 @@
                       "$item": "_account/accountId"
                     }
                   }
+                },
+                "id": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
                 }
               }
             }
           ]
-        }
+        },
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "template": "4.5rem 1fr"
+        },
+        "type": "Row"
+      },
+      "scheduleRow": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "dur": {
+                "$computed": "duration_between",
+                "args": {
+                  "end": {
+                    "$item": "end/dateTime"
+                  },
+                  "start": {
+                    "$item": "start/dateTime"
+                  }
+                }
+              },
+              "end": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$item": "end/dateTime"
+                  }
+                }
+              },
+              "pattern": "{start} – {end} · {dur}",
+              "start": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$item": "start/dateTime"
+                  }
+                }
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "sk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "subject": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$item": "subject"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "subtitle": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "loc": {
+                "$item": "location/displayName"
+              },
+              "org": {
+                "$item": "organizer/emailAddress/name"
+              },
+              "pattern": "{loc} · {org}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
       },
       "timePill": {
-        "type": "Badge",
         "props": {
           "text": {
             "$computed": "fmt",
@@ -297,423 +667,54 @@
           },
           "tone": "accent",
           "variant": "soft"
-        }
-      },
-      "labels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
-        "children": [
-          "subject",
-          "scheduleRow",
-          "subtitle"
-        ]
+        "type": "Badge"
       },
-      "subject": {
-        "type": "Text",
+      "title": {
         "props": {
-          "text": {
-            "$item": "subject"
-          },
-          "size": "md",
-          "weight": "medium",
-          "truncate": true
-        }
+          "level": "h2",
+          "text": "Today's Schedule"
+        },
+        "type": "Heading"
       },
-      "scheduleRow": {
-        "type": "Text",
+      "titleIcon": {
         "props": {
+          "name": "CalendarDays",
           "size": "sm",
-          "tone": "muted",
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{start} – {end} · {dur}",
-              "start": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$item": "start/dateTime"
-                  }
-                }
-              },
-              "end": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$item": "end/dateTime"
-                  }
-                }
-              },
-              "dur": {
-                "$computed": "duration_between",
-                "args": {
-                  "start": {
-                    "$item": "start/dateTime"
-                  },
-                  "end": {
-                    "$item": "end/dateTime"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "subtitle": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "tone": "muted",
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{loc} · {org}",
-              "loc": {
-                "$item": "location/displayName"
-              },
-              "org": {
-                "$item": "organizer/emailAddress/name"
-              }
-            }
-          }
-        }
-      },
-      "overlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "36rem"
+          "tone": "accent"
         },
-        "children": [
-          "detailCard"
-        ],
-        "visible": {
-          "$state": "/ui/selectedEventId"
-        },
-        "on": {
-          "backdropClick": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEventId",
-                "value": ""
-              }
-            }
-          ]
-        }
+        "type": "Icon"
       },
-      "detailCard": {
-        "type": "Card",
+      "titleRow": {
         "children": [
-          "detailHeader",
-          "detailSpinner",
-          "detailError",
-          "detailBody"
-        ]
-      },
-      "detailHeader": {
-        "type": "Row",
-        "children": [
-          "detailTitle",
-          "detailClose"
+          "titleIcon",
+          "titleStack"
         ],
         "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        }
-      },
-      "detailTitle": {
-        "type": "Heading",
-        "props": {
-          "text": {
-            "$state": "/m365-calendar/get_event/subject"
-          },
-          "level": "h2"
-        }
-      },
-      "detailClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
-        },
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEventId",
-                "value": ""
-              }
-            }
-          ]
-        }
-      },
-      "detailSpinner": {
-        "type": "Spinner",
-        "props": {
-          "label": "Loading meeting…"
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_errors/m365-calendar.get_event",
-              "not": true
-            },
-            {
-              "$state": "/m365-calendar/get_event/id",
-              "neq": {
-                "$state": "/ui/selectedEventId"
-              }
-            }
-          ]
-        }
-      },
-      "detailError": {
-        "type": "Empty",
-        "props": {
-          "message": "Couldn’t load this event. Close and try again."
-        },
-        "visible": {
-          "$state": "/_errors/m365-calendar.get_event"
-        }
-      },
-      "detailBody": {
-        "type": "Stack",
-        "props": {
-          "gap": "md"
-        },
-        "children": [
-          "detailMeta",
-          "attDivider",
-          "attHeader",
-          "attList",
-          "descSection",
-          "linksRow"
-        ],
-        "visible": {
-          "$state": "/m365-calendar/get_event/id",
-          "eq": {
-            "$state": "/ui/selectedEventId"
-          }
-        }
-      },
-      "detailMeta": {
-        "type": "Stack",
-        "props": {
+          "align": "start",
           "gap": "sm"
         },
+        "type": "Row"
+      },
+      "titleStack": {
         "children": [
-          "kvWhen",
-          "kvOrganizer",
-          "kvLocation"
-        ]
-      },
-      "kvWhen": {
-        "type": "KeyValue",
-        "props": {
-          "label": "When",
-          "value": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{date} · {start} – {end}",
-              "date": {
-                "$computed": "format_date",
-                "args": {
-                  "value": {
-                    "$state": "/m365-calendar/get_event/start/dateTime"
-                  },
-                  "format": "long"
-                }
-              },
-              "start": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$state": "/m365-calendar/get_event/start/dateTime"
-                  }
-                }
-              },
-              "end": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$state": "/m365-calendar/get_event/end/dateTime"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "kvOrganizer": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Organizer",
-          "value": {
-            "$state": "/m365-calendar/get_event/organizer/emailAddress/name"
-          }
-        }
-      },
-      "kvLocation": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Where",
-          "value": {
-            "$state": "/m365-calendar/get_event/location/displayName"
-          }
-        }
-      },
-      "attDivider": {
-        "type": "Divider"
-      },
-      "attHeader": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} Attendees",
-              "n": {
-                "$computed": "count",
-                "args": {
-                  "value": {
-                    "$state": "/m365-calendar/get_event/attendees"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "attList": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "attRow"
+          "title",
+          "count"
         ],
-        "repeat": {
-          "statePath": "/m365-calendar/get_event/attendees",
-          "key": "emailAddress/address"
-        }
-      },
-      "attRow": {
-        "type": "Row",
         "props": {
-          "gap": "sm",
-          "align": "center"
+          "gap": "none"
         },
-        "children": [
-          "attAvatar",
-          "attName"
-        ]
-      },
-      "attAvatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$item": "emailAddress/name"
-              }
-            }
-          },
-          "size": "sm"
-        }
-      },
-      "attName": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "emailAddress/name"
-          },
-          "size": "sm",
-          "truncate": true
-        }
-      },
-      "descSection": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "descHtml"
-        ],
-        "visible": {
-          "$state": "/m365-calendar/get_event/body/content"
-        }
-      },
-      "descHtml": {
-        "type": "RichHtml",
-        "props": {
-          "html": {
-            "$state": "/m365-calendar/get_event/body/content"
-          },
-          "minHeight": 80,
-          "maxHeight": 320
-        }
-      },
-      "linksRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
-        "children": [
-          "joinBtn",
-          "outlookBtn"
-        ]
-      },
-      "joinBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Join meeting",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "Video"
-        },
-        "visible": {
-          "$state": "/m365-calendar/get_event/onlineMeeting/joinUrl"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/m365-calendar/get_event/onlineMeeting/joinUrl"
-              }
-            }
-          }
-        }
-      },
-      "outlookBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Outlook",
-          "variant": "ghost",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/m365-calendar/get_event/webLink"
-              }
-            }
-          }
-        }
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "calendar",
+    "outlook",
+    "meetings",
+    "schedule"
+  ],
+  "title": "Today"
 }

@@ -50,9 +50,7 @@ connections need to reconnect once to pick up the wider scope.
 
 ## Configuration
 
-No environment variables required. Each server uses OAuth — click Connect in
-MyHub to sign in with your Microsoft account. Each server requests only its
-own scopes.
+No configuration variables are required.
 
 ## Admin consent for high-risk scopes
 

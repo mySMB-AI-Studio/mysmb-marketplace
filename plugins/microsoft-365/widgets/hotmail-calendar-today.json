@@ -1,17 +1,20 @@
 {
-  "id": "hotmail-calendar-today",
-  "title": "Hotmail Calendar",
-  "description": "Timeline of today's events from a personal Hotmail/Outlook.com/Live.com calendar, with attendees, description, and a quick link to open in Outlook.",
   "category": "productivity",
-  "tags": [
-    "hotmail",
-    "outlook.com",
-    "live.com",
-    "personal",
-    "calendar",
-    "meetings",
-    "schedule"
+  "connectorsUsed": [
+    "hotmail-calendar"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "hotmail-calendar",
+    "params": {
+      "endDateTime": "$today_end",
+      "limit": 50,
+      "startDateTime": "$today"
+    },
+    "tool": "list_events"
+  },
+  "description": "Timeline of today's events from a personal Hotmail/Outlook.com/Live.com calendar, with attendees, description, and a quick link to open in Outlook.",
+  "id": "hotmail-calendar-today",
   "keywords": [
     "hotmail",
     "outlook.com",
@@ -23,43 +26,108 @@
     "meetings",
     "events"
   ],
-  "connectorsUsed": [
-    "hotmail-calendar"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 6
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 12
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 12
-    }
-  },
-  "dataProvider": {
-    "mcp": "hotmail-calendar",
-    "tool": "list_events",
-    "params": {
-      "startDateTime": "$today",
-      "endDateTime": "$today_end",
-      "limit": 50
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "attAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "emailAddress/name"
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
+      },
+      "attDivider": {
+        "type": "Divider"
+      },
+      "attHeader": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/hotmail-calendar/get_event/attendees"
+                  }
+                }
+              },
+              "pattern": "{n} Attendees"
+            }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "attList": {
+        "children": [
+          "attRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "emailAddress/address",
+          "statePath": "/hotmail-calendar/get_event/attendees"
+        },
+        "type": "Stack"
+      },
+      "attName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "emailAddress/name"
+          },
+          "truncate": true
+        },
+        "type": "Text"
+      },
+      "attRow": {
+        "children": [
+          "attAvatar",
+          "attName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "list"
+        ],
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
         "children": [
           "header",
           "body",
           "overlay"
         ],
+        "type": "Card",
         "watch": {
           "/hotmail-calendar/list_events": [
             {
@@ -69,10 +137,26 @@
                 "value": {
                   "$computed": "filter_date_range",
                   "args": {
-                    "value": { "$state": "/hotmail-calendar/list_events" },
+                    "end": {
+                      "$computed": "microsoft-365_day_end_iso",
+                      "args": {
+                        "value": {
+                          "$state": "/ui/selectedDate"
+                        }
+                      }
+                    },
                     "field": "start.dateTime",
-                    "start": { "$computed": "microsoft-365_day_start_iso", "args": { "value": { "$state": "/ui/selectedDate" } } },
-                    "end": { "$computed": "microsoft-365_day_end_iso", "args": { "value": { "$state": "/ui/selectedDate" } } }
+                    "start": {
+                      "$computed": "microsoft-365_day_start_iso",
+                      "args": {
+                        "value": {
+                          "$state": "/ui/selectedDate"
+                        }
+                      }
+                    },
+                    "value": {
+                      "$state": "/hotmail-calendar/list_events"
+                    }
                   }
                 }
               }
@@ -82,94 +166,33 @@
             {
               "action": "hotmail-calendar.list_events",
               "params": {
-                "startDateTime": { "$computed": "microsoft-365_day_start_iso", "args": { "value": { "$state": "/ui/selectedDate" } } },
-                "endDateTime": { "$computed": "microsoft-365_day_end_iso", "args": { "value": { "$state": "/ui/selectedDate" } } },
-                "limit": 50
-              }
-            }
-          ]
-        }
-      },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow",
-          "dateRow"
-        ],
-        "watch": {
-          "/hotmail-calendar/list_events": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedDate",
-                "value": {
-                  "$computed": "microsoft-365_seed_default_date",
-                  "args": { "current": { "$state": "/ui/selectedDate" } }
+                "endDateTime": {
+                  "$computed": "microsoft-365_day_end_iso",
+                  "args": {
+                    "value": {
+                      "$state": "/ui/selectedDate"
+                    }
+                  }
+                },
+                "limit": 50,
+                "startDateTime": {
+                  "$computed": "microsoft-365_day_start_iso",
+                  "args": {
+                    "value": {
+                      "$state": "/ui/selectedDate"
+                    }
+                  }
                 }
               }
             }
           ]
         }
       },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start"
-        },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
-      },
-      "dateRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["dateIcon", "dateInput"]
-      },
-      "dateIcon": { "type": "Icon", "props": { "name": "Calendar", "tone": "muted", "size": "xs" } },
-      "dateInput": {
-        "type": "DateInput",
-        "props": {
-          "size": "sm",
-          "value": { "$bindState": "/ui/selectedDate" }
-        }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
-        "children": [
-          "title",
-          "count"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "CalendarDays",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": {
-            "$computed": "microsoft-365_schedule_title",
-            "args": { "value": { "$state": "/ui/selectedDate" } }
-          },
-          "level": "h2"
-        }
-      },
       "count": {
-        "type": "Eyebrow",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n} Meetings",
               "n": {
                 "$computed": "count",
                 "args": {
@@ -177,59 +200,179 @@
                     "$state": "/ui/todayEvents"
                   }
                 }
-              }
+              },
+              "pattern": "{n} Meetings"
             }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "dateIcon": {
+        "props": {
+          "name": "Calendar",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "dateInput": {
+        "props": {
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/selectedDate"
+          }
+        },
+        "type": "DateInput"
+      },
+      "dateRow": {
+        "children": [
+          "dateIcon",
+          "dateInput"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "descHtml": {
+        "props": {
+          "html": {
+            "$state": "/hotmail-calendar/get_event/body/content"
+          },
+          "maxHeight": 320,
+          "minHeight": 80
+        },
+        "type": "RichHtml"
+      },
+      "descSection": {
+        "children": [
+          "descHtml"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
+        "visible": {
+          "$state": "/hotmail-calendar/get_event/body/content"
+        }
+      },
+      "detailBody": {
+        "children": [
+          "detailMeta",
+          "attDivider",
+          "attHeader",
+          "attList",
+          "descSection",
+          "linksRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/hotmail-calendar/get_event/id",
+          "eq": {
+            "$state": "/ui/selectedEventId"
           }
         }
       },
-      "body": {
-        "type": "Body",
+      "detailCard": {
         "children": [
-          "loading",
-          "empty",
-          "list"
-        ]
+          "detailHeader",
+          "detailSpinner",
+          "detailError",
+          "detailBody"
+        ],
+        "type": "Card"
       },
-      "loading": {
-        "type": "Stack",
+      "detailClose": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEventId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "detailError": {
+        "props": {
+          "message": "Couldn’t load this event. Close and try again."
+        },
+        "type": "Empty",
+        "visible": {
+          "$state": "/_errors/hotmail-calendar.get_event"
+        }
+      },
+      "detailHeader": {
+        "children": [
+          "detailTitle",
+          "detailClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "detailMeta": {
+        "children": [
+          "kvWhen",
+          "kvOrganizer",
+          "kvLocation"
+        ],
         "props": {
           "gap": "sm"
         },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3"
-        ],
+        "type": "Stack"
+      },
+      "detailSpinner": {
+        "props": {
+          "label": "Loading meeting…"
+        },
+        "type": "Spinner",
         "visible": {
-          "$state": "/_loading/hotmail-calendar.list_events"
+          "$and": [
+            {
+              "$state": "/_errors/hotmail-calendar.get_event",
+              "not": true
+            },
+            {
+              "$state": "/hotmail-calendar/get_event/id",
+              "neq": {
+                "$state": "/ui/selectedEventId"
+              }
+            }
+          ]
         }
       },
-      "sk1": {
-        "type": "Skeleton",
+      "detailTitle": {
         "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk2": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
+          "level": "h2",
+          "text": {
+            "$state": "/hotmail-calendar/get_event/subject"
+          }
+        },
+        "type": "Heading"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "No meetings — go do deep work."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -243,32 +386,282 @@
           ]
         }
       },
-      "list": {
-        "type": "Stack",
+      "eventAvatar": {
         "props": {
-          "gap": "none"
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "organizer/emailAddress/name"
+              }
+            }
+          },
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_name_tone",
+            "args": {
+              "value": {
+                "$item": "organizer/emailAddress/name"
+              }
+            }
+          }
         },
+        "type": "Avatar"
+      },
+      "header": {
+        "children": [
+          "titleRow",
+          "dateRow"
+        ],
+        "type": "Header",
+        "watch": {
+          "/hotmail-calendar/list_events": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedDate",
+                "value": {
+                  "$computed": "microsoft-365_seed_default_date",
+                  "args": {
+                    "current": {
+                      "$state": "/ui/selectedDate"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "joinBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/hotmail-calendar/get_event/onlineMeeting/joinUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Join meeting",
+          "leadingIcon": "Video",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/hotmail-calendar/get_event/onlineMeeting/joinUrl"
+        }
+      },
+      "kvLocation": {
+        "props": {
+          "label": "Where",
+          "value": {
+            "$state": "/hotmail-calendar/get_event/location/displayName"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvOrganizer": {
+        "props": {
+          "label": "Organizer",
+          "value": {
+            "$state": "/hotmail-calendar/get_event/organizer/emailAddress/name"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvWhen": {
+        "props": {
+          "label": "When",
+          "value": {
+            "$computed": "fmt",
+            "args": {
+              "date": {
+                "$computed": "format_date",
+                "args": {
+                  "format": "long",
+                  "value": {
+                    "$state": "/hotmail-calendar/get_event/start/dateTime"
+                  }
+                }
+              },
+              "end": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$state": "/hotmail-calendar/get_event/end/dateTime"
+                  }
+                }
+              },
+              "pattern": "{date} · {start} – {end}",
+              "start": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$state": "/hotmail-calendar/get_event/start/dateTime"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "labels": {
+        "children": [
+          "subject",
+          "scheduleRow",
+          "metaRow"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "linksRow": {
+        "children": [
+          "joinBtn",
+          "outlookBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "list": {
         "children": [
           "row"
         ],
-        "repeat": {
-          "statePath": "/ui/todayEvents",
-          "key": "id"
+        "props": {
+          "gap": "none"
         },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/todayEvents"
+        },
+        "type": "Stack",
         "visible": {
           "$state": "/_loading/hotmail-calendar.list_events",
           "not": true
         }
       },
-      "row": {
-        "type": "Row",
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
         "props": {
-          "gap": "sm",
-          "align": "start",
-          "hover": true,
-          "clickable": true,
-          "template": "2.25rem 4.5rem 1fr"
+          "gap": "sm"
         },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/hotmail-calendar.list_events"
+        }
+      },
+      "meetingTypeBadge": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_meeting_type",
+            "args": {
+              "attendees": {
+                "$item": "attendees"
+              },
+              "organizerEmail": {
+                "$item": "organizer/emailAddress/address"
+              }
+            }
+          },
+          "tone": {
+            "$cond": {
+              "$computed": "microsoft-365_meeting_type",
+              "args": {
+                "attendees": {
+                  "$item": "attendees"
+                },
+                "organizerEmail": {
+                  "$item": "organizer/emailAddress/address"
+                }
+              },
+              "eq": "External"
+            },
+            "$else": "muted",
+            "$then": "warning"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$computed": "microsoft-365_meeting_type",
+          "args": {
+            "attendees": {
+              "$item": "attendees"
+            },
+            "organizerEmail": {
+              "$item": "organizer/emailAddress/address"
+            }
+          }
+        }
+      },
+      "metaRow": {
+        "children": [
+          "subtitle",
+          "meetingTypeBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "outlookBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/hotmail-calendar/get_event/webLink"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Outlook",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "overlay": {
+        "children": [
+          "detailCard"
+        ],
+        "on": {
+          "backdropClick": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEventId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "maxWidth": "36rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedEventId"
+        }
+      },
+      "row": {
         "children": [
           "eventAvatar",
           "timePill",
@@ -307,14 +700,6 @@
             {
               "action": "hotmail-calendar.get_event",
               "params": {
-                "id": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                },
                 "_accountId": {
                   "$computed": "identity",
                   "args": {
@@ -322,22 +707,120 @@
                       "$item": "_account/accountId"
                     }
                   }
+                },
+                "id": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
                 }
               }
             }
           ]
-        }
+        },
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "template": "2.25rem 4.5rem 1fr"
+        },
+        "type": "Row"
       },
-      "eventAvatar": {
-        "type": "Avatar",
+      "scheduleRow": {
         "props": {
           "size": "sm",
-          "initials": { "$computed": "initials", "args": { "value": { "$item": "organizer/emailAddress/name" } } },
-          "tone": { "$computed": "microsoft-365_name_tone", "args": { "value": { "$item": "organizer/emailAddress/name" } } }
-        }
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "dur": {
+                "$computed": "duration_between",
+                "args": {
+                  "end": {
+                    "$item": "end/dateTime"
+                  },
+                  "start": {
+                    "$item": "start/dateTime"
+                  }
+                }
+              },
+              "end": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$item": "end/dateTime"
+                  }
+                }
+              },
+              "pattern": "{start} – {end} · {dur}",
+              "start": {
+                "$computed": "format_time",
+                "args": {
+                  "value": {
+                    "$item": "start/dateTime"
+                  }
+                }
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "sk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "subject": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$item": "subject"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "subtitle": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "loc": {
+                "$item": "location/displayName"
+              },
+              "org": {
+                "$item": "organizer/emailAddress/name"
+              },
+              "pattern": "{loc} · {org}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
       },
       "timePill": {
-        "type": "Badge",
         "props": {
           "text": {
             "$computed": "fmt",
@@ -355,451 +838,63 @@
           },
           "tone": "accent",
           "variant": "soft"
-        }
-      },
-      "labels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
-        "children": [
-          "subject",
-          "scheduleRow",
-          "metaRow"
-        ]
+        "type": "Badge"
       },
-      "subject": {
-        "type": "Text",
+      "title": {
         "props": {
+          "level": "h2",
           "text": {
-            "$item": "subject"
-          },
-          "size": "md",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "scheduleRow": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "tone": "muted",
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{start} – {end} · {dur}",
-              "start": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$item": "start/dateTime"
-                  }
-                }
-              },
-              "end": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$item": "end/dateTime"
-                  }
-                }
-              },
-              "dur": {
-                "$computed": "duration_between",
-                "args": {
-                  "start": {
-                    "$item": "start/dateTime"
-                  },
-                  "end": {
-                    "$item": "end/dateTime"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "metaRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["subtitle", "meetingTypeBadge"]
-      },
-      "meetingTypeBadge": {
-        "type": "Badge",
-        "props": {
-          "variant": "soft",
-          "tone": {
-            "$cond": {
-              "$computed": "microsoft-365_meeting_type",
-              "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } },
-              "eq": "External"
-            },
-            "$then": "warning",
-            "$else": "muted"
-          },
-          "text": {
-            "$computed": "microsoft-365_meeting_type",
-            "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } }
-          }
-        },
-        "visible": {
-          "$computed": "microsoft-365_meeting_type",
-          "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } }
-        }
-      },
-      "subtitle": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "tone": "muted",
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{loc} · {org}",
-              "loc": {
-                "$item": "location/displayName"
-              },
-              "org": {
-                "$item": "organizer/emailAddress/name"
-              }
-            }
-          }
-        }
-      },
-      "overlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "36rem"
-        },
-        "children": [
-          "detailCard"
-        ],
-        "visible": {
-          "$state": "/ui/selectedEventId"
-        },
-        "on": {
-          "backdropClick": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEventId",
-                "value": ""
-              }
-            }
-          ]
-        }
-      },
-      "detailCard": {
-        "type": "Card",
-        "children": [
-          "detailHeader",
-          "detailSpinner",
-          "detailError",
-          "detailBody"
-        ]
-      },
-      "detailHeader": {
-        "type": "Row",
-        "children": [
-          "detailTitle",
-          "detailClose"
-        ],
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        }
-      },
-      "detailTitle": {
-        "type": "Heading",
-        "props": {
-          "text": {
-            "$state": "/hotmail-calendar/get_event/subject"
-          },
-          "level": "h2"
-        }
-      },
-      "detailClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
-        },
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEventId",
-                "value": ""
-              }
-            }
-          ]
-        }
-      },
-      "detailSpinner": {
-        "type": "Spinner",
-        "props": {
-          "label": "Loading meeting…"
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_errors/hotmail-calendar.get_event",
-              "not": true
-            },
-            {
-              "$state": "/hotmail-calendar/get_event/id",
-              "neq": {
-                "$state": "/ui/selectedEventId"
-              }
-            }
-          ]
-        }
-      },
-      "detailError": {
-        "type": "Empty",
-        "props": {
-          "message": "Couldn’t load this event. Close and try again."
-        },
-        "visible": {
-          "$state": "/_errors/hotmail-calendar.get_event"
-        }
-      },
-      "detailBody": {
-        "type": "Stack",
-        "props": {
-          "gap": "md"
-        },
-        "children": [
-          "detailMeta",
-          "attDivider",
-          "attHeader",
-          "attList",
-          "descSection",
-          "linksRow"
-        ],
-        "visible": {
-          "$state": "/hotmail-calendar/get_event/id",
-          "eq": {
-            "$state": "/ui/selectedEventId"
-          }
-        }
-      },
-      "detailMeta": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "kvWhen",
-          "kvOrganizer",
-          "kvLocation"
-        ]
-      },
-      "kvWhen": {
-        "type": "KeyValue",
-        "props": {
-          "label": "When",
-          "value": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{date} · {start} – {end}",
-              "date": {
-                "$computed": "format_date",
-                "args": {
-                  "value": {
-                    "$state": "/hotmail-calendar/get_event/start/dateTime"
-                  },
-                  "format": "long"
-                }
-              },
-              "start": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$state": "/hotmail-calendar/get_event/start/dateTime"
-                  }
-                }
-              },
-              "end": {
-                "$computed": "format_time",
-                "args": {
-                  "value": {
-                    "$state": "/hotmail-calendar/get_event/end/dateTime"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "kvOrganizer": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Organizer",
-          "value": {
-            "$state": "/hotmail-calendar/get_event/organizer/emailAddress/name"
-          }
-        }
-      },
-      "kvLocation": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Where",
-          "value": {
-            "$state": "/hotmail-calendar/get_event/location/displayName"
-          }
-        }
-      },
-      "attDivider": {
-        "type": "Divider"
-      },
-      "attHeader": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} Attendees",
-              "n": {
-                "$computed": "count",
-                "args": {
-                  "value": {
-                    "$state": "/hotmail-calendar/get_event/attendees"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "attList": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "attRow"
-        ],
-        "repeat": {
-          "statePath": "/hotmail-calendar/get_event/attendees",
-          "key": "emailAddress/address"
-        }
-      },
-      "attRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "attAvatar",
-          "attName"
-        ]
-      },
-      "attAvatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$computed": "initials",
+            "$computed": "microsoft-365_schedule_title",
             "args": {
               "value": {
-                "$item": "emailAddress/name"
+                "$state": "/ui/selectedDate"
               }
             }
-          },
-          "size": "sm"
-        }
-      },
-      "attName": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "emailAddress/name"
-          },
-          "size": "sm",
-          "truncate": true
-        }
-      },
-      "descSection": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
+          }
         },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "CalendarDays",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
         "children": [
-          "descHtml"
+          "titleIcon",
+          "titleStack"
         ],
-        "visible": {
-          "$state": "/hotmail-calendar/get_event/body/content"
-        }
-      },
-      "descHtml": {
-        "type": "RichHtml",
         "props": {
-          "html": {
-            "$state": "/hotmail-calendar/get_event/body/content"
-          },
-          "minHeight": 80,
-          "maxHeight": 320
-        }
-      },
-      "linksRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
+          "align": "start",
+          "gap": "sm"
         },
+        "type": "Row"
+      },
+      "titleStack": {
         "children": [
-          "joinBtn",
-          "outlookBtn"
-        ]
-      },
-      "joinBtn": {
-        "type": "Button",
+          "title",
+          "count"
+        ],
         "props": {
-          "label": "Join meeting",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "Video"
+          "gap": "none"
         },
-        "visible": {
-          "$state": "/hotmail-calendar/get_event/onlineMeeting/joinUrl"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/hotmail-calendar/get_event/onlineMeeting/joinUrl"
-              }
-            }
-          }
-        }
-      },
-      "outlookBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Outlook",
-          "variant": "ghost",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/hotmail-calendar/get_event/webLink"
-              }
-            }
-          }
-        }
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "hotmail",
+    "outlook.com",
+    "live.com",
+    "personal",
+    "calendar",
+    "meetings",
+    "schedule"
+  ],
+  "title": "Hotmail Calendar"
 }
