@@ -628,6 +628,15 @@ const move_error_message = (args) => {
     }
     return `Couldn't move that message: ${raw}`;
 };
+const mark_pending_delete = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const pendingDeleteId = String(args.pendingDeleteId ?? '');
+    return items.map((it, i) => ({
+        ...it,
+        _isPendingDelete: pendingDeleteId !== '' && String(it.id ?? '') === pendingDeleteId,
+        _isLast: i === items.length - 1,
+    }));
+};
 // ── compose_to_list ──────────────────────────────────────────────────
 // send_email's `to` param is an array; the compose UI's "To" field is one
 // free-typed string. Splits on comma or semicolon (both common in mail
@@ -687,6 +696,7 @@ const elements = {
         compose_send_disabled,
         filter_excluded_senders,
         mark_pending_actions,
+        mark_pending_delete,
         move_destination_options,
         move_error_message,
         folder_label_by_id,

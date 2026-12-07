@@ -48,9 +48,25 @@ feature. `Team.ReadBasic.All` only enumerates the teams a user belongs to
 every team, for every user, until this was added. Existing `m365-teams`
 connections need to reconnect once to pick up the wider scope.
 
+One more server, unlike all the ones above: `excluded-senders` has no
+Microsoft Graph scopes and no OAuth at all — it isn't a Microsoft 365
+connection, it's a small internal store (in `myhub-mcp-servers`) for a
+tenant's own practice-specific sender-exclusion list, used by the myOutlook
+tile to hide messages from senders a practice doesn't want to see, on top
+of whatever each mail provider already filed as Junk. It authenticates with
+a single header (`X-MySMB-Tenant-Key`, filled from `EXCLUDED_SENDERS_TENANT_KEY`
+— see Configuration below) rather than a Microsoft account — connect it the
+same way as any API-key integration, by entering that value once.
+
 ## Configuration
 
-No configuration variables are required.
+No environment variables required for any Microsoft 365/Hotmail server — each
+one uses OAuth, click Connect in MyHub to sign in with your Microsoft
+account. Each server requests only its own scopes.
+
+| Variable | Required | Description |
+|---|---|---|
+| `EXCLUDED_SENDERS_TENANT_KEY` | Only if using the sender-exclusion feature | A value unique to your organisation, used to keep your exclusion list separate from every other tenant's. This is **not a vendor credential** — there's no third-party account behind it. Any unique string works (e.g. a generated UUID); what matters is that it's distinct from every other tenant's value and doesn't change once set, since changing it later would make your existing exclusion list unreachable. See `docs/EXCLUDED_SENDERS.md` in `myhub-mcp-servers` for why this exists. |
 
 ## Admin consent for high-risk scopes
 
@@ -195,6 +211,16 @@ documents for the contacts resource (`emailAddresses/any(a:a/address eq
 ...)`) — there's no general keyword search for contacts, unlike mail's
 `$search`. No write server exists yet for Hotmail contacts.
 
+### Excluded Senders (4 tools, `excluded-senders`)
+- `list_excluded_senders` — List every excluded sender/domain for this tenant
+- `add_excluded_sender` — Add a sender email address or bare domain
+- `update_excluded_sender` — Update an existing row's pattern or note
+- `remove_excluded_sender` — Remove a row by id
+
+Not a Microsoft Graph server — see the callout above
+**[excluded-senders](#servers)**. Backs the myOutlook tile's
+practice-specific exclusion filter.
+
 ## Briefing email source
 
 `briefing-sources/email.json` (declared as `briefingEmailSources` in
@@ -211,17 +237,6 @@ The file is inert unless declared, and `scripts/validate.ts` enforces that it
 names only a server this plugin owns and uses an https compose template with
 known placeholders. Schema:
 `myHubV2/packages/shared/src/briefing-sources/email-source-schema.ts`.
-
-## Inbound door recipe: mailbox
-
-`door-recipes/mailbox.json` lets a workspace Inbound door read a mailbox: each new
-email in the chosen folder becomes one message at the door, with its file
-attachments (inline pictures and attached Outlook items are left out). The workspace
-checks once a minute through `m365-mail-read` with the account an admin picks on
-Admin, Inbound, starting from the moment the account is chosen. The file is
-configuration only (tool names, arguments and field paths). Its format and rules
-live in `myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
-`myHubV2/architecture/technical/inbound.md` section 12.
 
 ## OAuth redirect URIs — register these before a server can be connected
 
