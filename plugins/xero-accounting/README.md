@@ -10,11 +10,9 @@ No configuration variables are required.
 
 ## Xero API connector (tiles)
 
-This extension also ships a copy of the **Xero API** API connector (`.api.json`, name `xero-api`). The `xero-accounting` MCP server is being retired, and a tile may only use a connector its own extension ships, so the copy lets these tiles read Xero through Xero API (4 Dec 2026):
+These tiles read Xero through the **Xero API** API connector (`xero-api`), which Xero Official ships. This extension names it in `plugin.json` (`"connectorsFrom": { "xero-api": "xero-official" }`) and no longer carries a copy, so the tiles work where Xero Official is also installed:
 
 Aged Receivables, Awaiting Payment (Accounts Payable and Receivable), Bill Entry, Bills to Pay, Autopay Vendor Exclusion Check, Cash at Bank, Cash Flow, Draft Invoice Inbox, Duplicate Bill Detection, Duplicate Check, Excluded / Voided Documents, Fee & Reimbursement Drafts, Job Allocation, Offsets, Overdue Chase List, P&L Pulse, Reconciliation, Recurring Bills and Remittance.
-
-The original is Xero Official's `xero-api`. A connection is keyed by connector name and the platform uses the first definition it finds, so the two must stay identical: after changing Xero Official's, run `node scripts/sync-api-connectors.mjs`. `scripts/api-connector-copies.test.ts` fails CI when they differ. The Developer Instance keeps this file as a repo file, because Xero Official owns the connector there.
 
 The other tiles still read through `xero-accounting`, because they call tools the server computes, which Xero API doesn't have: Action Queue, Bank Balance Change, Bank-Detail Check, Batch Payments, Bill Validation, Captured Bills, Expense File Transform & Batch, Owner Payments Pack, Payroll Email Draft, Provision Journal Drafts, Rate-Variance Check, Ready to Pay and Reimbursement Drafts (Xero has retired Receipts).
 
