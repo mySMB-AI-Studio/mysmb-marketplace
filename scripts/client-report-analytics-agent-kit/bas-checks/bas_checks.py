@@ -789,7 +789,7 @@ def run_checks(invoke, tenant_id: str, period_start: str, period_end: str, gst_r
         limitations.append("The business reports GST on a cash basis: the BAS follows payment dates, but these checks pick documents by their own date.")
     if len(payments["rows"]) == 0 and any(u.startswith("unreconciled payments") for u in unread):
         limitations.append("Unreconciled invoice and bill payments couldn't be read, so CHK-022 covers bank transactions only.")
-    out = {
+    out: dict = {
         "organisation": {"name": s_(org.get("Name")), "gstRegistered": gst_reg,
                          "gstRegisteredFrom": f"inferred from the GST basis ({basis or 'none set'})" if gst_registered is None else "given",
                          "gstBasis": basis, "gstPeriod": s_(org.get("SalesTaxPeriod")), "lockDate": ledger["lockDate"] or None},
