@@ -479,7 +479,7 @@ const mail_folder_tree: ComputedFunction = (args) => {
         hasChildren,
         isExpanded,
         isSelected: path === selectedPath,
-        indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+        indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
       });
       if (isExpanded) walk(path, depth + 1);
     }

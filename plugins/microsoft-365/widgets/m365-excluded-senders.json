@@ -1,184 +1,407 @@
 {
-  "id": "m365-excluded-senders",
-  "title": "Excluded Senders",
-  "description": "Manage your practice-specific sender-exclusion list: a sender email address or a whole domain to hide from inbox tiles like myOutlook, on top of whatever each mail provider already filed as Junk. Add, edit, or remove rows here — the myOutlook tile applies the list automatically.",
   "category": "productivity",
-  "tags": ["m365", "outlook", "mail", "email", "exclusions", "settings", "productivity"],
-  "keywords": ["excluded senders", "sender exclusion", "blocklist", "junk", "practice settings", "inbox filter"],
-  "connectorsUsed": ["excluded-senders"],
+  "connectorsUsed": [
+    "excluded-senders"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "excluded-senders",
+    "params": {},
+    "tool": "list_excluded_senders"
+  },
+  "description": "Manage your practice-specific sender-exclusion list: a sender email address or a whole domain to hide from inbox tiles like myOutlook, on top of whatever each mail provider already filed as Junk. Add, edit, or remove rows here — the myOutlook tile applies the list automatically.",
+  "id": "m365-excluded-senders",
+  "keywords": [
+    "excluded senders",
+    "sender exclusion",
+    "blocklist",
+    "junk",
+    "practice settings",
+    "inbox filter"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 7 },
-    "min": { "colSpan": 5, "rowSpan": 5 },
-    "max": { "colSpan": 10, "rowSpan": 12 }
-  },
-  "dataProvider": {
-    "mcp": "excluded-senders",
-    "tool": "list_excluded_senders",
-    "params": {}
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 12
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 5
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "addBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "excluded-senders.add_excluded_sender",
+              "params": {
+                "note": {
+                  "$state": "/ui/newNote"
+                },
+                "pattern": {
+                  "$state": "/ui/newPattern"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/newPattern",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/newNote",
+                "value": ""
+              }
+            },
+            {
+              "action": "excluded-senders.list_excluded_senders",
+              "params": {}
+            }
+          ]
+        },
+        "props": {
+          "disabled": {
+            "$computed": "microsoft-365_is_blank",
+            "args": {
+              "value": {
+                "$state": "/ui/newPattern"
+              }
+            }
+          },
+          "label": "Add",
+          "leadingIcon": "Plus",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "addError": {
+        "props": {
+          "text": {
+            "$template": "Couldn't add that: ${/_errors/excluded-senders.add_excluded_sender}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/excluded-senders.add_excluded_sender"
+        }
+      },
+      "addNoteInput": {
+        "props": {
+          "ariaLabel": "Note",
+          "placeholder": "Note (optional)",
+          "value": {
+            "$bindState": "/ui/newNote"
+          }
+        },
+        "type": "TextInput"
+      },
+      "addPatternInput": {
+        "props": {
+          "ariaLabel": "Sender or domain to exclude",
+          "placeholder": "Sender address or domain, e.g. noreply@example.com",
+          "value": {
+            "$bindState": "/ui/newPattern"
+          }
+        },
+        "type": "TextInput"
+      },
+      "addRow": {
+        "children": [
+          "addPatternInput",
+          "addNoteInput",
+          "addBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "listError",
+          "loading",
+          "empty",
+          "list"
+        ],
         "props": {},
-        "children": ["header", "sub", "headerDivider", "addRow", "addError", "body", "infoOverlay"]
+        "type": "Body"
       },
-
-      "titleIcon": { "type": "Icon", "props": { "name": "MailX", "tone": "info", "size": "sm" } },
-      "title": { "type": "Heading", "props": { "text": "Excluded Senders", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Hidden from inbox tiles" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "infoBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
-      },
-      "refreshBtn": {
-        "type": "IconButton",
-        "props": { "icon": "RefreshCw", "size": "sm", "tone": "muted", "ariaLabel": "Refresh" },
-        "on": { "click": { "action": "excluded-senders.list_excluded_senders", "params": {} } }
+      "card": {
+        "children": [
+          "header",
+          "sub",
+          "headerDivider",
+          "addRow",
+          "addError",
+          "body",
+          "infoOverlay"
+        ],
+        "props": {},
+        "type": "Card"
       },
       "countBadge": {
-        "type": "Badge",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n} excluded",
-              "n": { "$computed": "count", "args": { "value": { "$state": "/excluded-senders/list_excluded_senders/senders" } } }
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/excluded-senders/list_excluded_senders/senders"
+                  }
+                }
+              },
+              "pattern": "{n} excluded"
             }
           },
           "tone": "info",
           "variant": "soft"
         },
-        "visible": { "$state": "/excluded-senders/list_excluded_senders/senders/0" }
-      },
-      "headerActions": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["countBadge", "infoBtn", "refreshBtn"] },
-      "header": { "type": "Row", "props": { "gap": "sm", "align": "center", "justify": "between" }, "children": ["titleGroup", "headerActions"] },
-      "sub": {
-        "type": "Text",
-        "props": { "text": "A sender address or domain hidden from every tile that reads this list — separate from each provider's own Junk folder.", "size": "xs", "tone": "muted" }
-      },
-      "headerDivider": { "type": "Divider", "props": {} },
-
-      "addPatternInput": {
-        "type": "TextInput",
-        "props": { "value": { "$bindState": "/ui/newPattern" }, "placeholder": "Sender address or domain, e.g. noreply@example.com", "ariaLabel": "Sender or domain to exclude" }
-      },
-      "addNoteInput": {
-        "type": "TextInput",
-        "props": { "value": { "$bindState": "/ui/newNote" }, "placeholder": "Note (optional)", "ariaLabel": "Note" }
-      },
-      "addBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Add",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "Plus",
-          "disabled": { "$computed": "microsoft-365_is_blank", "args": { "value": { "$state": "/ui/newPattern" } } }
-        },
-        "on": {
-          "click": [
-            {
-              "action": "excluded-senders.add_excluded_sender",
-              "params": { "pattern": { "$state": "/ui/newPattern" }, "note": { "$state": "/ui/newNote" } }
-            },
-            { "action": "setState", "params": { "statePath": "/ui/newPattern", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/newNote", "value": "" } },
-            { "action": "excluded-senders.list_excluded_senders", "params": {} }
-          ]
+        "type": "Badge",
+        "visible": {
+          "$state": "/excluded-senders/list_excluded_senders/senders/0"
         }
-      },
-      "addRow": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["addPatternInput", "addNoteInput", "addBtn"] },
-      "addError": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't add that: ${/_errors/excluded-senders.add_excluded_sender}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/excluded-senders.add_excluded_sender" }
-      },
-
-      "listError": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load the list: ${/_errors/excluded-senders.list_excluded_senders}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/excluded-senders.list_excluded_senders" }
-      },
-      "loading1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "loading2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["loading1", "loading2"],
-        "visible": { "$state": "/_loading/excluded-senders.list_excluded_senders" }
       },
       "empty": {
+        "props": {
+          "message": "No excluded senders yet. Add one above."
+        },
         "type": "Empty",
-        "props": { "message": "No excluded senders yet. Add one above." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/excluded-senders.list_excluded_senders", "not": true },
-            { "$state": "/excluded-senders/list_excluded_senders/senders/0", "not": true }
+            {
+              "$state": "/_loading/excluded-senders.list_excluded_senders",
+              "not": true
+            },
+            {
+              "$state": "/excluded-senders/list_excluded_senders/senders/0",
+              "not": true
+            }
           ]
         }
       },
-
-      "rowPatternText": { "type": "Text", "props": { "text": { "$item": "pattern" }, "size": "sm", "weight": "medium" } },
-      "rowTypeBadge": {
-        "type": "Badge",
+      "eyebrow": {
         "props": {
-          "text": { "$cond": { "$item": "_isDomain" }, "$then": "Domain", "$else": "Address" },
-          "tone": { "$cond": { "$item": "_isDomain" }, "$then": "warning", "$else": "info" },
-          "variant": "soft"
-        }
+          "text": "Hidden from inbox tiles"
+        },
+        "type": "Eyebrow"
       },
-      "rowPatternRow": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["rowPatternText", "rowTypeBadge"] },
-      "rowNoteText": {
-        "type": "Caption",
-        "props": { "text": { "$cond": { "$item": "note" }, "$then": { "$item": "note" }, "$else": "No note" }, "tone": "muted" }
+      "header": {
+        "children": [
+          "titleGroup",
+          "headerActions"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
       },
-      "rowLeftStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["rowPatternRow", "rowNoteText"] },
-      "rowDeleteBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Trash2", "size": "sm", "tone": "muted", "ariaLabel": "Remove" },
-        "visible": { "$item": "_isPendingDelete", "not": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/pendingDeleteId", "value": { "$bindItem": "id" } } } }
+      "headerActions": {
+        "children": [
+          "countBadge",
+          "infoBtn",
+          "refreshBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
       },
-      "rowDeleteConfirmLabel": { "type": "Caption", "props": { "text": "Remove?", "tone": "destructive" } },
-      "rowDeleteConfirmBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Check", "size": "sm", "tone": "destructive", "ariaLabel": "Confirm remove" },
+      "headerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "infoBody": {
+        "children": [
+          "infoWhatLabel",
+          "infoWhatText",
+          "infoHowLabel",
+          "infoHowText",
+          "infoWhereLabel",
+          "infoWhereText"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack"
+      },
+      "infoBtn": {
         "on": {
-          "click": [
-            { "action": "excluded-senders.remove_excluded_sender", "params": { "id": { "$bindItem": "id" } } },
-            { "action": "setState", "params": { "statePath": "/ui/pendingDeleteId", "value": "" } },
-            { "action": "excluded-senders.list_excluded_senders", "params": {} }
-          ]
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": true
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "About this tile",
+          "icon": "Info",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoCard": {
+        "children": [
+          "infoCloseBtn",
+          "infoTitleRow",
+          "infoDivider",
+          "infoBody"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "infoCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "infoHowLabel": {
+        "props": {
+          "text": "Using it",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoHowText": {
+        "props": {
+          "size": "sm",
+          "text": "Type a sender address (bob@example.com) or a bare domain (example.com) above and click Add — a domain hides every sender from that domain at once. Click the trash icon on a row to remove it, then confirm. Changes apply automatically the next time the myOutlook tile loads its messages — there's nothing to configure there."
+        },
+        "type": "Text"
+      },
+      "infoOverlay": {
+        "children": [
+          "infoCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "28rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/showInfo"
         }
       },
-      "rowDeleteCancelBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Cancel" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/pendingDeleteId", "value": "" } } }
+      "infoTitleIcon": {
+        "props": {
+          "name": "Info",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
       },
-      "rowDeleteConfirmRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["rowDeleteConfirmLabel", "rowDeleteConfirmBtn", "rowDeleteCancelBtn"],
-        "visible": { "$item": "_isPendingDelete" }
+      "infoTitleRow": {
+        "children": [
+          "infoTitleIcon",
+          "infoTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
-      "rowRight": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["rowDeleteBtn", "rowDeleteConfirmRow"] },
-      "rowMain": { "type": "Row", "props": { "gap": "sm", "align": "center", "justify": "between" }, "children": ["rowLeftStack", "rowRight"] },
-      "rowDivider": { "type": "Divider", "props": {}, "visible": { "$item": "_isLast", "not": true } },
-      "row": { "type": "Stack", "props": { "gap": "xs" }, "children": ["rowMain", "rowDivider"] },
-
+      "infoTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "About Excluded Senders"
+        },
+        "type": "Heading"
+      },
+      "infoWhatLabel": {
+        "props": {
+          "text": "What this is",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoWhatText": {
+        "props": {
+          "size": "sm",
+          "text": "A practice-specific list of senders and domains to hide from inbox tiles — on top of, and separate from, whatever each mail provider (Outlook, Gmail, Hotmail) already files as Junk on its own. This list is yours to manage: nothing here comes from a vendor."
+        },
+        "type": "Text"
+      },
+      "infoWhereLabel": {
+        "props": {
+          "text": "Where it applies",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoWhereText": {
+        "props": {
+          "size": "sm",
+          "text": "Today, only the myOutlook tile reads this list. Extending it to other inbox tiles (Hotmail, Gmail) is a planned follow-up, not yet built."
+        },
+        "type": "Text"
+      },
       "list": {
+        "children": [
+          "row"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/rowsView"
+        },
         "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["row"],
-        "repeat": { "statePath": "/ui/rowsView", "key": "id" },
-        "visible": { "$state": "/_loading/excluded-senders.list_excluded_senders", "not": true },
+        "visible": {
+          "$state": "/_loading/excluded-senders.list_excluded_senders",
+          "not": true
+        },
         "watch": {
           "/excluded-senders/list_excluded_senders/senders": [
             {
@@ -187,7 +410,14 @@
                 "statePath": "/ui/rowsView",
                 "value": {
                   "$computed": "microsoft-365_mark_pending_delete",
-                  "args": { "items": { "$state": "/excluded-senders/list_excluded_senders/senders" }, "pendingDeleteId": { "$state": "/ui/pendingDeleteId" } }
+                  "args": {
+                    "items": {
+                      "$state": "/excluded-senders/list_excluded_senders/senders"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    }
+                  }
                 }
               }
             }
@@ -199,57 +429,333 @@
                 "statePath": "/ui/rowsView",
                 "value": {
                   "$computed": "microsoft-365_mark_pending_delete",
-                  "args": { "items": { "$state": "/excluded-senders/list_excluded_senders/senders" }, "pendingDeleteId": { "$state": "/ui/pendingDeleteId" } }
+                  "args": {
+                    "items": {
+                      "$state": "/excluded-senders/list_excluded_senders/senders"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    }
+                  }
                 }
               }
             }
           ]
         }
       },
-      "body": { "type": "Body", "props": {}, "children": ["listError", "loading", "empty", "list"] },
-
-      "infoOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["infoCard"],
-        "visible": { "$state": "/ui/showInfo" },
-        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      "listError": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load the list: ${/_errors/excluded-senders.list_excluded_senders}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/excluded-senders.list_excluded_senders"
+        }
       },
-      "infoCloseBtn": {
+      "loading": {
+        "children": [
+          "loading1",
+          "loading2"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/excluded-senders.list_excluded_senders"
+        }
+      },
+      "loading1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "loading2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "refreshBtn": {
+        "on": {
+          "click": {
+            "action": "excluded-senders.list_excluded_senders",
+            "params": {}
+          }
+        },
+        "props": {
+          "ariaLabel": "Refresh",
+          "icon": "RefreshCw",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "row": {
+        "children": [
+          "rowMain",
+          "rowDivider"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "rowDeleteBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingDeleteId",
+              "value": {
+                "$bindItem": "id"
+              }
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Remove",
+          "icon": "Trash2",
+          "size": "sm",
+          "tone": "muted"
+        },
         "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
-      },
-      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
-      "infoTitleText": { "type": "Heading", "props": { "text": "About Excluded Senders", "level": "h2" } },
-      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
-      "infoDivider": { "type": "Divider", "props": {} },
-      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
-      "infoWhatText": {
-        "type": "Text",
-        "props": {
-          "text": "A practice-specific list of senders and domains to hide from inbox tiles — on top of, and separate from, whatever each mail provider (Outlook, Gmail, Hotmail) already files as Junk on its own. This list is yours to manage: nothing here comes from a vendor.",
-          "size": "sm"
+        "visible": {
+          "$item": "_isPendingDelete",
+          "not": true
         }
       },
-      "infoHowLabel": { "type": "Caption", "props": { "text": "Using it", "tone": "muted", "weight": "semibold" } },
-      "infoHowText": {
-        "type": "Text",
+      "rowDeleteCancelBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingDeleteId",
+              "value": ""
+            }
+          }
+        },
         "props": {
-          "text": "Type a sender address (bob@example.com) or a bare domain (example.com) above and click Add — a domain hides every sender from that domain at once. Click the trash icon on a row to remove it, then confirm. Changes apply automatically the next time the myOutlook tile loads its messages — there's nothing to configure there.",
-          "size": "sm"
+          "ariaLabel": "Cancel",
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "rowDeleteConfirmBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "excluded-senders.remove_excluded_sender",
+              "params": {
+                "id": {
+                  "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/pendingDeleteId",
+                "value": ""
+              }
+            },
+            {
+              "action": "excluded-senders.list_excluded_senders",
+              "params": {}
+            }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Confirm remove",
+          "icon": "Check",
+          "size": "sm",
+          "tone": "destructive"
+        },
+        "type": "IconButton"
+      },
+      "rowDeleteConfirmLabel": {
+        "props": {
+          "text": "Remove?",
+          "tone": "destructive"
+        },
+        "type": "Caption"
+      },
+      "rowDeleteConfirmRow": {
+        "children": [
+          "rowDeleteConfirmLabel",
+          "rowDeleteConfirmBtn",
+          "rowDeleteCancelBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "_isPendingDelete"
         }
       },
-      "infoWhereLabel": { "type": "Caption", "props": { "text": "Where it applies", "tone": "muted", "weight": "semibold" } },
-      "infoWhereText": {
-        "type": "Text",
-        "props": {
-          "text": "Today, only the myOutlook tile reads this list. Extending it to other inbox tiles (Hotmail, Gmail) is a planned follow-up, not yet built.",
-          "size": "sm"
+      "rowDivider": {
+        "props": {},
+        "type": "Divider",
+        "visible": {
+          "$item": "_isLast",
+          "not": true
         }
       },
-      "infoBody": { "type": "Stack", "props": { "gap": "md" }, "children": ["infoWhatLabel", "infoWhatText", "infoHowLabel", "infoHowText", "infoWhereLabel", "infoWhereText"] },
-      "infoCard": { "type": "Card", "props": {}, "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"] }
-    }
-  }
+      "rowLeftStack": {
+        "children": [
+          "rowPatternRow",
+          "rowNoteText"
+        ],
+        "props": {
+          "gap": "none",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "rowMain": {
+        "children": [
+          "rowLeftStack",
+          "rowRight"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "rowNoteText": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$item": "note"
+            },
+            "$else": "No note",
+            "$then": {
+              "$item": "note"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "rowPatternRow": {
+        "children": [
+          "rowPatternText",
+          "rowTypeBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "rowPatternText": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "pattern"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "rowRight": {
+        "children": [
+          "rowDeleteBtn",
+          "rowDeleteConfirmRow"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "rowTypeBadge": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$item": "_isDomain"
+            },
+            "$else": "Address",
+            "$then": "Domain"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "_isDomain"
+            },
+            "$else": "info",
+            "$then": "warning"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "sub": {
+        "props": {
+          "size": "xs",
+          "text": "A sender address or domain hidden from every tile that reads this list — separate from each provider's own Junk folder.",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Excluded Senders"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "MailX",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "outlook",
+    "mail",
+    "email",
+    "exclusions",
+    "settings",
+    "productivity"
+  ],
+  "title": "Excluded Senders"
 }
