@@ -1,0 +1,2697 @@
+{
+  "apiConnectors": {
+    "xero-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "accounting.invoices",
+          "accounting.payments",
+          "accounting.banktransactions",
+          "accounting.manualjournals",
+          "accounting.contacts",
+          "accounting.settings",
+          "accounting.attachments",
+          "accounting.journals.read",
+          "accounting.budgets.read",
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.banksummary.read",
+          "accounting.reports.budgetsummary.read",
+          "accounting.reports.executivesummary.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.reports.trialbalance.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Create a Web app at developer.xero.com, add this workspace's redirect URL, then paste its Client ID and Client Secret here.",
+        "scopes": [
+          "offline_access",
+          "accounting.invoices",
+          "accounting.payments",
+          "accounting.banktransactions",
+          "accounting.manualjournals",
+          "accounting.contacts",
+          "accounting.settings",
+          "accounting.attachments",
+          "accounting.journals.read",
+          "accounting.budgets.read",
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.banksummary.read",
+          "accounting.reports.budgetsummary.read",
+          "accounting.reports.executivesummary.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.reports.trialbalance.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read and write Xero accounting data straight from the Xero API for tiles, automations and reports. Operation names and inputs match the xero-accounting connector.",
+      "displayName": "Xero API",
+      "operations": {
+        "add_contacts_to_group": {
+          "description": "Add one or more contacts to a Xero contact group.",
+          "effect": "write",
+          "input": {
+            "contactGroupId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "contacts": {
+              "in": "body",
+              "name": "Contacts",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/ContactGroups/{contactGroupId}/Contacts"
+        },
+        "add_note": {
+          "description": "Attach a note to a Xero entity — shows up in its history in the Xero UI. Max 2500 chars.",
+          "effect": "write",
+          "input": {
+            "historyRecords": {
+              "description": "The notes to add, as Xero takes them: [{ \"Details\": \"note text\" }]. A note is at most 2500 characters.",
+              "in": "body",
+              "name": "HistoryRecords",
+              "required": true,
+              "type": "array"
+            },
+            "hostId": {
+              "description": "The record's ID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "BankTransfers",
+                "Contacts",
+                "PurchaseOrders",
+                "Quotes",
+                "Receipts",
+                "ExpenseClaims",
+                "ManualJournals",
+                "RepeatingInvoices",
+                "Payments",
+                "Overpayments",
+                "Prepayments",
+                "Items"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/History"
+        },
+        "allocate_overpayment": {
+          "description": "Allocate a Xero overpayment against one or more invoices.",
+          "effect": "write",
+          "input": {
+            "allocations": {
+              "description": "Array of Xero allocation objects. Each allocation typically contains Invoice.InvoiceID, Amount, and Date.",
+              "in": "body",
+              "name": "Allocations",
+              "required": true,
+              "type": "array"
+            },
+            "overpaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/Overpayments/{overpaymentId}/Allocations"
+        },
+        "allocate_prepayment": {
+          "description": "Allocate a Xero prepayment against one or more invoices.",
+          "effect": "write",
+          "input": {
+            "allocations": {
+              "description": "Array of Xero allocation objects. Each allocation typically contains Invoice.InvoiceID, Amount, and Date.",
+              "in": "body",
+              "name": "Allocations",
+              "required": true,
+              "type": "array"
+            },
+            "prepaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/Prepayments/{prepaymentId}/Allocations"
+        },
+        "archive_account": {
+          "description": "Archive a Xero account — sets Status to ARCHIVED. Cannot be undone through the API.",
+          "effect": "write",
+          "input": {
+            "Status": {
+              "description": "Always \"ARCHIVED\". Xero makes this change by setting the status.",
+              "enum": [
+                "ARCHIVED"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "accountId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Accounts/{accountId}"
+        },
+        "archive_contact": {
+          "description": "Archive a Xero contact — sets ContactStatus to ARCHIVED. Cannot be undone through the API.",
+          "effect": "write",
+          "input": {
+            "ContactStatus": {
+              "description": "Always \"ARCHIVED\". Xero makes this change by setting the status.",
+              "enum": [
+                "ARCHIVED"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "contactId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Contacts/{contactId}"
+        },
+        "create_account": {
+          "bodyFrom": "account",
+          "description": "Create a Xero account in the chart of accounts.",
+          "effect": "write",
+          "input": {
+            "account": {
+              "description": "Raw Xero account body. Required: Code, Name, Type (e.g., BANK, REVENUE, EXPENSE, CURRENT). Optional: Description, TaxType, EnablePaymentsToAccount, ShowInExpenseClaims, BankAccountNumber.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Accounts"
+        },
+        "create_bank_transaction": {
+          "bodyFrom": "bankTransaction",
+          "description": "Create a Xero bank transaction. Type is required by Xero.",
+          "effect": "write",
+          "input": {
+            "bankTransaction": {
+              "description": "Raw Xero bank transaction body. Required: Type (SPEND/RECEIVE/SPEND-OVERPAYMENT/RECEIVE-OVERPAYMENT/SPEND-PREPAYMENT/RECEIVE-PREPAYMENT/SPEND-TRANSFER/RECEIVE-TRANSFER), BankAccount.AccountID, LineItems[]. Common fields: Contact.ContactID, Date, Reference, IsReconciled, LineAmountTypes.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/BankTransactions"
+        },
+        "create_bank_transfer": {
+          "bodyFrom": "bankTransfer",
+          "description": "Create a Xero bank transfer between two bank accounts.",
+          "effect": "write",
+          "input": {
+            "bankTransfer": {
+              "description": "Raw Xero bank transfer body. Required: FromBankAccount.AccountID, ToBankAccount.AccountID, Amount. Optional: Date, Reference.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/BankTransfers"
+        },
+        "create_batch_payment": {
+          "bodyFrom": "batchPayment",
+          "description": "Create a Xero batch payment — bulk pays multiple invoices from one bank account. Required: Account.AccountID, Date, Payments[] (each with Invoice.InvoiceID + Amount).",
+          "effect": "write",
+          "input": {
+            "batchPayment": {
+              "description": "Raw Xero BatchPayment body. Required: Account.AccountID, Date, Payments[] (each with Invoice.InvoiceID + Amount). Xero creates one Payment per element in Payments[].",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/BatchPayments"
+        },
+        "create_contact": {
+          "bodyFrom": "contact",
+          "description": "Create a Xero contact.",
+          "effect": "write",
+          "input": {
+            "contact": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Contacts"
+        },
+        "create_contact_group": {
+          "bodyFrom": "group",
+          "description": "Create a new Xero contact group.",
+          "effect": "write",
+          "input": {
+            "group": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/ContactGroups"
+        },
+        "create_credit_note": {
+          "bodyFrom": "creditNote",
+          "description": "Create a Xero credit note. Defaults Status to DRAFT if omitted.",
+          "effect": "write",
+          "input": {
+            "creditNote": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/CreditNotes"
+        },
+        "create_employee": {
+          "bodyFrom": "employee",
+          "description": "Create a Xero employee record.",
+          "effect": "write",
+          "input": {
+            "employee": {
+              "description": "Raw Xero employee body. Required: FirstName, LastName. Optional: ExternalLink, Status.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Employees"
+        },
+        "create_expense_claim": {
+          "bodyFrom": "expenseClaim",
+          "description": "Create a Xero expense claim. Required: User.UserID + Receipts[] (at least one receiptID). Use create_receipt first if needed.",
+          "effect": "write",
+          "input": {
+            "expenseClaim": {
+              "description": "Raw Xero ExpenseClaim body. Required: User.UserID, Receipts[] (at least one receiptID).",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/ExpenseClaims"
+        },
+        "create_invoice": {
+          "bodyFrom": "invoice",
+          "description": "Create a Xero invoice. Defaults Status to DRAFT if omitted.",
+          "effect": "write",
+          "input": {
+            "invoice": {
+              "description": "Raw Xero invoice body. Common fields: Type (ACCREC/ACCPAY), Contact.ContactID, Date, DueDate, LineAmountTypes, LineItems[], Reference, InvoiceNumber. Status defaults to DRAFT if omitted.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Invoices"
+        },
+        "create_item": {
+          "bodyFrom": "item",
+          "description": "Create a Xero inventory item.",
+          "effect": "write",
+          "input": {
+            "item": {
+              "description": "Raw Xero item body. Required: Code, Name. Optional: Description, PurchaseDescription, PurchaseDetails (UnitPrice, AccountCode, TaxType), SalesDetails (UnitPrice, AccountCode, TaxType), IsTrackedAsInventory, InventoryAssetAccountCode.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Items"
+        },
+        "create_linked_transaction": {
+          "bodyFrom": "linkedTransaction",
+          "description": "Create a linked transaction — link a line on a bill to an invoice. Required: SourceTransactionID + SourceLineItemID.",
+          "effect": "write",
+          "input": {
+            "linkedTransaction": {
+              "description": "Required fields: SourceTransactionID (bill InvoiceID), SourceLineItemID. Optional: ContactID, TargetTransactionID (invoice to link onto), TargetLineItemID.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/LinkedTransactions"
+        },
+        "create_manual_journal": {
+          "bodyFrom": "manualJournal",
+          "description": "Create a Xero manual journal. Defaults Status to DRAFT if omitted.",
+          "effect": "write",
+          "input": {
+            "manualJournal": {
+              "description": "Raw Xero manual journal body. Common fields: Narration, Date, LineAmountTypes, JournalLines[] (each with LineAmount, AccountCode or AccountID, Description, TaxType, Tracking). Status defaults to DRAFT if omitted.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/ManualJournals"
+        },
+        "create_payment": {
+          "bodyFrom": "payment",
+          "description": "Create a Xero payment against an invoice or credit note.",
+          "effect": "write",
+          "input": {
+            "payment": {
+              "description": "Raw Xero payment body. Required: Invoice.InvoiceID or CreditNote.CreditNoteID, Account.AccountID, Amount. Optional: Date, Reference, IsReconciled.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/Payments"
+        },
+        "create_payment_service": {
+          "bodyFrom": "paymentService",
+          "description": "Create a Xero payment service. Required: PaymentServiceName, PaymentServiceUrl, PayNowText.",
+          "effect": "write",
+          "input": {
+            "paymentService": {
+              "description": "Required: PaymentServiceName, PaymentServiceUrl, PayNowText. Optional: PaymentServiceType (Custom/Stripe/etc).",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/PaymentServices"
+        },
+        "create_purchase_order": {
+          "bodyFrom": "purchaseOrder",
+          "description": "Create a Xero purchase order. Defaults Status to DRAFT if omitted.",
+          "effect": "write",
+          "input": {
+            "purchaseOrder": {
+              "description": "Raw Xero purchase order body. Common fields: Contact.ContactID, Date, DeliveryDate, LineAmountTypes, LineItems[], Reference, PurchaseOrderNumber. Status defaults to DRAFT if omitted.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/PurchaseOrders"
+        },
+        "create_quote": {
+          "bodyFrom": "quote",
+          "description": "Create a Xero quote.",
+          "effect": "write",
+          "input": {
+            "quote": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Quotes"
+        },
+        "create_receipt": {
+          "bodyFrom": "receipt",
+          "description": "Create a Xero receipt. Required: User.UserID, Contact.ContactID, Date, LineItems[]. Status defaults to DRAFT.",
+          "effect": "write",
+          "input": {
+            "receipt": {
+              "description": "Raw Xero Receipt body. Required: User.UserID, Contact.ContactID, Date, LineItems[]. Status defaults to DRAFT.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/Receipts"
+        },
+        "create_tax_rate": {
+          "bodyFrom": "taxRate",
+          "description": "Create a Xero tax rate.",
+          "effect": "write",
+          "input": {
+            "taxRate": {
+              "description": "Raw Xero tax rate body. Required: Name, TaxComponents[] (Name, Rate, IsCompound, IsNonRecoverable). Optional: ReportTaxType, Status.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/TaxRates"
+        },
+        "create_tracking_category": {
+          "bodyFrom": "category",
+          "description": "Create a Xero tracking category.",
+          "effect": "write",
+          "input": {
+            "category": {
+              "description": "Raw Xero tracking category body. Required: Name. Optional: Status (ACTIVE/ARCHIVED).",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/TrackingCategories"
+        },
+        "create_tracking_option": {
+          "bodyFrom": "option",
+          "description": "Create a new option under a Xero tracking category.",
+          "effect": "write",
+          "input": {
+            "option": {
+              "description": "Raw Xero tracking option body. Required: Name.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}/Options"
+        },
+        "delete_batch_payment": {
+          "description": "Soft-delete a Xero batch payment (sets Status=DELETED). Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "Status": {
+              "description": "Always \"DELETED\". Xero makes this change by setting the status.",
+              "enum": [
+                "DELETED"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "batchPaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/BatchPayments/{batchPaymentId}"
+        },
+        "delete_item": {
+          "description": "Delete a Xero item by ID. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "itemId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/api.xro/2.0/Items/{itemId}"
+        },
+        "delete_linked_transaction": {
+          "description": "Delete a linked transaction. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "linkedTransactionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/api.xro/2.0/LinkedTransactions/{linkedTransactionId}"
+        },
+        "delete_payment": {
+          "description": "Soft-delete a Xero payment — sets Status to DELETED. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "Status": {
+              "description": "Always \"DELETED\". Xero makes this change by setting the status.",
+              "enum": [
+                "DELETED"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "paymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Payments/{paymentId}"
+        },
+        "delete_tracking_category": {
+          "description": "Delete a Xero tracking category by ID. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}"
+        },
+        "delete_tracking_option": {
+          "description": "Delete a tracking option from a Xero tracking category. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "trackingOptionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}/Options/{trackingOptionId}"
+        },
+        "email_invoice": {
+          "description": "Email a Xero invoice to the contact on record.",
+          "effect": "write",
+          "input": {
+            "invoiceId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Invoices/{invoiceId}/Email"
+        },
+        "get_account": {
+          "description": "Get a single Xero account by ID.",
+          "effect": "read",
+          "input": {
+            "accountId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Accounts/{accountId}"
+        },
+        "get_aged_payables_by_contact": {
+          "description": "Fetch Xero Aged Payables by Contact report.",
+          "effect": "read",
+          "input": {
+            "contactID": {
+              "in": "query",
+              "type": "string"
+            },
+            "date": {
+              "in": "query",
+              "type": "string"
+            },
+            "fromDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "toDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/AgedPayablesByContact"
+        },
+        "get_aged_receivables_by_contact": {
+          "description": "Fetch Xero Aged Receivables by Contact report.",
+          "effect": "read",
+          "input": {
+            "contactID": {
+              "in": "query",
+              "type": "string"
+            },
+            "date": {
+              "in": "query",
+              "type": "string"
+            },
+            "fromDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "toDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/AgedReceivablesByContact"
+        },
+        "get_attachment": {
+          "description": "Download one attachment of a Xero record (for example the bill PDF Hubdoc or Dext attached), as { contentType, base64 }. Name it by fileName from list_attachments.",
+          "effect": "read",
+          "headers": {
+            "Accept": "application/pdf"
+          },
+          "input": {
+            "fileName": {
+              "description": "The attachment's FileName as list_attachments gives it.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostId": {
+              "description": "The record's ID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Accounts",
+                "BankTransfers",
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "Receipts",
+                "ManualJournals",
+                "Contacts",
+                "RepeatingInvoices",
+                "PurchaseOrders"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/Attachments/{fileName}"
+        },
+        "get_balance_sheet": {
+          "description": "Fetch Xero Balance Sheet report as of a given date.",
+          "effect": "read",
+          "input": {
+            "date": {
+              "in": "query",
+              "type": "string"
+            },
+            "paymentsOnly": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "periods": {
+              "in": "query",
+              "type": "integer"
+            },
+            "standardLayout": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "timeframe": {
+              "enum": [
+                "MONTH",
+                "QUARTER",
+                "YEAR"
+              ],
+              "in": "query",
+              "type": "string"
+            },
+            "trackingOptionID1": {
+              "in": "query",
+              "type": "string"
+            },
+            "trackingOptionID2": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/BalanceSheet"
+        },
+        "get_bank_summary": {
+          "description": "Fetch Xero Bank Summary report for a date range.",
+          "effect": "read",
+          "input": {
+            "fromDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "toDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/BankSummary"
+        },
+        "get_bank_transaction": {
+          "description": "Get a single Xero bank transaction by ID.",
+          "effect": "read",
+          "input": {
+            "bankTransactionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BankTransactions/{bankTransactionId}"
+        },
+        "get_bank_transfer": {
+          "description": "Get a single Xero bank transfer by ID.",
+          "effect": "read",
+          "input": {
+            "bankTransferId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BankTransfers/{bankTransferId}"
+        },
+        "get_batch_payment": {
+          "description": "Get a single batch payment by ID, including all constituent payments.",
+          "effect": "read",
+          "input": {
+            "batchPaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BatchPayments/{batchPaymentId}"
+        },
+        "get_budget": {
+          "description": "Get a single Xero budget by ID.",
+          "effect": "read",
+          "input": {
+            "budgetId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Budgets/{budgetId}"
+        },
+        "get_budget_summary": {
+          "description": "Fetch Xero Budget Summary report.",
+          "effect": "read",
+          "input": {
+            "date": {
+              "in": "query",
+              "type": "string"
+            },
+            "periods": {
+              "in": "query",
+              "type": "integer"
+            },
+            "timeframe": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/BudgetSummary"
+        },
+        "get_contact": {
+          "description": "Get a single Xero contact by ID.",
+          "effect": "read",
+          "input": {
+            "contactId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Contacts/{contactId}"
+        },
+        "get_contact_group": {
+          "description": "Get a single Xero contact group by ID, including its contacts.",
+          "effect": "read",
+          "input": {
+            "contactGroupId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/ContactGroups/{contactGroupId}"
+        },
+        "get_credit_note": {
+          "description": "Get a single Xero credit note by ID.",
+          "effect": "read",
+          "input": {
+            "creditNoteId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/CreditNotes/{creditNoteId}"
+        },
+        "get_executive_summary": {
+          "description": "Fetch Xero Executive Summary report.",
+          "effect": "read",
+          "input": {
+            "date": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/ExecutiveSummary"
+        },
+        "get_invoice": {
+          "description": "Get a single Xero invoice by ID.",
+          "effect": "read",
+          "input": {
+            "invoiceId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Invoices/{invoiceId}"
+        },
+        "get_invoice_pdf": {
+          "description": "Download a Xero invoice or bill as a PDF, as { contentType, base64 }. The invoice popup's PDF button uses it.",
+          "effect": "read",
+          "headers": {
+            "Accept": "application/pdf"
+          },
+          "input": {
+            "invoiceId": {
+              "description": "The invoice's InvoiceID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Invoices/{invoiceId}"
+        },
+        "get_item": {
+          "description": "Get a single Xero item by ID.",
+          "effect": "read",
+          "input": {
+            "itemId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Items/{itemId}"
+        },
+        "get_linked_transaction": {
+          "description": "Get a single linked transaction by ID.",
+          "effect": "read",
+          "input": {
+            "linkedTransactionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/LinkedTransactions/{linkedTransactionId}"
+        },
+        "get_manual_journal": {
+          "description": "Get a single Xero manual journal by ID.",
+          "effect": "read",
+          "input": {
+            "manualJournalId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/ManualJournals/{manualJournalId}"
+        },
+        "get_organisation": {
+          "description": "Get Xero organisation details for the currently selected tenant.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api.xro/2.0/Organisation"
+        },
+        "get_organisation_actions": {
+          "description": "List actions the authenticated user can perform against the Xero organisation.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api.xro/2.0/Organisation/Actions"
+        },
+        "get_overpayment": {
+          "description": "Get a single Xero overpayment by ID.",
+          "effect": "read",
+          "input": {
+            "overpaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Overpayments/{overpaymentId}"
+        },
+        "get_payment": {
+          "description": "Get a single Xero payment by ID.",
+          "effect": "read",
+          "input": {
+            "paymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Payments/{paymentId}"
+        },
+        "get_prepayment": {
+          "description": "Get a single Xero prepayment by ID.",
+          "effect": "read",
+          "input": {
+            "prepaymentId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Prepayments/{prepaymentId}"
+        },
+        "get_profit_and_loss": {
+          "description": "Fetch Xero Profit and Loss report for a date range.",
+          "effect": "read",
+          "input": {
+            "fromDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "paymentsOnly": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "periods": {
+              "in": "query",
+              "type": "integer"
+            },
+            "standardLayout": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "timeframe": {
+              "enum": [
+                "MONTH",
+                "QUARTER",
+                "YEAR"
+              ],
+              "in": "query",
+              "type": "string"
+            },
+            "toDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "trackingCategoryID": {
+              "in": "query",
+              "type": "string"
+            },
+            "trackingCategoryID2": {
+              "in": "query",
+              "type": "string"
+            },
+            "trackingOptionID": {
+              "in": "query",
+              "type": "string"
+            },
+            "trackingOptionID2": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/ProfitAndLoss"
+        },
+        "get_purchase_order": {
+          "description": "Get a single Xero purchase order by ID.",
+          "effect": "read",
+          "input": {
+            "purchaseOrderId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/PurchaseOrders/{purchaseOrderId}"
+        },
+        "get_quote": {
+          "description": "Get a single Xero quote by ID.",
+          "effect": "read",
+          "input": {
+            "quoteId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Quotes/{quoteId}"
+        },
+        "get_repeating_invoice": {
+          "description": "Get a single Xero repeating invoice template by ID.",
+          "effect": "read",
+          "input": {
+            "repeatingInvoiceId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/RepeatingInvoices/{repeatingInvoiceId}"
+        },
+        "get_tracking_category": {
+          "description": "Get a single Xero tracking category by ID.",
+          "effect": "read",
+          "input": {
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}"
+        },
+        "get_trial_balance": {
+          "description": "Fetch Xero Trial Balance report as of a given date.",
+          "effect": "read",
+          "input": {
+            "date": {
+              "in": "query",
+              "type": "string"
+            },
+            "paymentsOnly": {
+              "in": "query",
+              "type": "boolean"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Reports/TrialBalance"
+        },
+        "get_user": {
+          "description": "Get a single Xero user by ID.",
+          "effect": "read",
+          "input": {
+            "userId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Users/{userId}"
+        },
+        "list_accounts": {
+          "description": "List Xero chart of accounts with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Accounts"
+        },
+        "list_attachments": {
+          "description": "List the attachments on a Xero record.",
+          "effect": "read",
+          "input": {
+            "hostId": {
+              "description": "The record's ID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Accounts",
+                "BankTransfers",
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "Receipts",
+                "ManualJournals",
+                "Contacts",
+                "RepeatingInvoices",
+                "PurchaseOrders"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/Attachments"
+        },
+        "list_bank_transactions": {
+          "description": "List Xero bank transactions with optional filters. A count of transactions with IsReconciled==false is NOT Xero's \\\"Reconcile N items\\\" figure: that counts bank statement lines (from the bank feed) not yet matched, which the Accounting API does not expose. IsReconciled==false counts entries recorded in Xero that no statement line has matched yet, so the two numbers differ (often by a lot). Label such a count \\\"Unreconciled transactions in Xero\\\", never \\\"Reconcile items\\\" or \\\"Items to reconcile\\\".",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "unitdp": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BankTransactions"
+        },
+        "list_bank_transfers": {
+          "description": "List Xero bank transfers with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BankTransfers"
+        },
+        "list_batch_payments": {
+          "description": "List Xero batch payments with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/BatchPayments"
+        },
+        "list_branding_themes": {
+          "description": "List Xero invoice branding themes available on the organisation.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api.xro/2.0/BrandingThemes"
+        },
+        "list_budgets": {
+          "description": "List Xero budgets with optional filters.",
+          "effect": "read",
+          "input": {
+            "dateFrom": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateTo": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Budgets"
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_contact_groups": {
+          "description": "List all Xero contact groups.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api.xro/2.0/ContactGroups"
+        },
+        "list_contacts": {
+          "description": "List Xero contacts with optional filters.",
+          "effect": "read",
+          "input": {
+            "ids": {
+              "in": "query",
+              "type": "string"
+            },
+            "includeArchived": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "searchTerm": {
+              "in": "query",
+              "type": "string"
+            },
+            "summaryOnly": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Contacts"
+        },
+        "list_credit_notes": {
+          "description": "List Xero credit notes with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/CreditNotes"
+        },
+        "list_currencies": {
+          "description": "List currencies configured on the Xero organisation.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/api.xro/2.0/Currencies"
+        },
+        "list_history": {
+          "description": "List the history and notes on a Xero record.",
+          "effect": "read",
+          "input": {
+            "hostId": {
+              "description": "The record's ID.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "BankTransfers",
+                "Contacts",
+                "PurchaseOrders",
+                "Quotes",
+                "Receipts",
+                "ExpenseClaims",
+                "ManualJournals",
+                "RepeatingInvoices",
+                "Payments",
+                "Overpayments",
+                "Prepayments",
+                "Items"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/History"
+        },
+        "list_invoices": {
+          "description": "List Xero invoices with optional filters (status, contact, date, etc).",
+          "effect": "read",
+          "input": {
+            "contactIDs": {
+              "in": "query",
+              "type": "string"
+            },
+            "createdByMyApp": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "ids": {
+              "in": "query",
+              "type": "string"
+            },
+            "includeArchived": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "invoiceNumbers": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "searchTerm": {
+              "in": "query",
+              "type": "string"
+            },
+            "statuses": {
+              "in": "query",
+              "type": "string"
+            },
+            "summaryOnly": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Invoices"
+        },
+        "list_items": {
+          "description": "List Xero inventory items with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "unitdp": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Items"
+        },
+        "list_journals": {
+          "description": "List Xero journals (read-only general ledger entries) with optional offset pagination.",
+          "effect": "read",
+          "input": {
+            "offset": {
+              "in": "query",
+              "type": "integer"
+            },
+            "paymentsOnly": {
+              "in": "query",
+              "type": "boolean"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Journals"
+        },
+        "list_linked_transactions": {
+          "description": "List Xero linked transactions. Each links a line on a bill (ACCPAY) to an invoice (ACCREC) for billable-expense passthrough.",
+          "effect": "read",
+          "input": {
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "sourceTransactionId": {
+              "description": "Filter by bill InvoiceID.",
+              "in": "query",
+              "name": "SourceTransactionID",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "APPROVED",
+                "DRAFT",
+                "ONDRAFT",
+                "BILLED",
+                "VOIDED"
+              ],
+              "in": "query",
+              "name": "Status",
+              "type": "string"
+            },
+            "targetTransactionId": {
+              "description": "Filter by invoice InvoiceID.",
+              "in": "query",
+              "name": "TargetTransactionID",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/LinkedTransactions"
+        },
+        "list_manual_journals": {
+          "description": "List Xero manual journals with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/ManualJournals"
+        },
+        "list_overpayments": {
+          "description": "List Xero overpayments with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Overpayments"
+        },
+        "list_payments": {
+          "description": "List Xero payments with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Payments"
+        },
+        "list_prepayments": {
+          "description": "List Xero prepayments with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Prepayments"
+        },
+        "list_purchase_orders": {
+          "description": "List Xero purchase orders with optional filters.",
+          "effect": "read",
+          "input": {
+            "dateFrom": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateTo": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "status": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/PurchaseOrders"
+        },
+        "list_quotes": {
+          "description": "List Xero quotes with optional filters.",
+          "effect": "read",
+          "input": {
+            "contactID": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateFrom": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateTo": {
+              "in": "query",
+              "type": "string"
+            },
+            "expiryDateFrom": {
+              "in": "query",
+              "type": "string"
+            },
+            "expiryDateTo": {
+              "in": "query",
+              "type": "string"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "status": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Quotes"
+        },
+        "list_repeating_invoices": {
+          "description": "List Xero repeating invoice templates.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/RepeatingInvoices"
+        },
+        "list_tax_rates": {
+          "description": "List Xero tax rates with optional filters.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/TaxRates"
+        },
+        "list_tracking_categories": {
+          "description": "List Xero tracking categories with optional filters.",
+          "effect": "read",
+          "input": {
+            "includeArchived": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/TrackingCategories"
+        },
+        "list_users": {
+          "description": "List Xero users on the organisation.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/api.xro/2.0/Users"
+        },
+        "remove_contact_from_group": {
+          "description": "Remove a contact from a Xero contact group. Cannot be undone.",
+          "effect": "write",
+          "input": {
+            "contactGroupId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "contactId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/api.xro/2.0/ContactGroups/{contactGroupId}/Contacts/{contactId}"
+        },
+        "update_account": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero account with a partial patch.",
+          "effect": "write",
+          "input": {
+            "accountId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Accounts/{accountId}"
+        },
+        "update_bank_transaction": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero bank transaction with a partial patch.",
+          "effect": "write",
+          "input": {
+            "bankTransactionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/BankTransactions/{bankTransactionId}"
+        },
+        "update_contact": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero contact with a partial patch.",
+          "effect": "write",
+          "input": {
+            "contactId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Contacts/{contactId}"
+        },
+        "update_contact_group": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero contact group with a partial patch.",
+          "effect": "write",
+          "input": {
+            "contactGroupId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/ContactGroups/{contactGroupId}"
+        },
+        "update_credit_note": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero credit note with a partial patch.",
+          "effect": "write",
+          "input": {
+            "creditNoteId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/CreditNotes/{creditNoteId}"
+        },
+        "update_employee": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero employee with a partial patch.",
+          "effect": "write",
+          "input": {
+            "employeeId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Employees/{employeeId}"
+        },
+        "update_expense_claim": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero expense claim with a partial patch.",
+          "effect": "write",
+          "input": {
+            "expenseClaimId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/ExpenseClaims/{expenseClaimId}"
+        },
+        "update_invoice": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero invoice by ID with a partial patch.",
+          "effect": "write",
+          "input": {
+            "invoiceId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Invoices/{invoiceId}"
+        },
+        "update_item": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero item with a partial patch.",
+          "effect": "write",
+          "input": {
+            "itemId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Items/{itemId}"
+        },
+        "update_linked_transaction": {
+          "bodyFrom": "patch",
+          "description": "Update a linked transaction — usually to set TargetTransactionID/TargetLineItemID once an invoice exists.",
+          "effect": "write",
+          "input": {
+            "linkedTransactionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/LinkedTransactions/{linkedTransactionId}"
+        },
+        "update_manual_journal": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero manual journal with a partial patch.",
+          "effect": "write",
+          "input": {
+            "manualJournalId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/ManualJournals/{manualJournalId}"
+        },
+        "update_purchase_order": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero purchase order with a partial patch.",
+          "effect": "write",
+          "input": {
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "purchaseOrderId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/PurchaseOrders/{purchaseOrderId}"
+        },
+        "update_quote": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero quote with a partial patch.",
+          "effect": "write",
+          "input": {
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "quoteId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Quotes/{quoteId}"
+        },
+        "update_receipt": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero receipt with a partial patch.",
+          "effect": "write",
+          "input": {
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "receiptId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/Receipts/{receiptId}"
+        },
+        "update_tax_rate": {
+          "bodyFrom": "taxRate",
+          "description": "Update a Xero tax rate. The identifier (e.g., TaxType) must be included inside the taxRate object.",
+          "effect": "write",
+          "input": {
+            "taxRate": {
+              "description": "Raw Xero tax rate body. Use the same Name as an existing tax rate to update it. Xero uses the same endpoint (POST /TaxRates) for both create and update; Name identifies the existing rate.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/TaxRates"
+        },
+        "update_tracking_category": {
+          "bodyFrom": "patch",
+          "description": "Update an existing Xero tracking category with a partial patch.",
+          "effect": "write",
+          "input": {
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}"
+        },
+        "update_tracking_option": {
+          "bodyFrom": "patch",
+          "description": "Update a tracking option within a Xero tracking category.",
+          "effect": "write",
+          "input": {
+            "patch": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "trackingCategoryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "trackingOptionId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}/Options/{trackingOptionId}"
+        }
+      },
+      "verify": "list_connections"
+    },
+    "xero-assets-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "assets",
+          "assets.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read and write access to Xero Fixed Assets: assets, asset types and fixed asset settings, and registering new assets.",
+        "scopes": [
+          "offline_access",
+          "assets",
+          "assets.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero fixed assets, asset types and fixed asset settings, and register new assets, straight from the Xero Assets API for tiles, automations and reports. Operation names and inputs match the xero-assets connector, and responses are Xero's raw JSON (camelCase; lists as {pagination, items}).",
+      "displayName": "Xero Assets API",
+      "operations": {
+        "create_asset": {
+          "bodyFrom": "asset",
+          "description": "Register a new fixed asset in Xero. The body is Xero's Asset: assetName is required; common fields are assetNumber, purchaseDate, purchasePrice, assetTypeId, assetStatus (Draft unless set) and bookDepreciationSetting {depreciationMethod, averagingMethod, depreciationRate, depreciationCalculationMethod}. Confirm with the person before calling: Xero does not ask.",
+          "effect": "write",
+          "input": {
+            "asset": {
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/assets.xro/1.0/Assets"
+        },
+        "get_asset": {
+          "description": "Get one Xero fixed asset by ID, with its depreciation settings and details.",
+          "effect": "read",
+          "input": {
+            "assetId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/assets.xro/1.0/Assets/{assetId}"
+        },
+        "get_asset_settings": {
+          "description": "Get the organisation's fixed asset settings: assetNumberPrefix, assetNumberSequence, assetStartDate, lastDepreciationDate, defaultGainOnDisposalAccountId, defaultLossOnDisposalAccountId, defaultCapitalGainOnDisposalAccountId and optInForTax.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/assets.xro/1.0/Settings"
+        },
+        "list_asset_types": {
+          "description": "List the organisation's fixed asset types (assetTypeId, assetTypeName, fixedAssetAccountId, depreciationExpenseAccountId, accumulatedDepreciationAccountId, bookDepreciationSetting, locks). Use an assetTypeId when registering an asset.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/assets.xro/1.0/AssetTypes"
+        },
+        "list_assets": {
+          "description": "List Xero fixed assets with one status: Draft, Registered or Disposed (Xero requires it). Returns {pagination: {page, pageSize, pageCount, itemCount}, items: [...]}; each item has assetId, assetName, assetNumber, assetStatus, purchaseDate, purchasePrice, disposalDate, assetTypeId, bookDepreciationSetting and bookDepreciationDetail. Up to 500 a page.",
+          "effect": "read",
+          "input": {
+            "filterBy": {
+              "description": "Text matched against the asset name, number, description and type.",
+              "in": "query",
+              "type": "string"
+            },
+            "orderBy": {
+              "description": "AssetType, AssetName, AssetNumber, PurchaseDate, PurchasePrice, DisposalDate or DisposalPrice.",
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "description": "1 to 500.",
+              "in": "query",
+              "type": "integer"
+            },
+            "sortDirection": {
+              "description": "ASC or DESC.",
+              "in": "query",
+              "type": "string"
+            },
+            "status": {
+              "description": "Draft, Registered or Disposed.",
+              "in": "query",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/assets.xro/1.0/Assets"
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        }
+      },
+      "verify": "list_connections"
+    },
+    "xero-payroll-au-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "payroll.employees.read",
+          "payroll.payruns.read",
+          "payroll.payslip.read",
+          "payroll.settings.read",
+          "payroll.timesheets.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave and payroll settings. Organisations without Xero Payroll set up have no payroll to read.",
+        "scopes": [
+          "offline_access",
+          "payroll.employees.read",
+          "payroll.payruns.read",
+          "payroll.payslip.read",
+          "payroll.settings.read",
+          "payroll.timesheets.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave applications, pay items and payroll calendars straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
+      "displayName": "Xero Payroll AU API",
+      "operations": {
+        "get_employee": {
+          "description": "Get a single Xero Payroll AU employee by ID.",
+          "effect": "read",
+          "input": {
+            "employeeId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Employees/{employeeId}"
+        },
+        "get_pay_run": {
+          "description": "Get one Xero Payroll AU pay run by ID, with its Payslips (EmployeeID, PayslipID, FirstName, LastName, Wages, Deductions, Tax, Super, Reimbursements, NetPay). A pay run carries no hours: they are on each payslip (get_payslip).",
+          "effect": "read",
+          "input": {
+            "payRunId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayRuns/{payRunId}"
+        },
+        "get_payslip": {
+          "description": "Get one Xero Payroll AU payslip by ID: EarningsLines and TimesheetEarningsLines (EarningsRateID, RatePerUnit, NumberOfUnits, FixedAmount), LeaveEarningsLines, DeductionLines, SuperannuationLines, ReimbursementLines, LeaveAccrualLines and TaxLines.",
+          "effect": "read",
+          "input": {
+            "payslipId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Payslip/{payslipId}"
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_employees": {
+          "description": "List Xero Payroll AU employees, up to 100 per page. Filter with where (e.g. Status==\"ACTIVE\"). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Employees"
+        },
+        "list_leave_applications": {
+          "description": "List Xero Payroll AU leave applications, up to 100 per page: LeaveApplicationID, EmployeeID, LeaveTypeID, Title, StartDate, EndDate and LeavePeriods (NumberOfUnits, PayPeriodStartDate, PayPeriodEndDate, LeavePeriodStatus SCHEDULED, PROCESSED, REQUESTED or REJECTED).",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/LeaveApplications"
+        },
+        "list_pay_items": {
+          "description": "List the organisation's Xero Payroll AU pay items: PayItems.EarningsRates, DeductionTypes, LeaveTypes and ReimbursementTypes, each with its ID and Name.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayItems"
+        },
+        "list_pay_runs": {
+          "description": "List Xero Payroll AU pay runs, up to 100 per page: PayRunID, PayrollCalendarID, PayRunPeriodStartDate, PayRunPeriodEndDate, PaymentDate, PayRunStatus (DRAFT or POSTED) and the totals Wages, Deductions, Tax, Super, Reimbursement and NetPay (no payslips; dates are /Date()/). Filter with where (e.g. PayRunStatus==\"DRAFT\") and sort with order (e.g. PaymentDate DESC). An organisation without Xero Payroll answers 404 \"Payroll has not been provisioned\".",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayRuns"
+        },
+        "list_payroll_calendars": {
+          "description": "List the organisation's Xero Payroll AU payroll calendars: PayrollCalendarID, Name, CalendarType (WEEKLY, FORTNIGHTLY, FOURWEEKLY, MONTHLY, TWICEMONTHLY or QUARTERLY), StartDate and PaymentDate.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayrollCalendars"
+        },
+        "list_timesheets": {
+          "description": "List Xero Payroll AU timesheets, up to 100 per page: TimesheetID, EmployeeID, StartDate, EndDate, Status (DRAFT, APPROVED or PROCESSED), Hours and TimesheetLines (EarningsRateID and NumberOfUnits, one number per day). Filter with where (e.g. StartDate>=DateTime(2026,09,01)&&EndDate<=DateTime(2026,09,30)).",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Timesheets"
+        }
+      },
+      "verify": "list_connections"
+    },
+    "xero-projects-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "projects.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Projects (projects, tasks, time entries and project users).",
+        "scopes": [
+          "offline_access",
+          "projects.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Read-only. Operation names and inputs match the xero-projects connector.",
+      "displayName": "Xero Projects API",
+      "operations": {
+        "get_project": {
+          "description": "Get a single Xero Project by ID.",
+          "effect": "read",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}"
+        },
+        "get_task": {
+          "description": "Get one task of a Xero Project.",
+          "effect": "read",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}"
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_project_users": {
+          "description": "List Xero users who can be assigned to projects.",
+          "effect": "read",
+          "input": {
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projectsusers"
+        },
+        "list_projects": {
+          "description": "List Xero Projects with optional filters (state, contact, project ids, pagination).",
+          "effect": "read",
+          "input": {
+            "contactId": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            },
+            "projectIds": {
+              "in": "query",
+              "type": "string"
+            },
+            "states": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects"
+        },
+        "list_tasks": {
+          "description": "List the tasks of one Xero Project (with time estimates and totals).",
+          "effect": "read",
+          "input": {
+            "chargeType": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskIds": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks"
+        },
+        "list_time_entries": {
+          "description": "List the time entries logged against one Xero Project, optionally by user, task or date range.",
+          "effect": "read",
+          "input": {
+            "dateAfterUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "dateBeforeUtc": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "pageSize": {
+              "in": "query",
+              "type": "integer"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "query",
+              "type": "string"
+            },
+            "userId": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/time"
+        }
+      },
+      "verify": "list_connections"
+    }
+  }
+}
