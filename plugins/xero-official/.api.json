@@ -12,7 +12,6 @@
           "accounting.contacts",
           "accounting.settings",
           "accounting.attachments",
-          "accounting.journals.read",
           "accounting.budgets.read",
           "accounting.reports.aged.read",
           "accounting.reports.balancesheet.read",
@@ -54,7 +53,6 @@
           "accounting.contacts",
           "accounting.settings",
           "accounting.attachments",
-          "accounting.journals.read",
           "accounting.budgets.read",
           "accounting.reports.aged.read",
           "accounting.reports.balancesheet.read",
@@ -2124,6 +2122,64 @@
           },
           "method": "POST",
           "path": "/api.xro/2.0/TrackingCategories/{trackingCategoryId}/Options/{trackingOptionId}"
+        },
+        "upload_attachment": {
+          "bodyFrom": "base64Content",
+          "description": "Attach a file to a Xero record, for example the PDF of a bill. Pass the file in base64.",
+          "effect": "write",
+          "input": {
+            "base64Content": {
+              "description": "The file in base64. Sent to Xero as the file's bytes.",
+              "encoding": "base64",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "fileName": {
+              "description": "File name with its extension, as it will show in Xero.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostId": {
+              "description": "Id of the record the file is attached to.",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "hostType": {
+              "description": "The kind of record.",
+              "enum": [
+                "Accounts",
+                "BankTransfers",
+                "Invoices",
+                "CreditNotes",
+                "BankTransactions",
+                "Receipts",
+                "ManualJournals",
+                "Contacts",
+                "RepeatingInvoices",
+                "PurchaseOrders"
+              ],
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "includeOnline": {
+              "description": "Show the file on the online invoice (sales invoices only).",
+              "in": "query",
+              "name": "IncludeOnline",
+              "type": "boolean"
+            },
+            "mimeType": {
+              "description": "The file's type, for example application/pdf.",
+              "in": "header",
+              "name": "Content-Type",
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/api.xro/2.0/{hostType}/{hostId}/Attachments/{fileName}"
         }
       },
       "verify": "list_connections"
