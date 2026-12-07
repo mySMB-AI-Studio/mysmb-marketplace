@@ -1,0 +1,45 @@
+{
+  "contentHash": "5d5cb3dc96a70acc2ab521457a9531445b2a7f33c6d018b8060cdb79a2ca0830",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "list_invoices"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.list_invoices",
+    "kind": "capability",
+    "originKey": "74cb839e-ae8f-495f-bfde-693b61573fed",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read invoices and bills (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read invoices and bills (Xero API, BAS checks)",
+  "originKey": "74cb839e-ae8f-495f-bfde-693b61573fed"
+}

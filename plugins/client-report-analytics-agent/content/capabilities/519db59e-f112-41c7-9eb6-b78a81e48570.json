@@ -1,0 +1,45 @@
+{
+  "contentHash": "4a20cad9592e0b71086402400b7b1b3dfd69db53a140fac435aae8d7dd8d0cee",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "get_profit_and_loss"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.get_profit_and_loss",
+    "kind": "capability",
+    "originKey": "519db59e-f112-41c7-9eb6-b78a81e48570",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read the Profit and Loss (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read the Profit and Loss (Xero API, BAS checks)",
+  "originKey": "519db59e-f112-41c7-9eb6-b78a81e48570"
+}

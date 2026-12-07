@@ -1,0 +1,45 @@
+{
+  "contentHash": "5a70a4edf7b5f5d47a31027b3b140973da2949a3e16c3687ca7b92bd309072ee",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "list_accounts"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.list_accounts",
+    "kind": "capability",
+    "originKey": "a9877011-98ba-4bc0-a7f7-ef123ca4ef0a",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read the chart of accounts (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read the chart of accounts (Xero API, BAS checks)",
+  "originKey": "a9877011-98ba-4bc0-a7f7-ef123ca4ef0a"
+}
