@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 export const CONTRACT_REVISION = 1;
 export const VERSIONED_ADAPTERS = new Map([
   ['xero-official/api/xero-api', 'xero-ap-v1'],
-  ['xero-accounting/api/xero-api', 'xero-ap-v1'],
   ['xero-accounting/mcp/xero-accounting', 'xero-ap-v1'],
 ]);
 const key = /^[a-z0-9][a-z0-9-]{0,99}$/;
