@@ -1,0 +1,45 @@
+{
+  "contentHash": "7b533f116de8795ae5de6313009c01b9cb10141a6b155e0843df04542f271203",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "list_bank_transactions"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.list_bank_transactions",
+    "kind": "capability",
+    "originKey": "9b2fd9c7-98d7-4ccc-9b08-78bf476b48f4",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read bank transactions (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read bank transactions (Xero API, BAS checks)",
+  "originKey": "9b2fd9c7-98d7-4ccc-9b08-78bf476b48f4"
+}
