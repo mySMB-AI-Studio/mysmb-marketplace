@@ -41,7 +41,22 @@
         "props": { "icon": "RefreshCw", "size": "sm", "tone": "muted", "ariaLabel": "Refresh" },
         "on": { "click": { "action": "excluded-senders.list_excluded_senders", "params": {} } }
       },
-      "headerActions": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["infoBtn", "refreshBtn"] },
+      "countBadge": {
+        "type": "Badge",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{n} excluded",
+              "n": { "$computed": "count", "args": { "value": { "$state": "/excluded-senders/list_excluded_senders/senders" } } }
+            }
+          },
+          "tone": "info",
+          "variant": "soft"
+        },
+        "visible": { "$state": "/excluded-senders/list_excluded_senders/senders/0" }
+      },
+      "headerActions": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["countBadge", "infoBtn", "refreshBtn"] },
       "header": { "type": "Row", "props": { "gap": "sm", "align": "center", "justify": "between" }, "children": ["titleGroup", "headerActions"] },
       "sub": {
         "type": "Text",
@@ -110,11 +125,20 @@
       },
 
       "rowPatternText": { "type": "Text", "props": { "text": { "$item": "pattern" }, "size": "sm", "weight": "medium" } },
+      "rowTypeBadge": {
+        "type": "Badge",
+        "props": {
+          "text": { "$cond": { "$item": "_isDomain" }, "$then": "Domain", "$else": "Address" },
+          "tone": { "$cond": { "$item": "_isDomain" }, "$then": "warning", "$else": "info" },
+          "variant": "soft"
+        }
+      },
+      "rowPatternRow": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["rowPatternText", "rowTypeBadge"] },
       "rowNoteText": {
         "type": "Caption",
         "props": { "text": { "$cond": { "$item": "note" }, "$then": { "$item": "note" }, "$else": "No note" }, "tone": "muted" }
       },
-      "rowLeftStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["rowPatternText", "rowNoteText"] },
+      "rowLeftStack": { "type": "Stack", "props": { "gap": "none", "grow": true }, "children": ["rowPatternRow", "rowNoteText"] },
       "rowDeleteBtn": {
         "type": "IconButton",
         "props": { "icon": "Trash2", "size": "sm", "tone": "muted", "ariaLabel": "Remove" },

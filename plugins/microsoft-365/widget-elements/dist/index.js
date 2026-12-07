@@ -522,19 +522,23 @@ const mail_folder_tone = (args) => {
     return `chart-${(hash % CHART_TONE_COUNT) + 1}`;
 };
 /**
- * Tags each message with `isPendingDelete`, `isPendingMove` and
- * `isMoveConfirming` so the per-row delete/move buttons vs their
- * confirm/cancel pairs can read a plain `{"$item":"isPendingDelete"}` /
- * `{"$item":"isPendingMove"}` / `{"$item":"isMoveConfirming"}` -- same
- * state-vs-$item comparison limitation as mail_folder_sorted's
- * `isSelected`, worked around the same way. All three flags come from this
- * one function (not separate mark_pending_* calls) so a single watched-state
- * change always recomputes a self-consistent view -- e.g. opening Move while
- * Delete's confirm is still showing on a DIFFERENT row correctly clears that
- * row's isPendingDelete too, since every flag is derived together from the
- * same ids every time. `isPendingMove` is the folder-picker step;
- * `isMoveConfirming` is the second "Move to X?" step after a destination has
- * been picked -- the two are mutually exclusive per row.
+ * Filters out messages whose sender matches a tenant's practice-specific
+ * exclusion list (a Records Engine Custom Table, conventionally named
+ * "excluded_senders") -- so personal/junk/irrelevant senders a specific
+ * practice doesn't want never show up in the inbox, separate from
+ * Outlook's own Junk folder (already excluded at the MCP layer). Each
+ * exclusion row's pattern can be a full address ("bob@example.com") or a
+ * bare domain ("example.com" or "@example.com") to drop every sender from
+ * that domain at once. Matching is case-insensitive.
+ *
+ * Gracefully returns `items` completely unfiltered when the exclusion
+ * table doesn't exist for a tenant yet (an absent/empty/non-array
+ * `exclusions` arg) -- this is an opt-in, practice-specific feature, not a
+ * hard requirement, and a tenant that never set one up should see the
+ * tile behave exactly as it did before this existed.
+ * Args: { items: array (mail messages), exclusions: array (from
+ * records.list_excluded_senders), field?: string (the exclusion row's
+ * pattern field name, default "pattern") }
  */
 const getSenderAddress = (item) => {
     const from = item.from;
@@ -561,6 +565,21 @@ const filter_excluded_senders = (args) => {
         return !patterns.some((p) => p === address || (domain !== '' && p === domain));
     });
 };
+/**
+ * Tags each message with `isPendingDelete`, `isPendingMove` and
+ * `isMoveConfirming` so the per-row delete/move buttons vs their
+ * confirm/cancel pairs can read a plain `{"$item":"isPendingDelete"}` /
+ * `{"$item":"isPendingMove"}` / `{"$item":"isMoveConfirming"}` -- same
+ * state-vs-$item comparison limitation as mail_folder_sorted's
+ * `isSelected`, worked around the same way. All three flags come from this
+ * one function (not separate mark_pending_* calls) so a single watched-state
+ * change always recomputes a self-consistent view -- e.g. opening Move while
+ * Delete's confirm is still showing on a DIFFERENT row correctly clears that
+ * row's isPendingDelete too, since every flag is derived together from the
+ * same ids every time. `isPendingMove` is the folder-picker step;
+ * `isMoveConfirming` is the second "Move to X?" step after a destination has
+ * been picked -- the two are mutually exclusive per row.
+ */
 const mark_pending_actions = (args) => {
     const items = Array.isArray(args.items) ? args.items : [];
     const pendingDeleteId = String(args.pendingDeleteId ?? '');
@@ -589,16 +608,28 @@ const folder_label_by_id = (args) => {
     return match ? String(match.path ?? '') : '';
 };
 /**
- * Select options for the per-message "Move to folder" picker: every folder
- * EXCEPT the one currently open (moving a message into the folder it's
- * already in is a no-op the picker shouldn't offer), labeled by its full
- * path so a nested folder reads unambiguously (e.g. "Inbox/Bills", not just
- * "Bills"). `folders` is the same list_mail_folders response mail_folder_tree
- * also consumes.
- * Args: { folders: array, excludePath?: string }
+ * Outlook's own auto-generated system/sync folders -- never real places a
+ * person files mail, so never useful "Move to" destinations. There's no
+ * well-known-folder-type field in list_mail_folders' response to key off
+ * (Graph's wellKnownName isn't requested), so this matches on path/name,
+ * the only signal available. Exact matches for top-level noise, a prefix
+ * match for "Sync Issues" since its three subfolders (Conflicts, Local
+ * Failures, Server Failures) all nest under it.
  */
 const SYSTEM_FOLDER_EXCLUSIONS = ['Outbox', 'Snoozed', 'Conversation History'];
 const is_system_folder = (path) => SYSTEM_FOLDER_EXCLUSIONS.includes(path) || path === 'Sync Issues' || path.startsWith('Sync Issues/');
+/**
+ * Select options for the per-message "Move to folder" picker: every folder
+ * EXCEPT the one currently open (moving a message into the folder it's
+ * already in is a no-op the picker shouldn't offer) and EXCEPT Outlook's
+ * own system/sync noise (Sync Issues and its subfolders, Outbox, Snoozed,
+ * Conversation History) -- never valid filing destinations, and a long
+ * flat folder list makes the real options hard to find once a mailbox has
+ * any sync history. Labeled by full path so a nested folder reads
+ * unambiguously (e.g. "Inbox/Bills", not just "Bills"). `folders` is the
+ * same list_mail_folders response mail_folder_tree also consumes.
+ * Args: { folders: array, excludePath?: string }
+ */
 const move_destination_options = (args) => {
     const folders = Array.isArray(args.folders) ? args.folders : [];
     const excludePath = String(args.excludePath ?? '');
@@ -628,6 +659,14 @@ const move_error_message = (args) => {
     }
     return `Couldn't move that message: ${raw}`;
 };
+/**
+ * Tags each excluded-sender row with `_isPendingDelete` (same single-step
+ * delete-confirm pattern as the myOutlook tile's message rows), `_isLast`
+ * (so the row divider can hide itself on the final row), and `_isDomain`
+ * (no `@` in the pattern — a bare domain like `example.com` excludes every
+ * sender from that domain, so it's tagged distinctly from one exact
+ * address). Args: { items: array, pendingDeleteId?: string }
+ */
 const mark_pending_delete = (args) => {
     const items = Array.isArray(args.items) ? args.items : [];
     const pendingDeleteId = String(args.pendingDeleteId ?? '');
@@ -635,6 +674,7 @@ const mark_pending_delete = (args) => {
         ...it,
         _isPendingDelete: pendingDeleteId !== '' && String(it.id ?? '') === pendingDeleteId,
         _isLast: i === items.length - 1,
+        _isDomain: !String(it.pattern ?? '').includes('@'),
     }));
 };
 // ── compose_to_list ──────────────────────────────────────────────────
