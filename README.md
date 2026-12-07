@@ -244,6 +244,16 @@ Every plugin in this marketplace follows three rules:
 
 Every widget also follows **[`TILE-DISPLAY-STANDARDS.md`](TILE-DISPLAY-STANDARDS.md)** — dates, currency, status-badge casing, column headers, spacing, and color/tone conventions. Check a new or edited widget against it before shipping; a formatting inconsistency here is the same class of bug as a broken data binding.
 
+### A tile on another package's connector
+
+A connector name belongs to one package. When a package's tiles read through a connector another package ships, its `plugin.json` names the owner instead of carrying a copy:
+
+```json
+{ "connectorsFrom": { "xero-api": "xero-official" } }
+```
+
+The validator checks that the named package is in `marketplace.json` and ships that connector (`.mcp.json` or `.api.json`). The tiles work wherever both packages are installed.
+
 ### Server-distribution preference
 
 When you have a choice, pick the highest option on this list:

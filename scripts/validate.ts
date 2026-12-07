@@ -59,6 +59,11 @@
  *      package it names is in marketplace.json and ships that server, and every
  *      automation it names exists in the package under that name. See
  *      scripts/connection-requirements.ts. Entries without the key are unaffected.
+ *  13. If a plugin.json declares `connectorsFrom` (connectors its tiles read through
+ *      but another package ships, connector name → package): every package named is
+ *      in marketplace.json and ships that connector in its .mcp.json or .api.json,
+ *      and no entry names a connector the package ships itself. See
+ *      scripts/connectors-from.ts. Manifests without the key are unaffected.
  *
  * Branch tiers: dev → qa → uat → main. CI (.github/workflows/validate.yml)
  * runs this on every PR and on every push to each tier — including the
@@ -74,6 +79,7 @@ import { setupKeys, validatePortableContent } from "./extension-content";
 import { fileURLToPath } from "node:url";
 import { validateWelcomeMetadata } from "./welcome-metadata";
 import { validateConnectionRequirements } from "./connection-requirements";
+import { validateConnectorsFrom } from "./connectors-from";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Alternate roots permit full CLI fixtures without changing published plugins.
@@ -1009,12 +1015,26 @@ function main() {
         fail(`marketplace.json: plugin "${p.name}" welcome: ${msg}`);
       }
     }
+    const dirOf = (name: string): string | null => {
+      const other = (marketplace.plugins ?? []).find((q) => q.name === name);
+      const src = other ? resolveSourcePath(other.source) : null;
+      return src ? join(repoRoot, "plugins", src.replace(/^\.\//, "").replace(/^plugins\//, "")) : null;
+    };
+    const ownDir = join(repoRoot, "plugins", relPath);
+    const manifestPath = join(ownDir, ".claude-plugin", "plugin.json");
+    // Parse failures are reported by validatePlugin above; here a broken file is just skipped.
+    let ownManifest: unknown = null;
+    try {
+      ownManifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : null;
+    } catch {
+      ownManifest = null;
+    }
+    if (isRecord(ownManifest) && ownManifest.connectorsFrom !== undefined) {
+      for (const msg of validateConnectorsFrom(p.name, ownManifest.connectorsFrom, ownDir, dirOf)) {
+        fail(`plugins/${relPath}: plugin.json connectorsFrom: ${msg}`);
+      }
+    }
     if ("connectionRequirements" in p) {
-      const dirOf = (name: string): string | null => {
-        const other = (marketplace.plugins ?? []).find((q) => q.name === name);
-        const src = other ? resolveSourcePath(other.source) : null;
-        return src ? join(repoRoot, "plugins", src.replace(/^\.\//, "").replace(/^plugins\//, "")) : null;
-      };
       for (const msg of validateConnectionRequirements(
         p as unknown as Record<string, unknown>,
         join(repoRoot, "plugins", relPath),
