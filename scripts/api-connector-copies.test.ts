@@ -2,8 +2,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // A connection is keyed by connector name and the platform uses the first definition it finds, so an API
-// connector shipped by several extensions (Xero Accounting carries a copy of Xero Official's xero-api so its
-// tiles can use it) must be the same everywhere. Fix a mismatch with: node scripts/sync-api-connectors.mjs
+// connector shipped by several extensions must be the same everywhere. Prefer `connectorsFrom` in plugin.json
+// over a copy (Xero Accounting's tiles use Xero Official's xero-api that way). Fix a mismatch with:
+// node scripts/sync-api-connectors.mjs
 const canonical = (v: unknown): unknown =>
   Array.isArray(v) ? v.map(canonical)
   : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => [k, canonical(x)]))
@@ -20,8 +21,8 @@ describe("API connectors shipped by more than one extension", () => {
     }
   }
 
-  it("ships xero-api in Xero Official and Xero Accounting", () => {
-    expect((copies.get("xero-api") ?? []).map((c) => c.plugin).sort()).toEqual(expect.arrayContaining(["xero-accounting", "xero-official"]));
+  it("ships xero-api only in Xero Official, which owns it", () => {
+    expect((copies.get("xero-api") ?? []).map((c) => c.plugin)).toEqual(["xero-official"]);
   });
 
   it("keeps every copy identical to the others", () => {
