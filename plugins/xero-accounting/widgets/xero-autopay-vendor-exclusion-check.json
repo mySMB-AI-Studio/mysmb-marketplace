@@ -1,49 +1,65 @@
 {
-  "id": "xero-autopay-vendor-exclusion-check",
-  "title": "Autopay Vendor Exclusion Check",
-  "description": "Flags which Xero repeating-bill vendors are fully automated (AUTHORISED repeating invoices that post without a human touching them — effectively 'autopay') versus still requiring manual approval each cycle (DRAFT repeating invoices). AUTHORISED vendors are 'Excluded from Check' — an automated routine bill review doesn't need to re-examine them every cycle. DRAFT vendors are flagged 'Needs Review' since a person has to approve each generated bill. 'New Exclusions' counts AUTHORISED vendors whose repeating schedule started in roughly the last 40 days — the closest real proxy available, since Xero's RepeatingInvoice object has no 'date authorised' field. Live-wired to the Xero API connector (xero-api): list_repeating_invoices (ACCPAY only) fires on mount, fans out to get_organisation for the real deep-link ShortCode, and analyze_autopay_exclusions computes the stats and detail rows.",
-  "category": "finance",
-  "tags": ["xero", "autopay", "repeating", "vendors", "exclusions", "compliance"],
-  "keywords": ["autopay", "vendor", "exclusion", "repeating invoice", "needs review", "excluded", "xero"],
-  "connectorsUsed": ["xero-api"],
-  "popularity": 0,
   "brandColor": "#2F6FED",
-  "sizing": {
-    "preferred": { "colSpan": 9, "rowSpan": 7 },
-    "min":       { "colSpan": 7, "rowSpan": 6 },
-    "max":       { "colSpan": 12, "rowSpan": 10 }
-  },
+  "category": "finance",
+  "connectorsUsed": [
+    "xero-api"
+  ],
   "dataProvider": {
+    "kind": "tool",
     "mcp": "xero-api",
-    "tool": "list_repeating_invoices",
-    "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+    "params": {
+      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+    },
+    "tool": "list_repeating_invoices"
+  },
+  "description": "Flags which Xero repeating-bill vendors are fully automated (AUTHORISED repeating invoices that post without a human touching them — effectively 'autopay') versus still requiring manual approval each cycle (DRAFT repeating invoices). AUTHORISED vendors are 'Excluded from Check' — an automated routine bill review doesn't need to re-examine them every cycle. DRAFT vendors are flagged 'Needs Review' since a person has to approve each generated bill. 'New Exclusions' counts AUTHORISED vendors whose repeating schedule started in roughly the last 40 days — the closest real proxy available, since Xero's RepeatingInvoice object has no 'date authorised' field. Live-wired to the Xero API connector (xero-api): list_repeating_invoices (ACCPAY only) fires on mount, fans out to get_organisation for the real deep-link ShortCode, and analyze_autopay_exclusions computes the stats and detail rows.",
+  "id": "xero-autopay-vendor-exclusion-check",
+  "keywords": [
+    "autopay",
+    "vendor",
+    "exclusion",
+    "repeating invoice",
+    "needs review",
+    "excluded",
+    "xero"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 7,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 9,
+      "rowSpan": 7
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
+        "props": {
+          "padding": "md"
+        },
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
+        "children": [
+          "headerRow",
+          "div0",
+          "body"
+        ],
         "props": {},
-        "children": ["headerRow", "div0", "body"],
+        "type": "Card",
         "watch": {
-          "/xero-api/list_repeating_invoices/RepeatingInvoices": [
-            { "action": "xero-api.get_organisation", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/autopay",
-                "value": {
-                  "$computed": "xero-accounting_analyze_autopay_exclusions",
-                  "args": {
-                    "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                    "organisation": { "$state": "/xero-api/get_organisation" },
-                    "filter": { "$state": "/ui/autopay/filter" }
-                  }
-                }
-              }
-            }
-          ],
           "/xero-api/get_organisation": {
             "action": "setState",
             "params": {
@@ -51,188 +67,122 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" }
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
                 }
               }
             }
-          }
-        }
-      },
-
-      "headerRow": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "RefreshCcw", "tone": "accent", "size": "lg" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "subtitle"] },
-      "title": { "type": "Heading", "props": { "text": "Autopay Vendor Exclusion Check", "level": "h2" } },
-      "subtitle": { "type": "Eyebrow", "props": { "text": "Xero" } },
-
-      "div0": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": { "padding": "md" }, "children": ["loading", "empty", "content"] },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3"],
-        "visible": {
-          "$or": [
-            { "$state": "/_loading/xero-api.list_repeating_invoices" },
-            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices", "not": true }
+          },
+          "/xero-api/list_repeating_invoices/RepeatingInvoices": [
+            {
+              "action": "xero-api.get_organisation",
+              "params": {
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/autopay",
+                "value": {
+                  "$computed": "xero-accounting_analyze_autopay_exclusions",
+                  "args": {
+                    "filter": {
+                      "$state": "/ui/autopay/filter"
+                    },
+                    "organisation": {
+                      "$state": "/xero-api/get_organisation"
+                    },
+                    "repeatingInvoices": {
+                      "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                    }
+                  }
+                }
+              }
+            }
           ]
         }
       },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No repeating bills found — nothing to check for autopay exclusions." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
-            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-            { "$state": "/ui/autopay/vendorCount", "not": true }
-          ]
-        }
+      "cellAdded": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "added"
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
       },
-
-      "content": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["statGrid", "div1", "sectionHeadingRow", "tableBox", "div2", "footerRow"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
-            { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-            { "$state": "/ui/autopay/vendorCount" }
-          ]
-        }
+      "cellAutopay": {
+        "children": [
+          "cellAutopayDot",
+          "cellAutopayText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
       },
-
-      "statGrid": { "type": "Row", "props": { "gap": "sm" }, "children": ["statVendors", "statExcluded", "statNew", "statReview"] },
-
-      "statVendors": { "type": "Section", "props": { "variant": "bordered" }, "children": ["statVendorsCard"] },
-      "statVendorsCard": { "type": "Section", "props": { "variant": "muted" }, "children": ["statVendorsClick"] },
-      "statVendorsClick": {
-        "type": "Row",
-        "props": { "justify": "center", "clickable": true, "selected": { "$state": "/ui/autopay/filterIsAll" } },
-        "children": ["statVendorsStack"],
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/autopay",
-              "value": {
-                "$computed": "xero-accounting_analyze_autopay_exclusions",
-                "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "filter": ""
-                }
-              }
-            }
+      "cellAutopayDot": {
+        "props": {
+          "size": "xs",
+          "tone": {
+            "$item": "autopayStatusTone"
           }
-        }
+        },
+        "type": "Dot"
       },
-      "statVendorsStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["statVendorsIcon", "statVendorsValue", "statVendorsLabel"] },
-      "statVendorsIcon": { "type": "Icon", "props": { "name": "Users", "tone": "accent", "size": "lg" } },
-      "statVendorsValue": { "type": "Stat", "props": { "value": { "$state": "/ui/autopay/vendorCount" }, "tone": "accent" } },
-      "statVendorsLabel": { "type": "Caption", "props": { "text": "AutoPay Vendors", "tone": "muted" } },
-
-      "statExcluded": { "type": "Section", "props": { "variant": "bordered" }, "children": ["statExcludedCard"] },
-      "statExcludedCard": { "type": "Section", "props": { "variant": "muted" }, "children": ["statExcludedClick"] },
-      "statExcludedClick": {
-        "type": "Row",
-        "props": { "justify": "center", "clickable": true, "selected": { "$state": "/ui/autopay/filterIsExcluded" } },
-        "children": ["statExcludedStack"],
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/autopay",
-              "value": {
-                "$computed": "xero-accounting_analyze_autopay_exclusions",
-                "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "filter": "excluded"
-                }
-              }
-            }
-          }
-        }
+      "cellAutopayText": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "autopayStatusLabel"
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
       },
-      "statExcludedStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["statExcludedIcon", "statExcludedValue", "statExcludedLabel"] },
-      "statExcludedIcon": { "type": "Icon", "props": { "name": "Ban", "tone": "destructive", "size": "lg" } },
-      "statExcludedValue": { "type": "Stat", "props": { "value": { "$state": "/ui/autopay/excludedCount" }, "tone": "destructive" } },
-      "statExcludedLabel": { "type": "Caption", "props": { "text": "Excluded from Check", "tone": "muted" } },
-
-      "statNew": { "type": "Section", "props": { "variant": "bordered" }, "children": ["statNewCard"] },
-      "statNewCard": { "type": "Section", "props": { "variant": "muted" }, "children": ["statNewClick"] },
-      "statNewClick": {
-        "type": "Row",
-        "props": { "justify": "center", "clickable": true, "selected": { "$state": "/ui/autopay/filterIsNew" } },
-        "children": ["statNewStack"],
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/autopay",
-              "value": {
-                "$computed": "xero-accounting_analyze_autopay_exclusions",
-                "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "filter": "new"
-                }
-              }
-            }
-          }
-        }
+      "cellReason": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "exclusionReason"
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
       },
-      "statNewStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["statNewIcon", "statNewValue", "statNewLabel"] },
-      "statNewIcon": { "type": "Icon", "props": { "name": "FilePlus2", "tone": "success", "size": "lg" } },
-      "statNewValue": { "type": "Stat", "props": { "value": { "$state": "/ui/autopay/newExclusionsCount" }, "tone": "success" } },
-      "statNewLabel": { "type": "Caption", "props": { "text": "New Exclusions", "tone": "muted" } },
-
-      "statReview": { "type": "Section", "props": { "variant": "bordered" }, "children": ["statReviewCard"] },
-      "statReviewCard": { "type": "Section", "props": { "variant": "muted" }, "children": ["statReviewClick"] },
-      "statReviewClick": {
-        "type": "Row",
-        "props": { "justify": "center", "clickable": true, "selected": { "$state": "/ui/autopay/filterIsNeedsReview" } },
-        "children": ["statReviewStack"],
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/autopay",
-              "value": {
-                "$computed": "xero-accounting_analyze_autopay_exclusions",
-                "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "filter": "needsReview"
-                }
-              }
-            }
-          }
-        }
+      "cellStatus": {
+        "props": {
+          "text": {
+            "$item": "status"
+          },
+          "tone": {
+            "$item": "statusTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
       },
-      "statReviewStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["statReviewIcon", "statReviewValue", "statReviewLabel"] },
-      "statReviewIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "tone": "warning", "size": "lg" } },
-      "statReviewValue": { "type": "Stat", "props": { "value": { "$state": "/ui/autopay/needsReviewCount" }, "tone": "warning" } },
-      "statReviewLabel": { "type": "Caption", "props": { "text": "Needs Review", "tone": "muted" } },
-
-      "div1": { "type": "Divider", "props": {} },
-
-      "sectionHeadingRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["sectionHeading", "clearFilterBtn"] },
-      "sectionHeading": { "type": "Text", "props": { "text": "Recently Excluded Vendors", "size": "sm", "weight": "semibold" } },
+      "cellVendor": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "vendor"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
       "clearFilterBtn": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "clickable": true },
-        "children": ["clearFilterLabel"],
-        "visible": { "$state": "/ui/autopay/filterIsAll", "not": true },
+        "children": [
+          "clearFilterLabel"
+        ],
         "on": {
           "click": {
             "action": "setState",
@@ -241,92 +191,797 @@
               "value": {
                 "$computed": "xero-accounting_analyze_autopay_exclusions",
                 "args": {
-                  "repeatingInvoices": { "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "filter": ""
+                  "filter": "",
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
                 }
               }
             }
           }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/autopay/filterIsAll",
+          "not": true
         }
       },
       "clearFilterLabel": {
-        "type": "Caption",
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "Showing: {f} · Clear", "f": { "$state": "/ui/autopay/filterLabel" } } },
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "f": {
+                "$state": "/ui/autopay/filterLabel"
+              },
+              "pattern": "Showing: {f} · Clear"
+            }
+          },
           "tone": "accent"
-        }
+        },
+        "type": "Caption"
       },
-
-      "tableBox": { "type": "Section", "props": { "variant": "bordered" }, "children": ["tableHeaderSection", "rowList"] },
-      "tableHeaderSection": { "type": "Section", "props": { "variant": "muted" }, "children": ["tableHeaderRow"] },
-      "tableHeaderRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "template": "2fr 1.3fr 1.6fr 1fr 1fr", "padded": true },
-        "children": ["colVendor", "colAutopay", "colReason", "colAdded", "colStatus"]
-      },
-      "colVendor": { "type": "Caption", "props": { "text": "VENDOR", "tone": "muted" } },
-      "colAutopay": { "type": "Caption", "props": { "text": "AUTOPAY STATUS", "tone": "muted" } },
-      "colReason": { "type": "Caption", "props": { "text": "EXCLUSION REASON", "tone": "muted" } },
-      "colAdded": { "type": "Caption", "props": { "text": "ADDED", "tone": "muted" } },
-      "colStatus": { "type": "Caption", "props": { "text": "STATUS", "tone": "muted" } },
-
-      "rowList": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["rowItem"],
-        "repeat": { "statePath": "/ui/autopay/rows", "key": "contactId" }
-      },
-      "rowItem": { "type": "Stack", "props": { "gap": "none" }, "children": ["rowItemRow", "rowDivider"] },
-      "rowItemRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "template": "2fr 1.3fr 1.6fr 1fr 1fr", "padded": true },
-        "children": ["cellVendor", "cellAutopay", "cellReason", "cellAdded", "cellStatus"]
-      },
-      "rowDivider": { "type": "Divider", "props": {}, "visible": { "$item": "isLast", "not": true } },
-      "cellVendor": { "type": "Text", "props": { "text": { "$item": "vendor" }, "size": "sm", "weight": "medium" } },
-      "cellAutopay": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["cellAutopayDot", "cellAutopayText"] },
-      "cellAutopayDot": { "type": "Dot", "props": { "tone": { "$item": "autopayStatusTone" }, "size": "xs" } },
-      "cellAutopayText": { "type": "Text", "props": { "text": { "$item": "autopayStatusLabel" }, "size": "sm", "tone": "muted" } },
-      "cellReason": { "type": "Text", "props": { "text": { "$item": "exclusionReason" }, "size": "sm", "tone": "muted" } },
-      "cellAdded": { "type": "Text", "props": { "text": { "$item": "added" }, "size": "sm", "tone": "muted" } },
-      "cellStatus": { "type": "Badge", "props": { "text": { "$item": "status" }, "tone": { "$item": "statusTone" }, "variant": "soft" } },
-
-      "div2": { "type": "Divider", "props": {} },
-
-      "footerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["footerButtons", "lastScannedScanning", "lastScannedDone"] },
-      "footerButtons": { "type": "Row", "props": { "gap": "sm" }, "children": ["reviewBtn", "rescanBtn"] },
-      "reviewBtn": {
-        "type": "Button",
-        "props": { "label": "Review Exclusions", "variant": "primary", "tone": "brand", "size": "sm", "leadingIcon": "Eye" },
-        "on": { "click": { "action": "open_url", "params": { "url": { "$state": "/ui/autopay/reviewUrl" }, "target": "_blank" } } }
-      },
-      "rescanBtn": {
-        "type": "Button",
-        "props": { "label": "Rescan Data", "variant": "primary", "tone": "success", "size": "sm", "leadingIcon": "RotateCw" },
-        "on": { "click": { "action": "xero-api.list_repeating_invoices", "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } } }
-      },
-
-      "lastScannedScanning": {
-        "type": "Caption",
-        "props": { "text": "Scanning…", "tone": "accent" },
-        "visible": { "$state": "/_loading/xero-api.list_repeating_invoices" }
-      },
-      "lastScannedDone": {
-        "type": "Caption",
+      "colAdded": {
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "Last scanned {t}", "t": { "$computed": "xero-accounting_time_ago", "args": { "value": { "$state": "/ui/autopay/scannedAt" } } } } },
+          "text": "ADDED",
           "tone": "muted"
         },
+        "type": "Caption"
+      },
+      "colAutopay": {
+        "props": {
+          "text": "AUTOPAY STATUS",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "colReason": {
+        "props": {
+          "text": "EXCLUSION REASON",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "colStatus": {
+        "props": {
+          "text": "STATUS",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "colVendor": {
+        "props": {
+          "text": "VENDOR",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "content": {
+        "children": [
+          "statGrid",
+          "div1",
+          "sectionHeadingRow",
+          "tableBox",
+          "div2",
+          "footerRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
         "visible": {
           "$and": [
-            { "$state": "/_loading/xero-api.list_repeating_invoices", "not": true },
-            { "$state": "/ui/autopay/scannedAt" }
+            {
+              "$state": "/_loading/xero-api.list_repeating_invoices",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+            },
+            {
+              "$state": "/ui/autopay/vendorCount"
+            }
           ]
         }
+      },
+      "div0": {
+        "props": {},
+        "type": "Divider"
+      },
+      "div1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "div2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "empty": {
+        "props": {
+          "message": "No repeating bills found — nothing to check for autopay exclusions."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-api.list_repeating_invoices",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+            },
+            {
+              "$state": "/ui/autopay/vendorCount",
+              "not": true
+            }
+          ]
+        }
+      },
+      "footerButtons": {
+        "children": [
+          "reviewBtn",
+          "rescanBtn"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "footerRow": {
+        "children": [
+          "footerButtons",
+          "lastScannedScanning",
+          "lastScannedDone"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headerRow": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "lastScannedDone": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "Last scanned {t}",
+              "t": {
+                "$computed": "xero-accounting_time_ago",
+                "args": {
+                  "value": {
+                    "$state": "/ui/autopay/scannedAt"
+                  }
+                }
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-api.list_repeating_invoices",
+              "not": true
+            },
+            {
+              "$state": "/ui/autopay/scannedAt"
+            }
+          ]
+        }
+      },
+      "lastScannedScanning": {
+        "props": {
+          "text": "Scanning…",
+          "tone": "accent"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_loading/xero-api.list_repeating_invoices"
+        }
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$or": [
+            {
+              "$state": "/_loading/xero-api.list_repeating_invoices"
+            },
+            {
+              "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices",
+              "not": true
+            }
+          ]
+        }
+      },
+      "rescanBtn": {
+        "on": {
+          "click": {
+            "action": "xero-api.list_repeating_invoices",
+            "params": {
+              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+            }
+          }
+        },
+        "props": {
+          "label": "Rescan Data",
+          "leadingIcon": "RotateCw",
+          "size": "sm",
+          "tone": "success",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "reviewBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/ui/autopay/reviewUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Review Exclusions",
+          "leadingIcon": "Eye",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "rowDivider": {
+        "props": {},
+        "type": "Divider",
+        "visible": {
+          "$item": "isLast",
+          "not": true
+        }
+      },
+      "rowItem": {
+        "children": [
+          "rowItemRow",
+          "rowDivider"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "rowItemRow": {
+        "children": [
+          "cellVendor",
+          "cellAutopay",
+          "cellReason",
+          "cellAdded",
+          "cellStatus"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "padded": true,
+          "template": "2fr 1.3fr 1.6fr 1fr 1fr"
+        },
+        "type": "Row"
+      },
+      "rowList": {
+        "children": [
+          "rowItem"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "repeat": {
+          "key": "contactId",
+          "statePath": "/ui/autopay/rows"
+        },
+        "type": "Stack"
+      },
+      "sectionHeading": {
+        "props": {
+          "size": "sm",
+          "text": "Recently Excluded Vendors",
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "sectionHeadingRow": {
+        "children": [
+          "sectionHeading",
+          "clearFilterBtn"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "sk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statExcluded": {
+        "children": [
+          "statExcludedCard"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "statExcludedCard": {
+        "children": [
+          "statExcludedClick"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statExcludedClick": {
+        "children": [
+          "statExcludedStack"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/autopay",
+              "value": {
+                "$computed": "xero-accounting_analyze_autopay_exclusions",
+                "args": {
+                  "filter": "excluded",
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "justify": "center",
+          "selected": {
+            "$state": "/ui/autopay/filterIsExcluded"
+          }
+        },
+        "type": "Row"
+      },
+      "statExcludedIcon": {
+        "props": {
+          "name": "Ban",
+          "size": "lg",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "statExcludedLabel": {
+        "props": {
+          "text": "Excluded from Check",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statExcludedStack": {
+        "children": [
+          "statExcludedIcon",
+          "statExcludedValue",
+          "statExcludedLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statExcludedValue": {
+        "props": {
+          "tone": "destructive",
+          "value": {
+            "$state": "/ui/autopay/excludedCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "statGrid": {
+        "children": [
+          "statVendors",
+          "statExcluded",
+          "statNew",
+          "statReview"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "statNew": {
+        "children": [
+          "statNewCard"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "statNewCard": {
+        "children": [
+          "statNewClick"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statNewClick": {
+        "children": [
+          "statNewStack"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/autopay",
+              "value": {
+                "$computed": "xero-accounting_analyze_autopay_exclusions",
+                "args": {
+                  "filter": "new",
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "justify": "center",
+          "selected": {
+            "$state": "/ui/autopay/filterIsNew"
+          }
+        },
+        "type": "Row"
+      },
+      "statNewIcon": {
+        "props": {
+          "name": "FilePlus2",
+          "size": "lg",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "statNewLabel": {
+        "props": {
+          "text": "New Exclusions",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statNewStack": {
+        "children": [
+          "statNewIcon",
+          "statNewValue",
+          "statNewLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statNewValue": {
+        "props": {
+          "tone": "success",
+          "value": {
+            "$state": "/ui/autopay/newExclusionsCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "statReview": {
+        "children": [
+          "statReviewCard"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "statReviewCard": {
+        "children": [
+          "statReviewClick"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statReviewClick": {
+        "children": [
+          "statReviewStack"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/autopay",
+              "value": {
+                "$computed": "xero-accounting_analyze_autopay_exclusions",
+                "args": {
+                  "filter": "needsReview",
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "justify": "center",
+          "selected": {
+            "$state": "/ui/autopay/filterIsNeedsReview"
+          }
+        },
+        "type": "Row"
+      },
+      "statReviewIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "lg",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "statReviewLabel": {
+        "props": {
+          "text": "Needs Review",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statReviewStack": {
+        "children": [
+          "statReviewIcon",
+          "statReviewValue",
+          "statReviewLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statReviewValue": {
+        "props": {
+          "tone": "warning",
+          "value": {
+            "$state": "/ui/autopay/needsReviewCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "statVendors": {
+        "children": [
+          "statVendorsCard"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "statVendorsCard": {
+        "children": [
+          "statVendorsClick"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statVendorsClick": {
+        "children": [
+          "statVendorsStack"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/autopay",
+              "value": {
+                "$computed": "xero-accounting_analyze_autopay_exclusions",
+                "args": {
+                  "filter": "",
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "repeatingInvoices": {
+                    "$state": "/xero-api/list_repeating_invoices/RepeatingInvoices"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "justify": "center",
+          "selected": {
+            "$state": "/ui/autopay/filterIsAll"
+          }
+        },
+        "type": "Row"
+      },
+      "statVendorsIcon": {
+        "props": {
+          "name": "Users",
+          "size": "lg",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "statVendorsLabel": {
+        "props": {
+          "text": "AutoPay Vendors",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statVendorsStack": {
+        "children": [
+          "statVendorsIcon",
+          "statVendorsValue",
+          "statVendorsLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statVendorsValue": {
+        "props": {
+          "tone": "accent",
+          "value": {
+            "$state": "/ui/autopay/vendorCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "subtitle": {
+        "props": {
+          "text": "Xero"
+        },
+        "type": "Eyebrow"
+      },
+      "tableBox": {
+        "children": [
+          "tableHeaderSection",
+          "rowList"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "tableHeaderRow": {
+        "children": [
+          "colVendor",
+          "colAutopay",
+          "colReason",
+          "colAdded",
+          "colStatus"
+        ],
+        "props": {
+          "gap": "sm",
+          "padded": true,
+          "template": "2fr 1.3fr 1.6fr 1fr 1fr"
+        },
+        "type": "Row"
+      },
+      "tableHeaderSection": {
+        "children": [
+          "tableHeaderRow"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Autopay Vendor Exclusion Check"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "RefreshCcw",
+          "size": "lg",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-
-    }
+    },
+    "root": "card"
   },
-  "status": "draft"
+  "tags": [
+    "xero",
+    "autopay",
+    "repeating",
+    "vendors",
+    "exclusions",
+    "compliance"
+  ],
+  "title": "Autopay Vendor Exclusion Check"
 }

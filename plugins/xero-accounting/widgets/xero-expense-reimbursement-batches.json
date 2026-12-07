@@ -1,39 +1,110 @@
 {
-  "id": "xero-expense-reimbursement-batches",
-  "title": "Expense File Transform & Batch",
-  "description": "Groups and totals employee reimbursements, builds a claim batch, and reconciles it to the ledger. Xero's classic Expense Claims/Receipts API was decommissioned 31 July 2025 with no successor API — this works from ordinary Bills instead, the same 'reimbursement = a Bill against a contact' model the Fee & Reimbursement Drafts tile uses. Pick the reimbursement expense account; every AUTHORISED (approved, unpaid) bill coded to it is grouped by employee. Compares the grouped total against that account's actual balance-sheet movement, then — once you also pick a bank account and date — creates a real Xero batch payment for every contributing bill. Nothing is paid until you confirm.",
   "category": "finance",
-  "tags": ["xero", "accounting", "expenses", "reimbursement", "batch-payment", "employees"],
-  "keywords": ["expense reimbursement", "claim batch", "batch payment", "staff expenses", "employee reimbursement", "ledger reconciliation"],
-  "connectorsUsed": ["xero-accounting"],
-  "popularity": 0,
-  "sizing": {
-    "preferred": { "colSpan": 7, "rowSpan": 11 },
-    "min": { "colSpan": 5, "rowSpan": 9 },
-    "max": { "colSpan": 12, "rowSpan": 14 }
-  },
+  "connectorsUsed": [
+    "xero-accounting"
+  ],
   "dataProvider": {
     "kind": "tool",
     "mcp": "xero-accounting",
-    "tool": "list_accounts",
-    "params": { "where": "Status==\"ACTIVE\"" }
+    "params": {
+      "where": "Status==\"ACTIVE\""
+    },
+    "tool": "list_accounts"
+  },
+  "description": "Groups and totals employee reimbursements, builds a claim batch, and reconciles it to the ledger. Xero's classic Expense Claims/Receipts API was decommissioned 31 July 2025 with no successor API — this works from ordinary Bills instead, the same 'reimbursement = a Bill against a contact' model the Fee & Reimbursement Drafts tile uses. Pick the reimbursement expense account; every AUTHORISED (approved, unpaid) bill coded to it is grouped by employee. Compares the grouped total against that account's actual balance-sheet movement, then — once you also pick a bank account and date — creates a real Xero batch payment for every contributing bill. Nothing is paid until you confirm.",
+  "id": "xero-expense-reimbursement-batches",
+  "keywords": [
+    "expense reimbursement",
+    "claim batch",
+    "batch payment",
+    "staff expenses",
+    "employee reimbursement",
+    "ledger reconciliation"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 9
+    },
+    "preferred": {
+      "colSpan": 7,
+      "rowSpan": 11
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "bankAccountRow": {
+        "children": [
+          "bankAccountSelect"
+        ],
+        "props": {
+          "label": "Pay from"
+        },
+        "type": "FormRow"
+      },
+      "bankAccountSelect": {
+        "props": {
+          "options": {
+            "$state": "/ui/bankAccountOptions"
+          },
+          "placeholder": "Select bank account…",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/bankAccountId"
+          }
+        },
+        "type": "Select"
+      },
+      "batchFormStack": {
+        "children": [
+          "bankAccountRow",
+          "dateRow",
+          "validationRow",
+          "submitRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+        }
+      },
+      "body": {
+        "children": [
+          "loading",
+          "errorBanner",
+          "successBanner",
+          "formStack",
+          "resultSection"
+        ],
         "props": {},
-        "children": ["header", "divider1", "body", "divider2", "footer", "infoOverlay", "confirmOverlay"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "body",
+          "divider2",
+          "footer",
+          "infoOverlay",
+          "confirmOverlay"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
-          "/xero-accounting/list_accounts/Accounts": [
+          "/ui/form/reimbursementAccountCode": [
             {
-              "action": "setState",
+              "action": "xero-accounting.get_expense_reimbursement_batches",
               "params": {
-                "statePath": "/ui/reimbursementAccountOptions",
-                "value": {
-                  "$computed": "xero-accounting_account_options_by_type",
-                  "args": { "accounts": { "$state": "/xero-accounting/list_accounts/Accounts" }, "types": ["EXPENSE", "DIRECTCOSTS"] }
+                "accountCode": {
+                  "$state": "/ui/form/reimbursementAccountCode"
                 }
               }
             }
@@ -46,24 +117,27 @@
                 "value": {
                   "$computed": "xero-accounting_account_options_by_type",
                   "args": {
-                    "accounts": { "$state": "/xero-accounting/list_accounts/Accounts" },
-                    "types": ["BANK"],
+                    "accounts": {
+                      "$state": "/xero-accounting/list_accounts/Accounts"
+                    },
+                    "types": [
+                      "BANK"
+                    ],
                     "valueField": "AccountID"
                   }
                 }
               }
             }
           ],
-          "/ui/form/reimbursementAccountCode": [
+          "/xero-accounting/create_batch_payment/BatchPayments": [
             {
-              "action": "xero-accounting.get_expense_reimbursement_batches",
-              "params": { "accountCode": { "$state": "/ui/form/reimbursementAccountCode" } }
-            }
-          ],
-          "/xero-accounting/get_expense_reimbursement_batches": [
-            {
-              "action": "xero-accounting.get_account_movement",
-              "params": { "accountCode": { "$state": "/ui/form/reimbursementAccountCode" } }
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/lastCreatedBatchPaymentId",
+                "value": {
+                  "$state": "/xero-accounting/create_batch_payment/BatchPayments/0/BatchPaymentID"
+                }
+              }
             }
           ],
           "/xero-accounting/get_account_movement": [
@@ -74,335 +148,186 @@
                 "value": {
                   "$computed": "xero-accounting_expense_reimbursement_status",
                   "args": {
-                    "grandTotal": { "$state": "/xero-accounting/get_expense_reimbursement_batches/grandTotal" },
-                    "currentDebit": { "$state": "/xero-accounting/get_account_movement/current/debit" },
-                    "currentCredit": { "$state": "/xero-accounting/get_account_movement/current/credit" },
-                    "priorDebit": { "$state": "/xero-accounting/get_account_movement/prior/debit" },
-                    "priorCredit": { "$state": "/xero-accounting/get_account_movement/prior/credit" },
-                    "accountFound": { "$state": "/xero-accounting/get_account_movement/accountFound" },
-                    "accountName": { "$state": "/xero-accounting/get_account_movement/accountName" }
+                    "accountFound": {
+                      "$state": "/xero-accounting/get_account_movement/accountFound"
+                    },
+                    "accountName": {
+                      "$state": "/xero-accounting/get_account_movement/accountName"
+                    },
+                    "currentCredit": {
+                      "$state": "/xero-accounting/get_account_movement/current/credit"
+                    },
+                    "currentDebit": {
+                      "$state": "/xero-accounting/get_account_movement/current/debit"
+                    },
+                    "grandTotal": {
+                      "$state": "/xero-accounting/get_expense_reimbursement_batches/grandTotal"
+                    },
+                    "priorCredit": {
+                      "$state": "/xero-accounting/get_account_movement/prior/credit"
+                    },
+                    "priorDebit": {
+                      "$state": "/xero-accounting/get_account_movement/prior/debit"
+                    }
                   }
                 }
               }
             }
           ],
-          "/xero-accounting/create_batch_payment/BatchPayments": [
+          "/xero-accounting/get_expense_reimbursement_batches": [
+            {
+              "action": "xero-accounting.get_account_movement",
+              "params": {
+                "accountCode": {
+                  "$state": "/ui/form/reimbursementAccountCode"
+                }
+              }
+            }
+          ],
+          "/xero-accounting/list_accounts/Accounts": [
             {
               "action": "setState",
-              "params": { "statePath": "/ui/lastCreatedBatchPaymentId", "value": { "$state": "/xero-accounting/create_batch_payment/BatchPayments/0/BatchPaymentID" } }
+              "params": {
+                "statePath": "/ui/reimbursementAccountOptions",
+                "value": {
+                  "$computed": "xero-accounting_account_options_by_type",
+                  "args": {
+                    "accounts": {
+                      "$state": "/xero-accounting/list_accounts/Accounts"
+                    },
+                    "types": [
+                      "EXPENSE",
+                      "DIRECTCOSTS"
+                    ]
+                  }
+                }
+              }
             }
           ]
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleRow"] },
-      "titleRow": { "type": "Row", "props": { "gap": "sm", "align": "center", "justify": "between" }, "children": ["titleGroup", "infoBtn"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "Receipt", "tone": "accent", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Expense File Transform & Batch", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Xero · employee reimbursements" } },
-      "infoBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
-      },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "successBanner", "formStack", "resultSection"] },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/_loading/xero-accounting.list_accounts" },
-        "children": ["sk1", "sk2"]
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-
-      "errorBanner": {
-        "type": "Caption",
+      "confirmActionsRow": {
+        "children": [
+          "confirmCancelBtn",
+          "confirmSubmitBtn"
+        ],
         "props": {
-          "text": { "$template": "Couldn't load reimbursement bills: ${/_errors/xero-accounting.get_expense_reimbursement_batches}" },
-          "tone": "destructive"
+          "gap": "xs",
+          "justify": "end"
         },
-        "visible": { "$state": "/_errors/xero-accounting.get_expense_reimbursement_batches" }
+        "type": "Row"
       },
-
-      "successBanner": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["successIcon", "successText", "successLink"],
-        "visible": { "$state": "/ui/lastCreatedBatchPaymentId" }
+      "confirmBody": {
+        "children": [
+          "confirmWarningText",
+          "confirmEmployeeCountRow",
+          "confirmTotalRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
       },
-      "successIcon": { "type": "Icon", "props": { "name": "CheckCircle2", "tone": "success", "size": "sm" } },
-      "successText": { "type": "Caption", "props": { "text": "Batch payment created.", "tone": "success" } },
-      "successLink": {
-        "type": "Button",
-        "props": { "label": "View in Xero", "size": "sm", "variant": "ghost", "leadingIcon": "ExternalLink" },
+      "confirmCancelBtn": {
         "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/Bank/BatchPayment.aspx", "target": "_blank" } }
-        }
-      },
-
-      "formStack": { "type": "Stack", "props": { "gap": "sm" }, "children": ["reimbursementAccountRow"] },
-      "reimbursementAccountRow": {
-        "type": "FormRow",
-        "props": { "label": "Reimbursement expense account", "hint": "Reimbursement bills coded to this account are grouped by employee" },
-        "children": ["reimbursementAccountSelect"]
-      },
-      "reimbursementAccountSelect": {
-        "type": "Select",
-        "props": {
-          "value": { "$bindState": "/ui/form/reimbursementAccountCode" },
-          "options": { "$state": "/ui/reimbursementAccountOptions" },
-          "placeholder": "Select account…",
-          "size": "sm"
-        }
-      },
-
-      "resultSection": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/ui/form/reimbursementAccountCode" },
-        "children": ["empty", "statusSection", "employeesLabel", "table", "otherChargesCaption", "divider3", "batchFormStack"]
-      },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No outstanding reimbursement bills found on that account." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-accounting.get_expense_reimbursement_batches", "not": true },
-            { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0", "not": true }
-          ]
-        }
-      },
-
-      "statusSection": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "visible": { "$state": "/xero-accounting/get_account_movement/accountFound" },
-        "children": ["statusRow", "statusDetailRow"]
-      },
-      "statusRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["statusBadge", "statusAccountName"]
-      },
-      "statusBadge": {
-        "type": "Badge",
-        "props": { "text": { "$state": "/ui/status/matchLabel" }, "tone": { "$state": "/ui/status/matchTone" }, "variant": "soft" }
-      },
-      "statusAccountName": { "type": "Caption", "props": { "text": { "$state": "/ui/status/accountName" }, "tone": "muted" } },
-      "statusDetailRow": {
-        "type": "Row",
-        "props": { "gap": "lg" },
-        "children": ["groupedStack", "ledgerStack"]
-      },
-      "groupedStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["groupedLabel", "groupedValue"] },
-      "groupedLabel": { "type": "Caption", "props": { "text": "Grouped from bills (ex GST)", "tone": "muted" } },
-      "groupedValue": {
-        "type": "Text",
-        "props": { "text": { "$computed": "format_currency", "args": { "value": { "$state": "/ui/status/grandTotal" }, "currency": "AUD" } }, "size": "md", "weight": "semibold" }
-      },
-      "ledgerStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["ledgerLabel", "ledgerValue"] },
-      "ledgerLabel": { "type": "Caption", "props": { "text": "Ledger movement (ex GST)", "tone": "muted" } },
-      "ledgerValue": {
-        "type": "Text",
-        "props": { "text": { "$computed": "format_currency", "args": { "value": { "$state": "/ui/status/movement" }, "currency": "AUD" } }, "size": "md", "weight": "semibold" }
-      },
-
-      "employeesLabel": {
-        "type": "Caption",
-        "props": { "text": "Reimbursements by employee", "tone": "muted" },
-        "visible": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0" }
-      },
-      "table": {
-        "type": "Table",
-        "props": {
-          "columns": [
-            { "id": "contactName", "header": "Employee", "field": "contactName", "width": 160 },
-            { "id": "billCount", "header": "Bills", "field": "billCount", "width": 70, "align": "right" },
-            { "id": "total", "header": "Total (ex GST)", "field": "total", "width": 110, "format": "currency" }
-          ],
-          "rows": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees" }
-        },
-        "visible": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0" }
-      },
-
-      "otherChargesCaption": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
-            "args": { "employees": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees" } }
-          },
-          "tone": "warning"
-        },
-        "visible": {
-          "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
-          "args": { "employees": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees" } }
-        }
-      },
-
-      "divider3": { "type": "Divider", "props": {}, "visible": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0" } },
-
-      "batchFormStack": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0" },
-        "children": ["bankAccountRow", "dateRow", "validationRow", "submitRow"]
-      },
-      "bankAccountRow": {
-        "type": "FormRow",
-        "props": { "label": "Pay from" },
-        "children": ["bankAccountSelect"]
-      },
-      "bankAccountSelect": {
-        "type": "Select",
-        "props": {
-          "value": { "$bindState": "/ui/form/bankAccountId" },
-          "options": { "$state": "/ui/bankAccountOptions" },
-          "placeholder": "Select bank account…",
-          "size": "sm"
-        }
-      },
-      "dateRow": { "type": "FormRow", "props": { "label": "Batch payment date" }, "children": ["dateInput"] },
-      "dateInput": { "type": "DateInput", "props": { "value": { "$bindState": "/ui/form/date" }, "size": "sm" } },
-
-      "validationRow": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "xero-accounting_expense_reimbursement_validation_message",
-            "args": {
-              "reimbursementAccountCode": { "$state": "/ui/form/reimbursementAccountCode" },
-              "bankAccountId": { "$state": "/ui/form/bankAccountId" },
-              "date": { "$state": "/ui/form/date" },
-              "employeeCount": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount" }
-            }
-          },
-          "tone": "warning"
-        },
-        "visible": {
-          "$computed": "xero-accounting_expense_reimbursement_is_invalid",
-          "args": {
-            "reimbursementAccountCode": { "$state": "/ui/form/reimbursementAccountCode" },
-            "bankAccountId": { "$state": "/ui/form/bankAccountId" },
-            "date": { "$state": "/ui/form/date" },
-            "employeeCount": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount" }
-          }
-        }
-      },
-
-      "submitRow": { "type": "Row", "props": { "justify": "end" }, "children": ["submitBtn"] },
-      "submitBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Build Claim Batch",
-          "leadingIcon": "Layers",
-          "tone": "brand",
-          "variant": "primary",
-          "disabled": {
-            "$computed": "xero-accounting_expense_reimbursement_is_invalid",
-            "args": {
-              "reimbursementAccountCode": { "$state": "/ui/form/reimbursementAccountCode" },
-              "bankAccountId": { "$state": "/ui/form/bankAccountId" },
-              "date": { "$state": "/ui/form/date" },
-              "employeeCount": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount" }
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showConfirm",
+              "value": false
             }
           }
         },
-        "on": {
-          "click": { "action": "setState", "params": { "statePath": "/ui/showConfirm", "value": true } }
-        }
-      },
-
-      "divider2": { "type": "Divider", "props": {} },
-      "footer": {
-        "type": "Row",
-        "props": { "justify": "end", "gap": "xs" },
-        "children": ["viewBatchPaymentsBtn", "openXeroBtn"]
-      },
-      "viewBatchPaymentsBtn": {
-        "type": "Button",
-        "props": { "label": "View Batch Payments", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/Bank/BatchPayment.aspx", "target": "_blank" } }
-        }
-      },
-      "openXeroBtn": {
-        "type": "Button",
-        "props": { "label": "Open Xero", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/", "target": "_blank" } }
-        }
-      },
-
-      "confirmOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "26rem" },
-        "children": ["confirmCard"],
-        "visible": { "$state": "/ui/showConfirm" },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showConfirm", "value": false } }
-        }
+        "props": {
+          "label": "Cancel",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
       },
       "confirmCard": {
-        "type": "Card",
+        "children": [
+          "confirmCloseBtn",
+          "confirmTitleRow",
+          "confirmDivider",
+          "confirmBody",
+          "confirmActionsRow"
+        ],
         "props": {},
-        "children": ["confirmCloseBtn", "confirmTitleRow", "confirmDivider", "confirmBody", "confirmActionsRow"]
+        "type": "Card"
       },
       "confirmCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showConfirm", "value": false } } }
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showConfirm",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
       },
-      "confirmTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["confirmTitleIcon", "confirmTitleText"] },
-      "confirmTitleIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "size": "sm", "tone": "warning" } },
-      "confirmTitleText": { "type": "Heading", "props": { "text": "Confirm batch payment", "level": "h2" } },
-      "confirmDivider": { "type": "Divider", "props": {} },
-      "confirmBody": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["confirmWarningText", "confirmEmployeeCountRow", "confirmTotalRow"]
+      "confirmDivider": {
+        "props": {},
+        "type": "Divider"
       },
-      "confirmWarningText": {
-        "type": "Text",
-        "props": { "text": "This creates a real batch payment in Xero and marks every contributing bill as paid. This isn't a draft — it can't be undone the way a draft bill can.", "size": "sm" }
+      "confirmEmployeeCountLabel": {
+        "props": {
+          "text": "Employees",
+          "tone": "muted"
+        },
+        "type": "Caption"
       },
       "confirmEmployeeCountRow": {
-        "type": "Row",
-        "props": { "justify": "between" },
-        "children": ["confirmEmployeeCountLabel", "confirmEmployeeCountValue"]
-      },
-      "confirmEmployeeCountLabel": { "type": "Caption", "props": { "text": "Employees", "tone": "muted" } },
-      "confirmEmployeeCountValue": { "type": "Text", "props": { "text": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount" }, "size": "sm", "weight": "semibold" } },
-      "confirmTotalRow": {
-        "type": "Row",
-        "props": { "justify": "between" },
-        "children": ["confirmTotalLabel", "confirmTotalValue"]
-      },
-      "confirmTotalLabel": { "type": "Caption", "props": { "text": "Total to pay", "tone": "muted" } },
-      "confirmTotalValue": {
-        "type": "Text",
+        "children": [
+          "confirmEmployeeCountLabel",
+          "confirmEmployeeCountValue"
+        ],
         "props": {
-          "text": { "$computed": "format_currency", "args": { "value": { "$state": "/xero-accounting/get_expense_reimbursement_batches/grandAmountDueTotal" }, "currency": "AUD" } },
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "confirmEmployeeCountValue": {
+        "props": {
           "size": "sm",
+          "text": {
+            "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+          },
           "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "confirmOverlay": {
+        "children": [
+          "confirmCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showConfirm",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "26rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/showConfirm"
         }
       },
-      "confirmActionsRow": { "type": "Row", "props": { "justify": "end", "gap": "xs" }, "children": ["confirmCancelBtn", "confirmSubmitBtn"] },
-      "confirmCancelBtn": {
-        "type": "Button",
-        "props": { "label": "Cancel", "variant": "ghost", "size": "sm" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showConfirm", "value": false } } }
-      },
       "confirmSubmitBtn": {
-        "type": "Button",
-        "props": { "label": "Confirm & Create", "tone": "brand", "variant": "primary", "size": "sm" },
         "on": {
           "click": [
             {
@@ -411,62 +336,837 @@
                 "batchPayment": {
                   "$computed": "xero-accounting_expense_reimbursement_build_batch_payment",
                   "args": {
-                    "employees": { "$state": "/xero-accounting/get_expense_reimbursement_batches/employees" },
-                    "bankAccountId": { "$state": "/ui/form/bankAccountId" },
-                    "date": { "$state": "/ui/form/date" }
+                    "bankAccountId": {
+                      "$state": "/ui/form/bankAccountId"
+                    },
+                    "date": {
+                      "$state": "/ui/form/date"
+                    },
+                    "employees": {
+                      "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+                    }
                   }
                 }
               }
             },
-            { "action": "setState", "params": { "statePath": "/ui/showConfirm", "value": false } }
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showConfirm",
+                "value": false
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Confirm & Create",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "confirmTitleIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "confirmTitleRow": {
+        "children": [
+          "confirmTitleIcon",
+          "confirmTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "confirmTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "Confirm batch payment"
+        },
+        "type": "Heading"
+      },
+      "confirmTotalLabel": {
+        "props": {
+          "text": "Total to pay",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "confirmTotalRow": {
+        "children": [
+          "confirmTotalLabel",
+          "confirmTotalValue"
+        ],
+        "props": {
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "confirmTotalValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/xero-accounting/get_expense_reimbursement_batches/grandAmountDueTotal"
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "confirmWarningText": {
+        "props": {
+          "size": "sm",
+          "text": "This creates a real batch payment in Xero and marks every contributing bill as paid. This isn't a draft — it can't be undone the way a draft bill can."
+        },
+        "type": "Text"
+      },
+      "dateInput": {
+        "props": {
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/date"
+          }
+        },
+        "type": "DateInput"
+      },
+      "dateRow": {
+        "children": [
+          "dateInput"
+        ],
+        "props": {
+          "label": "Batch payment date"
+        },
+        "type": "FormRow"
+      },
+      "divider1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider3": {
+        "props": {},
+        "type": "Divider",
+        "visible": {
+          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+        }
+      },
+      "employeesLabel": {
+        "props": {
+          "text": "Reimbursements by employee",
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+        }
+      },
+      "empty": {
+        "props": {
+          "message": "No outstanding reimbursement bills found on that account."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-accounting.get_expense_reimbursement_batches",
+              "not": true
+            },
+            {
+              "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0",
+              "not": true
+            }
           ]
         }
       },
-
-      "infoOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["infoCard"],
-        "visible": { "$state": "/ui/showInfo" },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load reimbursement bills: ${/_errors/xero-accounting.get_expense_reimbursement_batches}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/xero-accounting.get_expense_reimbursement_batches"
         }
       },
-      "infoCard": {
-        "type": "Card",
+      "eyebrow": {
+        "props": {
+          "text": "Xero · employee reimbursements"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "viewBatchPaymentsBtn",
+          "openXeroBtn"
+        ],
+        "props": {
+          "gap": "xs",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "formStack": {
+        "children": [
+          "reimbursementAccountRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "groupedLabel": {
+        "props": {
+          "text": "Grouped from bills (ex GST)",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "groupedStack": {
+        "children": [
+          "groupedLabel",
+          "groupedValue"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "groupedValue": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/ui/status/grandTotal"
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
         "props": {},
-        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"]
+        "type": "Header"
+      },
+      "infoBody": {
+        "children": [
+          "infoWhatLabel",
+          "infoWhatText",
+          "infoGapLabel",
+          "infoGapText",
+          "infoHowLabel",
+          "infoHowText"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack"
+      },
+      "infoBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": true
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "About this tile",
+          "icon": "Info",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoCard": {
+        "children": [
+          "infoCloseBtn",
+          "infoTitleRow",
+          "infoDivider",
+          "infoBody"
+        ],
+        "props": {},
+        "type": "Card"
       },
       "infoCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
       },
-      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
-      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
-      "infoTitleText": { "type": "Heading", "props": { "text": "How this tile works", "level": "h2" } },
-      "infoDivider": { "type": "Divider", "props": {} },
-      "infoBody": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["infoWhatLabel", "infoWhatText", "infoGapLabel", "infoGapText", "infoHowLabel", "infoHowText"]
+      "infoDivider": {
+        "props": {},
+        "type": "Divider"
       },
-      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
-      "infoWhatText": {
-        "type": "Text",
-        "props": { "text": "Groups every outstanding reimbursement bill by employee, totals each one, reconciles the total against the ledger, and — once you confirm — creates a real batch payment in Xero for every contributing bill.", "size": "sm" }
+      "infoGapLabel": {
+        "props": {
+          "text": "Why this uses Bills, not Expense Claims",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
       },
-      "infoGapLabel": { "type": "Caption", "props": { "text": "Why this uses Bills, not Expense Claims", "tone": "muted", "weight": "semibold" } },
       "infoGapText": {
-        "type": "Text",
-        "props": { "text": "Xero's classic Expense Claims/Receipts API was decommissioned 31 July 2025, with no successor API for the Xero Expenses product that replaced it. This tile treats each reimbursement as an ordinary Bill coded to a nominated expense account, with the employee as the Bill's contact — the same model the Fee & Reimbursement Drafts tile already uses.", "size": "sm" }
+        "props": {
+          "size": "sm",
+          "text": "Xero's classic Expense Claims/Receipts API was decommissioned 31 July 2025, with no successor API for the Xero Expenses product that replaced it. This tile treats each reimbursement as an ordinary Bill coded to a nominated expense account, with the employee as the Bill's contact — the same model the Fee & Reimbursement Drafts tile already uses."
+        },
+        "type": "Text"
       },
-      "infoHowLabel": { "type": "Caption", "props": { "text": "Before you confirm", "tone": "muted", "weight": "semibold" } },
+      "infoHowLabel": {
+        "props": {
+          "text": "Before you confirm",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
       "infoHowText": {
-        "type": "Text",
-        "props": { "text": "A batch payment pays each bill's full outstanding amount, not just the reimbursement line — if a bill mixes other charges in, that's flagged before you confirm. Creating the batch marks every bill as paid in Xero immediately; it isn't a draft and can't be undone the way a draft bill can.", "size": "sm" }
+        "props": {
+          "size": "sm",
+          "text": "A batch payment pays each bill's full outstanding amount, not just the reimbursement line — if a bill mixes other charges in, that's flagged before you confirm. Creating the batch marks every bill as paid in Xero immediately; it isn't a draft and can't be undone the way a draft bill can."
+        },
+        "type": "Text"
+      },
+      "infoOverlay": {
+        "children": [
+          "infoCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "28rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/showInfo"
+        }
+      },
+      "infoTitleIcon": {
+        "props": {
+          "name": "Info",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "infoTitleRow": {
+        "children": [
+          "infoTitleIcon",
+          "infoTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "infoTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "How this tile works"
+        },
+        "type": "Heading"
+      },
+      "infoWhatLabel": {
+        "props": {
+          "text": "What this is",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoWhatText": {
+        "props": {
+          "size": "sm",
+          "text": "Groups every outstanding reimbursement bill by employee, totals each one, reconciles the total against the ledger, and — once you confirm — creates a real batch payment in Xero for every contributing bill."
+        },
+        "type": "Text"
+      },
+      "ledgerLabel": {
+        "props": {
+          "text": "Ledger movement (ex GST)",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "ledgerStack": {
+        "children": [
+          "ledgerLabel",
+          "ledgerValue"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "ledgerValue": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/ui/status/movement"
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_accounts"
+        }
+      },
+      "openXeroBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/"
+            }
+          }
+        },
+        "props": {
+          "label": "Open Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "otherChargesCaption": {
+        "props": {
+          "text": {
+            "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
+            "args": {
+              "employees": {
+                "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+              }
+            }
+          },
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
+          "args": {
+            "employees": {
+              "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+            }
+          }
+        }
+      },
+      "reimbursementAccountRow": {
+        "children": [
+          "reimbursementAccountSelect"
+        ],
+        "props": {
+          "hint": "Reimbursement bills coded to this account are grouped by employee",
+          "label": "Reimbursement expense account"
+        },
+        "type": "FormRow"
+      },
+      "reimbursementAccountSelect": {
+        "props": {
+          "options": {
+            "$state": "/ui/reimbursementAccountOptions"
+          },
+          "placeholder": "Select account…",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/reimbursementAccountCode"
+          }
+        },
+        "type": "Select"
+      },
+      "resultSection": {
+        "children": [
+          "empty",
+          "statusSection",
+          "employeesLabel",
+          "table",
+          "otherChargesCaption",
+          "divider3",
+          "batchFormStack"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/form/reimbursementAccountCode"
+        }
+      },
+      "sk1": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statusAccountName": {
+        "props": {
+          "text": {
+            "$state": "/ui/status/accountName"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statusBadge": {
+        "props": {
+          "text": {
+            "$state": "/ui/status/matchLabel"
+          },
+          "tone": {
+            "$state": "/ui/status/matchTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "statusDetailRow": {
+        "children": [
+          "groupedStack",
+          "ledgerStack"
+        ],
+        "props": {
+          "gap": "lg"
+        },
+        "type": "Row"
+      },
+      "statusRow": {
+        "children": [
+          "statusBadge",
+          "statusAccountName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "statusSection": {
+        "children": [
+          "statusRow",
+          "statusDetailRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/xero-accounting/get_account_movement/accountFound"
+        }
+      },
+      "submitBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showConfirm",
+              "value": true
+            }
+          }
+        },
+        "props": {
+          "disabled": {
+            "$computed": "xero-accounting_expense_reimbursement_is_invalid",
+            "args": {
+              "bankAccountId": {
+                "$state": "/ui/form/bankAccountId"
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "employeeCount": {
+                "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+              },
+              "reimbursementAccountCode": {
+                "$state": "/ui/form/reimbursementAccountCode"
+              }
+            }
+          },
+          "label": "Build Claim Batch",
+          "leadingIcon": "Layers",
+          "tone": "brand",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "submitRow": {
+        "children": [
+          "submitBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "successBanner": {
+        "children": [
+          "successIcon",
+          "successText",
+          "successLink"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/lastCreatedBatchPaymentId"
+        }
+      },
+      "successIcon": {
+        "props": {
+          "name": "CheckCircle2",
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "successLink": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/Bank/BatchPayment.aspx"
+            }
+          }
+        },
+        "props": {
+          "label": "View in Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "successText": {
+        "props": {
+          "text": "Batch payment created.",
+          "tone": "success"
+        },
+        "type": "Caption"
+      },
+      "table": {
+        "props": {
+          "columns": [
+            {
+              "field": "contactName",
+              "header": "Employee",
+              "id": "contactName",
+              "width": 160
+            },
+            {
+              "align": "right",
+              "field": "billCount",
+              "header": "Bills",
+              "id": "billCount",
+              "width": 70
+            },
+            {
+              "field": "total",
+              "format": "currency",
+              "header": "Total (ex GST)",
+              "id": "total",
+              "width": 110
+            }
+          ],
+          "rows": {
+            "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+          }
+        },
+        "type": "Table",
+        "visible": {
+          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+        }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Expense File Transform & Batch"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Receipt",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleGroup",
+          "infoBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "validationRow": {
+        "props": {
+          "text": {
+            "$computed": "xero-accounting_expense_reimbursement_validation_message",
+            "args": {
+              "bankAccountId": {
+                "$state": "/ui/form/bankAccountId"
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "employeeCount": {
+                "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+              },
+              "reimbursementAccountCode": {
+                "$state": "/ui/form/reimbursementAccountCode"
+              }
+            }
+          },
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$computed": "xero-accounting_expense_reimbursement_is_invalid",
+          "args": {
+            "bankAccountId": {
+              "$state": "/ui/form/bankAccountId"
+            },
+            "date": {
+              "$state": "/ui/form/date"
+            },
+            "employeeCount": {
+              "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+            },
+            "reimbursementAccountCode": {
+              "$state": "/ui/form/reimbursementAccountCode"
+            }
+          }
+        }
+      },
+      "viewBatchPaymentsBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/Bank/BatchPayment.aspx"
+            }
+          }
+        },
+        "props": {
+          "label": "View Batch Payments",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "xero",
+    "accounting",
+    "expenses",
+    "reimbursement",
+    "batch-payment",
+    "employees"
+  ],
+  "title": "Expense File Transform & Batch"
 }

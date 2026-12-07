@@ -1,77 +1,370 @@
 {
-  "id": "xero-contra-offsets",
-  "title": "Xero — Offsets",
-  "description": "Finds contacts that are both a customer and a supplier, with an open sales invoice AND an open bill — candidates to net off against each other. Xero has no native offset feature; this uses the standard clearing-account workaround (two equal-and-opposite payments against a non-bank Clearing Account), which requires an account in Xero with 'Enable payments to this account' switched on. Suggests the largest open invoice against the largest open bill per contact — a contact with several open documents on each side is a multi-pair case outside this tile's scope. Currency mismatches are listed but blocked, not silently dropped.",
   "category": "finance",
-  "tags": ["xero", "contra", "offset", "clearing account", "accounts receivable", "accounts payable", "finance"],
-  "keywords": ["contra", "offset", "net off", "clearing account", "customer and supplier", "accounts receivable", "accounts payable"],
-  "connectorsUsed": ["xero-api"],
-  "popularity": 0,
-  "sizing": {
-    "preferred": { "colSpan": 7, "rowSpan": 9 },
-    "min": { "colSpan": 5, "rowSpan": 6 },
-    "max": { "colSpan": 10, "rowSpan": 14 }
-  },
+  "connectorsUsed": [
+    "xero-api"
+  ],
   "dataProvider": {
     "kind": "tool",
     "mcp": "xero-api",
-    "tool": "list_contacts",
-    "params": { "where": "IsCustomer==true&&IsSupplier==true" }
+    "params": {
+      "where": "IsCustomer==true&&IsSupplier==true"
+    },
+    "tool": "list_contacts"
+  },
+  "description": "Finds contacts that are both a customer and a supplier, with an open sales invoice AND an open bill — candidates to net off against each other. Xero has no native offset feature; this uses the standard clearing-account workaround (two equal-and-opposite payments against a non-bank Clearing Account), which requires an account in Xero with 'Enable payments to this account' switched on. Suggests the largest open invoice against the largest open bill per contact — a contact with several open documents on each side is a multi-pair case outside this tile's scope. Currency mismatches are listed but blocked, not silently dropped.",
+  "id": "xero-contra-offsets",
+  "keywords": [
+    "contra",
+    "offset",
+    "net off",
+    "clearing account",
+    "customer and supplier",
+    "accounts receivable",
+    "accounts payable"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 7,
+      "rowSpan": 9
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "errorBannerContacts",
+          "errorBannerInvoices",
+          "emptyState",
+          "oppList"
+        ],
         "props": {},
-        "children": ["header", "divider1", "summaryRow", "clearingBanner", "divider2", "body", "divider3", "footer", "infoOverlay", "confirmOverlay"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "summaryRow",
+          "clearingBanner",
+          "divider2",
+          "body",
+          "divider3",
+          "footer",
+          "infoOverlay",
+          "confirmOverlay"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/xero-api/list_contacts": [
             {
               "action": "xero-api.list_invoices",
-              "params": { "where": "Status==\"AUTHORISED\"&&AmountDue>0", "order": "Date DESC", "page": 1 }
+              "params": {
+                "order": "Date DESC",
+                "page": 1,
+                "where": "Status==\"AUTHORISED\"&&AmountDue>0"
+              }
             }
           ]
         }
       },
-
-      "header": {
-        "type": "Header",
-        "props": {},
-        "children": ["titleRow"],
+      "clearingBanner": {
+        "children": [
+          "clearingFoundCaption",
+          "clearingMissingCaption",
+          "clearingMissingSteps"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
         "watch": {
           "/xero-api/list_contacts": [
-            { "action": "xero-api.list_accounts", "params": { "where": "EnablePaymentsToAccount==true" } }
+            {
+              "action": "xero-api.get_organisation",
+              "params": {}
+            }
           ]
         }
       },
-      "titleRow": { "type": "Row", "props": { "align": "center", "justify": "between" }, "children": ["titleGroup", "infoBtn"] },
-      "titleGroup": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "ArrowLeftRight", "size": "sm", "tone": "info" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Offsets", "level": "h2" } },
-      "infoBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
-      },
-      "eyebrow": {
-        "type": "Eyebrow",
+      "clearingFoundCaption": {
         "props": {
           "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Xero · {n} customer+supplier contacts",
-              "n": { "$computed": "count", "args": { "value": { "$state": "/xero-api/list_contacts/Contacts" } } }
-            }
-          }
+            "$template": "Using clearing account: ${/ui/clearing/code} · ${/ui/clearing/name}"
+          },
+          "tone": "success"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/clearing/found"
         }
       },
-
-      "divider1": {
-        "type": "Divider",
+      "clearingMissingCaption": {
+        "props": {
+          "text": "No clearing account found — contra creation is disabled until one exists.",
+          "tone": "warning",
+          "weight": "semibold"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/clearing/found",
+          "not": true
+        }
+      },
+      "clearingMissingSteps": {
+        "props": {
+          "text": "In Xero: Chart of Accounts → Add Account → Current Asset → tick \"Enable payments to this account\" (a Code/Name containing \"Clearing\" or \"Offset\" is recommended) → Save, then refresh this tile.",
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/clearing/found",
+          "not": true
+        }
+      },
+      "confirmBillLine": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$template": "Bill ${/ui/pendingContra/billNumber}: mark \"paid\" to the Clearing Account"
+          }
+        },
+        "type": "Text"
+      },
+      "confirmBody": {
+        "children": [
+          "confirmContactLine",
+          "confirmInvoiceLine",
+          "confirmBillLine",
+          "confirmWarning"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "confirmButtonsRow": {
+        "children": [
+          "confirmCancelBtn",
+          "confirmConfirmBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "confirmCancelBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingContra",
+              "value": null
+            }
+          }
+        },
+        "props": {
+          "label": "Cancel",
+          "size": "sm",
+          "tone": "muted",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "confirmCard": {
+        "children": [
+          "confirmCloseBtn",
+          "confirmTitleRow",
+          "confirmDivider",
+          "confirmBody",
+          "confirmButtonsRow"
+        ],
         "props": {},
+        "type": "Card"
+      },
+      "confirmCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingContra",
+              "value": null
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Cancel",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "confirmConfirmBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "xero-api.create_payment",
+              "params": {
+                "payment": {
+                  "Account": {
+                    "AccountID": {
+                      "$state": "/ui/clearing/accountId"
+                    }
+                  },
+                  "Amount": {
+                    "$state": "/ui/pendingContra/offsetAmount"
+                  },
+                  "Date": {
+                    "$computed": "xero-accounting_today_iso"
+                  },
+                  "Invoice": {
+                    "InvoiceID": {
+                      "$state": "/ui/pendingContra/invoiceId"
+                    }
+                  },
+                  "Reference": {
+                    "$state": "/ui/pendingContra/reference"
+                  }
+                }
+              }
+            },
+            {
+              "action": "xero-api.create_payment",
+              "params": {
+                "payment": {
+                  "Account": {
+                    "AccountID": {
+                      "$state": "/ui/clearing/accountId"
+                    }
+                  },
+                  "Amount": {
+                    "$state": "/ui/pendingContra/offsetAmount"
+                  },
+                  "Date": {
+                    "$computed": "xero-accounting_today_iso"
+                  },
+                  "Invoice": {
+                    "InvoiceID": {
+                      "$state": "/ui/pendingContra/billId"
+                    }
+                  },
+                  "Reference": {
+                    "$state": "/ui/pendingContra/reference"
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/pendingContra",
+                "value": null
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Confirm & Create Contra",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "confirmContactLine": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$template": "Contact: ${/ui/pendingContra/contactName}"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "confirmDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "confirmInvoiceLine": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$template": "Invoice ${/ui/pendingContra/invoiceNumber}: mark \"paid\" from the Clearing Account"
+          }
+        },
+        "type": "Text"
+      },
+      "confirmOverlay": {
+        "children": [
+          "confirmCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingContra",
+              "value": null
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "28rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/pendingContra/contactId"
+        }
+      },
+      "confirmTitleIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "confirmTitleRow": {
+        "children": [
+          "confirmTitleIcon",
+          "confirmTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "confirmTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "Confirm Contra"
+        },
+        "type": "Heading"
+      },
+      "confirmWarning": {
+        "props": {
+          "text": {
+            "$template": "This posts two real payments in Xero immediately for the matching amount, same date, Reference ${/ui/pendingContra/reference}. It can be reversed afterward in Xero if needed."
+          },
+          "tone": "warning"
+        },
+        "type": "Caption"
+      },
+      "divider1": {
+        "props": {},
+        "type": "Divider",
         "watch": {
           "/xero-api/list_invoices/Invoices": [
             {
@@ -81,8 +374,12 @@
                 "value": {
                   "$computed": "xero-accounting_contra_opportunities",
                   "args": {
-                    "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
-                    "invoices": { "$state": "/xero-api/list_invoices/Invoices" }
+                    "contacts": {
+                      "$state": "/xero-api/list_contacts/Contacts"
+                    },
+                    "invoices": {
+                      "$state": "/xero-api/list_invoices/Invoices"
+                    }
                   }
                 }
               }
@@ -90,11 +387,661 @@
           ]
         }
       },
-
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider3": {
+        "props": {},
+        "type": "Divider"
+      },
+      "emptyIcon": {
+        "props": {
+          "name": "CheckCircle2",
+          "size": "md",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "emptyState": {
+        "children": [
+          "emptyIcon",
+          "emptyText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-api.list_contacts",
+              "not": true
+            },
+            {
+              "$state": "/_loading/xero-api.list_invoices",
+              "not": true
+            },
+            {
+              "$state": "/ui/contra/rows/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "emptyText": {
+        "props": {
+          "text": "No contra opportunities right now — no contact has both an open invoice and an open bill.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "errorBannerContacts": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load contacts: ${/_errors/xero-api.list_contacts}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/xero-api.list_contacts"
+        }
+      },
+      "errorBannerInvoices": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load invoices/bills: ${/_errors/xero-api.list_invoices}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/xero-api.list_invoices"
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/xero-api/list_contacts/Contacts"
+                  }
+                }
+              },
+              "pattern": "Xero · {n} customer+supplier contacts"
+            }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "refreshBtn",
+          "openXeroBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "props": {},
+        "type": "Header",
+        "watch": {
+          "/xero-api/list_contacts": [
+            {
+              "action": "xero-api.list_accounts",
+              "params": {
+                "where": "EnablePaymentsToAccount==true"
+              }
+            }
+          ]
+        }
+      },
+      "infoBody": {
+        "children": [
+          "infoWhatLabel",
+          "infoWhatText",
+          "infoHowLabel",
+          "infoHowText",
+          "infoPairingLabel",
+          "infoPairingText",
+          "infoLimitsLabel",
+          "infoLimitsText"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack"
+      },
+      "infoBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": true
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "About this tile",
+          "icon": "Info",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoCard": {
+        "children": [
+          "infoCloseBtn",
+          "infoTitleRow",
+          "infoDivider",
+          "infoBody"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "infoCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "infoHowLabel": {
+        "props": {
+          "text": "How it works",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoHowText": {
+        "props": {
+          "size": "sm",
+          "text": "Xero has no built-in offset feature, so this uses the standard accountant's workaround: two equal payments posted against a Clearing Account (a non-bank account used only for bookkeeping) — one settles the invoice, one settles the bill. No real money moves; the Clearing Account nets to zero."
+        },
+        "type": "Text"
+      },
+      "infoLimitsLabel": {
+        "props": {
+          "text": "Good to know",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoLimitsText": {
+        "props": {
+          "size": "sm",
+          "text": "Only one pair per contact — it doesn't split a balance across several documents. Mismatched currencies are shown but blocked. The Clearing Account is never created automatically; you'll see setup steps here if one doesn't exist yet."
+        },
+        "type": "Text"
+      },
+      "infoOverlay": {
+        "children": [
+          "infoCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "28rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/showInfo"
+        }
+      },
+      "infoPairingLabel": {
+        "props": {
+          "text": "How pairs are picked",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoPairingText": {
+        "props": {
+          "size": "sm",
+          "text": "For each eligible contact, the largest open invoice is paired with the largest open bill. The offset amount is whichever of the two is smaller — the larger document keeps a remaining balance, just like a partial payment."
+        },
+        "type": "Text"
+      },
+      "infoTitleIcon": {
+        "props": {
+          "name": "Info",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "infoTitleRow": {
+        "children": [
+          "infoTitleIcon",
+          "infoTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "infoTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "How Offsets Works"
+        },
+        "type": "Heading"
+      },
+      "infoWhatLabel": {
+        "props": {
+          "text": "What this is",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoWhatText": {
+        "props": {
+          "size": "sm",
+          "text": "Finds Xero contacts that are both a customer and a supplier, with an open invoice and an open bill at the same time — a chance to net them off instead of paying and collecting separately."
+        },
+        "type": "Text"
+      },
+      "openXeroBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/AccountsPayable/"
+            }
+          }
+        },
+        "props": {
+          "label": "Open Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "oppAction": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/pendingContra",
+              "value": {
+                "$computed": "identity",
+                "args": {
+                  "value": {
+                    "$item": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "disabled": {
+            "$computed": "xero-accounting_contra_create_disabled",
+            "args": {
+              "blocked": {
+                "$item": "blocked"
+              },
+              "clearingFound": {
+                "$state": "/ui/clearing/found"
+              }
+            }
+          },
+          "label": "Create Contra",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "oppBill": {
+        "children": [
+          "oppBillInner"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$computed": "xero-accounting_contra_document_link",
+                "args": {
+                  "invoiceId": {
+                    "$item": "billId"
+                  },
+                  "shortCode": {
+                    "$state": "/xero-api/get_organisation/Organisations/0/ShortCode"
+                  },
+                  "type": "ACCPAY"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "oppBillAmount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "value": {
+                "$item": "billAmountDue"
+              }
+            }
+          }
+        },
+        "type": "Text"
+      },
+      "oppBillInner": {
+        "children": [
+          "oppBillLabel",
+          "oppBillAmount"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "oppBillLabel": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$item": "billNumber"
+              },
+              "pattern": "Bill {n}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "oppBlockedReason": {
+        "props": {
+          "text": {
+            "$item": "blockedReason"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "blocked"
+        }
+      },
+      "oppContact": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "contactName"
+          },
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "oppInvoice": {
+        "children": [
+          "oppInvoiceInner"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$computed": "xero-accounting_contra_document_link",
+                "args": {
+                  "invoiceId": {
+                    "$item": "invoiceId"
+                  },
+                  "shortCode": {
+                    "$state": "/xero-api/get_organisation/Organisations/0/ShortCode"
+                  },
+                  "type": "ACCREC"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "clickable": true,
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "oppInvoiceAmount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "value": {
+                "$item": "invoiceAmountDue"
+              }
+            }
+          }
+        },
+        "type": "Text"
+      },
+      "oppInvoiceInner": {
+        "children": [
+          "oppInvoiceLabel",
+          "oppInvoiceAmount"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "oppInvoiceLabel": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$item": "invoiceNumber"
+              },
+              "pattern": "Inv {n}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "oppList": {
+        "children": [
+          "oppRow"
+        ],
+        "props": {
+          "gap": "sm",
+          "maxHeight": 420
+        },
+        "repeat": {
+          "key": "contactId",
+          "statePath": "/ui/contra/rows"
+        },
+        "type": "Stack"
+      },
+      "oppOffset": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "value": {
+                "$item": "offsetAmount"
+              }
+            }
+          },
+          "tone": "success",
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "oppRow": {
+        "children": [
+          "oppRowMain",
+          "oppBlockedReason",
+          "oppRowDivider"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "oppRowDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "oppRowMain": {
+        "children": [
+          "oppContact",
+          "oppInvoice",
+          "oppBill",
+          "oppOffset",
+          "oppAction"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "template": "minmax(0,1fr) auto auto auto auto"
+        },
+        "type": "Row"
+      },
+      "refreshBtn": {
+        "on": {
+          "click": {
+            "action": "xero-api.list_contacts",
+            "params": {
+              "where": "IsCustomer==true&&IsSupplier==true"
+            }
+          }
+        },
+        "props": {
+          "label": "Refresh",
+          "leadingIcon": "RefreshCw",
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "statOffsettable": {
+        "children": [
+          "statOffsettableValue",
+          "statOffsettableLabel"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statOffsettableLabel": {
+        "props": {
+          "text": "Offsettable Now",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statOffsettableValue": {
+        "props": {
+          "tone": "success",
+          "value": {
+            "$computed": "format_currency",
+            "args": {
+              "value": {
+                "$state": "/ui/contra/totalOffsettable"
+              }
+            }
+          }
+        },
+        "type": "Stat"
+      },
+      "statOpportunities": {
+        "children": [
+          "statOpportunitiesValue",
+          "statOpportunitiesLabel"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statOpportunitiesLabel": {
+        "props": {
+          "text": "Contra Opportunities",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statOpportunitiesValue": {
+        "props": {
+          "tone": "info",
+          "value": {
+            "$state": "/ui/contra/count"
+          }
+        },
+        "type": "Stat"
+      },
       "summaryRow": {
+        "children": [
+          "statOpportunities",
+          "statOffsettable"
+        ],
+        "props": {
+          "gap": "md"
+        },
         "type": "Row",
-        "props": { "gap": "md" },
-        "children": ["statOpportunities", "statOffsettable"],
         "watch": {
           "/xero-api/list_accounts/Accounts": [
             {
@@ -103,402 +1050,75 @@
                 "statePath": "/ui/clearing",
                 "value": {
                   "$computed": "xero-accounting_find_clearing_account",
-                  "args": { "accounts": { "$state": "/xero-api/list_accounts/Accounts" } }
+                  "args": {
+                    "accounts": {
+                      "$state": "/xero-api/list_accounts/Accounts"
+                    }
+                  }
                 }
               }
             }
           ]
         }
       },
-      "statOpportunities": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["statOpportunitiesValue", "statOpportunitiesLabel"]
-      },
-      "statOpportunitiesValue": {
-        "type": "Stat",
-        "props": { "value": { "$state": "/ui/contra/count" }, "tone": "info" }
-      },
-      "statOpportunitiesLabel": { "type": "Caption", "props": { "text": "Contra Opportunities", "tone": "muted" } },
-      "statOffsettable": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["statOffsettableValue", "statOffsettableLabel"]
-      },
-      "statOffsettableValue": {
-        "type": "Stat",
+      "title": {
         "props": {
-          "value": { "$computed": "format_currency", "args": { "value": { "$state": "/ui/contra/totalOffsettable" } } },
-          "tone": "success"
-        }
-      },
-      "statOffsettableLabel": { "type": "Caption", "props": { "text": "Offsettable Now", "tone": "muted" } },
-
-      "clearingBanner": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["clearingFoundCaption", "clearingMissingCaption", "clearingMissingSteps"],
-        "watch": {
-          "/xero-api/list_contacts": [
-            { "action": "xero-api.get_organisation", "params": {} }
-          ]
-        }
-      },
-      "clearingFoundCaption": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$template": "Using clearing account: ${/ui/clearing/code} · ${/ui/clearing/name}"
-          },
-          "tone": "success"
+          "level": "h2",
+          "text": "Offsets"
         },
-        "visible": { "$state": "/ui/clearing/found" }
+        "type": "Heading"
       },
-      "clearingMissingCaption": {
-        "type": "Caption",
-        "props": { "text": "No clearing account found — contra creation is disabled until one exists.", "tone": "warning", "weight": "semibold" },
-        "visible": { "$state": "/ui/clearing/found", "not": true }
-      },
-      "clearingMissingSteps": {
-        "type": "Caption",
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
         "props": {
-          "text": "In Xero: Chart of Accounts → Add Account → Current Asset → tick \"Enable payments to this account\" (a Code/Name containing \"Clearing\" or \"Offset\" is recommended) → Save, then refresh this tile.",
-          "tone": "muted"
+          "align": "center",
+          "gap": "sm"
         },
-        "visible": { "$state": "/ui/clearing/found", "not": true }
+        "type": "Row"
       },
-
-      "divider2": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["errorBannerContacts", "errorBannerInvoices", "emptyState", "oppList"] },
-
-      "errorBannerContacts": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load contacts: ${/_errors/xero-api.list_contacts}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/xero-api.list_contacts" }
-      },
-      "errorBannerInvoices": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load invoices/bills: ${/_errors/xero-api.list_invoices}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/xero-api.list_invoices" }
-      },
-
-      "emptyState": {
-        "type": "Stack",
-        "props": { "align": "center", "gap": "xs" },
-        "children": ["emptyIcon", "emptyText"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-api.list_contacts", "not": true },
-            { "$state": "/_loading/xero-api.list_invoices", "not": true },
-            { "$state": "/ui/contra/rows/0", "not": true }
-          ]
-        }
-      },
-      "emptyIcon": { "type": "Icon", "props": { "name": "CheckCircle2", "size": "md", "tone": "muted" } },
-      "emptyText": { "type": "Caption", "props": { "text": "No contra opportunities right now — no contact has both an open invoice and an open bill.", "tone": "muted" } },
-
-      "oppList": {
-        "type": "Stack",
-        "props": { "gap": "sm", "maxHeight": 420 },
-        "children": ["oppRow"],
-        "repeat": { "statePath": "/ui/contra/rows", "key": "contactId" }
-      },
-      "oppRow": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["oppRowMain", "oppBlockedReason", "oppRowDivider"]
-      },
-      "oppRowMain": {
-        "type": "Row",
-        "props": { "align": "center", "gap": "sm", "template": "minmax(0,1fr) auto auto auto auto" },
-        "children": ["oppContact", "oppInvoice", "oppBill", "oppOffset", "oppAction"]
-      },
-      "oppContact": {
-        "type": "Text",
-        "props": { "text": { "$item": "contactName" }, "size": "sm", "weight": "semibold", "truncate": true }
-      },
-      "oppInvoice": {
-        "type": "Row",
-        "props": { "hover": true, "clickable": true },
-        "children": ["oppInvoiceInner"],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "xero-accounting_contra_document_link",
-                "args": {
-                  "shortCode": { "$state": "/xero-api/get_organisation/Organisations/0/ShortCode" },
-                  "invoiceId": { "$item": "invoiceId" },
-                  "type": "ACCREC"
-                }
-              },
-              "target": "_blank"
-            }
-          }
-        }
-      },
-      "oppInvoiceInner": { "type": "Stack", "props": { "gap": "none" }, "children": ["oppInvoiceLabel", "oppInvoiceAmount"] },
-      "oppInvoiceLabel": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "Inv {n}", "n": { "$item": "invoiceNumber" } } }, "tone": "muted" }
-      },
-      "oppInvoiceAmount": {
-        "type": "Text",
-        "props": { "text": { "$computed": "format_currency", "args": { "value": { "$item": "invoiceAmountDue" } } }, "size": "sm" }
-      },
-      "oppBill": {
-        "type": "Row",
-        "props": { "hover": true, "clickable": true },
-        "children": ["oppBillInner"],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "xero-accounting_contra_document_link",
-                "args": {
-                  "shortCode": { "$state": "/xero-api/get_organisation/Organisations/0/ShortCode" },
-                  "invoiceId": { "$item": "billId" },
-                  "type": "ACCPAY"
-                }
-              },
-              "target": "_blank"
-            }
-          }
-        }
-      },
-      "oppBillInner": { "type": "Stack", "props": { "gap": "none" }, "children": ["oppBillLabel", "oppBillAmount"] },
-      "oppBillLabel": {
-        "type": "Caption",
-        "props": { "text": { "$computed": "fmt", "args": { "pattern": "Bill {n}", "n": { "$item": "billNumber" } } }, "tone": "muted" }
-      },
-      "oppBillAmount": {
-        "type": "Text",
-        "props": { "text": { "$computed": "format_currency", "args": { "value": { "$item": "billAmountDue" } } }, "size": "sm" }
-      },
-      "oppOffset": {
-        "type": "Text",
+      "titleIcon": {
         "props": {
-          "text": { "$computed": "format_currency", "args": { "value": { "$item": "offsetAmount" } } },
+          "name": "ArrowLeftRight",
           "size": "sm",
-          "weight": "semibold",
-          "tone": "success"
-        }
-      },
-      "oppAction": {
-        "type": "Button",
-        "props": {
-          "label": "Create Contra",
-          "size": "sm",
-          "tone": "info",
-          "variant": "primary",
-          "disabled": {
-            "$computed": "xero-accounting_contra_create_disabled",
-            "args": {
-              "blocked": { "$item": "blocked" },
-              "clearingFound": { "$state": "/ui/clearing/found" }
-            }
-          }
+          "tone": "info"
         },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/pendingContra",
-              "value": { "$computed": "identity", "args": { "value": { "$item": "" } } }
-            }
-          }
-        }
+        "type": "Icon"
       },
-      "oppBlockedReason": {
-        "type": "Caption",
-        "props": { "text": { "$item": "blockedReason" }, "tone": "destructive" },
-        "visible": { "$item": "blocked" }
-      },
-      "oppRowDivider": { "type": "Divider", "props": {} },
-
-      "divider3": { "type": "Divider", "props": {} },
-      "footer": { "type": "Row", "props": { "gap": "sm", "justify": "end" }, "children": ["refreshBtn", "openXeroBtn"] },
-      "refreshBtn": {
-        "type": "Button",
-        "props": { "label": "Refresh", "leadingIcon": "RefreshCw", "size": "sm", "tone": "info", "variant": "ghost" },
-        "on": {
-          "click": {
-            "action": "xero-api.list_contacts",
-            "params": { "where": "IsCustomer==true&&IsSupplier==true" }
-          }
-        }
-      },
-      "openXeroBtn": {
-        "type": "Button",
-        "props": { "label": "Open Xero", "leadingIcon": "ExternalLink", "size": "sm", "tone": "brand", "variant": "ghost" },
-        "on": { "click": { "action": "open_url", "params": { "url": "https://go.xero.com/AccountsPayable/", "target": "_blank" } } }
-      },
-
-      "infoOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["infoCard"],
-        "visible": { "$state": "/ui/showInfo" },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
-        }
-      },
-      "infoCard": {
-        "type": "Card",
-        "props": {},
-        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"]
-      },
-      "infoCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
-      },
-      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
-      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
-      "infoTitleText": { "type": "Heading", "props": { "text": "How Offsets Works", "level": "h2" } },
-      "infoDivider": { "type": "Divider", "props": {} },
-      "infoBody": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["infoWhatLabel", "infoWhatText", "infoHowLabel", "infoHowText", "infoPairingLabel", "infoPairingText", "infoLimitsLabel", "infoLimitsText"]
-      },
-      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
-      "infoWhatText": {
-        "type": "Text",
+      "titleRow": {
+        "children": [
+          "titleGroup",
+          "infoBtn"
+        ],
         "props": {
-          "text": "Finds Xero contacts that are both a customer and a supplier, with an open invoice and an open bill at the same time — a chance to net them off instead of paying and collecting separately.",
-          "size": "sm"
-        }
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
       },
-      "infoHowLabel": { "type": "Caption", "props": { "text": "How it works", "tone": "muted", "weight": "semibold" } },
-      "infoHowText": {
-        "type": "Text",
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
         "props": {
-          "text": "Xero has no built-in offset feature, so this uses the standard accountant's workaround: two equal payments posted against a Clearing Account (a non-bank account used only for bookkeeping) — one settles the invoice, one settles the bill. No real money moves; the Clearing Account nets to zero.",
-          "size": "sm"
-        }
-      },
-      "infoPairingLabel": { "type": "Caption", "props": { "text": "How pairs are picked", "tone": "muted", "weight": "semibold" } },
-      "infoPairingText": {
-        "type": "Text",
-        "props": {
-          "text": "For each eligible contact, the largest open invoice is paired with the largest open bill. The offset amount is whichever of the two is smaller — the larger document keeps a remaining balance, just like a partial payment.",
-          "size": "sm"
-        }
-      },
-      "infoLimitsLabel": { "type": "Caption", "props": { "text": "Good to know", "tone": "muted", "weight": "semibold" } },
-      "infoLimitsText": {
-        "type": "Text",
-        "props": {
-          "text": "Only one pair per contact — it doesn't split a balance across several documents. Mismatched currencies are shown but blocked. The Clearing Account is never created automatically; you'll see setup steps here if one doesn't exist yet.",
-          "size": "sm"
-        }
-      },
-
-      "confirmOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["confirmCard"],
-        "visible": { "$state": "/ui/pendingContra/contactId" },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/pendingContra", "value": null } }
-        }
-      },
-      "confirmCard": {
-        "type": "Card",
-        "props": {},
-        "children": ["confirmCloseBtn", "confirmTitleRow", "confirmDivider", "confirmBody", "confirmButtonsRow"]
-      },
-      "confirmCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Cancel", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/pendingContra", "value": null } } }
-      },
-      "confirmTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["confirmTitleIcon", "confirmTitleText"] },
-      "confirmTitleIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "size": "sm", "tone": "warning" } },
-      "confirmTitleText": { "type": "Heading", "props": { "text": "Confirm Contra", "level": "h2" } },
-      "confirmDivider": { "type": "Divider", "props": {} },
-      "confirmBody": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["confirmContactLine", "confirmInvoiceLine", "confirmBillLine", "confirmWarning"]
-      },
-      "confirmContactLine": {
-        "type": "Text",
-        "props": { "text": { "$template": "Contact: ${/ui/pendingContra/contactName}" }, "size": "sm", "weight": "semibold" }
-      },
-      "confirmInvoiceLine": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$template": "Invoice ${/ui/pendingContra/invoiceNumber}: mark \"paid\" from the Clearing Account"
-          },
-          "size": "sm"
-        }
-      },
-      "confirmBillLine": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$template": "Bill ${/ui/pendingContra/billNumber}: mark \"paid\" to the Clearing Account"
-          },
-          "size": "sm"
-        }
-      },
-      "confirmWarning": {
-        "type": "Caption",
-        "props": {
-          "text": { "$template": "This posts two real payments in Xero immediately for the matching amount, same date, Reference ${/ui/pendingContra/reference}. It can be reversed afterward in Xero if needed." },
-          "tone": "warning"
-        }
-      },
-      "confirmButtonsRow": { "type": "Row", "props": { "gap": "sm", "justify": "end" }, "children": ["confirmCancelBtn", "confirmConfirmBtn"] },
-      "confirmCancelBtn": {
-        "type": "Button",
-        "props": { "label": "Cancel", "size": "sm", "variant": "ghost", "tone": "muted" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/pendingContra", "value": null } } }
-      },
-      "confirmConfirmBtn": {
-        "type": "Button",
-        "props": { "label": "Confirm & Create Contra", "size": "sm", "variant": "primary", "tone": "info" },
-        "on": {
-          "click": [
-            {
-              "action": "xero-api.create_payment",
-              "params": {
-                "payment": {
-                  "Invoice": { "InvoiceID": { "$state": "/ui/pendingContra/invoiceId" } },
-                  "Account": { "AccountID": { "$state": "/ui/clearing/accountId" } },
-                  "Amount": { "$state": "/ui/pendingContra/offsetAmount" },
-                  "Date": { "$computed": "xero-accounting_today_iso" },
-                  "Reference": { "$state": "/ui/pendingContra/reference" }
-                }
-              }
-            },
-            {
-              "action": "xero-api.create_payment",
-              "params": {
-                "payment": {
-                  "Invoice": { "InvoiceID": { "$state": "/ui/pendingContra/billId" } },
-                  "Account": { "AccountID": { "$state": "/ui/clearing/accountId" } },
-                  "Amount": { "$state": "/ui/pendingContra/offsetAmount" },
-                  "Date": { "$computed": "xero-accounting_today_iso" },
-                  "Reference": { "$state": "/ui/pendingContra/reference" }
-                }
-              }
-            },
-            {
-              "action": "setState",
-              "params": { "statePath": "/ui/pendingContra", "value": null }
-            }
-          ]
-        }
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "xero",
+    "contra",
+    "offset",
+    "clearing account",
+    "accounts receivable",
+    "accounts payable",
+    "finance"
+  ],
+  "title": "Xero — Offsets"
 }

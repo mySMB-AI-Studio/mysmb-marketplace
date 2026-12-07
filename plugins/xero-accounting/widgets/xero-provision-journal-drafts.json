@@ -1,33 +1,208 @@
 {
-  "id": "xero-provision-journal-drafts",
-  "title": "Provision Journal Drafts",
-  "description": "Drafts the monthly leave and RDO provision journal, so the ledger matches payroll after each cycle and at month-end. Totals every active employee's leave balances (every type Xero returns — Annual, Personal/Sick, RDO, or anything else configured; RDO gets no special treatment, it's just another leave type) and approximates a dollar value using each employee's rate from their most recent payslip — this is an approximation, not an actuarially precise figure, since Xero never returns a dollar value for leave balances. Compares that target against the current balance in a liability account you nominate, and drafts a real DRAFT manual journal for the difference. Nothing is authorised automatically; someone still reviews the draft in Xero.",
   "category": "finance",
-  "tags": ["xero", "accounting", "payroll", "leave", "provision", "rdo", "manual-journal"],
-  "keywords": ["leave provision", "RDO provision", "provision journal", "month end", "manual journal", "ledger reconciliation", "xero"],
-  "connectorsUsed": ["xero-accounting", "xero-payroll-au"],
-  "popularity": 0,
-  "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 11 },
-    "min": { "colSpan": 5, "rowSpan": 9 },
-    "max": { "colSpan": 10, "rowSpan": 14 }
-  },
+  "connectorsUsed": [
+    "xero-accounting",
+    "xero-payroll-au"
+  ],
   "dataProvider": {
     "kind": "tool",
     "mcp": "xero-payroll-au",
-    "tool": "get_leave_provision_summary",
-    "params": {}
+    "params": {},
+    "tool": "get_leave_provision_summary"
+  },
+  "description": "Drafts the monthly leave and RDO provision journal, so the ledger matches payroll after each cycle and at month-end. Totals every active employee's leave balances (every type Xero returns — Annual, Personal/Sick, RDO, or anything else configured; RDO gets no special treatment, it's just another leave type) and approximates a dollar value using each employee's rate from their most recent payslip — this is an approximation, not an actuarially precise figure, since Xero never returns a dollar value for leave balances. Compares that target against the current balance in a liability account you nominate, and drafts a real DRAFT manual journal for the difference. Nothing is authorised automatically; someone still reviews the draft in Xero.",
+  "id": "xero-provision-journal-drafts",
+  "keywords": [
+    "leave provision",
+    "RDO provision",
+    "provision journal",
+    "month end",
+    "manual journal",
+    "ledger reconciliation",
+    "xero"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 9
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 11
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "adjustmentLabel": {
+        "props": {
+          "text": "Suggested journal amount",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "adjustmentRow": {
+        "children": [
+          "adjustmentLabel",
+          "adjustmentValue"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/form/provisionAccountCode"
+        }
+      },
+      "adjustmentValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$computed": "xero-accounting_leave_provision_adjustment",
+                "args": {
+                  "currentBalance": {
+                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                  },
+                  "targetValue": {
+                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                  }
+                }
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "errorBanner",
+          "summarySection",
+          "divider3",
+          "successBanner",
+          "formStack"
+        ],
         "props": {},
-        "children": ["header", "divider1", "body", "divider2", "footer", "infoOverlay"],
+        "type": "Body"
+      },
+      "byTypeAmount": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{units}h · {value}",
+              "units": {
+                "$item": "totalUnits"
+              },
+              "value": {
+                "$computed": "format_currency",
+                "args": {
+                  "currency": "AUD",
+                  "value": {
+                    "$item": "totalValue"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "byTypeList": {
+        "children": [
+          "byTypeRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "leaveName",
+          "statePath": "/xero-payroll-au/get_leave_provision_summary/byLeaveType"
+        },
+        "type": "Stack"
+      },
+      "byTypeName": {
+        "props": {
+          "text": {
+            "$item": "leaveName"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "byTypeRow": {
+        "children": [
+          "byTypeName",
+          "byTypeAmount"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "body",
+          "divider2",
+          "footer",
+          "infoOverlay"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
-          "/xero-payroll-au/get_leave_provision_summary": [
-            { "action": "xero-accounting.list_accounts", "params": { "where": "Status==\"ACTIVE\"" } }
+          "/ui/expenseAccountOptions": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/provisionAccountOptions",
+                "value": {
+                  "$computed": "xero-accounting_account_options_by_type",
+                  "args": {
+                    "accounts": {
+                      "$state": "/xero-accounting/list_accounts/Accounts"
+                    },
+                    "types": [
+                      "CURRLIAB",
+                      "NONCURRENT"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/form/provisionAccountCode": [
+            {
+              "action": "xero-accounting.get_account_movement",
+              "params": {
+                "accountCode": {
+                  "$state": "/ui/form/provisionAccountCode"
+                }
+              }
+            }
+          ],
+          "/xero-accounting/create_manual_journal/ManualJournals": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/lastCreatedJournalId",
+                "value": {
+                  "$state": "/xero-accounting/create_manual_journal/ManualJournals/0/ManualJournalID"
+                }
+              }
+            }
           ],
           "/xero-accounting/list_accounts/Accounts": [
             {
@@ -36,301 +211,421 @@
                 "statePath": "/ui/expenseAccountOptions",
                 "value": {
                   "$computed": "xero-accounting_account_options_by_type",
-                  "args": { "accounts": { "$state": "/xero-accounting/list_accounts/Accounts" }, "types": ["EXPENSE", "DIRECTCOSTS"] }
+                  "args": {
+                    "accounts": {
+                      "$state": "/xero-accounting/list_accounts/Accounts"
+                    },
+                    "types": [
+                      "EXPENSE",
+                      "DIRECTCOSTS"
+                    ]
+                  }
                 }
               }
             }
           ],
-          "/ui/expenseAccountOptions": [
+          "/xero-payroll-au/get_leave_provision_summary": [
             {
-              "action": "setState",
+              "action": "xero-accounting.list_accounts",
               "params": {
-                "statePath": "/ui/provisionAccountOptions",
-                "value": {
-                  "$computed": "xero-accounting_account_options_by_type",
-                  "args": { "accounts": { "$state": "/xero-accounting/list_accounts/Accounts" }, "types": ["CURRLIAB", "NONCURRENT"] }
-                }
+                "where": "Status==\"ACTIVE\""
               }
-            }
-          ],
-          "/ui/form/provisionAccountCode": [
-            { "action": "xero-accounting.get_account_movement", "params": { "accountCode": { "$state": "/ui/form/provisionAccountCode" } } }
-          ],
-          "/xero-accounting/create_manual_journal/ManualJournals": [
-            {
-              "action": "setState",
-              "params": { "statePath": "/ui/lastCreatedJournalId", "value": { "$state": "/xero-accounting/create_manual_journal/ManualJournals/0/ManualJournalID" } }
             }
           ]
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleRow"] },
-      "titleRow": { "type": "Row", "props": { "gap": "sm", "align": "center", "justify": "between" }, "children": ["titleGroup", "infoBtn"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "Scale", "tone": "accent", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Provision Journal Drafts", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Xero · leave & RDO provision" } },
-      "infoBtn": {
-        "type": "IconButton",
-        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
-      },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "summarySection", "divider3", "successBanner", "formStack"] },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/_loading/xero-payroll-au.get_leave_provision_summary" },
-        "children": ["sk1", "sk2", "sk3"]
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-
-      "errorBanner": {
-        "type": "Caption",
+      "dateInput": {
         "props": {
-          "text": { "$template": "Couldn't load leave balances: ${/_errors/xero-payroll-au.get_leave_provision_summary}" },
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/date"
+          }
+        },
+        "type": "DateInput"
+      },
+      "dateRow": {
+        "children": [
+          "dateInput"
+        ],
+        "props": {
+          "label": "Journal date"
+        },
+        "type": "FormRow"
+      },
+      "divider1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider3": {
+        "props": {},
+        "type": "Divider"
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load leave balances: ${/_errors/xero-payroll-au.get_leave_provision_summary}"
+          },
           "tone": "destructive"
         },
-        "visible": { "$state": "/_errors/xero-payroll-au.get_leave_provision_summary" }
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/xero-payroll-au.get_leave_provision_summary"
+        }
       },
-
-      "summarySection": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/_loading/xero-payroll-au.get_leave_provision_summary", "not": true },
-        "children": ["targetRow", "noRateCaption", "byTypeList"]
-      },
-      "targetRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["targetLabel", "targetValue"]
-      },
-      "targetLabel": { "type": "Caption", "props": { "text": "Payroll-computed provision target", "tone": "muted" } },
-      "targetValue": {
-        "type": "Text",
+      "expenseAccountRow": {
+        "children": [
+          "expenseAccountSelect"
+        ],
         "props": {
-          "text": { "$computed": "format_currency", "args": { "value": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" }, "currency": "AUD" } },
-          "weight": "semibold",
-          "size": "lg"
+          "label": "Expense account"
+        },
+        "type": "FormRow"
+      },
+      "expenseAccountSelect": {
+        "props": {
+          "options": {
+            "$state": "/ui/expenseAccountOptions"
+          },
+          "placeholder": "Select account…",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/expenseAccountCode"
+          }
+        },
+        "type": "Select"
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Xero · leave & RDO provision"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "viewJournalsBtn",
+          "openXeroBtn"
+        ],
+        "props": {
+          "gap": "xs",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "formStack": {
+        "children": [
+          "provisionAccountRow",
+          "expenseAccountRow",
+          "ledgerRow",
+          "adjustmentRow",
+          "dateRow",
+          "validationRow",
+          "submitRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "infoApproxLabel": {
+        "props": {
+          "text": "This is an approximation",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoApproxText": {
+        "props": {
+          "size": "sm",
+          "text": "Xero never returns a dollar value for leave balances, only hours. This tile approximates each employee's rate from their most recent payslip — the same shortcut a bookkeeper commonly takes, not an actuarially precise calculation. Employees with no recent payslip to source a rate from are excluded from the target and flagged above."
+        },
+        "type": "Text"
+      },
+      "infoBody": {
+        "children": [
+          "infoWhatLabel",
+          "infoWhatText",
+          "infoApproxLabel",
+          "infoApproxText",
+          "infoHowLabel",
+          "infoHowText"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack"
+      },
+      "infoBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": true
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "About this tile",
+          "icon": "Info",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoCard": {
+        "children": [
+          "infoCloseBtn",
+          "infoTitleRow",
+          "infoDivider",
+          "infoBody"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "infoCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "floating": true,
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "infoDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "infoHowLabel": {
+        "props": {
+          "text": "How it works",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoHowText": {
+        "props": {
+          "size": "sm",
+          "text": "Pick the provision (liability) account and the expense account, then the suggested journal amount is the difference between the payroll target and what's already in the ledger. \"Draft Journal\" creates a real DRAFT manual journal in Xero — nothing is authorised or posted automatically."
+        },
+        "type": "Text"
+      },
+      "infoOverlay": {
+        "children": [
+          "infoCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showInfo",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "28rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/showInfo"
+        }
+      },
+      "infoTitleIcon": {
+        "props": {
+          "name": "Info",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "infoTitleRow": {
+        "children": [
+          "infoTitleIcon",
+          "infoTitleText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "infoTitleText": {
+        "props": {
+          "level": "h2",
+          "text": "How this tile works"
+        },
+        "type": "Heading"
+      },
+      "infoWhatLabel": {
+        "props": {
+          "text": "What this is",
+          "tone": "muted",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "infoWhatText": {
+        "props": {
+          "size": "sm",
+          "text": "Totals every active employee's leave balances — Annual, Personal/Sick, RDO, or any other type configured in Xero — into one target dollar figure, so the ledger's provision account can be adjusted to match payroll's actual liability."
+        },
+        "type": "Text"
+      },
+      "ledgerLabel": {
+        "props": {
+          "text": "Current ledger balance",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "ledgerRow": {
+        "children": [
+          "ledgerLabel",
+          "ledgerValue"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/form/provisionAccountCode"
+        }
+      },
+      "ledgerValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/xero-accounting/get_account_movement/current/balance"
+              }
+            }
+          }
+        },
+        "type": "Text"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-payroll-au.get_leave_provision_summary"
         }
       },
       "noRateCaption": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n} employee(s) excluded — no recent payslip to source a rate from",
-              "n": { "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate" }
+              "n": {
+                "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate"
+              },
+              "pattern": "{n} employee(s) excluded — no recent payslip to source a rate from"
             }
           },
           "tone": "warning"
         },
-        "visible": { "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate" }
-      },
-      "byTypeList": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["byTypeRow"],
-        "repeat": { "statePath": "/xero-payroll-au/get_leave_provision_summary/byLeaveType", "key": "leaveName" }
-      },
-      "byTypeRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["byTypeName", "byTypeAmount"]
-      },
-      "byTypeName": { "type": "Caption", "props": { "text": { "$item": "leaveName" }, "tone": "muted" } },
-      "byTypeAmount": {
         "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{units}h · {value}",
-              "units": { "$item": "totalUnits" },
-              "value": { "$computed": "format_currency", "args": { "value": { "$item": "totalValue" }, "currency": "AUD" } }
-            }
-          }
+        "visible": {
+          "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate"
         }
       },
-
-      "divider3": { "type": "Divider", "props": {} },
-
-      "successBanner": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["successIcon", "successText", "successLink"],
-        "visible": { "$state": "/ui/lastCreatedJournalId" }
-      },
-      "successIcon": { "type": "Icon", "props": { "name": "CheckCircle2", "tone": "success", "size": "sm" } },
-      "successText": { "type": "Caption", "props": { "text": "Draft journal created.", "tone": "success" } },
-      "successLink": {
-        "type": "Button",
-        "props": { "label": "View in Xero", "size": "sm", "variant": "ghost", "leadingIcon": "ExternalLink" },
+      "openXeroBtn": {
         "on": {
           "click": {
             "action": "open_url",
             "params": {
-              "url": { "$template": "https://go.xero.com/Journal/View.aspx?invoiceID=${/ui/lastCreatedJournalId}" },
-              "target": "_blank"
+              "target": "_blank",
+              "url": "https://go.xero.com/"
             }
           }
-        }
+        },
+        "props": {
+          "label": "Open Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
       },
-
-      "formStack": { "type": "Stack", "props": { "gap": "sm" }, "children": ["provisionAccountRow", "expenseAccountRow", "ledgerRow", "adjustmentRow", "dateRow", "validationRow", "submitRow"] },
-
       "provisionAccountRow": {
-        "type": "FormRow",
-        "props": { "label": "Provision account", "hint": "The liability account carrying the leave/RDO provision" },
-        "children": ["provisionAccountSelect"]
+        "children": [
+          "provisionAccountSelect"
+        ],
+        "props": {
+          "hint": "The liability account carrying the leave/RDO provision",
+          "label": "Provision account"
+        },
+        "type": "FormRow"
       },
       "provisionAccountSelect": {
-        "type": "Select",
         "props": {
-          "value": { "$bindState": "/ui/form/provisionAccountCode" },
-          "options": { "$state": "/ui/provisionAccountOptions" },
-          "placeholder": "Select account…",
-          "size": "sm"
-        }
-      },
-
-      "expenseAccountRow": {
-        "type": "FormRow",
-        "props": { "label": "Expense account" },
-        "children": ["expenseAccountSelect"]
-      },
-      "expenseAccountSelect": {
-        "type": "Select",
-        "props": {
-          "value": { "$bindState": "/ui/form/expenseAccountCode" },
-          "options": { "$state": "/ui/expenseAccountOptions" },
-          "placeholder": "Select account…",
-          "size": "sm"
-        }
-      },
-
-      "ledgerRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["ledgerLabel", "ledgerValue"],
-        "visible": { "$state": "/ui/form/provisionAccountCode" }
-      },
-      "ledgerLabel": { "type": "Caption", "props": { "text": "Current ledger balance", "tone": "muted" } },
-      "ledgerValue": {
-        "type": "Text",
-        "props": {
-          "text": { "$computed": "format_currency", "args": { "value": { "$state": "/xero-accounting/get_account_movement/current/balance" }, "currency": "AUD" } },
-          "size": "sm"
-        }
-      },
-
-      "adjustmentRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["adjustmentLabel", "adjustmentValue"],
-        "visible": { "$state": "/ui/form/provisionAccountCode" }
-      },
-      "adjustmentLabel": { "type": "Caption", "props": { "text": "Suggested journal amount", "tone": "muted" } },
-      "adjustmentValue": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$computed": "format_currency",
-            "args": {
-              "value": {
-                "$computed": "xero-accounting_leave_provision_adjustment",
-                "args": {
-                  "targetValue": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" },
-                  "currentBalance": { "$state": "/xero-accounting/get_account_movement/current/balance" }
-                }
-              },
-              "currency": "AUD"
-            }
+          "options": {
+            "$state": "/ui/provisionAccountOptions"
           },
-          "weight": "semibold",
-          "size": "sm"
-        }
-      },
-
-      "dateRow": {
-        "type": "FormRow",
-        "props": { "label": "Journal date" },
-        "children": ["dateInput"]
-      },
-      "dateInput": {
-        "type": "DateInput",
-        "props": { "value": { "$bindState": "/ui/form/date" }, "size": "sm" }
-      },
-
-      "validationRow": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "xero-accounting_leave_provision_validation_message",
-            "args": {
-              "provisionAccountCode": { "$state": "/ui/form/provisionAccountCode" },
-              "expenseAccountCode": { "$state": "/ui/form/expenseAccountCode" },
-              "date": { "$state": "/ui/form/date" },
-              "adjustment": {
-                "$computed": "xero-accounting_leave_provision_adjustment",
-                "args": {
-                  "targetValue": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" },
-                  "currentBalance": { "$state": "/xero-accounting/get_account_movement/current/balance" }
-                }
-              }
-            }
-          },
-          "tone": "warning"
-        },
-        "visible": {
-          "$computed": "xero-accounting_leave_provision_is_invalid",
-          "args": {
-            "provisionAccountCode": { "$state": "/ui/form/provisionAccountCode" },
-            "expenseAccountCode": { "$state": "/ui/form/expenseAccountCode" },
-            "date": { "$state": "/ui/form/date" },
-            "adjustment": {
-              "$computed": "xero-accounting_leave_provision_adjustment",
-              "args": {
-                "targetValue": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" },
-                "currentBalance": { "$state": "/xero-accounting/get_account_movement/current/balance" }
-              }
-            }
+          "placeholder": "Select account…",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/provisionAccountCode"
           }
-        }
+        },
+        "type": "Select"
       },
-
-      "submitRow": { "type": "Row", "props": { "justify": "end" }, "children": ["submitBtn"] },
+      "sk1": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
       "submitBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Draft Journal",
-          "leadingIcon": "Scale",
-          "tone": "brand",
-          "variant": "primary",
-          "disabled": {
-            "$computed": "xero-accounting_leave_provision_is_invalid",
-            "args": {
-              "provisionAccountCode": { "$state": "/ui/form/provisionAccountCode" },
-              "expenseAccountCode": { "$state": "/ui/form/expenseAccountCode" },
-              "date": { "$state": "/ui/form/date" },
-              "adjustment": {
-                "$computed": "xero-accounting_leave_provision_adjustment",
-                "args": {
-                  "targetValue": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" },
-                  "currentBalance": { "$state": "/xero-accounting/get_account_movement/current/balance" }
-                }
-              }
-            }
-          }
-        },
         "on": {
           "click": {
             "action": "xero-accounting.create_manual_journal",
@@ -338,97 +633,306 @@
               "manualJournal": {
                 "$computed": "xero-accounting_leave_provision_build_journal",
                 "args": {
-                  "provisionAccountCode": { "$state": "/ui/form/provisionAccountCode" },
-                  "expenseAccountCode": { "$state": "/ui/form/expenseAccountCode" },
-                  "date": { "$state": "/ui/form/date" },
                   "adjustment": {
                     "$computed": "xero-accounting_leave_provision_adjustment",
                     "args": {
-                      "targetValue": { "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue" },
-                      "currentBalance": { "$state": "/xero-accounting/get_account_movement/current/balance" }
+                      "currentBalance": {
+                        "$state": "/xero-accounting/get_account_movement/current/balance"
+                      },
+                      "targetValue": {
+                        "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                      }
                     }
+                  },
+                  "date": {
+                    "$state": "/ui/form/date"
+                  },
+                  "expenseAccountCode": {
+                    "$state": "/ui/form/expenseAccountCode"
+                  },
+                  "provisionAccountCode": {
+                    "$state": "/ui/form/provisionAccountCode"
                   }
                 }
               }
             }
           }
+        },
+        "props": {
+          "disabled": {
+            "$computed": "xero-accounting_leave_provision_is_invalid",
+            "args": {
+              "adjustment": {
+                "$computed": "xero-accounting_leave_provision_adjustment",
+                "args": {
+                  "currentBalance": {
+                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                  },
+                  "targetValue": {
+                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                  }
+                }
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "expenseAccountCode": {
+                "$state": "/ui/form/expenseAccountCode"
+              },
+              "provisionAccountCode": {
+                "$state": "/ui/form/provisionAccountCode"
+              }
+            }
+          },
+          "label": "Draft Journal",
+          "leadingIcon": "Scale",
+          "tone": "brand",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "submitRow": {
+        "children": [
+          "submitBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "successBanner": {
+        "children": [
+          "successIcon",
+          "successText",
+          "successLink"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/lastCreatedJournalId"
         }
       },
-
-      "divider2": { "type": "Divider", "props": {} },
-      "footer": {
-        "type": "Row",
-        "props": { "justify": "end", "gap": "xs" },
-        "children": ["viewJournalsBtn", "openXeroBtn"]
+      "successIcon": {
+        "props": {
+          "name": "CheckCircle2",
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "successLink": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$template": "https://go.xero.com/Journal/View.aspx?invoiceID=${/ui/lastCreatedJournalId}"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "View in Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "successText": {
+        "props": {
+          "text": "Draft journal created.",
+          "tone": "success"
+        },
+        "type": "Caption"
+      },
+      "summarySection": {
+        "children": [
+          "targetRow",
+          "noRateCaption",
+          "byTypeList"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-payroll-au.get_leave_provision_summary",
+          "not": true
+        }
+      },
+      "targetLabel": {
+        "props": {
+          "text": "Payroll-computed provision target",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "targetRow": {
+        "children": [
+          "targetLabel",
+          "targetValue"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "targetValue": {
+        "props": {
+          "size": "lg",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Provision Journal Drafts"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Scale",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleGroup",
+          "infoBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "validationRow": {
+        "props": {
+          "text": {
+            "$computed": "xero-accounting_leave_provision_validation_message",
+            "args": {
+              "adjustment": {
+                "$computed": "xero-accounting_leave_provision_adjustment",
+                "args": {
+                  "currentBalance": {
+                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                  },
+                  "targetValue": {
+                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                  }
+                }
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "expenseAccountCode": {
+                "$state": "/ui/form/expenseAccountCode"
+              },
+              "provisionAccountCode": {
+                "$state": "/ui/form/provisionAccountCode"
+              }
+            }
+          },
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$computed": "xero-accounting_leave_provision_is_invalid",
+          "args": {
+            "adjustment": {
+              "$computed": "xero-accounting_leave_provision_adjustment",
+              "args": {
+                "currentBalance": {
+                  "$state": "/xero-accounting/get_account_movement/current/balance"
+                },
+                "targetValue": {
+                  "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                }
+              }
+            },
+            "date": {
+              "$state": "/ui/form/date"
+            },
+            "expenseAccountCode": {
+              "$state": "/ui/form/expenseAccountCode"
+            },
+            "provisionAccountCode": {
+              "$state": "/ui/form/provisionAccountCode"
+            }
+          }
+        }
       },
       "viewJournalsBtn": {
-        "type": "Button",
-        "props": { "label": "View Journals", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
         "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/Journal/", "target": "_blank" } }
-        }
-      },
-      "openXeroBtn": {
-        "type": "Button",
-        "props": { "label": "Open Xero", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/", "target": "_blank" } }
-        }
-      },
-
-      "infoOverlay": {
-        "type": "Overlay",
-        "props": { "maxWidth": "28rem" },
-        "children": ["infoCard"],
-        "visible": { "$state": "/ui/showInfo" },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
-        }
-      },
-      "infoCard": {
-        "type": "Card",
-        "props": {},
-        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"]
-      },
-      "infoCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
-      },
-      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
-      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
-      "infoTitleText": { "type": "Heading", "props": { "text": "How this tile works", "level": "h2" } },
-      "infoDivider": { "type": "Divider", "props": {} },
-      "infoBody": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["infoWhatLabel", "infoWhatText", "infoApproxLabel", "infoApproxText", "infoHowLabel", "infoHowText"]
-      },
-      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
-      "infoWhatText": {
-        "type": "Text",
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/Journal/"
+            }
+          }
+        },
         "props": {
-          "text": "Totals every active employee's leave balances — Annual, Personal/Sick, RDO, or any other type configured in Xero — into one target dollar figure, so the ledger's provision account can be adjusted to match payroll's actual liability.",
-          "size": "sm"
-        }
-      },
-      "infoApproxLabel": { "type": "Caption", "props": { "text": "This is an approximation", "tone": "muted", "weight": "semibold" } },
-      "infoApproxText": {
-        "type": "Text",
-        "props": {
-          "text": "Xero never returns a dollar value for leave balances, only hours. This tile approximates each employee's rate from their most recent payslip — the same shortcut a bookkeeper commonly takes, not an actuarially precise calculation. Employees with no recent payslip to source a rate from are excluded from the target and flagged above.",
-          "size": "sm"
-        }
-      },
-      "infoHowLabel": { "type": "Caption", "props": { "text": "How it works", "tone": "muted", "weight": "semibold" } },
-      "infoHowText": {
-        "type": "Text",
-        "props": {
-          "text": "Pick the provision (liability) account and the expense account, then the suggested journal amount is the difference between the payroll target and what's already in the ledger. \"Draft Journal\" creates a real DRAFT manual journal in Xero — nothing is authorised or posted automatically.",
-          "size": "sm"
-        }
+          "label": "View Journals",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "xero",
+    "accounting",
+    "payroll",
+    "leave",
+    "provision",
+    "rdo",
+    "manual-journal"
+  ],
+  "title": "Provision Journal Drafts"
 }

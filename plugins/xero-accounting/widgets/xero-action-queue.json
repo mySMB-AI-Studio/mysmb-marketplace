@@ -1,17 +1,19 @@
 {
-  "id": "xero-action-queue",
-  "title": "Action Queue",
-  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay, unreconciled transactions and expense claims awaiting approval, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once), split between accounts with something reconciled in the last 90 days and accounts with nothing reconciled lately (usually no bank feed). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
   "category": "finance",
-  "tags": [
-    "xero",
-    "invoices",
-    "bills",
-    "reconciliation",
-    "expenses",
-    "finance",
-    "action"
+  "connectorsUsed": [
+    "xero-accounting"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-accounting",
+    "params": {
+      "order": "DueDate ASC",
+      "statuses": "AUTHORISED"
+    },
+    "tool": "list_invoices"
+  },
+  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay, unreconciled transactions and expense claims awaiting approval, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once), split between accounts with something reconciled in the last 90 days and accounts with nothing reconciled lately (usually no bank feed). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
+  "id": "xero-action-queue",
   "keywords": [
     "action",
     "queue",
@@ -24,40 +26,163 @@
     "attention",
     "outstanding"
   ],
-  "connectorsUsed": [
-    "xero-accounting"
-  ],
+  "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 3,
-      "rowSpan": 5
+    "max": {
+      "colSpan": 6,
+      "rowSpan": 8
     },
     "min": {
       "colSpan": 3,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 6,
-      "rowSpan": 8
-    }
-  },
-  "dataProvider": {
-    "mcp": "xero-accounting",
-    "tool": "list_invoices",
-    "params": {
-      "statuses": "AUTHORISED",
-      "order": "DueDate ASC"
+    "preferred": {
+      "colSpan": 3,
+      "rowSpan": 5
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "billBadge": {
+        "props": {
+          "text": {
+            "$state": "/ui/aq/rows/bill/pill"
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/bill/pillTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/ui/aq/rows/bill/pill"
+        }
+      },
+      "billChevron": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "billCount": {
+        "props": {
+          "size": "lg",
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/bill/count"
+            }
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/bill/countTone"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "billIcon": {
+        "props": {
+          "name": "CreditCard",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "billLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Bills to Pay",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "billLabels": {
+        "children": [
+          "billLabel",
+          "billSub"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "billRight": {
+        "children": [
+          "billCount",
+          "billBadge"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "billRow": {
+        "children": [
+          "billIcon",
+          "billLabels",
+          "billRight",
+          "billChevron"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$cond": {
+                  "$state": "/ui/aq/rows/bill/url"
+                },
+                "$else": "https://go.xero.com/AccountsPayable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED",
+                "$then": {
+                  "$state": "/ui/aq/rows/bill/url"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "billSub": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/bill/sub"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "rows",
+          "footer"
+        ],
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
         "children": [
           "header",
           "body"
         ],
+        "type": "Card",
         "watch": {
           "/xero-accounting/list_invoices": {
             "action": "xero-accounting.get_xero_unreconciled_by_account",
@@ -65,27 +190,189 @@
           }
         }
       },
-      "header": {
-        "type": "Header",
-        "children": [
-          "headStack"
-        ],
-        "watch": {
-          "/xero-accounting/list_invoices": {
-            "action": "xero-accounting.get_organisation",
-            "params": {}
-          }
+      "expBadge": {
+        "props": {
+          "text": {
+            "$state": "/ui/aq/rows/exp/pill"
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/exp/pillTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/ui/aq/rows/exp/pill"
         }
       },
-      "headStack": {
-        "type": "Stack",
+      "expChevron": {
         "props": {
+          "name": "ChevronRight",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "expCount": {
+        "props": {
+          "size": "lg",
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/exp/count"
+            }
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/exp/countTone"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "expIcon": {
+        "props": {
+          "name": "Briefcase",
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "expLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Expense Claims",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "expLabels": {
+        "children": [
+          "expLabel",
+          "expSub"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "expRight": {
+        "children": [
+          "expCount",
+          "expBadge"
+        ],
+        "props": {
+          "align": "end",
           "gap": "xs"
         },
+        "type": "Stack"
+      },
+      "expRow": {
+        "children": [
+          "expIcon",
+          "expLabels",
+          "expRight",
+          "expChevron"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$cond": {
+                  "$state": "/ui/aq/rows/exp/url"
+                },
+                "$else": "https://go.xero.com/ExpenseClaims/?status=SUBMITTED",
+                "$then": {
+                  "$state": "/ui/aq/rows/exp/url"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "expSub": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/exp/sub"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "footer": {
+        "children": [
+          "footerNote",
+          "footerBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_invoices",
+          "not": true
+        }
+      },
+      "footerBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$cond": {
+                  "$state": "/ui/aq/homeUrl"
+                },
+                "$else": "https://go.xero.com/",
+                "$then": {
+                  "$state": "/ui/aq/homeUrl"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "footerNote": {
+        "props": {
+          "text": "Counts update live from Xero"
+        },
+        "type": "Caption"
+      },
+      "headStack": {
         "children": [
           "title",
           "headSub"
         ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
         "watch": {
           "/xero-accounting/list_invoices": {
             "action": "xero-accounting.list_expense_claims",
@@ -95,100 +382,41 @@
           }
         }
       },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Action Queue",
-          "level": "h1"
-        }
-      },
       "headSub": {
-        "type": "Caption",
         "props": {
           "text": {
             "$cond": {
               "$state": "/ui/aq/ready"
             },
+            "$else": "Waiting for Xero…",
             "$then": {
               "$state": "/ui/aq/headline"
-            },
-            "$else": "Waiting for Xero…"
+            }
           }
         },
+        "type": "Caption",
         "watch": {
-          "/xero-accounting/list_invoices": {
+          "/_errors/xero-accounting.get_xero_unreconciled_by_account": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
+                  "expenseClaims": {
+                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
+                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-accounting/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
                     "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
                     "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  }
-                }
-              }
-            }
-          },
-          "/xero-accounting/get_xero_unreconciled_by_account": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
-                  },
-                  "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  }
-                }
-              }
-            }
-          },
-          "/xero-accounting/list_expense_claims": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
-                  },
-                  "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
                   }
                 }
               }
@@ -201,46 +429,98 @@
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
+                  "expenseClaims": {
+                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
+                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-accounting/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
                     "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
                     "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  },
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
                   }
                 }
               }
             }
           },
-          "/_errors/xero-accounting.get_xero_unreconciled_by_account": {
+          "/xero-accounting/get_xero_unreconciled_by_account": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
+                  "expenseClaims": {
+                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
+                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-accounting/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
                     "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
                     "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  },
+                  }
+                }
+              }
+            }
+          },
+          "/xero-accounting/list_expense_claims": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/aq",
+              "value": {
+                "$computed": "xero-accounting_action_queue_view",
+                "args": {
                   "expenseClaims": {
                     "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
                   },
+                  "invoices": {
+                    "$state": "/xero-accounting/list_invoices/Invoices"
+                  },
                   "organisation": {
                     "$state": "/xero-accounting/get_organisation/Organisations/0"
+                  },
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                  },
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-accounting/list_invoices": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/aq",
+              "value": {
+                "$computed": "xero-accounting_action_queue_view",
+                "args": {
+                  "expenseClaims": {
+                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
+                  },
+                  "invoices": {
+                    "$state": "/xero-accounting/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-accounting/get_organisation/Organisations/0"
+                  },
+                  "unreconciled": {
+                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                  },
+                  "unreconciledError": {
+                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
                   }
                 }
               }
@@ -248,48 +528,99 @@
           }
         }
       },
-      "body": {
-        "type": "Body",
+      "header": {
         "children": [
-          "loading",
-          "rows",
-          "footer"
-        ]
-      },
-      "loading": {
-        "type": "Skeleton",
-        "props": {
-          "height": "12rem",
-          "rounded": "md"
-        },
-        "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices"
-        }
-      },
-      "rows": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "invRow",
-          "billRow",
-          "recRow",
-          "expRow"
+          "headStack"
         ],
-        "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices",
-          "not": true
+        "type": "Header",
+        "watch": {
+          "/xero-accounting/list_invoices": {
+            "action": "xero-accounting.get_organisation",
+            "params": {}
+          }
         }
+      },
+      "invBadge": {
+        "props": {
+          "text": {
+            "$state": "/ui/aq/rows/inv/pill"
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/inv/pillTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/ui/aq/rows/inv/pill"
+        }
+      },
+      "invChevron": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "invCount": {
+        "props": {
+          "size": "lg",
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/inv/count"
+            }
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/inv/countTone"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "invIcon": {
+        "props": {
+          "name": "FileText",
+          "size": "sm",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "invLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Invoices to Collect",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "invLabels": {
+        "children": [
+          "invLabel",
+          "invSub"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "invRight": {
+        "children": [
+          "invCount",
+          "invBadge"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "xs"
+        },
+        "type": "Stack"
       },
       "invRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "invIcon",
           "invLabels",
@@ -300,248 +631,171 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$cond": {
                   "$state": "/ui/aq/rows/inv/url"
                 },
+                "$else": "https://go.xero.com/AccountsReceivable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED",
                 "$then": {
                   "$state": "/ui/aq/rows/inv/url"
-                },
-                "$else": "https://go.xero.com/AccountsReceivable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED"
-              },
-              "target": "_blank"
+                }
+              }
             }
           }
-        }
-      },
-      "invIcon": {
-        "type": "Icon",
+        },
         "props": {
-          "name": "FileText",
-          "tone": "destructive",
-          "size": "sm"
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "invSub": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/inv/sub"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "loading": {
+        "props": {
+          "height": "12rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_invoices"
         }
       },
-      "invLabels": {
-        "type": "Stack",
+      "recBadge": {
+        "props": {
+          "text": {
+            "$state": "/ui/aq/rows/rec/pill"
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/rec/pillTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/ui/aq/rows/rec/pill"
+        }
+      },
+      "recChevron": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "recCount": {
+        "props": {
+          "size": "lg",
+          "text": {
+            "$cond": {
+              "$state": "/ui/aq/ready"
+            },
+            "$else": "—",
+            "$then": {
+              "$state": "/ui/aq/rows/rec/count"
+            }
+          },
+          "tone": {
+            "$state": "/ui/aq/rows/rec/countTone"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "recIcon": {
+        "props": {
+          "name": "Landmark",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "recLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Unreconciled in Xero",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "recLabels": {
+        "children": [
+          "recLabel",
+          "recSub",
+          "recNote",
+          "recOpen"
+        ],
         "props": {
           "gap": "xs",
           "grow": true
         },
-        "children": [
-          "invLabel",
-          "invSub"
-        ]
+        "type": "Stack"
       },
-      "invLabel": {
-        "type": "Text",
+      "recNote": {
         "props": {
-          "text": "Invoices to Collect",
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "invSub": {
+          "text": {
+            "$state": "/ui/aq/recNote"
+          }
+        },
         "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/inv/sub"
-            },
-            "$else": "—"
-          }
-        }
-      },
-      "invRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
-        },
-        "children": [
-          "invCount",
-          "invBadge"
-        ]
-      },
-      "invCount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/inv/count"
-            },
-            "$else": "—"
-          },
-          "size": "lg",
-          "weight": "medium",
-          "tone": {
-            "$state": "/ui/aq/rows/inv/countTone"
-          }
-        }
-      },
-      "invBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$state": "/ui/aq/rows/inv/pill"
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/inv/pillTone"
-          },
-          "variant": "soft"
-        },
         "visible": {
-          "$state": "/ui/aq/rows/inv/pill"
+          "$state": "/ui/aq/ready"
         }
       },
-      "invChevron": {
-        "type": "Icon",
-        "props": {
-          "name": "ChevronRight",
-          "tone": "muted",
-          "size": "xs"
-        }
-      },
-      "billRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
-        "children": [
-          "billIcon",
-          "billLabels",
-          "billRight",
-          "billChevron"
-        ],
+      "recOpen": {
         "on": {
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$cond": {
-                  "$state": "/ui/aq/rows/bill/url"
+                  "$state": "/ui/aq/rows/rec/url"
                 },
+                "$else": "https://go.xero.com/Bank/BankAccounts.aspx",
                 "$then": {
-                  "$state": "/ui/aq/rows/bill/url"
-                },
-                "$else": "https://go.xero.com/AccountsPayable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED"
-              },
-              "target": "_blank"
+                  "$state": "/ui/aq/rows/rec/url"
+                }
+              }
             }
           }
-        }
-      },
-      "billIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "CreditCard",
-          "tone": "warning",
-          "size": "sm"
-        }
-      },
-      "billLabels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
-        "children": [
-          "billLabel",
-          "billSub"
-        ]
-      },
-      "billLabel": {
-        "type": "Text",
         "props": {
-          "text": "Bills to Pay",
+          "label": "Open in Xero",
+          "leadingIcon": "ExternalLink",
           "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "billSub": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/bill/sub"
-            },
-            "$else": "—"
-          }
-        }
-      },
-      "billRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
+          "variant": "ghost"
         },
+        "type": "Button"
+      },
+      "recRight": {
         "children": [
-          "billCount",
-          "billBadge"
-        ]
-      },
-      "billCount": {
-        "type": "Text",
+          "recCount",
+          "recBadge"
+        ],
         "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/bill/count"
-            },
-            "$else": "—"
-          },
-          "size": "lg",
-          "weight": "medium",
-          "tone": {
-            "$state": "/ui/aq/rows/bill/countTone"
-          }
-        }
-      },
-      "billBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$state": "/ui/aq/rows/bill/pill"
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/bill/pillTone"
-          },
-          "variant": "soft"
+          "align": "end",
+          "gap": "xs"
         },
-        "visible": {
-          "$state": "/ui/aq/rows/bill/pill"
-        }
-      },
-      "billChevron": {
-        "type": "Icon",
-        "props": {
-          "name": "ChevronRight",
-          "tone": "muted",
-          "size": "xs"
-        }
+        "type": "Stack"
       },
       "recRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "recIcon",
           "recLabels",
@@ -552,327 +806,75 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$cond": {
                   "$state": "/ui/aq/rows/rec/url"
                 },
+                "$else": "https://go.xero.com/Bank/BankAccounts.aspx",
                 "$then": {
                   "$state": "/ui/aq/rows/rec/url"
-                },
-                "$else": "https://go.xero.com/Bank/BankAccounts.aspx"
-              },
-              "target": "_blank"
+                }
+              }
             }
           }
-        }
-      },
-      "recIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Landmark",
-          "tone": "warning",
-          "size": "sm"
-        }
-      },
-      "recLabels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
-        "children": [
-          "recLabel",
-          "recSub",
-          "recNote",
-          "recOpen"
-        ]
-      },
-      "recLabel": {
-        "type": "Text",
         "props": {
-          "text": "Unreconciled in Xero",
-          "size": "sm",
-          "weight": "medium"
-        }
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
       },
       "recSub": {
-        "type": "Caption",
         "props": {
           "text": {
             "$cond": {
               "$state": "/ui/aq/ready"
             },
+            "$else": "—",
             "$then": {
               "$state": "/ui/aq/rows/rec/sub"
-            },
-            "$else": "—"
-          }
-        }
-      },
-      "recNote": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/ui/aq/recNote"
-          }
-        },
-        "visible": {
-          "$state": "/ui/aq/ready"
-        }
-      },
-      "recOpen": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Xero",
-          "variant": "ghost",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$cond": {
-                  "$state": "/ui/aq/rows/rec/url"
-                },
-                "$then": {
-                  "$state": "/ui/aq/rows/rec/url"
-                },
-                "$else": "https://go.xero.com/Bank/BankAccounts.aspx"
-              },
-              "target": "_blank"
             }
           }
-        }
-      },
-      "recRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
         },
+        "type": "Caption"
+      },
+      "rows": {
         "children": [
-          "recCount",
-          "recBadge"
-        ]
-      },
-      "recCount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/rec/count"
-            },
-            "$else": "—"
-          },
-          "size": "lg",
-          "weight": "medium",
-          "tone": {
-            "$state": "/ui/aq/rows/rec/countTone"
-          }
-        }
-      },
-      "recBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$state": "/ui/aq/rows/rec/pill"
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/rec/pillTone"
-          },
-          "variant": "soft"
-        },
-        "visible": {
-          "$state": "/ui/aq/rows/rec/pill"
-        }
-      },
-      "recChevron": {
-        "type": "Icon",
-        "props": {
-          "name": "ChevronRight",
-          "tone": "muted",
-          "size": "xs"
-        }
-      },
-      "expRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
-        "children": [
-          "expIcon",
-          "expLabels",
-          "expRight",
-          "expChevron"
+          "invRow",
+          "billRow",
+          "recRow",
+          "expRow"
         ],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$cond": {
-                  "$state": "/ui/aq/rows/exp/url"
-                },
-                "$then": {
-                  "$state": "/ui/aq/rows/exp/url"
-                },
-                "$else": "https://go.xero.com/ExpenseClaims/?status=SUBMITTED"
-              },
-              "target": "_blank"
-            }
-          }
-        }
-      },
-      "expIcon": {
-        "type": "Icon",
         "props": {
-          "name": "Briefcase",
-          "tone": "success",
-          "size": "sm"
-        }
-      },
-      "expLabels": {
+          "gap": "sm"
+        },
         "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
-        },
-        "children": [
-          "expLabel",
-          "expSub"
-        ]
-      },
-      "expLabel": {
-        "type": "Text",
-        "props": {
-          "text": "Expense Claims",
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "expSub": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/exp/sub"
-            },
-            "$else": "—"
-          }
-        }
-      },
-      "expRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
-        },
-        "children": [
-          "expCount",
-          "expBadge"
-        ]
-      },
-      "expCount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$then": {
-              "$state": "/ui/aq/rows/exp/count"
-            },
-            "$else": "—"
-          },
-          "size": "lg",
-          "weight": "medium",
-          "tone": {
-            "$state": "/ui/aq/rows/exp/countTone"
-          }
-        }
-      },
-      "expBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$state": "/ui/aq/rows/exp/pill"
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/exp/pillTone"
-          },
-          "variant": "soft"
-        },
-        "visible": {
-          "$state": "/ui/aq/rows/exp/pill"
-        }
-      },
-      "expChevron": {
-        "type": "Icon",
-        "props": {
-          "name": "ChevronRight",
-          "tone": "muted",
-          "size": "xs"
-        }
-      },
-      "footer": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "footerNote",
-          "footerBtn"
-        ],
         "visible": {
           "$state": "/_loading/xero-accounting.list_invoices",
           "not": true
         }
       },
-      "footerNote": {
-        "type": "Caption",
+      "title": {
         "props": {
-          "text": "Counts update live from Xero"
-        }
-      },
-      "footerBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Xero",
-          "variant": "ghost",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
+          "level": "h1",
+          "text": "Action Queue"
         },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$cond": {
-                  "$state": "/ui/aq/homeUrl"
-                },
-                "$then": {
-                  "$state": "/ui/aq/homeUrl"
-                },
-                "$else": "https://go.xero.com/"
-              },
-              "target": "_blank"
-            }
-          }
-        }
+        "type": "Heading"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "xero",
+    "invoices",
+    "bills",
+    "reconciliation",
+    "expenses",
+    "finance",
+    "action"
+  ],
+  "title": "Action Queue"
 }

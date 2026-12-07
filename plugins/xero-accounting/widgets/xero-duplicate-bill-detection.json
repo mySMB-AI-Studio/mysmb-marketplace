@@ -1,64 +1,64 @@
 {
-  "id": "xero-duplicate-bill-detection",
-  "title": "Xero — Duplicate Bill Detection",
-  "description": "Flags Xero ACCPAY bills that look like accidental double-entries: same real vendor + same amount, dated within a few days of each other. Live-wired to the Xero API connector (xero-api): list_invoices fires on mount, fans out to list_contacts, and analyze_bill_duplicates filters to ACCPAY bills in a rolling 30-day window and tiers matches Exact (same day) vs Near (1-6 days apart). Vendor identity is resolved via each contact's email (falling back to phone, then raw name) rather than the bill's embedded contact name alone — confirmed against real data that one vendor can have two separate Xero contact records under slightly different legal names sharing the same email/phone, which name-only grouping would silently split into two groups and undercount. Same-vendor/amount pairs spanning 7+ days are treated as normal recurring charges and not flagged.",
   "category": "finance",
-  "tags": ["xero", "bills", "duplicates", "accpay", "data-quality"],
-  "keywords": ["duplicate", "bill", "accpay", "double entry", "exact match", "near match", "xero"],
-  "connectorsUsed": ["xero-api"],
+  "connectorsUsed": [
+    "xero-api"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-api",
+    "params": {
+      "order": "Date DESC",
+      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+    },
+    "tool": "list_invoices"
+  },
+  "description": "Flags Xero ACCPAY bills that look like accidental double-entries: same real vendor + same amount, dated within a few days of each other. Live-wired to the Xero API connector (xero-api): list_invoices fires on mount, fans out to list_contacts, and analyze_bill_duplicates filters to ACCPAY bills in a rolling 30-day window and tiers matches Exact (same day) vs Near (1-6 days apart). Vendor identity is resolved via each contact's email (falling back to phone, then raw name) rather than the bill's embedded contact name alone — confirmed against real data that one vendor can have two separate Xero contact records under slightly different legal names sharing the same email/phone, which name-only grouping would silently split into two groups and undercount. Same-vendor/amount pairs spanning 7+ days are treated as normal recurring charges and not flagged.",
+  "id": "xero-duplicate-bill-detection",
+  "keywords": [
+    "duplicate",
+    "bill",
+    "accpay",
+    "double entry",
+    "exact match",
+    "near match",
+    "xero"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 7 },
-    "min":       { "colSpan": 5, "rowSpan": 6 },
-    "max":       { "colSpan": 10, "rowSpan": 10 }
-  },
-  "dataProvider": {
-    "mcp": "xero-api",
-    "tool": "list_invoices",
-    "params": { "order": "Date DESC", "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
+      "body": {
+        "children": [
+          "loading",
+          "content"
+        ],
+        "props": {
+          "padding": "md"
+        },
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
+        "children": [
+          "headerRow",
+          "div0",
+          "body"
+        ],
         "props": {},
-        "children": ["headerRow", "div0", "body"],
+        "type": "Card",
         "watch": {
-          "/xero-api/list_invoices/Invoices": [
-            { "action": "xero-api.list_contacts", "params": { "order": "Name ASC", "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" } },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/billDup",
-                "value": {
-                  "$computed": "xero-accounting_analyze_bill_duplicates",
-                  "args": {
-                    "invoices": { "$state": "/xero-api/list_invoices/Invoices" },
-                    "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
-                    "organisation": { "$state": "/xero-api/get_organisation" },
-                    "expandedGroupId": { "$state": "/ui/billDup/expandedGroupId" }
-                  }
-                }
-              }
-            }
-          ],
-          "/xero-api/list_contacts/Contacts": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/billDup",
-              "value": {
-                "$computed": "xero-accounting_analyze_bill_duplicates",
-                "args": {
-                  "invoices": { "$state": "/xero-api/list_invoices/Invoices" },
-                  "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "expandedGroupId": { "$state": "/ui/billDup/expandedGroupId" }
-                }
-              }
-            }
-          },
           "/xero-api/get_organisation": {
             "action": "setState",
             "params": {
@@ -66,106 +66,202 @@
               "value": {
                 "$computed": "xero-accounting_analyze_bill_duplicates",
                 "args": {
-                  "invoices": { "$state": "/xero-api/list_invoices/Invoices" },
-                  "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "expandedGroupId": { "$state": "/ui/billDup/expandedGroupId" }
+                  "contacts": {
+                    "$state": "/xero-api/list_contacts/Contacts"
+                  },
+                  "expandedGroupId": {
+                    "$state": "/ui/billDup/expandedGroupId"
+                  },
+                  "invoices": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  }
                 }
               }
+            }
+          },
+          "/xero-api/list_contacts/Contacts": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/billDup",
+              "value": {
+                "$computed": "xero-accounting_analyze_bill_duplicates",
+                "args": {
+                  "contacts": {
+                    "$state": "/xero-api/list_contacts/Contacts"
+                  },
+                  "expandedGroupId": {
+                    "$state": "/ui/billDup/expandedGroupId"
+                  },
+                  "invoices": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-api/list_invoices/Invoices": [
+            {
+              "action": "xero-api.list_contacts",
+              "params": {
+                "order": "Name ASC",
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/billDup",
+                "value": {
+                  "$computed": "xero-accounting_analyze_bill_duplicates",
+                  "args": {
+                    "contacts": {
+                      "$state": "/xero-api/list_contacts/Contacts"
+                    },
+                    "expandedGroupId": {
+                      "$state": "/ui/billDup/expandedGroupId"
+                    },
+                    "invoices": {
+                      "$state": "/xero-api/list_invoices/Invoices"
+                    },
+                    "organisation": {
+                      "$state": "/xero-api/get_organisation"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "clearBox": {
+        "children": [
+          "clearStack"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "clearLabel": {
+        "props": {
+          "text": "CLEAR",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "clearStack": {
+        "children": [
+          "clearValue",
+          "clearLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "clearValue": {
+        "props": {
+          "tone": "muted",
+          "value": {
+            "$state": "/ui/billDup/clearCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "content": {
+        "children": [
+          "heroRow",
+          "div1",
+          "dupSection",
+          "emptyMsg",
+          "div2",
+          "footerRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-api.list_invoices",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_invoices/Invoices"
+            },
+            {
+              "$state": "/xero-api/list_contacts/Contacts"
+            }
+          ]
+        }
+      },
+      "div0": {
+        "props": {},
+        "type": "Divider",
+        "watch": {
+          "/xero-api/list_invoices/Invoices": {
+            "action": "xero-api.get_organisation",
+            "params": {
+              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
             }
           }
         }
       },
-
-      "headerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["titleGroup"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "Copy", "tone": "accent", "size": "lg" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "subtitle"] },
-      "title": { "type": "Heading", "props": { "text": "Duplicate Bill Detection", "level": "h2" } },
-      "subtitle": { "type": "Eyebrow", "props": { "text": "Xero" } },
-
-      "div0": {
-        "type": "Divider",
+      "div1": {
         "props": {},
-        "watch": {
-          "/xero-api/list_invoices/Invoices": {
-            "action": "xero-api.get_organisation",
-            "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+        "type": "Divider"
+      },
+      "div2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "dupBills": {
+        "props": {
+          "preserveLines": true,
+          "size": "xs",
+          "text": {
+            "$item": "billsSummary"
+          },
+          "tone": "muted"
+        },
+        "type": "Text",
+        "visible": {
+          "$item": "expanded"
+        }
+      },
+      "dupBottom": {
+        "props": {
+          "size": "xs",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "d": {
+                "$item": "detail"
+              },
+              "pattern": "{t} · {d}",
+              "t": {
+                "$item": "tierLabel"
+              }
+            }
+          },
+          "tone": {
+            "$item": "tierTone"
           }
-        }
+        },
+        "type": "Text"
       },
-
-      "body": { "type": "Body", "props": { "padding": "md" }, "children": ["loading", "content"] },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3"],
-        "visible": {
-          "$or": [
-            { "$state": "/_loading/xero-api.list_invoices" },
-            { "$state": "/xero-api/list_invoices/Invoices", "not": true },
-            { "$state": "/xero-api/list_contacts/Contacts", "not": true }
-          ]
-        }
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-
-      "content": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["heroRow", "div1", "dupSection", "emptyMsg", "div2", "footerRow"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-api.list_invoices", "not": true },
-            { "$state": "/xero-api/list_invoices/Invoices" },
-            { "$state": "/xero-api/list_contacts/Contacts" }
-          ]
-        }
-      },
-
-      "heroRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["heroLeft", "statGrid"] },
-      "heroLeft": { "type": "Stack", "props": { "gap": "xs" }, "children": ["heroValue", "heroLabel"] },
-      "heroValue": { "type": "Stat", "props": { "value": { "$state": "/ui/billDup/groupCount" }, "tone": "accent" } },
-      "heroLabel": { "type": "Text", "props": { "text": "possible duplicates, last 30 days", "size": "sm", "tone": "muted" } },
-
-      "statGrid": { "type": "Row", "props": { "gap": "sm" }, "children": ["exactBox", "nearBox", "clearBox"] },
-      "exactBox": { "type": "Section", "props": { "variant": "muted" }, "children": ["exactStack"] },
-      "exactStack": { "type": "Stack", "props": { "gap": "none", "align": "center" }, "children": ["exactValue", "exactLabel"] },
-      "exactValue": { "type": "Stat", "props": { "value": { "$state": "/ui/billDup/exactCount" }, "tone": "destructive" } },
-      "exactLabel": { "type": "Caption", "props": { "text": "EXACT", "tone": "destructive" } },
-
-      "nearBox": { "type": "Section", "props": { "variant": "muted" }, "children": ["nearStack"] },
-      "nearStack": { "type": "Stack", "props": { "gap": "none", "align": "center" }, "children": ["nearValue", "nearLabel"] },
-      "nearValue": { "type": "Stat", "props": { "value": { "$state": "/ui/billDup/nearCount" }, "tone": "warning" } },
-      "nearLabel": { "type": "Caption", "props": { "text": "NEAR", "tone": "warning" } },
-
-      "clearBox": { "type": "Section", "props": { "variant": "muted" }, "children": ["clearStack"] },
-      "clearStack": { "type": "Stack", "props": { "gap": "none", "align": "center" }, "children": ["clearValue", "clearLabel"] },
-      "clearValue": { "type": "Stat", "props": { "value": { "$state": "/ui/billDup/clearCount" }, "tone": "muted" } },
-      "clearLabel": { "type": "Caption", "props": { "text": "CLEAR", "tone": "muted" } },
-
-      "div1": { "type": "Divider", "props": {} },
-
-      "dupSection": {
-        "type": "Section",
-        "props": { "variant": "bordered" },
-        "children": ["dupList"],
-        "visible": { "$state": "/ui/billDup/groupCount" }
-      },
-      "dupList": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["dupRow"],
-        "repeat": { "statePath": "/ui/billDup/detailRows", "key": "groupId" }
-      },
-      "dupRow": { "type": "Stack", "props": { "gap": "xs" }, "children": ["dupClickable", "dupBills", "dupDivider"] },
       "dupClickable": {
-        "type": "Row",
-        "props": { "clickable": true },
-        "children": ["dupTextStack"],
+        "children": [
+          "dupTextStack"
+        ],
         "on": {
           "click": {
             "action": "setState",
@@ -174,73 +270,415 @@
               "value": {
                 "$computed": "xero-accounting_analyze_bill_duplicates",
                 "args": {
-                  "invoices": { "$state": "/xero-api/list_invoices/Invoices" },
-                  "contacts": { "$state": "/xero-api/list_contacts/Contacts" },
-                  "organisation": { "$state": "/xero-api/get_organisation" },
-                  "expandedGroupId": { "$state": "/ui/billDup/expandedGroupId" },
-                  "clickedGroupId": { "$item": "groupId" }
+                  "clickedGroupId": {
+                    "$item": "groupId"
+                  },
+                  "contacts": {
+                    "$state": "/xero-api/list_contacts/Contacts"
+                  },
+                  "expandedGroupId": {
+                    "$state": "/ui/billDup/expandedGroupId"
+                  },
+                  "invoices": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  }
                 }
               }
             }
           }
+        },
+        "props": {
+          "clickable": true
+        },
+        "type": "Row"
+      },
+      "dupDivider": {
+        "props": {},
+        "type": "Divider",
+        "visible": {
+          "$item": "isLast",
+          "not": true
         }
       },
-      "dupTextStack": { "type": "Stack", "props": { "gap": "xs" }, "children": ["dupTop", "dupBottom"] },
+      "dupList": {
+        "children": [
+          "dupRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "groupId",
+          "statePath": "/ui/billDup/detailRows"
+        },
+        "type": "Stack"
+      },
+      "dupRow": {
+        "children": [
+          "dupClickable",
+          "dupBills",
+          "dupDivider"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "dupSection": {
+        "children": [
+          "dupList"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section",
+        "visible": {
+          "$state": "/ui/billDup/groupCount"
+        }
+      },
+      "dupTextStack": {
+        "children": [
+          "dupTop",
+          "dupBottom"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
       "dupTop": {
-        "type": "Text",
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "{c} · {a}", "c": { "$item": "contact" }, "a": { "$item": "amount" } } },
           "size": "sm",
-          "weight": "semibold",
-          "tone": "accent"
-        }
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "a": {
+                "$item": "amount"
+              },
+              "c": {
+                "$item": "contact"
+              },
+              "pattern": "{c} · {a}"
+            }
+          },
+          "tone": "accent",
+          "weight": "semibold"
+        },
+        "type": "Text"
       },
-      "dupBottom": {
-        "type": "Text",
-        "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "{t} · {d}", "t": { "$item": "tierLabel" }, "d": { "$item": "detail" } } },
-          "size": "xs",
-          "tone": { "$item": "tierTone" }
-        }
-      },
-      "dupBills": {
-        "type": "Text",
-        "props": { "text": { "$item": "billsSummary" }, "size": "xs", "tone": "muted", "preserveLines": true },
-        "visible": { "$item": "expanded" }
-      },
-      "dupDivider": { "type": "Divider", "props": {}, "visible": { "$item": "isLast", "not": true } },
-
       "emptyMsg": {
-        "type": "Empty",
-        "props": { "message": "No possible duplicate bills found this period." },
-        "visible": { "$state": "/ui/billDup/groupCount", "not": true }
-      },
-
-      "div2": { "type": "Divider", "props": {} },
-
-      "footerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["syncedCaption", "reviewLink"] },
-      "syncedCaption": {
-        "type": "Caption",
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "Synced {t}", "t": { "$computed": "xero-accounting_time_ago", "args": { "value": { "$state": "/ui/billDup/scannedAt" } } } } },
-          "tone": "muted"
+          "message": "No possible duplicate bills found this period."
+        },
+        "type": "Empty",
+        "visible": {
+          "$state": "/ui/billDup/groupCount",
+          "not": true
         }
+      },
+      "exactBox": {
+        "children": [
+          "exactStack"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "exactLabel": {
+        "props": {
+          "text": "EXACT",
+          "tone": "destructive"
+        },
+        "type": "Caption"
+      },
+      "exactStack": {
+        "children": [
+          "exactValue",
+          "exactLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "exactValue": {
+        "props": {
+          "tone": "destructive",
+          "value": {
+            "$state": "/ui/billDup/exactCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "footerRow": {
+        "children": [
+          "syncedCaption",
+          "reviewLink"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headerRow": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "heroLabel": {
+        "props": {
+          "size": "sm",
+          "text": "possible duplicates, last 30 days",
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "heroLeft": {
+        "children": [
+          "heroValue",
+          "heroLabel"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "heroRow": {
+        "children": [
+          "heroLeft",
+          "statGrid"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "heroValue": {
+        "props": {
+          "tone": "accent",
+          "value": {
+            "$state": "/ui/billDup/groupCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$or": [
+            {
+              "$state": "/_loading/xero-api.list_invoices"
+            },
+            {
+              "$state": "/xero-api/list_invoices/Invoices",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_contacts/Contacts",
+              "not": true
+            }
+          ]
+        }
+      },
+      "nearBox": {
+        "children": [
+          "nearStack"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "nearLabel": {
+        "props": {
+          "text": "NEAR",
+          "tone": "warning"
+        },
+        "type": "Caption"
+      },
+      "nearStack": {
+        "children": [
+          "nearValue",
+          "nearLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "nearValue": {
+        "props": {
+          "tone": "warning",
+          "value": {
+            "$state": "/ui/billDup/nearCount"
+          }
+        },
+        "type": "Stat"
+      },
+      "reviewIcon": {
+        "props": {
+          "name": "ArrowUpRight",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "reviewLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Review in Xero",
+          "tone": "accent",
+          "weight": "medium"
+        },
+        "type": "Text"
       },
       "reviewLink": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "clickable": true },
-        "children": ["reviewLabel", "reviewIcon"],
+        "children": [
+          "reviewLabel",
+          "reviewIcon"
+        ],
         "on": {
           "click": {
             "action": "open_url",
-            "params": { "url": { "$state": "/ui/billDup/reviewUrl" }, "target": "_blank" }
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/ui/billDup/reviewUrl"
+              }
+            }
           }
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs"
+        },
+        "type": "Row"
       },
-      "reviewLabel": { "type": "Text", "props": { "text": "Review in Xero", "size": "sm", "tone": "accent", "weight": "medium" } },
-      "reviewIcon": { "type": "Icon", "props": { "name": "ArrowUpRight", "tone": "accent", "size": "sm" } }
-
-    }
+      "sk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statGrid": {
+        "children": [
+          "exactBox",
+          "nearBox",
+          "clearBox"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "subtitle": {
+        "props": {
+          "text": "Xero"
+        },
+        "type": "Eyebrow"
+      },
+      "syncedCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "Synced {t}",
+              "t": {
+                "$computed": "xero-accounting_time_ago",
+                "args": {
+                  "value": {
+                    "$state": "/ui/billDup/scannedAt"
+                  }
+                }
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Duplicate Bill Detection"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Copy",
+          "size": "lg",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
   },
-  "status": "draft"
+  "tags": [
+    "xero",
+    "bills",
+    "duplicates",
+    "accpay",
+    "data-quality"
+  ],
+  "title": "Xero — Duplicate Bill Detection"
 }
