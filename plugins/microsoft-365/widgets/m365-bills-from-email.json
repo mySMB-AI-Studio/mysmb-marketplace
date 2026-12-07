@@ -1,16 +1,16 @@
 {
-  "id": "m365-bills-from-email",
-  "title": "Bills from Email",
-  "description": "Finds emails from the last 7 days that look like bills (subject contains invoice/bill, or a folder literally named Bills), reads PDF attachments and shows a best-effort extracted total. Flags portal-only bills (no attachment) and likely resends.",
   "category": "productivity",
-  "tags": [
-    "microsoft-365",
-    "outlook",
-    "mail",
-    "bills",
-    "invoices",
-    "accounts-payable"
+  "connectorsUsed": [
+    "m365-mail-read"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-mail-read",
+    "params": {},
+    "tool": "list_bill_emails"
+  },
+  "description": "Finds emails from the last 7 days that look like bills (subject contains invoice/bill, or a folder literally named Bills), reads PDF attachments and shows a best-effort extracted total. Flags portal-only bills (no attachment) and likely resends.",
+  "id": "m365-bills-from-email",
   "keywords": [
     "outlook",
     "bills from email",
@@ -21,147 +21,120 @@
     "mailbox",
     "extraction"
   ],
-  "connectorsUsed": [
-    "m365-mail-read"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 9
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 6
     },
-    "max": {
-      "colSpan": 10,
-      "rowSpan": 14
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 9
     }
   },
-  "dataProvider": {
-    "kind": "tool",
-    "mcp": "m365-mail-read",
-    "tool": "list_bill_emails",
-    "params": {}
-  },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "props": {},
-        "children": [
-          "header",
-          "body"
-        ]
-      },
-      "header": {
-        "type": "Header",
-        "props": {},
-        "children": [
-          "titleGroup"
-        ]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Mail",
-          "tone": "accent",
-          "size": "lg"
-        }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
-        "children": [
-          "title",
-          "eyebrow"
-        ]
-      },
-      "eyebrow": {
-        "type": "Eyebrow",
-        "props": {
-          "text": "Mailbox · Inbox › Bills"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Bills from Email",
-          "level": "h2"
-        }
-      },
       "body": {
-        "type": "Body",
-        "props": {},
         "children": [
           "loading",
           "empty",
           "content"
-        ]
-      },
-      "loading": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3",
-          "sk4"
         ],
+        "props": {},
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "chip0": {
+        "props": {
+          "text": {
+            "$item": "attachments/0/name"
+          },
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
         "visible": {
-          "$state": "/_loading/m365-mail-read.list_bill_emails"
+          "$item": "attachments/0/name"
         }
       },
-      "sk1": {
-        "type": "Skeleton",
+      "chip1": {
         "props": {
-          "height": "3.5rem",
-          "rounded": "md"
+          "text": {
+            "$item": "attachments/1/name"
+          },
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "attachments/1/name"
         }
       },
-      "sk2": {
-        "type": "Skeleton",
+      "chip2": {
         "props": {
-          "height": "3rem",
-          "rounded": "md"
+          "text": {
+            "$item": "attachments/2/name"
+          },
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "attachments/2/name"
         }
       },
-      "sk3": {
-        "type": "Skeleton",
+      "chipPortal": {
         "props": {
-          "height": "3rem",
-          "rounded": "md"
+          "text": "Link to portal · no attachment",
+          "tone": "muted",
+          "variant": "outline"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "status",
+          "eq": "portal_only"
         }
       },
-      "sk4": {
-        "type": "Skeleton",
+      "content": {
+        "children": [
+          "stats",
+          "statsDivider",
+          "messageList",
+          "footerDivider",
+          "footerRow"
+        ],
         "props": {
-          "height": "3rem",
-          "rounded": "md"
+          "gap": "md"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-mail-read.list_bill_emails",
+              "not": true
+            },
+            {
+              "$state": "/m365-mail-read/list_bill_emails/summary/total"
+            }
+          ]
         }
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "No bill-like emails in the last 7 days."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -175,180 +148,215 @@
           ]
         }
       },
-      "content": {
-        "type": "Stack",
+      "eyebrow": {
         "props": {
-          "gap": "md"
+          "text": "Mailbox · Inbox › Bills"
         },
-        "children": [
-          "stats",
-          "statsDivider",
-          "messageList",
-          "footerDivider",
-          "footerRow"
-        ],
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/m365-mail-read.list_bill_emails",
-              "not": true
-            },
-            {
-              "$state": "/m365-mail-read/list_bill_emails/summary/total"
+        "type": "Eyebrow"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerLeft": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_bill_emails/ruleText"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "footerOpen": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://outlook.office.com/mail/inbox"
             }
-          ]
-        }
-      },
-      "stats": {
-        "type": "Grid",
-        "props": {
-          "cols": 3,
-          "gap": "sm"
-        },
-        "children": [
-          "statTotalCard",
-          "statAttachCard",
-          "statAttnCard"
-        ]
-      },
-      "statTotalCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "statTotal"
-        ]
-      },
-      "statTotal": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "valTotal",
-          "lblTotal"
-        ]
-      },
-      "valTotal": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$state": "/m365-mail-read/list_bill_emails/summary/total"
           }
-        }
-      },
-      "lblTotal": {
-        "type": "Caption",
-        "props": {
-          "text": "Bill emails · 7d",
-          "tone": "info"
-        }
-      },
-      "statAttachCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
         },
-        "children": [
-          "statAttach"
-        ]
-      },
-      "statAttach": {
-        "type": "Stack",
         "props": {
-          "gap": "xs"
+          "label": "Open in Outlook",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
         },
-        "children": [
-          "valAttach",
-          "lblAttach"
-        ]
+        "type": "Button"
       },
-      "valAttach": {
-        "type": "Stat",
+      "footerRow": {
+        "children": [
+          "footerLeft",
+          "footerOpen"
+        ],
         "props": {
-          "value": {
-            "$state": "/m365-mail-read/list_bill_emails/summary/attachmentsRead"
-          }
-        }
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
       },
       "lblAttach": {
-        "type": "Caption",
         "props": {
           "text": "Attachments read",
           "tone": "info"
-        }
-      },
-      "statAttnCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
         },
-        "children": [
-          "statAttn"
-        ]
-      },
-      "statAttn": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "valAttn",
-          "lblAttn"
-        ]
-      },
-      "valAttn": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$state": "/m365-mail-read/list_bill_emails/summary/needAttention"
-          }
-        }
+        "type": "Caption"
       },
       "lblAttn": {
-        "type": "Caption",
         "props": {
           "text": "Need attention",
           "tone": "warning"
-        }
+        },
+        "type": "Caption"
       },
-      "statsDivider": {
-        "type": "Divider",
-        "props": {}
+      "lblTotal": {
+        "props": {
+          "text": "Bill emails · 7d",
+          "tone": "info"
+        },
+        "type": "Caption"
       },
-      "messageList": {
-        "type": "Stack",
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
         "props": {
           "gap": "sm"
         },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-mail-read.list_bill_emails"
+        }
+      },
+      "messageList": {
         "children": [
           "msgRow"
         ],
+        "props": {
+          "gap": "sm"
+        },
         "repeat": {
-          "statePath": "/m365-mail-read/list_bill_emails/messages",
-          "key": "id"
+          "key": "id",
+          "statePath": "/m365-mail-read/list_bill_emails/messages"
+        },
+        "type": "Stack"
+      },
+      "msgAmount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "format_currency",
+            "args": {
+              "value": {
+                "$item": "amount"
+              }
+            }
+          },
+          "weight": "medium"
+        },
+        "type": "Text",
+        "visible": {
+          "$item": "amount"
         }
       },
-      "msgRow": {
-        "type": "Stack",
+      "msgAmountWrap": {
+        "children": [
+          "msgAmount",
+          "msgNoAmount"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "msgAvatar": {
+        "props": {
+          "initials": {
+            "$item": "initials"
+          },
+          "size": "md",
+          "tone": {
+            "$item": "avatarTone"
+          }
+        },
+        "type": "Avatar"
+      },
+      "msgChipRow": {
+        "children": [
+          "chip0",
+          "chip1",
+          "chip2",
+          "chipPortal"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "msgDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "msgInfo": {
+        "children": [
+          "msgSender",
+          "msgSubject",
+          "msgChipRow"
+        ],
         "props": {
           "gap": "xs"
         },
+        "type": "Stack"
+      },
+      "msgNoAmount": {
+        "props": {
+          "size": "sm",
+          "text": "—",
+          "tone": "muted"
+        },
+        "type": "Text",
+        "visible": {
+          "$item": "amount",
+          "not": true
+        }
+      },
+      "msgRight": {
+        "children": [
+          "msgTime",
+          "msgAmountWrap",
+          "msgStatus"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "msgRow": {
         "children": [
           "msgRowContent",
           "msgDivider"
-        ]
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
       },
       "msgRowContent": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "template": "auto minmax(0,1fr) auto",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "msgAvatar",
           "msgInfo",
@@ -358,6 +366,7 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$computed": "identity",
                 "args": {
@@ -365,134 +374,53 @@
                     "$item": "webLink"
                   }
                 }
-              },
-              "target": "_blank"
+              }
             }
           }
-        }
-      },
-      "msgAvatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$item": "initials"
-          },
-          "tone": {
-            "$item": "avatarTone"
-          },
-          "size": "md"
-        }
-      },
-      "msgInfo": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
         },
-        "children": [
-          "msgSender",
-          "msgSubject",
-          "msgChipRow"
-        ]
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "template": "auto minmax(0,1fr) auto"
+        },
+        "type": "Row"
       },
       "msgSender": {
-        "type": "Text",
         "props": {
+          "size": "sm",
           "text": {
             "$item": "senderAddress"
           },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "msgStatus": {
+        "props": {
+          "text": {
+            "$item": "statusLabel"
+          },
+          "tone": {
+            "$item": "statusTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
       },
       "msgSubject": {
-        "type": "Caption",
         "props": {
           "text": {
             "$item": "subject"
           },
           "tone": "muted",
           "truncate": true
-        }
-      },
-      "msgChipRow": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
         },
-        "children": [
-          "chip0",
-          "chip1",
-          "chip2",
-          "chipPortal"
-        ]
-      },
-      "chip0": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$item": "attachments/0/name"
-          },
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "attachments/0/name"
-        }
-      },
-      "chip1": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$item": "attachments/1/name"
-          },
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "attachments/1/name"
-        }
-      },
-      "chip2": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$item": "attachments/2/name"
-          },
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "attachments/2/name"
-        }
-      },
-      "chipPortal": {
-        "type": "Badge",
-        "props": {
-          "text": "Link to portal · no attachment",
-          "tone": "muted",
-          "variant": "outline"
-        },
-        "visible": {
-          "$item": "status",
-          "eq": "portal_only"
-        }
-      },
-      "msgRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
-        },
-        "children": [
-          "msgTime",
-          "msgAmountWrap",
-          "msgStatus"
-        ]
+        "type": "Caption"
       },
       "msgTime": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "relative_time",
@@ -503,108 +431,180 @@
             }
           },
           "tone": "muted"
-        }
-      },
-      "msgAmountWrap": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "end"
         },
+        "type": "Caption"
+      },
+      "sk1": {
+        "props": {
+          "height": "3.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statAttach": {
         "children": [
-          "msgAmount",
-          "msgNoAmount"
-        ]
-      },
-      "msgAmount": {
-        "type": "Text",
+          "valAttach",
+          "lblAttach"
+        ],
         "props": {
-          "text": {
-            "$computed": "format_currency",
-            "args": {
-              "value": {
-                "$item": "amount"
-              }
-            }
-          },
-          "size": "sm",
-          "weight": "medium"
+          "gap": "xs"
         },
-        "visible": {
-          "$item": "amount"
-        }
+        "type": "Stack"
       },
-      "msgNoAmount": {
-        "type": "Text",
+      "statAttachCard": {
+        "children": [
+          "statAttach"
+        ],
         "props": {
-          "text": "—",
-          "size": "sm",
-          "tone": "muted"
+          "variant": "muted"
         },
-        "visible": {
-          "$item": "amount",
-          "not": true
-        }
+        "type": "Section"
       },
-      "msgStatus": {
-        "type": "Badge",
+      "statAttn": {
+        "children": [
+          "valAttn",
+          "lblAttn"
+        ],
         "props": {
-          "text": {
-            "$item": "statusLabel"
-          },
-          "tone": {
-            "$item": "statusTone"
-          },
-          "variant": "soft"
-        }
+          "gap": "xs"
+        },
+        "type": "Stack"
       },
-      "msgDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "footerDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "footerRow": {
-        "type": "Row",
+      "statAttnCard": {
+        "children": [
+          "statAttn"
+        ],
         "props": {
-          "gap": "sm",
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statTotal": {
+        "children": [
+          "valTotal",
+          "lblTotal"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statTotalCard": {
+        "children": [
+          "statTotal"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "stats": {
+        "children": [
+          "statTotalCard",
+          "statAttachCard",
+          "statAttnCard"
+        ],
+        "props": {
+          "cols": 3,
+          "gap": "sm"
+        },
+        "type": "Grid"
+      },
+      "statsDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Bills from Email"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
           "align": "center",
-          "justify": "between"
+          "gap": "sm"
         },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Mail",
+          "size": "lg",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
         "children": [
-          "footerLeft",
-          "footerOpen"
-        ]
-      },
-      "footerLeft": {
-        "type": "Caption",
+          "title",
+          "eyebrow"
+        ],
         "props": {
-          "text": {
-            "$state": "/m365-mail-read/list_bill_emails/ruleText"
-          },
-          "tone": "muted"
-        }
-      },
-      "footerOpen": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Outlook",
-          "variant": "primary",
-          "tone": "info",
-          "size": "sm"
+          "gap": "none"
         },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": "https://outlook.office.com/mail/inbox",
-              "target": "_blank"
-            }
+        "type": "Stack"
+      },
+      "valAttach": {
+        "props": {
+          "value": {
+            "$state": "/m365-mail-read/list_bill_emails/summary/attachmentsRead"
           }
-        }
+        },
+        "type": "Stat"
+      },
+      "valAttn": {
+        "props": {
+          "value": {
+            "$state": "/m365-mail-read/list_bill_emails/summary/needAttention"
+          }
+        },
+        "type": "Stat"
+      },
+      "valTotal": {
+        "props": {
+          "value": {
+            "$state": "/m365-mail-read/list_bill_emails/summary/total"
+          }
+        },
+        "type": "Stat"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "microsoft-365",
+    "outlook",
+    "mail",
+    "bills",
+    "invoices",
+    "accounts-payable"
+  ],
+  "title": "Bills from Email"
 }

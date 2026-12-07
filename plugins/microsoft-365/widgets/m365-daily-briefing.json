@@ -1,15 +1,20 @@
 {
-  "id": "m365-daily-briefing",
-  "title": "Daily Briefing",
-  "description": "Morning digest: unread emails, today's meetings, and recent files \u2014 all in one glance.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "briefing",
-    "daily",
-    "digest",
-    "overview"
+  "connectorsUsed": [
+    "m365-calendar",
+    "m365-files",
+    "m365-mail-read"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-mail-read",
+    "params": {
+      "limit": 10
+    },
+    "tool": "list_emails"
+  },
+  "description": "Morning digest: unread emails, today's meetings, and recent files — all in one glance.",
+  "id": "m365-daily-briefing",
   "keywords": [
     "daily",
     "briefing",
@@ -18,114 +23,30 @@
     "overview",
     "start"
   ],
-  "connectorsUsed": [
-    "m365-calendar",
-    "m365-files",
-    "m365-mail-read"
-  ],
   "popularity": 88,
   "sizing": {
-    "preferred": {
-      "colSpan": 8,
-      "rowSpan": 8
+    "max": {
+      "colSpan": 16,
+      "rowSpan": 14
     },
     "min": {
       "colSpan": 6,
       "rowSpan": 6
     },
-    "max": {
-      "colSpan": 16,
-      "rowSpan": 14
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-mail-read",
-    "tool": "list_emails",
-    "params": {
-      "limit": 10
+    "preferred": {
+      "colSpan": 8,
+      "rowSpan": 8
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "children": [
-          "header",
-          "body",
-          "emailOverlay",
-          "eventOverlay",
-          "fileOverlay"
-        ],
-        "watch": {
-          "/m365-mail-read/list_emails": {
-            "action": "m365-calendar.list_events",
-            "params": {
-              "startDateTime": "$today",
-              "endDateTime": "$today_end",
-              "limit": 10
-            }
-          },
-          "/m365-calendar/list_events": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/todayEvents",
-              "value": {
-                "$computed": "filter_date_range",
-                "args": {
-                  "value": {
-                    "$state": "/m365-calendar/list_events"
-                  },
-                  "field": "start.dateTime"
-                }
-              }
-            }
-          }
-        }
-      },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "titleIcon",
-          "title"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Sunrise",
-          "tone": "warning",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Daily Briefing",
-          "level": "h2"
-        }
-      },
       "body": {
-        "type": "Body",
         "children": [
           "bodyInner"
-        ]
+        ],
+        "type": "Body"
       },
       "bodyInner": {
-        "type": "Stack",
-        "props": {
-          "gap": "md"
-        },
         "children": [
           "statsRow",
           "divider1",
@@ -134,312 +55,52 @@
           "calSection",
           "divider3",
           "filesSection"
-        ]
-      },
-      "statsRow": {
-        "type": "Grid",
+        ],
         "props": {
-          "cols": 3,
           "gap": "md"
         },
-        "children": [
-          "statMail",
-          "statCal",
-          "statFiles"
-        ]
+        "type": "Stack"
       },
-      "statMail": {
-        "type": "Stack",
+      "calHead": {
         "props": {
-          "gap": "xs",
-          "align": "center"
+          "level": "h3",
+          "text": "Today's Meetings"
         },
+        "type": "Heading"
+      },
+      "calLabels": {
         "children": [
-          "statMailEyebrow",
-          "statMailValue"
-        ]
-      },
-      "statMailEyebrow": {
-        "type": "Eyebrow",
-        "props": {
-          "text": "Unread"
-        }
-      },
-      "statMailValue": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$computed": "count_where",
-            "args": {
-              "value": {
-                "$state": "/m365-mail-read/list_emails"
-              },
-              "whereField": "isRead",
-              "equals": false
-            }
-          },
-          "tone": "accent"
-        }
-      },
-      "statCal": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "statCalEyebrow",
-          "statCalValue"
-        ]
-      },
-      "statCalEyebrow": {
-        "type": "Eyebrow",
-        "props": {
-          "text": "Meetings"
-        }
-      },
-      "statCalValue": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$computed": "count",
-            "args": {
-              "value": {
-                "$state": "/ui/todayEvents"
-              }
-            }
-          },
-          "tone": "accent"
-        }
-      },
-      "statFiles": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "statFilesEyebrow",
-          "statFilesValue"
-        ]
-      },
-      "statFilesEyebrow": {
-        "type": "Eyebrow",
-        "props": {
-          "text": "Recent Files"
-        }
-      },
-      "statFilesValue": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$computed": "count",
-            "args": {
-              "value": {
-                "$state": "/m365-files/list_recent_files"
-              }
-            }
-          },
-          "tone": "accent"
-        }
-      },
-      "divider1": {
-        "type": "Divider"
-      },
-      "mailSection": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "mailHead",
-          "mailList"
-        ]
-      },
-      "mailHead": {
-        "type": "Heading",
-        "props": {
-          "text": "Inbox",
-          "level": "h3"
-        }
-      },
-      "mailList": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
-        "children": [
-          "mailRow"
+          "calSubject",
+          "calLoc"
         ],
-        "repeat": {
-          "statePath": "/m365-mail-read/list_emails",
-          "key": "id"
-        }
-      },
-      "mailRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "hover": true,
-          "clickable": true
-        },
-        "children": [
-          "mailDot",
-          "mailLabels",
-          "mailAge"
-        ],
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/m365-mail-read/get_email",
-                "value": {}
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/_errors/m365-mail-read.get_email",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEmailId",
-                "value": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "action": "m365-mail-read.get_email",
-              "params": {
-                "id": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                },
-                "_accountId": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "_account/accountId"
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      "mailDot": {
-        "type": "Dot",
-        "props": {
-          "tone": {
-            "$cond": {
-              "$item": "isRead"
-            },
-            "$then": "muted",
-            "$else": "accent"
-          },
-          "size": "sm"
-        }
-      },
-      "mailLabels": {
-        "type": "Stack",
         "props": {
           "gap": "xs",
           "grow": true
         },
-        "children": [
-          "mailSubject",
-          "mailFrom"
-        ]
-      },
-      "mailSubject": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "subject"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "mailFrom": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "from/emailAddress/name"
-          }
-        }
-      },
-      "mailAge": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$item": "receivedDateTime"
-              }
-            }
-          }
-        }
-      },
-      "divider2": {
-        "type": "Divider"
-      },
-      "calSection": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "calHead",
-          "calList"
-        ]
-      },
-      "calHead": {
-        "type": "Heading",
-        "props": {
-          "text": "Today's Meetings",
-          "level": "h3"
-        }
+        "type": "Stack"
       },
       "calList": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
         "children": [
           "calRow"
         ],
+        "props": {
+          "gap": "none"
+        },
         "repeat": {
-          "statePath": "/ui/todayEvents",
-          "key": "id"
-        }
+          "key": "id",
+          "statePath": "/ui/todayEvents"
+        },
+        "type": "Stack"
+      },
+      "calLoc": {
+        "props": {
+          "text": {
+            "$item": "location/displayName"
+          }
+        },
+        "type": "Caption"
       },
       "calRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "calLabels",
           "calWhen"
@@ -477,14 +138,6 @@
             {
               "action": "m365-calendar.get_event",
               "params": {
-                "id": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                },
                 "_accountId": {
                   "$computed": "identity",
                   "args": {
@@ -492,14 +145,49 @@
                       "$item": "_account/accountId"
                     }
                   }
+                },
+                "id": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
                 }
               }
             }
           ]
-        }
+        },
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "calSection": {
+        "children": [
+          "calHead",
+          "calList"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "calSubject": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "subject"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
       },
       "calWhen": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "relative_time",
@@ -509,87 +197,683 @@
               }
             }
           }
-        }
-      },
-      "calLabels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
+        "type": "Caption"
+      },
+      "card": {
         "children": [
-          "calSubject",
-          "calLoc"
-        ]
-      },
-      "calSubject": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "subject"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "calLoc": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "location/displayName"
-          }
-        }
-      },
-      "divider3": {
-        "type": "Divider"
-      },
-      "filesSection": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "filesHead",
-          "filesList"
+          "header",
+          "body",
+          "emailOverlay",
+          "eventOverlay",
+          "fileOverlay"
         ],
+        "type": "Card",
         "watch": {
-          "/m365-mail-read/list_emails": {
-            "action": "m365-files.list_recent_files",
+          "/m365-calendar/list_events": {
+            "action": "setState",
             "params": {
-              "limit": 5
+              "statePath": "/ui/todayEvents",
+              "value": {
+                "$computed": "filter_date_range",
+                "args": {
+                  "field": "start.dateTime",
+                  "value": {
+                    "$state": "/m365-calendar/list_events"
+                  }
+                }
+              }
+            }
+          },
+          "/m365-mail-read/list_emails": {
+            "action": "m365-calendar.list_events",
+            "params": {
+              "endDateTime": "$today_end",
+              "limit": 10,
+              "startDateTime": "$today"
             }
           }
         }
       },
-      "filesHead": {
-        "type": "Heading",
+      "divider1": {
+        "type": "Divider"
+      },
+      "divider2": {
+        "type": "Divider"
+      },
+      "divider3": {
+        "type": "Divider"
+      },
+      "emailActions": {
+        "children": [
+          "emailOpenBtn"
+        ],
         "props": {
-          "text": "Recent Files",
-          "level": "h3"
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "emailBodyHtml": {
+        "props": {
+          "html": {
+            "$state": "/m365-mail-read/get_email/body/content"
+          },
+          "maxHeight": 420,
+          "minHeight": 120
+        },
+        "type": "RichHtml"
+      },
+      "emailBodySection": {
+        "children": [
+          "emailBodyHtml"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "emailDetailBody": {
+        "children": [
+          "emailKvFrom",
+          "emailKvReceived",
+          "emailBodySection",
+          "emailActions"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/m365-mail-read/get_email/id",
+          "eq": {
+            "$state": "/ui/selectedEmailId"
+          }
         }
       },
-      "filesList": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
+      "emailDetailCard": {
+        "children": [
+          "emailDetailHeader",
+          "emailDetailSpinner",
+          "emailDetailError",
+          "emailDetailBody"
+        ],
+        "type": "Card"
+      },
+      "emailDetailClose": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEmailId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/replyText",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/replySent",
+                "value": ""
+              }
+            }
+          ]
         },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "emailDetailError": {
+        "props": {
+          "message": "Couldn’t load this message. Close and try again."
+        },
+        "type": "Empty",
+        "visible": {
+          "$state": "/_errors/m365-mail-read.get_email"
+        }
+      },
+      "emailDetailHeader": {
+        "children": [
+          "emailDetailTitle",
+          "emailDetailClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "emailDetailSpinner": {
+        "props": {
+          "label": "Loading message…"
+        },
+        "type": "Spinner",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_errors/m365-mail-read.get_email",
+              "not": true
+            },
+            {
+              "$state": "/m365-mail-read/get_email/id",
+              "neq": {
+                "$state": "/ui/selectedEmailId"
+              }
+            }
+          ]
+        }
+      },
+      "emailDetailTitle": {
+        "props": {
+          "level": "h2",
+          "text": {
+            "$state": "/m365-mail-read/get_email/subject"
+          }
+        },
+        "type": "Heading"
+      },
+      "emailKvFrom": {
+        "props": {
+          "label": "From",
+          "value": {
+            "$computed": "fmt",
+            "args": {
+              "addr": {
+                "$state": "/m365-mail-read/get_email/from/emailAddress/address"
+              },
+              "name": {
+                "$state": "/m365-mail-read/get_email/from/emailAddress/name"
+              },
+              "pattern": "{name} <{addr}>"
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "emailKvReceived": {
+        "props": {
+          "label": "Received",
+          "value": {
+            "$computed": "relative_time",
+            "args": {
+              "value": {
+                "$state": "/m365-mail-read/get_email/receivedDateTime"
+              }
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "emailOpenBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/m365-mail-read/get_email/webLink"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Outlook",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "emailOverlay": {
+        "children": [
+          "emailDetailCard"
+        ],
+        "on": {
+          "backdropClick": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEmailId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/replyText",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/replySent",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "maxWidth": "44rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedEmailId"
+        }
+      },
+      "eventActions": {
+        "children": [
+          "eventOpenBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "eventBodyHtml": {
+        "props": {
+          "html": {
+            "$state": "/m365-calendar/get_event/body/content"
+          },
+          "maxHeight": 360,
+          "minHeight": 80
+        },
+        "type": "RichHtml"
+      },
+      "eventBodySection": {
+        "children": [
+          "eventBodyHtml"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
+        "visible": {
+          "$state": "/m365-calendar/get_event/body/content"
+        }
+      },
+      "eventDetailBody": {
+        "children": [
+          "eventKvWhen",
+          "eventKvLocation",
+          "eventKvOrganizer",
+          "eventBodySection",
+          "eventActions"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/m365-calendar/get_event/id",
+          "eq": {
+            "$state": "/ui/selectedEventId"
+          }
+        }
+      },
+      "eventDetailCard": {
+        "children": [
+          "eventDetailHeader",
+          "eventDetailSpinner",
+          "eventDetailError",
+          "eventDetailBody"
+        ],
+        "type": "Card"
+      },
+      "eventDetailClose": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedEventId",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "eventDetailError": {
+        "props": {
+          "message": "Couldn’t load this event. Close and try again."
+        },
+        "type": "Empty",
+        "visible": {
+          "$state": "/_errors/m365-calendar.get_event"
+        }
+      },
+      "eventDetailHeader": {
+        "children": [
+          "eventDetailTitle",
+          "eventDetailClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "eventDetailSpinner": {
+        "props": {
+          "label": "Loading event…"
+        },
+        "type": "Spinner",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_errors/m365-calendar.get_event",
+              "not": true
+            },
+            {
+              "$state": "/m365-calendar/get_event/id",
+              "neq": {
+                "$state": "/ui/selectedEventId"
+              }
+            }
+          ]
+        }
+      },
+      "eventDetailTitle": {
+        "props": {
+          "level": "h2",
+          "text": {
+            "$state": "/m365-calendar/get_event/subject"
+          }
+        },
+        "type": "Heading"
+      },
+      "eventKvLocation": {
+        "props": {
+          "label": "Location",
+          "value": {
+            "$state": "/m365-calendar/get_event/location/displayName"
+          }
+        },
+        "type": "KeyValue",
+        "visible": {
+          "$state": "/m365-calendar/get_event/location/displayName"
+        }
+      },
+      "eventKvOrganizer": {
+        "props": {
+          "label": "Organiser",
+          "value": {
+            "$state": "/m365-calendar/get_event/organizer/emailAddress/name"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "eventKvWhen": {
+        "props": {
+          "label": "When",
+          "value": {
+            "$computed": "format_date",
+            "args": {
+              "format": "long",
+              "value": {
+                "$state": "/m365-calendar/get_event/start/dateTime"
+              }
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "eventOpenBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": "https://outlook.office.com/calendar/view/day"
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Outlook",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "eventOverlay": {
+        "children": [
+          "eventDetailCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedEventId",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "44rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedEventId"
+        }
+      },
+      "fIcon": {
+        "props": {
+          "name": "FileText",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "fLabels": {
+        "children": [
+          "fName",
+          "fMod"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "fMod": {
+        "props": {
+          "text": {
+            "$computed": "relative_time",
+            "args": {
+              "value": {
+                "$item": "lastModifiedDateTime"
+              }
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "fName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "fileActions": {
+        "children": [
+          "fileOpenBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "fileDetailBody": {
+        "children": [
+          "fileKvModified",
+          "fileKvSize",
+          "fileActions"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "fileDetailCard": {
+        "children": [
+          "fileDetailHeader",
+          "fileDetailBody"
+        ],
+        "type": "Card"
+      },
+      "fileDetailClose": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedFileId",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "fileDetailHeader": {
+        "children": [
+          "fileDetailTitle",
+          "fileDetailClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "fileDetailTitle": {
+        "props": {
+          "level": "h2",
+          "text": {
+            "$state": "/ui/selectedFileName"
+          }
+        },
+        "type": "Heading"
+      },
+      "fileKvModified": {
+        "props": {
+          "label": "Modified",
+          "value": {
+            "$computed": "relative_time",
+            "args": {
+              "value": {
+                "$state": "/ui/selectedFileMod"
+              }
+            }
+          }
+        },
+        "type": "KeyValue"
+      },
+      "fileKvSize": {
+        "props": {
+          "label": "Size",
+          "value": {
+            "$state": "/ui/selectedFileSize"
+          }
+        },
+        "type": "KeyValue",
+        "visible": {
+          "$state": "/ui/selectedFileSize"
+        }
+      },
+      "fileOpenBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/ui/selectedFileWebUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open file",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "fileOverlay": {
+        "children": [
+          "fileDetailCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedFileId",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "36rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedFileId"
+        }
+      },
+      "filesHead": {
+        "props": {
+          "level": "h3",
+          "text": "Recent Files"
+        },
+        "type": "Heading"
+      },
+      "filesList": {
         "children": [
           "filesRow"
         ],
+        "props": {
+          "gap": "none"
+        },
         "repeat": {
-          "statePath": "/m365-files/list_recent_files",
-          "key": "id"
-        }
+          "key": "id",
+          "statePath": "/m365-files/list_recent_files"
+        },
+        "type": "Stack"
       },
       "filesRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "fIcon",
           "fLabels"
@@ -667,617 +951,334 @@
               }
             }
           ]
-        }
-      },
-      "fIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "FileText",
-          "tone": "muted",
-          "size": "sm"
-        }
-      },
-      "fLabels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
         },
-        "children": [
-          "fName",
-          "fMod"
-        ]
-      },
-      "fName": {
-        "type": "Text",
         "props": {
-          "text": {
-            "$item": "name"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "filesSection": {
+        "children": [
+          "filesHead",
+          "filesList"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "watch": {
+          "/m365-mail-read/list_emails": {
+            "action": "m365-files.list_recent_files",
+            "params": {
+              "limit": 5
+            }
+          }
         }
       },
-      "fMod": {
-        "type": "Caption",
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "mailAge": {
         "props": {
           "text": {
             "$computed": "relative_time",
             "args": {
               "value": {
-                "$item": "lastModifiedDateTime"
+                "$item": "receivedDateTime"
               }
             }
           }
-        }
-      },
-      "emailOverlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "44rem"
         },
-        "children": [
-          "emailDetailCard"
-        ],
-        "visible": {
-          "$state": "/ui/selectedEmailId"
-        },
-        "on": {
-          "backdropClick": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEmailId",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/replyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/replySent",
-                "value": ""
-              }
-            }
-          ]
-        }
+        "type": "Caption"
       },
-      "emailDetailCard": {
-        "type": "Card",
-        "children": [
-          "emailDetailHeader",
-          "emailDetailSpinner",
-          "emailDetailError",
-          "emailDetailBody"
-        ]
-      },
-      "emailDetailHeader": {
-        "type": "Row",
-        "children": [
-          "emailDetailTitle",
-          "emailDetailClose"
-        ],
+      "mailDot": {
         "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        }
+          "size": "sm",
+          "tone": {
+            "$cond": {
+              "$item": "isRead"
+            },
+            "$else": "accent",
+            "$then": "muted"
+          }
+        },
+        "type": "Dot"
       },
-      "emailDetailTitle": {
-        "type": "Heading",
+      "mailFrom": {
         "props": {
           "text": {
-            "$state": "/m365-mail-read/get_email/subject"
-          },
-          "level": "h2"
-        }
-      },
-      "emailDetailClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
+            "$item": "from/emailAddress/name"
+          }
         },
+        "type": "Caption"
+      },
+      "mailHead": {
+        "props": {
+          "level": "h3",
+          "text": "Inbox"
+        },
+        "type": "Heading"
+      },
+      "mailLabels": {
+        "children": [
+          "mailSubject",
+          "mailFrom"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "mailList": {
+        "children": [
+          "mailRow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-mail-read/list_emails"
+        },
+        "type": "Stack"
+      },
+      "mailRow": {
+        "children": [
+          "mailDot",
+          "mailLabels",
+          "mailAge"
+        ],
         "on": {
           "click": [
             {
               "action": "setState",
               "params": {
+                "statePath": "/m365-mail-read/get_email",
+                "value": {}
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/_errors/m365-mail-read.get_email",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
                 "statePath": "/ui/selectedEmailId",
-                "value": ""
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                }
               }
             },
             {
-              "action": "setState",
+              "action": "m365-mail-read.get_email",
               "params": {
-                "statePath": "/ui/replyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/replySent",
-                "value": ""
+                "_accountId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "_account/accountId"
+                    }
+                  }
+                },
+                "id": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                }
               }
             }
           ]
-        }
-      },
-      "emailDetailSpinner": {
-        "type": "Spinner",
-        "props": {
-          "label": "Loading message\u2026"
         },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_errors/m365-mail-read.get_email",
-              "not": true
-            },
-            {
-              "$state": "/m365-mail-read/get_email/id",
-              "neq": {
-                "$state": "/ui/selectedEmailId"
-              }
-            }
-          ]
-        }
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row"
       },
-      "emailDetailBody": {
-        "type": "Stack",
+      "mailSection": {
+        "children": [
+          "mailHead",
+          "mailList"
+        ],
         "props": {
           "gap": "sm"
         },
-        "children": [
-          "emailKvFrom",
-          "emailKvReceived",
-          "emailBodySection",
-          "emailActions"
-        ],
-        "visible": {
-          "$state": "/m365-mail-read/get_email/id",
-          "eq": {
-            "$state": "/ui/selectedEmailId"
-          }
-        }
+        "type": "Stack"
       },
-      "emailKvFrom": {
-        "type": "KeyValue",
+      "mailSubject": {
         "props": {
-          "label": "From",
-          "value": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{name} <{addr}>",
-              "name": {
-                "$state": "/m365-mail-read/get_email/from/emailAddress/name"
-              },
-              "addr": {
-                "$state": "/m365-mail-read/get_email/from/emailAddress/address"
-              }
-            }
-          }
-        }
-      },
-      "emailKvReceived": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Received",
-          "value": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$state": "/m365-mail-read/get_email/receivedDateTime"
-              }
-            }
-          }
-        }
-      },
-      "emailBodySection": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "emailBodyHtml"
-        ]
-      },
-      "emailBodyHtml": {
-        "type": "RichHtml",
-        "props": {
-          "html": {
-            "$state": "/m365-mail-read/get_email/body/content"
-          },
-          "minHeight": 120,
-          "maxHeight": 420
-        }
-      },
-      "emailActions": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
-        "children": [
-          "emailOpenBtn"
-        ]
-      },
-      "emailOpenBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Outlook",
-          "variant": "primary",
           "size": "sm",
-          "leadingIcon": "ExternalLink"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/m365-mail-read/get_email/webLink"
-              }
-            }
-          }
-        }
-      },
-      "eventOverlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "44rem"
-        },
-        "children": [
-          "eventDetailCard"
-        ],
-        "visible": {
-          "$state": "/ui/selectedEventId"
-        },
-        "on": {
-          "backdropClick": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedEventId",
-              "value": ""
-            }
-          }
-        }
-      },
-      "eventDetailCard": {
-        "type": "Card",
-        "children": [
-          "eventDetailHeader",
-          "eventDetailSpinner",
-          "eventDetailError",
-          "eventDetailBody"
-        ]
-      },
-      "eventDetailHeader": {
-        "type": "Row",
-        "children": [
-          "eventDetailTitle",
-          "eventDetailClose"
-        ],
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        }
-      },
-      "eventDetailTitle": {
-        "type": "Heading",
-        "props": {
           "text": {
-            "$state": "/m365-calendar/get_event/subject"
+            "$item": "subject"
           },
-          "level": "h2"
-        }
-      },
-      "eventDetailClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
+          "truncate": true,
+          "weight": "medium"
         },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedEventId",
-              "value": ""
-            }
-          }
-        }
+        "type": "Text"
       },
-      "eventDetailSpinner": {
-        "type": "Spinner",
-        "props": {
-          "label": "Loading event\u2026"
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_errors/m365-calendar.get_event",
-              "not": true
-            },
-            {
-              "$state": "/m365-calendar/get_event/id",
-              "neq": {
-                "$state": "/ui/selectedEventId"
-              }
-            }
-          ]
-        }
-      },
-      "eventDetailBody": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
+      "statCal": {
         "children": [
-          "eventKvWhen",
-          "eventKvLocation",
-          "eventKvOrganizer",
-          "eventBodySection",
-          "eventActions"
-        ],
-        "visible": {
-          "$state": "/m365-calendar/get_event/id",
-          "eq": {
-            "$state": "/ui/selectedEventId"
-          }
-        }
-      },
-      "eventKvWhen": {
-        "type": "KeyValue",
-        "props": {
-          "label": "When",
-          "value": {
-            "$computed": "format_date",
-            "args": {
-              "value": {
-                "$state": "/m365-calendar/get_event/start/dateTime"
-              },
-              "format": "long"
-            }
-          }
-        }
-      },
-      "eventKvLocation": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Location",
-          "value": {
-            "$state": "/m365-calendar/get_event/location/displayName"
-          }
-        },
-        "visible": {
-          "$state": "/m365-calendar/get_event/location/displayName"
-        }
-      },
-      "eventKvOrganizer": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Organiser",
-          "value": {
-            "$state": "/m365-calendar/get_event/organizer/emailAddress/name"
-          }
-        }
-      },
-      "eventBodySection": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "eventBodyHtml"
-        ],
-        "visible": {
-          "$state": "/m365-calendar/get_event/body/content"
-        }
-      },
-      "eventBodyHtml": {
-        "type": "RichHtml",
-        "props": {
-          "html": {
-            "$state": "/m365-calendar/get_event/body/content"
-          },
-          "minHeight": 80,
-          "maxHeight": 360
-        }
-      },
-      "eventActions": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
-        "children": [
-          "eventOpenBtn"
-        ]
-      },
-      "eventOpenBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Outlook",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": "https://outlook.office.com/calendar/view/day"
-            }
-          }
-        }
-      },
-      "fileOverlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "36rem"
-        },
-        "children": [
-          "fileDetailCard"
-        ],
-        "visible": {
-          "$state": "/ui/selectedFileId"
-        },
-        "on": {
-          "backdropClick": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedFileId",
-              "value": ""
-            }
-          }
-        }
-      },
-      "fileDetailCard": {
-        "type": "Card",
-        "children": [
-          "fileDetailHeader",
-          "fileDetailBody"
-        ]
-      },
-      "fileDetailHeader": {
-        "type": "Row",
-        "children": [
-          "fileDetailTitle",
-          "fileDetailClose"
+          "statCalEyebrow",
+          "statCalValue"
         ],
         "props": {
-          "gap": "sm",
           "align": "center",
-          "justify": "between"
-        }
-      },
-      "fileDetailTitle": {
-        "type": "Heading",
-        "props": {
-          "text": {
-            "$state": "/ui/selectedFileName"
-          },
-          "level": "h2"
-        }
-      },
-      "fileDetailClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
+          "gap": "xs"
         },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedFileId",
-              "value": ""
-            }
-          }
-        }
+        "type": "Stack"
       },
-      "fileDetailBody": {
-        "type": "Stack",
+      "statCalEyebrow": {
         "props": {
-          "gap": "sm"
+          "text": "Meetings"
         },
-        "children": [
-          "fileKvModified",
-          "fileKvSize",
-          "fileActions"
-        ]
+        "type": "Eyebrow"
       },
-      "fileKvModified": {
-        "type": "KeyValue",
+      "statCalValue": {
         "props": {
-          "label": "Modified",
+          "tone": "accent",
           "value": {
-            "$computed": "relative_time",
+            "$computed": "count",
             "args": {
               "value": {
-                "$state": "/ui/selectedFileMod"
+                "$state": "/ui/todayEvents"
               }
             }
           }
-        }
-      },
-      "fileKvSize": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Size",
-          "value": {
-            "$state": "/ui/selectedFileSize"
-          }
         },
-        "visible": {
-          "$state": "/ui/selectedFileSize"
-        }
+        "type": "Stat"
       },
-      "fileActions": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
+      "statFiles": {
         "children": [
-          "fileOpenBtn"
-        ]
-      },
-      "fileOpenBtn": {
-        "type": "Button",
+          "statFilesEyebrow",
+          "statFilesValue"
+        ],
         "props": {
-          "label": "Open file",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "ExternalLink"
+          "align": "center",
+          "gap": "xs"
         },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/ui/selectedFileWebUrl"
+        "type": "Stack"
+      },
+      "statFilesEyebrow": {
+        "props": {
+          "text": "Recent Files"
+        },
+        "type": "Eyebrow"
+      },
+      "statFilesValue": {
+        "props": {
+          "tone": "accent",
+          "value": {
+            "$computed": "count",
+            "args": {
+              "value": {
+                "$state": "/m365-files/list_recent_files"
               }
             }
           }
-        }
-      },
-      "emailDetailError": {
-        "type": "Empty",
-        "props": {
-          "message": "Couldn\u2019t load this message. Close and try again."
         },
-        "visible": {
-          "$state": "/_errors/m365-mail-read.get_email"
-        }
+        "type": "Stat"
       },
-      "eventDetailError": {
-        "type": "Empty",
+      "statMail": {
+        "children": [
+          "statMailEyebrow",
+          "statMailValue"
+        ],
         "props": {
-          "message": "Couldn\u2019t load this event. Close and try again."
+          "align": "center",
+          "gap": "xs"
         },
-        "visible": {
-          "$state": "/_errors/m365-calendar.get_event"
-        }
+        "type": "Stack"
+      },
+      "statMailEyebrow": {
+        "props": {
+          "text": "Unread"
+        },
+        "type": "Eyebrow"
+      },
+      "statMailValue": {
+        "props": {
+          "tone": "accent",
+          "value": {
+            "$computed": "count_where",
+            "args": {
+              "equals": false,
+              "value": {
+                "$state": "/m365-mail-read/list_emails"
+              },
+              "whereField": "isRead"
+            }
+          }
+        },
+        "type": "Stat"
+      },
+      "statsRow": {
+        "children": [
+          "statMail",
+          "statCal",
+          "statFiles"
+        ],
+        "props": {
+          "cols": 3,
+          "gap": "md"
+        },
+        "type": "Grid"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Daily Briefing"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Sunrise",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "briefing",
+    "daily",
+    "digest",
+    "overview"
+  ],
+  "title": "Daily Briefing"
 }

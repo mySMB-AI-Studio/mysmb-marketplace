@@ -1,15 +1,18 @@
 {
-  "id": "m365-people-my-team",
-  "title": "My Direct Reports",
-  "description": "People who report to you. Click for a profile card with email actions.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "people",
-    "team",
-    "directory",
-    "reports"
+  "connectorsUsed": [
+    "m365-people"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-people",
+    "params": {
+      "userIdOrUpn": "me"
+    },
+    "tool": "get_direct_reports"
+  },
+  "description": "People who report to you. Click for a profile card with email actions.",
+  "id": "m365-people-my-team",
   "keywords": [
     "team",
     "reports",
@@ -17,81 +20,88 @@
     "people",
     "employees"
   ],
-  "connectorsUsed": [
-    "m365-people"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 6
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 10
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 10
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-people",
-    "tool": "get_direct_reports",
-    "params": {
-      "userIdOrUpn": "me"
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "actionsRow": {
+        "children": [
+          "copyEmailBtn",
+          "mailProfileBtn"
+        ],
+        "props": {
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "avatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "displayName"
+              }
+            }
+          },
+          "size": "md"
+        },
+        "type": "Avatar"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "list"
+        ],
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
         "children": [
           "header",
           "body",
           "overlay"
-        ]
+        ],
+        "type": "Card"
       },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start"
+      "copyEmailBtn": {
+        "on": {
+          "click": {
+            "action": "copy_to_clipboard",
+            "params": {
+              "text": {
+                "$state": "/m365-people/get_profile/userPrincipalName"
+              }
+            }
+          }
         },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
         "props": {
-          "name": "Users",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "My Direct Reports",
-          "level": "h2"
-        }
+          "label": "Copy email",
+          "leadingIcon": "Copy",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
       },
       "count": {
-        "type": "Eyebrow",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n} People",
               "n": {
                 "$computed": "count",
                 "args": {
@@ -99,59 +109,21 @@
                     "$state": "/m365-people/get_direct_reports"
                   }
                 }
-              }
+              },
+              "pattern": "{n} People"
             }
           }
-        }
-      },
-      "body": {
-        "type": "Body",
-        "children": [
-          "loading",
-          "empty",
-          "list"
-        ]
-      },
-      "loading": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
         },
-        "visible": {
-          "$state": "/_loading/m365-people.get_direct_reports"
-        },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3"
-        ]
+        "type": "Eyebrow"
       },
-      "sk1": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk2": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
+      "divider": {
+        "type": "Divider"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "No direct reports."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -165,32 +137,295 @@
           ]
         }
       },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "jobRow": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "dept": {
+                "$item": "department"
+              },
+              "pattern": "{title} · {dept}",
+              "title": {
+                "$item": "jobTitle"
+              }
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "kvDept": {
+        "props": {
+          "label": "Department",
+          "value": {
+            "$state": "/m365-people/get_profile/department"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvEmail": {
+        "props": {
+          "label": "Email",
+          "value": {
+            "$state": "/m365-people/get_profile/userPrincipalName"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "kvOffice": {
+        "props": {
+          "label": "Office",
+          "value": {
+            "$state": "/m365-people/get_profile/officeLocation"
+          }
+        },
+        "type": "KeyValue"
+      },
+      "labels": {
+        "children": [
+          "nameRow",
+          "jobRow"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
       "list": {
-        "type": "Stack",
+        "children": [
+          "row"
+        ],
         "props": {
           "gap": "none"
         },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-people/get_direct_reports"
+        },
+        "type": "Stack",
         "visible": {
           "$state": "/_loading/m365-people.get_direct_reports",
           "not": true
-        },
-        "repeat": {
-          "statePath": "/m365-people/get_direct_reports",
-          "key": "id"
-        },
+        }
+      },
+      "loading": {
         "children": [
-          "row"
-        ]
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-people.get_direct_reports"
+        }
+      },
+      "mailBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$computed": "fmt",
+                "args": {
+                  "addr": {
+                    "$item": "userPrincipalName"
+                  },
+                  "pattern": "mailto:{addr}"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Email",
+          "icon": "Mail",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "mailProfileBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$computed": "fmt",
+                "args": {
+                  "a": {
+                    "$state": "/m365-people/get_profile/userPrincipalName"
+                  },
+                  "pattern": "mailto:{a}"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Email",
+          "leadingIcon": "Mail",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "nameRow": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "displayName"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "overlay": {
+        "children": [
+          "profileCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedUpn",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "30rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/selectedUpn"
+        }
+      },
+      "profileAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$state": "/m365-people/get_profile/displayName"
+              }
+            }
+          },
+          "size": "lg",
+          "tone": "accent"
+        },
+        "type": "Avatar"
+      },
+      "profileBody": {
+        "children": [
+          "kvDept",
+          "kvOffice",
+          "kvEmail",
+          "divider",
+          "actionsRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/m365-people/get_profile/userPrincipalName",
+          "eq": {
+            "$state": "/ui/selectedUpn"
+          }
+        }
+      },
+      "profileCard": {
+        "children": [
+          "profileHeader",
+          "profileBody"
+        ],
+        "type": "Card"
+      },
+      "profileClose": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/selectedUpn",
+              "value": ""
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "md",
+          "tone": "default",
+          "variant": "outlined"
+        },
+        "type": "IconButton"
+      },
+      "profileHeader": {
+        "children": [
+          "profileTitleRow",
+          "profileClose"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "profileName": {
+        "props": {
+          "level": "h2",
+          "text": {
+            "$state": "/m365-people/get_profile/displayName"
+          }
+        },
+        "type": "Heading"
+      },
+      "profileNameStack": {
+        "children": [
+          "profileName",
+          "profileTitle"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "profileTitle": {
+        "props": {
+          "text": {
+            "$state": "/m365-people/get_profile/jobTitle"
+          }
+        },
+        "type": "Subtitle"
+      },
+      "profileTitleRow": {
+        "children": [
+          "profileAvatar",
+          "profileNameStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
       "row": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "justify": "between",
-          "hover": true,
-          "clickable": true
-        },
+        "children": [
+          "rowLeft",
+          "mailBtn"
+        ],
         "on": {
           "click": [
             {
@@ -210,14 +445,6 @@
             {
               "action": "m365-people.get_profile",
               "params": {
-                "userIdOrUpn": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "userPrincipalName"
-                    }
-                  }
-                },
                 "_accountId": {
                   "$computed": "identity",
                   "args": {
@@ -225,332 +452,106 @@
                       "$item": "_account/accountId"
                     }
                   }
+                },
+                "userIdOrUpn": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "userPrincipalName"
+                    }
+                  }
                 }
               }
             }
           ]
         },
-        "children": [
-          "rowLeft",
-          "mailBtn"
-        ]
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
       },
       "rowLeft": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "grow": true
-        },
         "children": [
           "avatar",
           "labels"
-        ]
-      },
-      "avatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$item": "displayName"
-              }
-            }
-          },
-          "size": "md"
-        }
-      },
-      "labels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "grow": true
-        },
-        "children": [
-          "nameRow",
-          "jobRow"
-        ]
-      },
-      "nameRow": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "displayName"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "jobRow": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{title} \u00b7 {dept}",
-              "title": {
-                "$item": "jobTitle"
-              },
-              "dept": {
-                "$item": "department"
-              }
-            }
-          }
-        }
-      },
-      "mailBtn": {
-        "type": "IconButton",
-        "props": {
-          "icon": "Mail",
-          "tone": "muted",
-          "ariaLabel": "Email"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "fmt",
-                "args": {
-                  "pattern": "mailto:{addr}",
-                  "addr": {
-                    "$item": "userPrincipalName"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "overlay": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "30rem"
-        },
-        "visible": {
-          "$state": "/ui/selectedUpn"
-        },
-        "on": {
-          "backdropClick": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedUpn",
-              "value": ""
-            }
-          }
-        },
-        "children": [
-          "profileCard"
-        ]
-      },
-      "profileCard": {
-        "type": "Card",
-        "children": [
-          "profileHeader",
-          "profileBody"
-        ]
-      },
-      "profileHeader": {
-        "type": "Row",
-        "children": [
-          "profileTitleRow",
-          "profileClose"
         ],
         "props": {
+          "align": "start",
           "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        }
-      },
-      "profileTitleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "profileAvatar",
-          "profileNameStack"
-        ]
-      },
-      "profileAvatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$state": "/m365-people/get_profile/displayName"
-              }
-            }
-          },
-          "size": "lg",
-          "tone": "accent"
-        }
-      },
-      "profileNameStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
           "grow": true
         },
-        "children": [
-          "profileName",
-          "profileTitle"
-        ]
+        "type": "Row"
       },
-      "profileName": {
-        "type": "Heading",
+      "sk1": {
         "props": {
-          "text": {
-            "$state": "/m365-people/get_profile/displayName"
-          },
-          "level": "h2"
-        }
-      },
-      "profileTitle": {
-        "type": "Subtitle",
-        "props": {
-          "text": {
-            "$state": "/m365-people/get_profile/jobTitle"
-          }
-        }
-      },
-      "profileClose": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "default",
-          "ariaLabel": "Close",
-          "size": "md",
-          "variant": "outlined"
+          "height": "3rem",
+          "rounded": "md"
         },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedUpn",
-              "value": ""
-            }
-          }
-        }
+        "type": "Skeleton"
       },
-      "profileBody": {
-        "type": "Stack",
+      "sk2": {
         "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "My Direct Reports"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "start",
           "gap": "sm"
         },
-        "visible": {
-          "$state": "/m365-people/get_profile/userPrincipalName",
-          "eq": {
-            "$state": "/ui/selectedUpn"
-          }
-        },
-        "children": [
-          "kvDept",
-          "kvOffice",
-          "kvEmail",
-          "divider",
-          "actionsRow"
-        ]
-      },
-      "kvDept": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Department",
-          "value": {
-            "$state": "/m365-people/get_profile/department"
-          }
-        }
-      },
-      "kvOffice": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Office",
-          "value": {
-            "$state": "/m365-people/get_profile/officeLocation"
-          }
-        }
-      },
-      "kvEmail": {
-        "type": "KeyValue",
-        "props": {
-          "label": "Email",
-          "value": {
-            "$state": "/m365-people/get_profile/userPrincipalName"
-          }
-        }
-      },
-      "divider": {
-        "type": "Divider"
-      },
-      "actionsRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
-        "children": [
-          "copyEmailBtn",
-          "mailProfileBtn"
-        ]
-      },
-      "copyEmailBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Copy email",
-          "variant": "ghost",
-          "size": "sm",
-          "leadingIcon": "Copy"
-        },
-        "on": {
-          "click": {
-            "action": "copy_to_clipboard",
-            "params": {
-              "text": {
-                "$state": "/m365-people/get_profile/userPrincipalName"
-              }
-            }
-          }
-        }
-      },
-      "mailProfileBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Email",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "Mail"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "fmt",
-                "args": {
-                  "pattern": "mailto:{a}",
-                  "a": {
-                    "$state": "/m365-people/get_profile/userPrincipalName"
-                  }
-                }
-              }
-            }
-          }
-        }
+        "type": "Row"
       },
       "titleStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
         "children": [
           "title",
           "count"
-        ]
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "people",
+    "team",
+    "directory",
+    "reports"
+  ],
+  "title": "My Direct Reports"
 }
