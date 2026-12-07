@@ -172,6 +172,27 @@ const xeroCaps = [
   ['xero.trial_balance.read', 'Read the Trial Balance', 'list_trial_balance', 'accounting.reports.trialbalance.read',
     { date: str('As-at date, YYYY-MM-DD.'), paymentsOnly: bool('Cash basis.') }, ['Reports']],
 ];
+// Every xero-api operation bas-checks/bas_checks.py calls (the check below stops the build if the script calls one not listed).
+const XERO_API_READS = [
+  ['get_organisation', 'Read the organisation (Xero API, BAS checks)'],
+  ['list_accounts', 'Read the chart of accounts (Xero API, BAS checks)'],
+  ['list_tax_rates', 'Read the tax rates (Xero API, BAS checks)'],
+  ['list_contacts', 'Read contacts (Xero API, BAS checks)'],
+  ['list_invoices', 'Read invoices and bills (Xero API, BAS checks)'],
+  ['list_credit_notes', 'Read credit notes (Xero API, BAS checks)'],
+  ['list_bank_transactions', 'Read bank transactions (Xero API, BAS checks)'],
+  ['list_payments', 'Read payments (Xero API, BAS checks)'],
+  ['list_manual_journals', 'Read manual journals (Xero API, BAS checks)'],
+  ['get_trial_balance', 'Read the Trial Balance (Xero API, BAS checks)'],
+  ['get_profit_and_loss', 'Read the Profit and Loss (Xero API, BAS checks)'],
+];
+{
+  const script = readFileSync(new URL('./bas-checks/bas_checks.py', import.meta.url), 'utf8');
+  const called = new Set([...script.matchAll(/"((?:get|list)_[a-z_]+)"/g)].map((m) => m[1]));
+  const declared = new Set(XERO_API_READS.map(([op]) => op));
+  const missing = [...called].filter((op) => !declared.has(op));
+  if (missing.length) throw new Error(`bas_checks.py calls xero-api operations no capability declares: ${missing.join(', ')}`);
+}
 function capability(key, title, server, tool, scopes, props, required, outputKeys, rename = {}) {
   const originKey = deterministicUuid(`capability:${SLUG}:${key}`);
   const definition = {
@@ -205,6 +226,13 @@ const capabilities = [
   // Finds a client's Xero organisation by name (no tenant id needed): the BAS review step starts from a client name.
   capability('xero.connections.read', 'List the Xero organisations this connection can see', 'xero-official', 'get_connected_tenants',
     [], {}, [], ['tenants']),
+  // The BAS readiness checks automation reads Xero through the Xero API connector (bas-checks/bas_checks.py). Inside a
+  // job, a connector call no capability of the package binds is refused as an undeclared external write (myHubV2
+  // process-effects.ts connectorProtectedEffect), and publishing can't warn: the script names each operation through a
+  // helper. So every xero-api operation it calls is declared here as a read. The process doesn't list these (an agent
+  // can't call an API connector); a call only read capabilities bind passes the gate.
+  ...XERO_API_READS.map(([op, title]) =>
+    capability(`xero-api.${op}`, title, 'xero-api', op, [], { xero_tenant_id: TENANT }, [], [])),
 ];
 const capabilityKey = Object.fromEntries(capabilities.map((c) => [c.definition.key, c.originKey]));
 
