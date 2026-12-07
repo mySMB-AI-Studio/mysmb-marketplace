@@ -41,9 +41,9 @@ summary = (f"{result['organisation']['name']} {result['period']['start']} to {re
 
 const PARAMS = [
   { name: 'xero_tenant_id', type: 'str', control: 'text', label: 'Xero organisation id (tenantId from get_connected_tenants)', required: true },
-  { name: 'period_start', type: 'str', control: 'text', label: 'First day of the BAS period (YYYY-MM-DD)', required: true },
-  { name: 'period_end', type: 'str', control: 'text', label: 'Last day of the BAS period (YYYY-MM-DD)', required: true },
-  { name: 'changed_since', type: 'str', control: 'text', label: 'When the previous BAS was prepared (YYYY-MM-DD); empty = the period start', required: false },
+  { name: 'period_start', type: 'date', control: 'text', label: 'First day of the BAS period (YYYY-MM-DD)', required: true },
+  { name: 'period_end', type: 'date', control: 'text', label: 'Last day of the BAS period (YYYY-MM-DD)', required: true },
+  { name: 'changed_since', type: 'date', control: 'text', label: 'When the previous BAS was prepared (YYYY-MM-DD); empty = the period start', required: false },
   { name: 'gst_registered', type: 'str', control: 'text', label: 'Registered for GST: yes, no, or empty to infer it from the GST basis', required: false },
 ];
 const description =
