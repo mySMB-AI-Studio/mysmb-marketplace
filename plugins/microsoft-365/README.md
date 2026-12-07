@@ -60,13 +60,9 @@ same way as any API-key integration, by entering that value once.
 
 ## Configuration
 
-No environment variables required for any Microsoft 365/Hotmail server — each
-one uses OAuth, click Connect in MyHub to sign in with your Microsoft
-account. Each server requests only its own scopes.
-
-| Variable | Required | Description |
-|---|---|---|
-| `EXCLUDED_SENDERS_TENANT_KEY` | Only if using the sender-exclusion feature | A value unique to your organisation, used to keep your exclusion list separate from every other tenant's. This is **not a vendor credential** — there's no third-party account behind it. Any unique string works (e.g. a generated UUID); what matters is that it's distinct from every other tenant's value and doesn't change once set, since changing it later would make your existing exclusion list unreachable. See `docs/EXCLUDED_SENDERS.md` in `myhub-mcp-servers` for why this exists. |
+| Variable | Used by |
+|---|---|
+| `EXCLUDED_SENDERS_TENANT_KEY` | `excluded-senders` MCP server |
 
 ## Admin consent for high-risk scopes
 

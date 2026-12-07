@@ -499,6 +499,20 @@
         "props": {},
         "type": "Divider"
       },
+      "exclusionsFetcher": {
+        "children": [],
+        "props": {},
+        "type": "Row",
+        "visible": false,
+        "watch": {
+          "/m365-mail-read/list_mail_folders": [
+            {
+              "action": "excluded-senders.list_excluded_senders",
+              "params": {}
+            }
+          ]
+        }
+      },
       "eyebrow": {
         "props": {
           "text": "Outlook · Microsoft 365"
@@ -1160,6 +1174,39 @@
           ]
         },
         "watch": {
+          "/excluded-senders/list_excluded_senders/senders": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/list_emails"
+                        }
+                      }
+                    },
+                    "moveConfirmId": {
+                      "$state": "/ui/moveConfirmId"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    },
+                    "pendingMoveId": {
+                      "$state": "/ui/pendingMoveId"
+                    }
+                  }
+                }
+              }
+            }
+          ],
           "/m365-mail-read/list_emails": [
             {
               "action": "setState",
@@ -1171,11 +1218,11 @@
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
-                        "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        },
                         "exclusions": {
                           "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/list_emails"
                         }
                       }
                     },
@@ -1204,11 +1251,11 @@
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
-                        "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        },
                         "exclusions": {
                           "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/list_emails"
                         }
                       }
                     },
@@ -1237,11 +1284,11 @@
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
-                        "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        },
                         "exclusions": {
                           "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/list_emails"
                         }
                       }
                     },
@@ -1270,44 +1317,11 @@
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
-                        "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        },
                         "exclusions": {
                           "$state": "/excluded-senders/list_excluded_senders/senders"
-                        }
-                      }
-                    },
-                    "moveConfirmId": {
-                      "$state": "/ui/moveConfirmId"
-                    },
-                    "pendingDeleteId": {
-                      "$state": "/ui/pendingDeleteId"
-                    },
-                    "pendingMoveId": {
-                      "$state": "/ui/pendingMoveId"
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "/excluded-senders/list_excluded_senders/senders": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/messagesView",
-                "value": {
-                  "$computed": "microsoft-365_mark_pending_actions",
-                  "args": {
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
+                        },
                         "items": {
                           "$state": "/m365-mail-read/list_emails"
-                        },
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
                         }
                       }
                     },
@@ -2262,25 +2276,6 @@
           ]
         },
         "watch": {
-          "/m365-mail-read/search_emails": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/searchResultsView",
-                "value": {
-                  "$computed": "microsoft-365_filter_excluded_senders",
-                  "args": {
-                    "items": {
-                      "$state": "/m365-mail-read/search_emails"
-                    },
-                    "exclusions": {
-                      "$state": "/excluded-senders/list_excluded_senders/senders"
-                    }
-                  }
-                }
-              }
-            }
-          ],
           "/excluded-senders/list_excluded_senders/senders": [
             {
               "action": "setState",
@@ -2289,11 +2284,30 @@
                 "value": {
                   "$computed": "microsoft-365_filter_excluded_senders",
                   "args": {
-                    "items": {
-                      "$state": "/m365-mail-read/search_emails"
-                    },
                     "exclusions": {
                       "$state": "/excluded-senders/list_excluded_senders/senders"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/search_emails"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/m365-mail-read/search_emails": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_filter_excluded_senders",
+                  "args": {
+                    "exclusions": {
+                      "$state": "/excluded-senders/list_excluded_senders/senders"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/search_emails"
                     }
                   }
                 }
@@ -2565,20 +2579,6 @@
           "gap": "none"
         },
         "type": "Stack"
-      },
-      "exclusionsFetcher": {
-        "type": "Row",
-        "props": {},
-        "children": [],
-        "visible": false,
-        "watch": {
-          "/m365-mail-read/list_mail_folders": [
-            {
-              "action": "excluded-senders.list_excluded_senders",
-              "params": {}
-            }
-          ]
-        }
       }
     },
     "root": "card"
