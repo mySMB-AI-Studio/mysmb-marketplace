@@ -33,7 +33,21 @@
   ],
   "license": "MIT",
   "name": "microsoft-365",
-  "version": "3.1.31",
+  "version": "3.1.32",
   "widgetElements": "widget-elements/dist/index.js",
-  "widgets": "widgets"
+  "widgets": "widgets",
+  "connection": {
+    "authType": "api_key",
+    "instructions": "Only needed for the `excluded-senders` connector (the myOutlook tile's sender-exclusion list) — every other server above connects with your Microsoft account via OAuth instead.\n\nThere's no vendor account to sign into for this one. Make up any unique value yourself — it just keeps your organisation's exclusion list separate from every other tenant's. Pick something memorable and don't change it later, or your existing list becomes unreachable.",
+    "fields": [
+      {
+        "name": "EXCLUDED_SENDERS_TENANT_KEY",
+        "label": "Tenant key (for Excluded Senders)",
+        "type": "password",
+        "required": true,
+        "placeholder": "any-unique-value-you-choose",
+        "helpText": "Not a vendor credential — a value you invent yourself, unique to your organisation."
+      }
+    ]
+  }
 }

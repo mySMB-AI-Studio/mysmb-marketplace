@@ -679,6 +679,22 @@ const move_error_message: ComputedFunction = (args) => {
   return `Couldn't move that message: ${raw}`;
 };
 
+/**
+ * Tags each excluded-sender row with `_isPendingDelete` (same single-step
+ * delete-confirm pattern as the myOutlook tile's message rows) and `_isLast`
+ * (so the row divider can hide itself on the final row). Args: { items:
+ * array, pendingDeleteId?: string }
+ */
+const mark_pending_delete: ComputedFunction = (args) => {
+  const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+  const pendingDeleteId = String(args.pendingDeleteId ?? '');
+  return items.map((it, i) => ({
+    ...it,
+    _isPendingDelete: pendingDeleteId !== '' && String(it.id ?? '') === pendingDeleteId,
+    _isLast: i === items.length - 1,
+  }));
+};
+
 // ── compose_to_list ──────────────────────────────────────────────────
 // send_email's `to` param is an array; the compose UI's "To" field is one
 // free-typed string. Splits on comma or semicolon (both common in mail
@@ -741,6 +757,7 @@ const elements: PluginElementsModule = {
     compose_send_disabled,
     filter_excluded_senders,
     mark_pending_actions,
+    mark_pending_delete,
     move_destination_options,
     move_error_message,
     folder_label_by_id,
