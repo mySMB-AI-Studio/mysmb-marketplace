@@ -479,7 +479,7 @@ const mail_folder_tree: ComputedFunction = (args) => {
         hasChildren,
         isExpanded,
         isSelected: path === selectedPath,
-        indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+        indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
       });
       if (isExpanded) walk(path, depth + 1);
     }
@@ -681,9 +681,11 @@ const move_error_message: ComputedFunction = (args) => {
 
 /**
  * Tags each excluded-sender row with `_isPendingDelete` (same single-step
- * delete-confirm pattern as the myOutlook tile's message rows) and `_isLast`
- * (so the row divider can hide itself on the final row). Args: { items:
- * array, pendingDeleteId?: string }
+ * delete-confirm pattern as the myOutlook tile's message rows), `_isLast`
+ * (so the row divider can hide itself on the final row), and `_isDomain`
+ * (no `@` in the pattern — a bare domain like `example.com` excludes every
+ * sender from that domain, so it's tagged distinctly from one exact
+ * address). Args: { items: array, pendingDeleteId?: string }
  */
 const mark_pending_delete: ComputedFunction = (args) => {
   const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
@@ -692,6 +694,7 @@ const mark_pending_delete: ComputedFunction = (args) => {
     ...it,
     _isPendingDelete: pendingDeleteId !== '' && String(it.id ?? '') === pendingDeleteId,
     _isLast: i === items.length - 1,
+    _isDomain: !String(it.pattern ?? '').includes('@'),
   }));
 };
 

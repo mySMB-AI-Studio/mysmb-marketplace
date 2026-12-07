@@ -153,6 +153,30 @@
         "props": {},
         "type": "Card"
       },
+      "countBadge": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/excluded-senders/list_excluded_senders/senders"
+                  }
+                }
+              },
+              "pattern": "{n} excluded"
+            }
+          },
+          "tone": "info",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/excluded-senders/list_excluded_senders/senders/0"
+        }
+      },
       "empty": {
         "props": {
           "message": "No excluded senders yet. Add one above."
@@ -191,6 +215,7 @@
       },
       "headerActions": {
         "children": [
+          "countBadge",
           "infoBtn",
           "refreshBtn"
         ],
@@ -588,7 +613,7 @@
       },
       "rowLeftStack": {
         "children": [
-          "rowPatternText",
+          "rowPatternRow",
           "rowNoteText"
         ],
         "props": {
@@ -624,6 +649,17 @@
         },
         "type": "Caption"
       },
+      "rowPatternRow": {
+        "children": [
+          "rowPatternText",
+          "rowTypeBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
       "rowPatternText": {
         "props": {
           "size": "sm",
@@ -644,6 +680,26 @@
           "gap": "xs"
         },
         "type": "Row"
+      },
+      "rowTypeBadge": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$item": "_isDomain"
+            },
+            "$else": "Address",
+            "$then": "Domain"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "_isDomain"
+            },
+            "$else": "info",
+            "$then": "warning"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
       },
       "sub": {
         "props": {
