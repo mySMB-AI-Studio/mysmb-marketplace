@@ -20,6 +20,11 @@ def scripts():
                 yield document, node["code"]
 
 
+def is_intake(code):
+    """The intakes add AP bill rows. Other packaged automations that create rows (the payment run) are not intakes."""
+    return 'records.create(type_slug="ap_bill"' in code
+
+
 class FakeApi:
     def __init__(self, scratch):
         self.created, self.updated, self.calls = [], [], []
@@ -94,7 +99,7 @@ class FakeApi:
 class PackagedRecordCalls(unittest.TestCase):
     def test_checkpoint_read_errors_and_corruption_stop_before_effects(self):
         for document, code in scripts():
-            if "api.records.create" not in code:
+            if not is_intake(code):
                 continue
             for saved in ("not JSON", "[]", "null", '{"Inbox": []}', '{"Inbox": {"recent": "bad"}}', '{"Inbox": {"cursor": 4}}', '{"Inbox": {"hold": null}}', '{"Inbox": {"hold": {}}}'):
                 with self.subTest(automation=document["name"], saved=saved), tempfile.TemporaryDirectory() as scratch:
@@ -115,7 +120,7 @@ class PackagedRecordCalls(unittest.TestCase):
 
     def test_confirmed_missing_checkpoint_starts_fresh(self):
         for document, code in scripts():
-            if "api.records.create" not in code:
+            if not is_intake(code):
                 continue
             with self.subTest(automation=document["name"]), tempfile.TemporaryDirectory() as scratch:
                 api = FakeApi(scratch)
@@ -127,7 +132,7 @@ class PackagedRecordCalls(unittest.TestCase):
 
     def test_create_failure_preserves_cursor_and_holds_item_without_automatic_retry(self):
         for document, code in scripts():
-            if "api.records.create" not in code:
+            if not is_intake(code):
                 continue
             with self.subTest(automation=document["name"]), tempfile.TemporaryDirectory() as scratch:
                 api = FakeApi(scratch)
@@ -183,7 +188,7 @@ class PackagedRecordCalls(unittest.TestCase):
 
     def test_all_intakes_run_to_strict_create_envelopes(self):
         for document, code in scripts():
-            if "api.records.create" not in code:
+            if not is_intake(code):
                 continue
             with self.subTest(automation=document["name"]), tempfile.TemporaryDirectory() as scratch:
                 api = FakeApi(scratch)
@@ -261,7 +266,7 @@ class PackagedRecordCalls(unittest.TestCase):
 
     def test_all_intakes_use_minor_units_and_read_projected_extension_fields(self):
         for document, code in scripts():
-            if "api.records.create" not in code:
+            if not is_intake(code):
                 continue
             with self.subTest(automation=document["name"]):
                 # Load actual pure helpers without executing a mailbox or ledger loop.
