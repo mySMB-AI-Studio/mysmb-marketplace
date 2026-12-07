@@ -1,35 +1,245 @@
 {
-  "id": "xero-job-allocation",
-  "title": "Job Allocation",
-  "description": "Job costing at a glance, built on a Xero Tracking Category (no Xero Projects module required). Live-wired to xero-accounting: list_tracking_categories fires on mount and fans out to list_purchase_orders, list_invoices (Type==ACCPAY, i.e. bills), list_budgets, and get_organisation — a combined xero-accounting_job_allocation_overview computation converges as each result arrives. Hero: total committed $ across active job options + count of active jobs. Conditional over-budget banner for the worst job vs its Xero Budget. 4 clickable rows: PO job-tagging rate, bills matched to PO (variance count), expected deliveries (overdue POs), and tracking-category option usage against Xero's 100-option-per-category limit. Clicking a row (or the banner) opens an in-tile detail table filtered to that category. Footer: last-synced timestamp + 'View in Xero' deep link (go.xero.com, via the org's shortCode) to Purchase Orders.",
   "category": "finance",
-  "tags": ["xero", "jobs", "job-costing", "purchase-orders", "tracking-categories", "budgets", "construction", "trades"],
-  "keywords": ["job allocation", "job costing", "tracking category", "purchase order", "po", "budget", "variance", "delivery", "xero"],
-  "connectorsUsed": ["xero-accounting"],
+  "connectorsUsed": [
+    "xero-api"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-api",
+    "params": {
+      "includeArchived": false,
+      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+    },
+    "tool": "list_tracking_categories"
+  },
+  "description": "Job costing at a glance, built on a Xero Tracking Category (no Xero Projects module required). Live-wired to the Xero API connector (xero-api): list_tracking_categories fires on mount and fans out to list_purchase_orders, list_invoices (Type==ACCPAY, i.e. bills), list_budgets, and get_organisation — a combined xero-accounting_job_allocation_overview computation converges as each result arrives. Hero: total committed $ across active job options + count of active jobs. Conditional over-budget banner for the worst job vs its Xero Budget. 4 clickable rows: PO job-tagging rate, bills matched to PO (variance count), expected deliveries (overdue POs), and tracking-category option usage against Xero's 100-option-per-category limit. Clicking a row (or the banner) opens an in-tile detail table filtered to that category. Footer: last-synced timestamp + 'View in Xero' deep link (go.xero.com, via the org's shortCode) to Purchase Orders.",
+  "id": "xero-job-allocation",
+  "keywords": [
+    "job allocation",
+    "job costing",
+    "tracking category",
+    "purchase order",
+    "po",
+    "budget",
+    "variance",
+    "delivery",
+    "xero"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 4, "rowSpan": 8 },
-    "min":       { "colSpan": 3, "rowSpan": 7 },
-    "max":       { "colSpan": 6, "rowSpan": 11 }
-  },
-  "dataProvider": {
-    "mcp": "xero-accounting",
-    "tool": "list_tracking_categories",
-    "params": { "includeArchived": false, "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+    "max": {
+      "colSpan": 6,
+      "rowSpan": 11
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 7
+    },
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 8
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
-      "card": {
-        "type": "Card",
-        "props": {},
-        "children": ["header", "div0", "body"],
-        "watch": {
-          "/xero-accounting/list_tracking_categories/TrackingCategories": [
+      "billMatchIcon": {
+        "props": {
+          "name": "FileCheck",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "billMatchLabel": {
+        "props": {
+          "size": "md",
+          "text": "Bills matched to PO"
+        },
+        "type": "Text"
+      },
+      "billMatchLeft": {
+        "children": [
+          "billMatchIcon",
+          "billMatchLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "billMatchRight": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$state": "/ui/jobAlloc/billsMatched/varianceCount"
+              },
+              "pattern": "{n} variances"
+            }
+          },
+          "tone": "accent",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "billMatchRow": {
+        "children": [
+          "billMatchLeft",
+          "billMatchRight"
+        ],
+        "on": {
+          "click": [
             {
-              "action": "xero-accounting.list_purchase_orders",
-              "params": { "order": "Date DESC", "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedCategory",
+                "value": "Bill Variance"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showDetail",
+                "value": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "justify": "between",
+          "selected": true
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
+        "props": {},
+        "type": "Body",
+        "watch": {
+          "/xero-api/get_organisation": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/jobAlloc",
+              "value": {
+                "$computed": "xero-accounting_job_allocation_overview",
+                "args": {
+                  "bills": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "budgets": {
+                    "$state": "/xero-api/list_budgets/Budgets"
+                  },
+                  "jobTrackingCategoryName": "Job",
+                  "optionLimit": 100,
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "purchaseOrders": {
+                    "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+                  },
+                  "trackingCategories": {
+                    "$state": "/xero-api/list_tracking_categories/TrackingCategories"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-api/list_budgets/Budgets": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/jobAlloc",
+              "value": {
+                "$computed": "xero-accounting_job_allocation_overview",
+                "args": {
+                  "bills": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "budgets": {
+                    "$state": "/xero-api/list_budgets/Budgets"
+                  },
+                  "jobTrackingCategoryName": "Job",
+                  "optionLimit": 100,
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "purchaseOrders": {
+                    "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+                  },
+                  "trackingCategories": {
+                    "$state": "/xero-api/list_tracking_categories/TrackingCategories"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-api/list_tracking_categories/TrackingCategories": [
+            {
+              "action": "xero-api.list_budgets",
+              "params": {
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
+            },
+            {
+              "action": "xero-api.get_organisation",
+              "params": {
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
+            }
+          ]
+        }
+      },
+      "card": {
+        "children": [
+          "header",
+          "div0",
+          "body"
+        ],
+        "props": {},
+        "type": "Card",
+        "watch": {
+          "/xero-api/list_purchase_orders/PurchaseOrders": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/jobAlloc",
+              "value": {
+                "$computed": "xero-accounting_job_allocation_overview",
+                "args": {
+                  "bills": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "budgets": {
+                    "$state": "/xero-api/list_budgets/Budgets"
+                  },
+                  "jobTrackingCategoryName": "Job",
+                  "optionLimit": 100,
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "purchaseOrders": {
+                    "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+                  },
+                  "trackingCategories": {
+                    "$state": "/xero-api/list_tracking_categories/TrackingCategories"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-api/list_tracking_categories/TrackingCategories": [
+            {
+              "action": "xero-api.list_purchase_orders",
+              "params": {
+                "order": "Date DESC",
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
             },
             {
               "action": "setState",
@@ -38,424 +248,770 @@
                 "value": {
                   "$computed": "xero-accounting_job_allocation_overview",
                   "args": {
-                    "trackingCategories": { "$state": "/xero-accounting/list_tracking_categories/TrackingCategories" },
-                    "purchaseOrders": { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-                    "bills": { "$state": "/xero-accounting/list_invoices/Invoices" },
-                    "budgets": { "$state": "/xero-accounting/list_budgets/Budgets" },
-                    "organisation": { "$state": "/xero-accounting/get_organisation" },
+                    "bills": {
+                      "$state": "/xero-api/list_invoices/Invoices"
+                    },
+                    "budgets": {
+                      "$state": "/xero-api/list_budgets/Budgets"
+                    },
                     "jobTrackingCategoryName": "Job",
-                    "optionLimit": 100
+                    "optionLimit": 100,
+                    "organisation": {
+                      "$state": "/xero-api/get_organisation"
+                    },
+                    "purchaseOrders": {
+                      "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+                    },
+                    "trackingCategories": {
+                      "$state": "/xero-api/list_tracking_categories/TrackingCategories"
+                    }
                   }
                 }
               }
             }
-          ],
-          "/xero-accounting/list_purchase_orders/PurchaseOrders": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/jobAlloc",
-              "value": {
-                "$computed": "xero-accounting_job_allocation_overview",
-                "args": {
-                  "trackingCategories": { "$state": "/xero-accounting/list_tracking_categories/TrackingCategories" },
-                  "purchaseOrders": { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-                  "bills": { "$state": "/xero-accounting/list_invoices/Invoices" },
-                  "budgets": { "$state": "/xero-accounting/list_budgets/Budgets" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
-                  "jobTrackingCategoryName": "Job",
-                  "optionLimit": 100
-                }
-              }
-            }
-          }
+          ]
         }
       },
-
-      "header": {
-        "type": "Header",
-        "props": {},
-        "children": ["headerRow"],
-        "watch": {
-          "/xero-accounting/list_tracking_categories/TrackingCategories": {
-            "action": "xero-accounting.list_invoices",
-            "params": { "where": "Type==\"ACCPAY\"", "order": "Date DESC", "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
-          },
-          "/xero-accounting/list_invoices/Invoices": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/jobAlloc",
-              "value": {
-                "$computed": "xero-accounting_job_allocation_overview",
-                "args": {
-                  "trackingCategories": { "$state": "/xero-accounting/list_tracking_categories/TrackingCategories" },
-                  "purchaseOrders": { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-                  "bills": { "$state": "/xero-accounting/list_invoices/Invoices" },
-                  "budgets": { "$state": "/xero-accounting/list_budgets/Budgets" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
-                  "jobTrackingCategoryName": "Job",
-                  "optionLimit": 100
-                }
-              }
-            }
-          }
-        }
-      },
-      "headerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["titleGroup", "moreBtn"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["jobIcon", "titleStack"] },
-      "jobIcon": { "type": "Icon", "props": { "name": "Briefcase", "tone": "info", "size": "md" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Job Allocation", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Xero" } },
-      "moreBtn": { "type": "IconButton", "props": { "name": "MoreVertical", "tone": "muted", "ariaLabel": "More options" } },
-
-      "div0": { "type": "Divider", "props": {} },
-
-      "body": {
-        "type": "Body",
-        "props": {},
-        "children": ["loading", "empty", "content"],
-        "watch": {
-          "/xero-accounting/list_tracking_categories/TrackingCategories": [
+      "content": {
+        "children": [
+          "heroRow",
+          "heroCaption",
+          "overBudgetBanner",
+          "div1",
+          "rowStack",
+          "div2",
+          "detailSection",
+          "footerRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
             {
-              "action": "xero-accounting.list_budgets",
-              "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+              "$state": "/_loading/xero-api.list_tracking_categories",
+              "not": true
             },
             {
-              "action": "xero-accounting.get_organisation",
-              "params": { "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864" }
+              "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+            },
+            {
+              "$state": "/xero-api/list_invoices/Invoices"
+            },
+            {
+              "$state": "/ui/jobAlloc/activeJobCount"
             }
-          ],
-          "/xero-accounting/list_budgets/Budgets": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/jobAlloc",
-              "value": {
-                "$computed": "xero-accounting_job_allocation_overview",
-                "args": {
-                  "trackingCategories": { "$state": "/xero-accounting/list_tracking_categories/TrackingCategories" },
-                  "purchaseOrders": { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-                  "bills": { "$state": "/xero-accounting/list_invoices/Invoices" },
-                  "budgets": { "$state": "/xero-accounting/list_budgets/Budgets" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
-                  "jobTrackingCategoryName": "Job",
-                  "optionLimit": 100
-                }
-              }
-            }
-          },
-          "/xero-accounting/get_organisation": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/jobAlloc",
-              "value": {
-                "$computed": "xero-accounting_job_allocation_overview",
-                "args": {
-                  "trackingCategories": { "$state": "/xero-accounting/list_tracking_categories/TrackingCategories" },
-                  "purchaseOrders": { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-                  "bills": { "$state": "/xero-accounting/list_invoices/Invoices" },
-                  "budgets": { "$state": "/xero-accounting/list_budgets/Budgets" },
-                  "organisation": { "$state": "/xero-accounting/get_organisation" },
-                  "jobTrackingCategoryName": "Job",
-                  "optionLimit": 100
-                }
-              }
-            }
-          }
-        }
-      },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3"],
-        "visible": {
-          "$or": [
-            { "$state": "/_loading/xero-accounting.list_tracking_categories" },
-            { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders", "not": true },
-            { "$state": "/xero-accounting/list_invoices/Invoices", "not": true },
-            { "$state": "/xero-accounting/list_budgets/Budgets", "not": true }
           ]
         }
       },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No active jobs found — add options to your Job tracking category to start allocating purchase orders and bills." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-accounting.list_tracking_categories", "not": true },
-            { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-            { "$state": "/xero-accounting/list_invoices/Invoices" },
-            { "$state": "/ui/jobAlloc/activeJobCount", "not": true }
-          ]
-        }
-      },
-
-      "content": {
-        "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["heroRow", "heroCaption", "overBudgetBanner", "div1", "rowStack", "div2", "detailSection", "footerRow"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/xero-accounting.list_tracking_categories", "not": true },
-            { "$state": "/xero-accounting/list_purchase_orders/PurchaseOrders" },
-            { "$state": "/xero-accounting/list_invoices/Invoices" },
-            { "$state": "/ui/jobAlloc/activeJobCount" }
-          ]
-        }
-      },
-
-      "heroRow": {
-        "type": "Stat",
+      "deliveryIcon": {
         "props": {
-          "value": { "$state": "/ui/jobAlloc/totalCommittedDisplay" },
-          "size": "lg"
-        }
+          "name": "Truck",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
       },
-      "heroCaption": {
-        "type": "Caption",
+      "deliveryLabel": {
+        "props": {
+          "size": "md",
+          "text": "Expected deliveries"
+        },
+        "type": "Text"
+      },
+      "deliveryLeft": {
+        "children": [
+          "deliveryIcon",
+          "deliveryLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "deliveryRight": {
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "committed across {n} active jobs",
-              "n": { "$state": "/ui/jobAlloc/activeJobCount" }
+              "n": {
+                "$state": "/ui/jobAlloc/deliveries/overdueCount"
+              },
+              "pattern": "{n} overdue"
+            }
+          },
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "deliveryRow": {
+        "children": [
+          "deliveryLeft",
+          "deliveryRight"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedCategory",
+                "value": "Delivery"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showDetail",
+                "value": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "justify": "between",
+          "selected": true
+        },
+        "type": "Row"
+      },
+      "detailCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/showDetail",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "detailHeaderRow": {
+        "children": [
+          "detailHeading",
+          "detailCloseBtn"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "detailHeading": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "c": {
+                "$state": "/ui/selectedCategory"
+              },
+              "pattern": "Reviewing: {c}"
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "detailSection": {
+        "children": [
+          "detailHeaderRow",
+          "detailTable"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/showDetail"
+        }
+      },
+      "detailTable": {
+        "props": {
+          "columns": [
+            {
+              "field": "job",
+              "header": "Job",
+              "id": "job",
+              "priority": 1
+            },
+            {
+              "field": "label",
+              "header": "Record",
+              "id": "label",
+              "priority": 1
+            },
+            {
+              "field": "detail",
+              "header": "Detail",
+              "id": "detail",
+              "priority": 2
+            },
+            {
+              "field": "severity",
+              "header": "Status",
+              "id": "severity",
+              "priority": 1,
+              "width": 90
+            }
+          ],
+          "rows": {
+            "$computed": "top_n",
+            "args": {
+              "limit": 20,
+              "value": {
+                "$computed": "filter_by",
+                "args": {
+                  "equals": {
+                    "$state": "/ui/selectedCategory"
+                  },
+                  "field": "category",
+                  "value": {
+                    "$state": "/ui/jobAlloc/detailRows"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "type": "Table"
+      },
+      "div0": {
+        "props": {},
+        "type": "Divider"
+      },
+      "div1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "div2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "empty": {
+        "props": {
+          "message": "No active jobs found — add options to your Job tracking category to start allocating purchase orders and bills."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-api.list_tracking_categories",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+            },
+            {
+              "$state": "/xero-api/list_invoices/Invoices"
+            },
+            {
+              "$state": "/ui/jobAlloc/activeJobCount",
+              "not": true
+            }
+          ]
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Xero"
+        },
+        "type": "Eyebrow"
+      },
+      "footerRow": {
+        "children": [
+          "syncedCaption",
+          "viewInXeroLink"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "headerRow"
+        ],
+        "props": {},
+        "type": "Header",
+        "watch": {
+          "/xero-api/list_invoices/Invoices": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/jobAlloc",
+              "value": {
+                "$computed": "xero-accounting_job_allocation_overview",
+                "args": {
+                  "bills": {
+                    "$state": "/xero-api/list_invoices/Invoices"
+                  },
+                  "budgets": {
+                    "$state": "/xero-api/list_budgets/Budgets"
+                  },
+                  "jobTrackingCategoryName": "Job",
+                  "optionLimit": 100,
+                  "organisation": {
+                    "$state": "/xero-api/get_organisation"
+                  },
+                  "purchaseOrders": {
+                    "$state": "/xero-api/list_purchase_orders/PurchaseOrders"
+                  },
+                  "trackingCategories": {
+                    "$state": "/xero-api/list_tracking_categories/TrackingCategories"
+                  }
+                }
+              }
+            }
+          },
+          "/xero-api/list_tracking_categories/TrackingCategories": {
+            "action": "xero-api.list_invoices",
+            "params": {
+              "order": "Date DESC",
+              "where": "Type==\"ACCPAY\"",
+              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+            }
+          }
+        }
+      },
+      "headerRow": {
+        "children": [
+          "titleGroup",
+          "moreBtn"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "heroCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$state": "/ui/jobAlloc/activeJobCount"
+              },
+              "pattern": "committed across {n} active jobs"
             }
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
       },
-
-      "overBudgetBanner": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "clickable": true, "hover": true },
-        "children": ["overBudgetIcon", "overBudgetText"],
-        "visible": { "$state": "/ui/jobAlloc/overBudgetJob/name" },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/selectedCategory", "value": "Tracking Category" } },
-            { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": true } }
+      "heroRow": {
+        "props": {
+          "size": "lg",
+          "value": {
+            "$state": "/ui/jobAlloc/totalCommittedDisplay"
+          }
+        },
+        "type": "Stat"
+      },
+      "jobIcon": {
+        "props": {
+          "name": "Briefcase",
+          "size": "md",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$or": [
+            {
+              "$state": "/_loading/xero-api.list_tracking_categories"
+            },
+            {
+              "$state": "/xero-api/list_purchase_orders/PurchaseOrders",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_invoices/Invoices",
+              "not": true
+            },
+            {
+              "$state": "/xero-api/list_budgets/Budgets",
+              "not": true
+            }
           ]
         }
       },
-      "overBudgetIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "tone": "destructive", "size": "sm" } },
-      "overBudgetText": {
-        "type": "Text",
+      "moreBtn": {
         "props": {
+          "ariaLabel": "More options",
+          "name": "MoreVertical",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "overBudgetBanner": {
+        "children": [
+          "overBudgetIcon",
+          "overBudgetText"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedCategory",
+                "value": "Tracking Category"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showDetail",
+                "value": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/jobAlloc/overBudgetJob/name"
+        }
+      },
+      "overBudgetIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "sm",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "overBudgetText": {
+        "props": {
+          "size": "sm",
           "text": {
             "$computed": "fmt",
             "args": {
+              "job": {
+                "$state": "/ui/jobAlloc/overBudgetJob/name"
+              },
               "pattern": "{job} is {pct}% over budget",
-              "job": { "$state": "/ui/jobAlloc/overBudgetJob/name" },
-              "pct": { "$state": "/ui/jobAlloc/overBudgetJob/pctOver" }
+              "pct": {
+                "$state": "/ui/jobAlloc/overBudgetJob/pctOver"
+              }
             }
           },
           "tone": "destructive",
-          "weight": "semibold",
-          "size": "sm"
-        }
+          "weight": "semibold"
+        },
+        "type": "Text"
       },
-
-      "div1": { "type": "Divider", "props": {} },
-
-      "rowStack": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["poTagRow", "billMatchRow", "deliveryRow", "trackingRow"]
+      "poTagIcon": {
+        "props": {
+          "name": "FileText",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
       },
-
-      "poTagRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center", "clickable": true, "selected": true },
-        "children": ["poTagLeft", "poTagRight"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/selectedCategory", "value": "PO Tagging" } },
-            { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": true } }
-          ]
-        }
+      "poTagLabel": {
+        "props": {
+          "size": "md",
+          "text": "PO job-tagging"
+        },
+        "type": "Text"
       },
-      "poTagLeft": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["poTagIcon", "poTagLabel"] },
-      "poTagIcon": { "type": "Icon", "props": { "name": "FileText", "tone": "info", "size": "sm" } },
-      "poTagLabel": { "type": "Text", "props": { "text": "PO job-tagging", "size": "md" } },
+      "poTagLeft": {
+        "children": [
+          "poTagIcon",
+          "poTagLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
       "poTagRight": {
-        "type": "Badge",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
+              "n": {
+                "$state": "/ui/jobAlloc/poTagging/toReviewCount"
+              },
               "pattern": "{pct}% · {n} to review",
-              "pct": { "$state": "/ui/jobAlloc/poTagging/pct" },
-              "n": { "$state": "/ui/jobAlloc/poTagging/toReviewCount" }
+              "pct": {
+                "$state": "/ui/jobAlloc/poTagging/pct"
+              }
             }
           },
           "tone": "info",
           "variant": "soft"
-        }
+        },
+        "type": "Badge"
       },
-
-      "billMatchRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center", "clickable": true, "selected": true },
-        "children": ["billMatchLeft", "billMatchRight"],
+      "poTagRow": {
+        "children": [
+          "poTagLeft",
+          "poTagRight"
+        ],
         "on": {
           "click": [
-            { "action": "setState", "params": { "statePath": "/ui/selectedCategory", "value": "Bill Variance" } },
-            { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": true } }
-          ]
-        }
-      },
-      "billMatchLeft": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["billMatchIcon", "billMatchLabel"] },
-      "billMatchIcon": { "type": "Icon", "props": { "name": "FileCheck", "tone": "accent", "size": "sm" } },
-      "billMatchLabel": { "type": "Text", "props": { "text": "Bills matched to PO", "size": "md" } },
-      "billMatchRight": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": { "pattern": "{n} variances", "n": { "$state": "/ui/jobAlloc/billsMatched/varianceCount" } }
-          },
-          "tone": "accent",
-          "variant": "soft"
-        }
-      },
-
-      "deliveryRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center", "clickable": true, "selected": true },
-        "children": ["deliveryLeft", "deliveryRight"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/selectedCategory", "value": "Delivery" } },
-            { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": true } }
-          ]
-        }
-      },
-      "deliveryLeft": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["deliveryIcon", "deliveryLabel"] },
-      "deliveryIcon": { "type": "Icon", "props": { "name": "Truck", "tone": "warning", "size": "sm" } },
-      "deliveryLabel": { "type": "Text", "props": { "text": "Expected deliveries", "size": "md" } },
-      "deliveryRight": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": { "pattern": "{n} overdue", "n": { "$state": "/ui/jobAlloc/deliveries/overdueCount" } }
-          },
-          "tone": "warning",
-          "variant": "soft"
-        }
-      },
-
-      "trackingRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center", "clickable": true, "selected": true },
-        "children": ["trackingLeft", "trackingRight"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/selectedCategory", "value": "Tracking Category" } },
-            { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": true } }
-          ]
-        }
-      },
-      "trackingLeft": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["trackingIcon", "trackingLabel"] },
-      "trackingIcon": { "type": "Icon", "props": { "name": "Diamond", "tone": "success", "size": "sm" } },
-      "trackingLabel": { "type": "Text", "props": { "text": "Tracking categories", "size": "md" } },
-      "trackingRight": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{used} of {limit}",
-              "used": { "$state": "/ui/jobAlloc/trackingUsage/used" },
-              "limit": { "$state": "/ui/jobAlloc/trackingUsage/limit" }
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedCategory",
+                "value": "PO Tagging"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showDetail",
+                "value": true
+              }
             }
-          },
-          "tone": "success",
-          "variant": "soft"
-        }
-      },
-
-      "div2": { "type": "Divider", "props": {} },
-
-      "detailSection": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["detailHeaderRow", "detailTable"],
-        "visible": { "$state": "/ui/showDetail" }
-      },
-      "detailHeaderRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["detailHeading", "detailCloseBtn"] },
-      "detailHeading": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": { "pattern": "Reviewing: {c}", "c": { "$state": "/ui/selectedCategory" } }
-          },
-          "size": "sm",
-          "weight": "semibold"
-        }
-      },
-      "detailCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "tone": "muted", "size": "sm", "ariaLabel": "Close" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showDetail", "value": false } } }
-      },
-      "detailTable": {
-        "type": "Table",
-        "props": {
-          "rows": {
-            "$computed": "top_n",
-            "args": {
-              "value": {
-                "$computed": "filter_by",
-                "args": {
-                  "value": { "$state": "/ui/jobAlloc/detailRows" },
-                  "field": "category",
-                  "equals": { "$state": "/ui/selectedCategory" }
-                }
-              },
-              "limit": 20
-            }
-          },
-          "columns": [
-            { "id": "job", "header": "Job", "field": "job", "priority": 1 },
-            { "id": "label", "header": "Record", "field": "label", "priority": 1 },
-            { "id": "detail", "header": "Detail", "field": "detail", "priority": 2 },
-            { "id": "severity", "header": "Status", "field": "severity", "priority": 1, "width": 90 }
           ]
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "justify": "between",
+          "selected": true
+        },
+        "type": "Row"
       },
-
-      "footerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["syncedCaption", "viewInXeroLink"] },
+      "rowStack": {
+        "children": [
+          "poTagRow",
+          "billMatchRow",
+          "deliveryRow",
+          "trackingRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "sk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
       "syncedCaption": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
               "pattern": "Synced {t}",
-              "t": { "$computed": "xero-accounting_time_ago", "args": { "value": { "$state": "/ui/jobAlloc/lastSyncedAt" } } }
+              "t": {
+                "$computed": "xero-accounting_time_ago",
+                "args": {
+                  "value": {
+                    "$state": "/ui/jobAlloc/lastSyncedAt"
+                  }
+                }
+              }
             }
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Job Allocation"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "jobIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "trackingIcon": {
+        "props": {
+          "name": "Diamond",
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "trackingLabel": {
+        "props": {
+          "size": "md",
+          "text": "Tracking categories"
+        },
+        "type": "Text"
+      },
+      "trackingLeft": {
+        "children": [
+          "trackingIcon",
+          "trackingLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "trackingRight": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "limit": {
+                "$state": "/ui/jobAlloc/trackingUsage/limit"
+              },
+              "pattern": "{used} of {limit}",
+              "used": {
+                "$state": "/ui/jobAlloc/trackingUsage/used"
+              }
+            }
+          },
+          "tone": "success",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "trackingRow": {
+        "children": [
+          "trackingLeft",
+          "trackingRight"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedCategory",
+                "value": "Tracking Category"
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/showDetail",
+                "value": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "justify": "between",
+          "selected": true
+        },
+        "type": "Row"
+      },
+      "viewInXeroIcon": {
+        "props": {
+          "name": "ArrowUpRight",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "viewInXeroLabel": {
+        "props": {
+          "size": "sm",
+          "text": "View in Xero",
+          "tone": "accent",
+          "weight": "medium"
+        },
+        "type": "Text"
       },
       "viewInXeroLink": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "clickable": true },
-        "children": ["viewInXeroLabel", "viewInXeroIcon"],
+        "children": [
+          "viewInXeroLabel",
+          "viewInXeroIcon"
+        ],
         "on": {
-          "click": { "action": "open_url", "params": { "url": { "$state": "/ui/jobAlloc/reviewUrl" }, "target": "_blank" } }
-        }
-      },
-      "viewInXeroLabel": { "type": "Text", "props": { "text": "View in Xero", "size": "sm", "tone": "accent", "weight": "medium" } },
-      "viewInXeroIcon": { "type": "Icon", "props": { "name": "ArrowUpRight", "tone": "accent", "size": "sm" } }
-
-    }
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/ui/jobAlloc/reviewUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs"
+        },
+        "type": "Row"
+      }
+    },
+    "root": "card"
   },
-  "status": "draft"
+  "tags": [
+    "xero",
+    "jobs",
+    "job-costing",
+    "purchase-orders",
+    "tracking-categories",
+    "budgets",
+    "construction",
+    "trades"
+  ],
+  "title": "Job Allocation"
 }

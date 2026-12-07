@@ -8,6 +8,14 @@ Full-coverage access to the Xero Accounting API via the myHub-hosted OAuth MCP g
 
 No configuration variables are required.
 
+## Xero API connector (tiles)
+
+These tiles read Xero through the **Xero API** API connector (`xero-api`), which Xero Official ships. This extension names it in `plugin.json` (`"connectorsFrom": { "xero-api": "xero-official" }`) and no longer carries a copy, so the tiles work where Xero Official is also installed:
+
+Aged Receivables, Awaiting Payment (Accounts Payable and Receivable), Bill Entry, Bills to Pay, Autopay Vendor Exclusion Check, Cash at Bank, Cash Flow, Draft Invoice Inbox, Duplicate Bill Detection, Duplicate Check, Excluded / Voided Documents, Fee & Reimbursement Drafts, Job Allocation, Offsets, Overdue Chase List, P&L Pulse, Reconciliation, Recurring Bills and Remittance.
+
+The other tiles still read through `xero-accounting`, because they call tools the server computes, which Xero API doesn't have: Action Queue, Bank Balance Change, Bank-Detail Check, Batch Payments, Bill Validation, Captured Bills, Expense File Transform & Batch, Owner Payments Pack, Payroll Email Draft, Provision Journal Drafts, Rate-Variance Check, Ready to Pay and Reimbursement Drafts (Xero has retired Receipts).
+
 ## Tool categories
 
 ### Sales (27)
@@ -92,3 +100,18 @@ These are irreversible or semi-irreversible in Xero — the agent will warn you,
 ## See also
 
 - [Xero Accounting API docs](https://developer.xero.com/documentation/api/accounting/overview)
+
+## Inbound door recipe: Xero events
+
+`door-recipes/events.json` lets a workspace Inbound door receive what Xero sends when
+an invoice or a contact is created or changed in an organisation. Xero signs every
+call with one key that belongs to the mySMB app, so the platform receives for every
+workspace at its own address and hands each event to the right door: the one whose
+connected Xero account reaches the organisation the event is about (`tenantId`). A
+manager only picks a connected account on Admin, Inbound; nothing is set up in Xero
+by the customer. An event says what changed and where (`resourceId`, `eventCategory`,
+`eventType`); a job reads the record itself with this connector. mySMB sets the
+webhook key for each environment and registers the platform's address in the Xero
+developer portal. The format and rules live in
+`myHubV2/packages/shared/src/plugins/authoring/door-recipe.ts` and
+`myHubV2/architecture/technical/inbound.md` section 14.

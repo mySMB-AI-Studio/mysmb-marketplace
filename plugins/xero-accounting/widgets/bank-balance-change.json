@@ -32,7 +32,6 @@
     "threshold",
     "reconcile"
   ],
-  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAUVBMVEUTter///8AsukAsOk2vu2Q1/PN6/n3/f+D0vIduOtFwO3Z8vtqyvCL1vMvuetLxO7A6PjW7vpcyO/u+v6b2/Sl3vVzzvGv4fbn9/3I7Pm45ffIjQMeAAAB6UlEQVRYhe1X25KDIAyFgCBi1XWtrf3/D92TYEer3YfKy86O58HRSE5uRIzSjOnSBvURQltMoqpYvTL0mTqDTDUlgk4dUBcK1TFBPKadEEFQHbQvPlRaTSbHAzOpMsMBuFAqm6OvoP5h/bfIVD9x4sQfBNH2lhgr0fy0Fq/1C9fOYrp8VfzJHjvnhiRs3JXC7asmRU3hnLs0OwrjtU+LqdD6QdR/y7mDQ4MptQ53raOhwovUF1sGKiHlD7zBYm2px/V7wrmhIwnnDbelGVg5MsWw/ZgbMOCIYGMgamBoNMbQQ9wpmK43TOtZXMO9fueDqCZ9umIBmyDj2B8QeGTFRLEBWI94dnlk5TmQqO/BCmr2HAQXNohIiOpuFAv784DzoL3FyjBnMOHKBLy8QlzUQBIIvPWuEguBWhP4nkNongThV4JVCLSEYG2gJ8EqhGEfwksS8b6WJJGqUhmZ4CWJ940DUv+5jFbKWKKKpr3D6yeBlLFHGXmXja8E7zaSdxPnYiFQtGykx6aKr1v5tmxlj+Of3WqSnXkr62GXwWHdTC2uoUQzuau0DZrpuU6aaXjzV/NLO9Obt2/b+cSJE/8A2b/72QNH9siTPXRlj335g6d+HHegS8N3tMeGbxvn6R3z+2g/Hf/t6ET1B2OKEUfIJyqhAAAAAElFTkSuQmCC",
   "popularity": 0,
   "sizing": {
     "max": {
@@ -3420,166 +3419,160 @@
         }
       },
       "unrec": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
         "children": [
           "unrecStack"
         ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
         "visible": {
           "$state": "/ui/bbc/v/unrecShow"
         }
       },
       "unrecCountStat": {
-        "type": "Stat",
         "props": {
           "size": "sm",
           "value": {
             "$state": "/ui/bbc/v/unrecCountText"
           }
-        }
+        },
+        "type": "Stat"
       },
       "unrecHeader": {
-        "type": "Row",
+        "children": [
+          "unrecTitle",
+          "unrecOpen"
+        ],
         "props": {
           "align": "center",
           "justify": "between"
         },
-        "children": [
-          "unrecTitle",
-          "unrecOpen"
-        ]
+        "type": "Row"
       },
       "unrecHero": {
-        "type": "Row",
-        "props": {
-          "align": "center",
-          "gap": "md"
-        },
         "children": [
           "unrecCountStat",
           "unrecHeroText"
         ],
+        "props": {
+          "align": "center",
+          "gap": "md"
+        },
+        "type": "Row",
         "visible": {
           "$state": "/ui/bbc/v/unrecHasAny"
         }
       },
       "unrecHeroText": {
-        "type": "Stack",
+        "children": [
+          "unrecLabel",
+          "unrecSub"
+        ],
         "props": {
           "gap": "none",
           "grow": true
         },
-        "children": [
-          "unrecLabel",
-          "unrecSub"
-        ]
+        "type": "Stack"
       },
       "unrecInPill": {
-        "type": "Badge",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecInText"
           },
           "tone": "success",
           "variant": "soft"
-        }
+        },
+        "type": "Badge"
       },
       "unrecLabel": {
-        "type": "Text",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecCountLabel"
           },
           "weight": "medium"
-        }
+        },
+        "type": "Text"
       },
       "unrecList": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
         "children": [
           "unrecRow"
         ],
+        "props": {
+          "gap": "xs"
+        },
         "repeat": {
           "key": "accountId",
           "statePath": "/ui/bbc/v/unrecRows"
         },
+        "type": "Stack",
         "visible": {
           "$state": "/ui/bbc/v/unrecShowRows"
         }
       },
       "unrecMore": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecMoreText"
           }
         },
+        "type": "Caption",
         "visible": {
           "$state": "/ui/bbc/v/unrecHasMore"
         }
       },
       "unrecNote": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecNote"
           }
         },
+        "type": "Caption",
         "visible": {
           "$state": "/ui/bbc/v/unrecHasAny"
         }
       },
       "unrecOk": {
-        "type": "Row",
-        "props": {
-          "align": "center",
-          "gap": "xs"
-        },
         "children": [
           "unrecOkIcon",
           "unrecOkText"
         ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
         "visible": {
           "$state": "/ui/bbc/v/unrecAllMatched"
         }
       },
       "unrecOkIcon": {
-        "type": "Icon",
         "props": {
           "name": "CircleCheck",
           "size": "sm",
           "tone": "success"
-        }
+        },
+        "type": "Icon"
       },
       "unrecOkNote": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecAllMatchedNote"
           }
         },
+        "type": "Caption",
         "visible": {
           "$state": "/ui/bbc/v/unrecAllMatched"
         }
       },
       "unrecOkText": {
-        "type": "Text",
         "props": {
           "text": "Everything in Xero is matched to the bank",
           "weight": "medium"
-        }
+        },
+        "type": "Text"
       },
       "unrecOpen": {
-        "type": "Row",
-        "props": {
-          "align": "center",
-          "clickable": true,
-          "gap": "xs"
-        },
         "children": [
           "unrecOpenText",
           "unrecOpenIcon"
@@ -3594,57 +3587,55 @@
               }
             }
           }
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs"
+        },
+        "type": "Row"
       },
       "unrecOpenIcon": {
-        "type": "Icon",
         "props": {
           "name": "ArrowUpRight",
           "size": "xs",
           "tone": "accent"
-        }
+        },
+        "type": "Icon"
       },
       "unrecOpenText": {
-        "type": "Text",
         "props": {
           "size": "xs",
           "text": "Reconcile in Xero",
           "tone": "accent"
-        }
+        },
+        "type": "Text"
       },
       "unrecOutPill": {
-        "type": "Badge",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecOutText"
           },
           "tone": "destructive",
           "variant": "soft"
-        }
+        },
+        "type": "Badge"
       },
       "unrecPills": {
-        "type": "Row",
-        "props": {
-          "align": "center",
-          "gap": "xs"
-        },
         "children": [
           "unrecInPill",
           "unrecOutPill"
         ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
         "visible": {
           "$state": "/ui/bbc/v/unrecHasAny"
         }
       },
       "unrecRow": {
-        "type": "Row",
-        "props": {
-          "align": "center",
-          "clickable": true,
-          "gap": "sm",
-          "hover": true,
-          "justify": "between"
-        },
         "children": [
           "unrecRowLeft",
           "unrecRowRight"
@@ -3668,70 +3659,74 @@
               }
             }
           ]
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
       },
       "unrecRowCount": {
-        "type": "Badge",
         "props": {
           "text": {
             "$item": "countOnly"
           },
           "tone": "warning",
           "variant": "soft"
-        }
+        },
+        "type": "Badge"
       },
       "unrecRowDot": {
-        "type": "Dot",
         "props": {
           "size": "sm",
           "tone": "warning"
-        }
+        },
+        "type": "Dot"
       },
       "unrecRowLeft": {
-        "type": "Row",
+        "children": [
+          "unrecRowDot",
+          "unrecRowName"
+        ],
         "props": {
           "align": "center",
           "gap": "xs",
           "grow": true
         },
-        "children": [
-          "unrecRowDot",
-          "unrecRowName"
-        ]
+        "type": "Row"
       },
       "unrecRowName": {
-        "type": "Text",
         "props": {
           "text": {
             "$item": "name"
           },
           "truncate": true
-        }
+        },
+        "type": "Text"
       },
       "unrecRowNet": {
-        "type": "Caption",
         "props": {
           "text": {
             "$item": "netText"
           }
-        }
+        },
+        "type": "Caption"
       },
       "unrecRowRight": {
-        "type": "Row",
+        "children": [
+          "unrecRowNet",
+          "unrecRowCount"
+        ],
         "props": {
           "align": "center",
           "gap": "sm"
         },
-        "children": [
-          "unrecRowNet",
-          "unrecRowCount"
-        ]
+        "type": "Row"
       },
       "unrecStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
         "children": [
           "unrecHeader",
           "unrecHero",
@@ -3741,21 +3736,25 @@
           "unrecNote",
           "unrecOk",
           "unrecOkNote"
-        ]
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
       },
       "unrecSub": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/ui/bbc/v/unrecSubText"
           }
-        }
+        },
+        "type": "Caption"
       },
       "unrecTitle": {
-        "type": "Eyebrow",
         "props": {
           "text": "NOT YET RECONCILED IN XERO"
-        }
+        },
+        "type": "Eyebrow"
       },
       "why": {
         "children": [

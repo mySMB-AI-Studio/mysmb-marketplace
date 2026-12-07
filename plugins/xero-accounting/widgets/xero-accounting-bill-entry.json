@@ -1,94 +1,110 @@
 {
-  "id": "xero-accounting-bill-entry",
-  "title": "Bill Entry",
-  "description": "Record a new supplier bill as a Xero draft — pick the supplier, date, and line items (account + tax rate per line), with inline validation before it can be submitted. Always creates the bill as DRAFT in Xero; nothing is authorised or paid from here. Never resolves its own xero_tenant_id — relies on the dashboard's org switcher to inject the correct tenant, same as every other xero-accounting tile.",
   "category": "accounting",
-  "tags": ["xero", "accounting", "bills", "accounts-payable", "data-entry"],
-  "keywords": ["bill entry", "record bill", "draft bill", "create bill", "accounts payable", "xero", "supplier bill"],
-  "connectorsUsed": ["xero-accounting"],
-  "popularity": 0,
-  "sizing": {
-    "preferred": { "colSpan": 8, "rowSpan": 10 },
-    "min": { "colSpan": 6, "rowSpan": 8 },
-    "max": { "colSpan": 12, "rowSpan": 16 }
-  },
+  "connectorsUsed": [
+    "xero-api"
+  ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
-    "tool": "list_contacts",
-    "params": { "where": "ContactStatus==\"ACTIVE\"&&IsSupplier==true", "order": "Name" }
+    "mcp": "xero-api",
+    "params": {
+      "order": "Name",
+      "where": "ContactStatus==\"ACTIVE\"&&IsSupplier==true"
+    },
+    "tool": "list_contacts"
+  },
+  "description": "Record a new supplier bill as a Xero draft — pick the supplier, date, and line items (account + tax rate per line), with inline validation before it can be submitted. Always creates the bill as DRAFT in Xero; nothing is authorised or paid from here. Never resolves its own xero_tenant_id — relies on the dashboard's org switcher to inject the correct tenant, same as every other Xero tile.",
+  "id": "xero-accounting-bill-entry",
+  "keywords": [
+    "bill entry",
+    "record bill",
+    "draft bill",
+    "create bill",
+    "accounts payable",
+    "xero",
+    "supplier bill"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 16
+    },
+    "min": {
+      "colSpan": 6,
+      "rowSpan": 8
+    },
+    "preferred": {
+      "colSpan": 8,
+      "rowSpan": 10
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "props": {},
-        "children": ["header", "divider1", "body", "divider2", "footer"],
-        "watch": {
-          "/xero-accounting/list_contacts/Contacts": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/contactOptions",
-                "value": {
-                  "$computed": "to_options",
-                  "args": {
-                    "value": { "$state": "/xero-accounting/list_contacts/Contacts" },
-                    "valueField": "ContactID",
-                    "labelField": "Name"
+      "addLineBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/lineItems",
+              "value": {
+                "$computed": "xero-accounting_bill_entry_add_line",
+                "args": {
+                  "lines": {
+                    "$state": "/ui/lineItems"
                   }
                 }
               }
+            }
+          }
+        },
+        "props": {
+          "label": "Add line",
+          "leadingIcon": "Plus",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button"
+      },
+      "addLineRow": {
+        "children": [
+          "addLineBtn"
+        ],
+        "props": {
+          "justify": "start"
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "successBanner",
+          "errorBanner",
+          "formStack"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "body",
+          "divider2",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
+        "watch": {
+          "/ui/accountOptions": [
+            {
+              "action": "xero-api.list_tax_rates",
+              "params": {}
             }
           ],
           "/ui/contactOptions": [
-            { "action": "xero-accounting.list_accounts", "params": { "where": "Status==\"ACTIVE\"" } }
-          ],
-          "/xero-accounting/list_accounts/Accounts": [
             {
-              "action": "setState",
+              "action": "xero-api.list_accounts",
               "params": {
-                "statePath": "/ui/accountOptions",
-                "value": {
-                  "$computed": "to_options",
-                  "args": {
-                    "value": { "$state": "/xero-accounting/list_accounts/Accounts" },
-                    "valueField": "Code",
-                    "labelField": "Name"
-                  }
-                }
-              }
-            }
-          ],
-          "/ui/accountOptions": [
-            { "action": "xero-accounting.list_tax_rates", "params": {} }
-          ],
-          "/xero-accounting/list_tax_rates/TaxRates": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/taxOptions",
-                "value": {
-                  "$computed": "to_options",
-                  "args": {
-                    "value": { "$state": "/xero-accounting/list_tax_rates/TaxRates" },
-                    "valueField": "TaxType",
-                    "labelField": "Name"
-                  }
-                }
-              }
-            }
-          ],
-          "/ui/taxOptions": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/taxRateByType",
-                "value": {
-                  "$computed": "xero-accounting_bill_entry_tax_rate_lookup",
-                  "args": { "taxRates": { "$state": "/xero-accounting/list_tax_rates/TaxRates" } }
-                }
+                "where": "Status==\"ACTIVE\""
               }
             }
           ],
@@ -100,379 +116,873 @@
                 "value": {
                   "$computed": "xero-accounting_bill_entry_supplier_balances",
                   "args": {
-                    "contacts": { "$state": "/xero-accounting/list_contacts/Contacts" },
-                    "contactId": { "$state": "/ui/form/contactId" }
+                    "contactId": {
+                      "$state": "/ui/form/contactId"
+                    },
+                    "contacts": {
+                      "$state": "/xero-api/list_contacts/Contacts"
+                    }
                   }
                 }
               }
             }
           ],
-          "/xero-accounting/create_invoice/Invoices": [
-            {
-              "action": "setState",
-              "params": { "statePath": "/ui/lastCreatedInvoiceId", "value": { "$state": "/xero-accounting/create_invoice/Invoices/0/InvoiceID" } }
-            }
-          ],
           "/ui/lastCreatedInvoiceId": [
             {
               "action": "setState",
-              "params": { "statePath": "/ui/lineItems", "value": [] }
+              "params": {
+                "statePath": "/ui/lineItems",
+                "value": []
+              }
+            }
+          ],
+          "/ui/taxOptions": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/taxRateByType",
+                "value": {
+                  "$computed": "xero-accounting_bill_entry_tax_rate_lookup",
+                  "args": {
+                    "taxRates": {
+                      "$state": "/xero-api/list_tax_rates/TaxRates"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/xero-api/create_invoice/Invoices": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/lastCreatedInvoiceId",
+                "value": {
+                  "$state": "/xero-api/create_invoice/Invoices/0/InvoiceID"
+                }
+              }
+            }
+          ],
+          "/xero-api/list_accounts/Accounts": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/accountOptions",
+                "value": {
+                  "$computed": "to_options",
+                  "args": {
+                    "labelField": "Name",
+                    "value": {
+                      "$state": "/xero-api/list_accounts/Accounts"
+                    },
+                    "valueField": "Code"
+                  }
+                }
+              }
+            }
+          ],
+          "/xero-api/list_contacts/Contacts": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/contactOptions",
+                "value": {
+                  "$computed": "to_options",
+                  "args": {
+                    "labelField": "Name",
+                    "value": {
+                      "$state": "/xero-api/list_contacts/Contacts"
+                    },
+                    "valueField": "ContactID"
+                  }
+                }
+              }
+            }
+          ],
+          "/xero-api/list_tax_rates/TaxRates": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/taxOptions",
+                "value": {
+                  "$computed": "to_options",
+                  "args": {
+                    "labelField": "Name",
+                    "value": {
+                      "$state": "/xero-api/list_tax_rates/TaxRates"
+                    },
+                    "valueField": "TaxType"
+                  }
+                }
+              }
             }
           ]
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "FilePlus2", "tone": "accent", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Bill Entry", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Xero Accounting · record a draft bill" } },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["successBanner", "errorBanner", "formStack"] },
-
-      "successBanner": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["successIcon", "successText", "successLink"],
-        "visible": { "$state": "/ui/lastCreatedInvoiceId" }
-      },
-      "successIcon": { "type": "Icon", "props": { "name": "CheckCircle2", "tone": "success", "size": "sm" } },
-      "successText": { "type": "Caption", "props": { "text": "Draft bill created.", "tone": "success" } },
-      "successLink": {
-        "type": "Button",
-        "props": { "label": "View in Xero", "size": "sm", "variant": "ghost", "leadingIcon": "ExternalLink" },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": { "$template": "https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${/ui/lastCreatedInvoiceId}" },
-              "target": "_blank"
-            }
-          }
-        }
-      },
-
-      "errorBanner": {
-        "type": "Caption",
+      "colDesc": {
         "props": {
-          "text": { "$template": "Couldn't create the bill: ${/_errors/xero-accounting.create_invoice}" },
-          "tone": "destructive"
+          "text": "Description"
         },
-        "visible": { "$state": "/_errors/xero-accounting.create_invoice" }
+        "type": "Caption"
       },
-
-      "formStack": { "type": "Stack", "props": { "gap": "sm" }, "children": ["supplierRow", "supplierBalanceRow", "datesRow", "referenceRow", "lineItemsSection", "totalsRow", "validationRow", "submitRow"] },
-
-      "supplierRow": {
-        "type": "FormRow",
-        "props": { "label": "Supplier" },
-        "children": ["supplierSelect"]
-      },
-      "supplierSelect": {
-        "type": "Select",
+      "colLineTotal": {
         "props": {
-          "value": { "$bindState": "/ui/form/contactId" },
-          "options": { "$state": "/ui/contactOptions" },
-          "placeholder": "Select a supplier…",
-          "size": "sm"
-        }
-      },
-
-      "supplierBalanceRow": {
-        "type": "Row",
-        "props": { "gap": "lg", "align": "center" },
-        "children": ["weOweBlock", "theyOweBlock"],
-        "visible": { "$state": "/ui/form/contactId" }
-      },
-      "weOweBlock": { "type": "Stack", "props": { "gap": "none" }, "children": ["weOweLabel", "weOweValue", "weOweOverdueCaption"] },
-      "weOweLabel": { "type": "Caption", "props": { "text": "We owe them", "tone": "muted" } },
-      "weOweValue": {
-        "type": "Text",
-        "props": {
-          "text": { "$state": "/ui/supplierBalances/weOwe" },
-          "tone": { "$state": "/ui/supplierBalances/weOweTone" },
-          "weight": "semibold",
-          "size": "sm"
-        }
-      },
-      "weOweOverdueCaption": {
-        "type": "Caption",
-        "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "{amt} overdue", "amt": { "$state": "/ui/supplierBalances/weOweOverdue" } } },
-          "tone": "destructive"
+          "text": "Line total"
         },
-        "visible": { "$state": "/ui/supplierBalances/weOweIsOverdue" }
+        "type": "Caption"
       },
-      "theyOweBlock": { "type": "Stack", "props": { "gap": "none" }, "children": ["theyOweLabel", "theyOweValue", "theyOweOverdueCaption"] },
-      "theyOweLabel": { "type": "Caption", "props": { "text": "They owe us", "tone": "muted" } },
-      "theyOweValue": {
-        "type": "Text",
+      "colQty": {
         "props": {
-          "text": { "$state": "/ui/supplierBalances/theyOwe" },
-          "tone": { "$state": "/ui/supplierBalances/theyOweTone" },
-          "weight": "semibold",
-          "size": "sm"
-        }
-      },
-      "theyOweOverdueCaption": {
-        "type": "Caption",
-        "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "{amt} overdue", "amt": { "$state": "/ui/supplierBalances/theyOweOverdue" } } },
-          "tone": "warning"
+          "text": "Qty"
         },
-        "visible": { "$state": "/ui/supplierBalances/theyOweIsOverdue" }
+        "type": "Caption"
       },
-
-      "datesRow": {
-        "type": "Row",
-        "props": { "gap": "md" },
-        "children": ["dateField", "dueDateField"]
+      "colRemoveSpacer": {
+        "props": {
+          "text": ""
+        },
+        "type": "Caption"
+      },
+      "colUnit": {
+        "props": {
+          "text": "Unit price"
+        },
+        "type": "Caption"
       },
       "dateField": {
-        "type": "FormRow",
-        "props": { "label": "Date" },
-        "children": ["dateInput"]
+        "children": [
+          "dateInput"
+        ],
+        "props": {
+          "label": "Date"
+        },
+        "type": "FormRow"
       },
       "dateInput": {
-        "type": "DateInput",
-        "props": { "value": { "$bindState": "/ui/form/date" }, "size": "sm" }
+        "props": {
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/date"
+          }
+        },
+        "type": "DateInput"
+      },
+      "datesRow": {
+        "children": [
+          "dateField",
+          "dueDateField"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Row"
+      },
+      "divider1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider2": {
+        "props": {},
+        "type": "Divider"
       },
       "dueDateField": {
-        "type": "FormRow",
-        "props": { "label": "Due date" },
-        "children": ["dueDateInput"]
+        "children": [
+          "dueDateInput"
+        ],
+        "props": {
+          "label": "Due date"
+        },
+        "type": "FormRow"
       },
       "dueDateInput": {
-        "type": "DateInput",
-        "props": { "value": { "$bindState": "/ui/form/dueDate" }, "size": "sm" }
+        "props": {
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/dueDate"
+          }
+        },
+        "type": "DateInput"
       },
-
-      "referenceRow": {
-        "type": "FormRow",
-        "props": { "label": "Reference", "hint": "Optional — e.g. supplier invoice number" },
-        "children": ["referenceInput"]
-      },
-      "referenceInput": {
-        "type": "TextInput",
-        "props": { "value": { "$bindState": "/ui/form/reference" }, "placeholder": "INV-1234", "size": "sm" }
-      },
-
-      "lineItemsSection": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["lineItemsHeaderRow", "lineItemsColHeader", "lineItemsList", "addLineRow"]
-      },
-      "lineItemsHeaderRow": {
-        "type": "Caption",
-        "props": { "text": "Line items", "tone": "muted" }
-      },
-      "lineItemsColHeader": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "template": "minmax(0, 1fr) 4.5rem 6rem 6rem 2rem" },
-        "children": ["colDesc", "colQty", "colUnit", "colLineTotal", "colRemoveSpacer"]
-      },
-      "colDesc": { "type": "Caption", "props": { "text": "Description" } },
-      "colQty": { "type": "Caption", "props": { "text": "Qty" } },
-      "colUnit": { "type": "Caption", "props": { "text": "Unit price" } },
-      "colLineTotal": { "type": "Caption", "props": { "text": "Line total" } },
-      "colRemoveSpacer": { "type": "Caption", "props": { "text": "" } },
-
-      "lineItemsList": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["lineItemCard"],
-        "repeat": { "statePath": "/ui/lineItems", "key": "id" }
-      },
-      "lineItemCard": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["lineRow", "lineRow2"]
-      },
-      "lineRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "template": "minmax(0, 1fr) 4.5rem 6rem 6rem 2rem" },
-        "children": ["lineDesc", "lineQty", "lineUnit", "lineTotal", "lineRemoveBtn"]
-      },
-      "lineDesc": {
-        "type": "TextInput",
-        "props": { "value": { "$bindItem": "description" }, "placeholder": "Item or service", "size": "sm" }
-      },
-      "lineQty": {
-        "type": "NumberInput",
-        "props": { "value": { "$bindItem": "quantity" }, "min": 0, "step": 1, "size": "sm" }
-      },
-      "lineUnit": {
-        "type": "NumberInput",
-        "props": { "value": { "$bindItem": "unitAmount" }, "min": 0, "step": 0.01, "size": "sm" }
-      },
-      "lineTotal": {
-        "type": "Caption",
+      "errorBanner": {
         "props": {
           "text": {
-            "$computed": "xero-accounting_bill_entry_line_total",
-            "args": { "quantity": { "$item": "quantity" }, "unitAmount": { "$item": "unitAmount" } }
+            "$template": "Couldn't create the bill: ${/_errors/xero-api.create_invoice}"
           },
-          "tone": "muted"
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/xero-api.create_invoice"
         }
       },
+      "eyebrow": {
+        "props": {
+          "text": "Xero Accounting · record a draft bill"
+        },
+        "type": "Eyebrow"
+      },
+      "footer": {
+        "children": [
+          "viewAllBillsBtn",
+          "openXeroBtn"
+        ],
+        "props": {
+          "gap": "xs",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "formStack": {
+        "children": [
+          "supplierRow",
+          "supplierBalanceRow",
+          "datesRow",
+          "referenceRow",
+          "lineItemsSection",
+          "totalsRow",
+          "validationRow",
+          "submitRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "lineAccount": {
+        "props": {
+          "options": {
+            "$state": "/ui/accountOptions"
+          },
+          "placeholder": "Account…",
+          "size": "sm",
+          "value": {
+            "$bindItem": "accountCode"
+          }
+        },
+        "type": "Select"
+      },
+      "lineDesc": {
+        "props": {
+          "placeholder": "Item or service",
+          "size": "sm",
+          "value": {
+            "$bindItem": "description"
+          }
+        },
+        "type": "TextInput"
+      },
+      "lineItemCard": {
+        "children": [
+          "lineRow",
+          "lineRow2"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "lineItemsColHeader": {
+        "children": [
+          "colDesc",
+          "colQty",
+          "colUnit",
+          "colLineTotal",
+          "colRemoveSpacer"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "template": "minmax(0, 1fr) 4.5rem 6rem 6rem 2rem"
+        },
+        "type": "Row"
+      },
+      "lineItemsHeaderRow": {
+        "props": {
+          "text": "Line items",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "lineItemsList": {
+        "children": [
+          "lineItemCard"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/lineItems"
+        },
+        "type": "Stack"
+      },
+      "lineItemsSection": {
+        "children": [
+          "lineItemsHeaderRow",
+          "lineItemsColHeader",
+          "lineItemsList",
+          "addLineRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "lineQty": {
+        "props": {
+          "min": 0,
+          "size": "sm",
+          "step": 1,
+          "value": {
+            "$bindItem": "quantity"
+          }
+        },
+        "type": "NumberInput"
+      },
       "lineRemoveBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "size": "sm", "variant": "ghost", "ariaLabel": "Remove line" },
         "on": {
           "click": {
             "action": "list_remove_by_field",
-            "params": { "listPaths": "/ui/lineItems", "field": "id", "value": { "$bindItem": "id" } }
+            "params": {
+              "field": "id",
+              "listPaths": "/ui/lineItems",
+              "value": {
+                "$bindItem": "id"
+              }
+            }
           }
-        }
+        },
+        "props": {
+          "ariaLabel": "Remove line",
+          "icon": "X",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "IconButton"
+      },
+      "lineRow": {
+        "children": [
+          "lineDesc",
+          "lineQty",
+          "lineUnit",
+          "lineTotal",
+          "lineRemoveBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "template": "minmax(0, 1fr) 4.5rem 6rem 6rem 2rem"
+        },
+        "type": "Row"
       },
       "lineRow2": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "template": "minmax(0, 1fr) minmax(0, 1fr) 6rem 2rem" },
-        "children": ["lineAccount", "lineTax", "lineTaxAmount", "lineRow2Spacer"]
+        "children": [
+          "lineAccount",
+          "lineTax",
+          "lineTaxAmount",
+          "lineRow2Spacer"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "template": "minmax(0, 1fr) minmax(0, 1fr) 6rem 2rem"
+        },
+        "type": "Row"
       },
-      "lineAccount": {
-        "type": "Select",
-        "props": { "value": { "$bindItem": "accountCode" }, "options": { "$state": "/ui/accountOptions" }, "placeholder": "Account…", "size": "sm" }
+      "lineRow2Spacer": {
+        "props": {
+          "text": ""
+        },
+        "type": "Caption"
       },
       "lineTax": {
-        "type": "Select",
-        "props": { "value": { "$bindItem": "taxType" }, "options": { "$state": "/ui/taxOptions" }, "placeholder": "Tax rate…", "size": "sm" }
+        "props": {
+          "options": {
+            "$state": "/ui/taxOptions"
+          },
+          "placeholder": "Tax rate…",
+          "size": "sm",
+          "value": {
+            "$bindItem": "taxType"
+          }
+        },
+        "type": "Select"
       },
       "lineTaxAmount": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "xero-accounting_bill_entry_line_tax",
             "args": {
-              "quantity": { "$item": "quantity" },
-              "unitAmount": { "$item": "unitAmount" },
-              "taxType": { "$item": "taxType" },
-              "taxRateMap": { "$state": "/ui/taxRateByType" }
+              "quantity": {
+                "$item": "quantity"
+              },
+              "taxRateMap": {
+                "$state": "/ui/taxRateByType"
+              },
+              "taxType": {
+                "$item": "taxType"
+              },
+              "unitAmount": {
+                "$item": "unitAmount"
+              }
             }
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
       },
-      "lineRow2Spacer": { "type": "Caption", "props": { "text": "" } },
-
-      "addLineRow": {
-        "type": "Row",
-        "props": { "justify": "start" },
-        "children": ["addLineBtn"]
-      },
-      "addLineBtn": {
-        "type": "Button",
-        "props": { "label": "Add line", "leadingIcon": "Plus", "size": "sm", "variant": "secondary" },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/lineItems",
-              "value": { "$computed": "xero-accounting_bill_entry_add_line", "args": { "lines": { "$state": "/ui/lineItems" } } }
-            }
-          }
-        }
-      },
-
-      "totalsRow": {
-        "type": "Row",
-        "props": { "justify": "end", "gap": "xs", "align": "center" },
-        "children": ["totalsLabel", "totalsValue"],
-        "visible": { "$state": "/ui/lineItems/0" }
-      },
-      "totalsLabel": { "type": "Caption", "props": { "text": "Total", "tone": "muted" } },
-      "totalsValue": {
-        "type": "Text",
-        "props": {
-          "text": { "$computed": "xero-accounting_bill_entry_grand_total", "args": { "lines": { "$state": "/ui/lineItems" } } },
-          "weight": "semibold",
-          "size": "sm"
-        }
-      },
-
-      "validationRow": {
-        "type": "Caption",
+      "lineTotal": {
         "props": {
           "text": {
-            "$computed": "xero-accounting_bill_entry_validation_message",
+            "$computed": "xero-accounting_bill_entry_line_total",
             "args": {
-              "contactId": { "$state": "/ui/form/contactId" },
-              "date": { "$state": "/ui/form/date" },
-              "lines": { "$state": "/ui/lineItems" }
+              "quantity": {
+                "$item": "quantity"
+              },
+              "unitAmount": {
+                "$item": "unitAmount"
+              }
             }
           },
-          "tone": "warning"
+          "tone": "muted"
         },
-        "visible": {
-          "$computed": "xero-accounting_bill_entry_is_invalid",
-          "args": {
-            "contactId": { "$state": "/ui/form/contactId" },
-            "date": { "$state": "/ui/form/date" },
-            "lines": { "$state": "/ui/lineItems" }
-          }
-        }
+        "type": "Caption"
       },
-
-      "submitRow": { "type": "Row", "props": { "justify": "end" }, "children": ["submitBtn"] },
-      "submitBtn": {
-        "type": "Button",
+      "lineUnit": {
         "props": {
-          "label": "Create Draft Bill",
-          "leadingIcon": "FilePlus2",
-          "tone": "brand",
-          "variant": "primary",
-          "disabled": {
-            "$computed": "xero-accounting_bill_entry_is_invalid",
-            "args": {
-              "contactId": { "$state": "/ui/form/contactId" },
-              "date": { "$state": "/ui/form/date" },
-              "lines": { "$state": "/ui/lineItems" }
+          "min": 0,
+          "size": "sm",
+          "step": 0.01,
+          "value": {
+            "$bindItem": "unitAmount"
+          }
+        },
+        "type": "NumberInput"
+      },
+      "openXeroBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/"
             }
           }
         },
+        "props": {
+          "label": "Open Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "referenceInput": {
+        "props": {
+          "placeholder": "INV-1234",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/reference"
+          }
+        },
+        "type": "TextInput"
+      },
+      "referenceRow": {
+        "children": [
+          "referenceInput"
+        ],
+        "props": {
+          "hint": "Optional — e.g. supplier invoice number",
+          "label": "Reference"
+        },
+        "type": "FormRow"
+      },
+      "submitBtn": {
         "on": {
           "click": {
-            "action": "xero-accounting.create_invoice",
+            "action": "xero-api.create_invoice",
             "params": {
               "invoice": {
                 "$computed": "xero-accounting_bill_entry_build_payload",
                 "args": {
-                  "contactId": { "$state": "/ui/form/contactId" },
-                  "date": { "$state": "/ui/form/date" },
-                  "dueDate": { "$state": "/ui/form/dueDate" },
-                  "reference": { "$state": "/ui/form/reference" },
-                  "lines": { "$state": "/ui/lineItems" }
+                  "contactId": {
+                    "$state": "/ui/form/contactId"
+                  },
+                  "date": {
+                    "$state": "/ui/form/date"
+                  },
+                  "dueDate": {
+                    "$state": "/ui/form/dueDate"
+                  },
+                  "lines": {
+                    "$state": "/ui/lineItems"
+                  },
+                  "reference": {
+                    "$state": "/ui/form/reference"
+                  }
                 }
               }
             }
           }
+        },
+        "props": {
+          "disabled": {
+            "$computed": "xero-accounting_bill_entry_is_invalid",
+            "args": {
+              "contactId": {
+                "$state": "/ui/form/contactId"
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "lines": {
+                "$state": "/ui/lineItems"
+              }
+            }
+          },
+          "label": "Create Draft Bill",
+          "leadingIcon": "FilePlus2",
+          "tone": "brand",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "submitRow": {
+        "children": [
+          "submitBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "successBanner": {
+        "children": [
+          "successIcon",
+          "successText",
+          "successLink"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/lastCreatedInvoiceId"
         }
       },
-
-      "divider2": { "type": "Divider", "props": {} },
-      "footer": {
+      "successIcon": {
+        "props": {
+          "name": "CheckCircle2",
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Icon"
+      },
+      "successLink": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$template": "https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${/ui/lastCreatedInvoiceId}"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "View in Xero",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "successText": {
+        "props": {
+          "text": "Draft bill created.",
+          "tone": "success"
+        },
+        "type": "Caption"
+      },
+      "supplierBalanceRow": {
+        "children": [
+          "weOweBlock",
+          "theyOweBlock"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "lg"
+        },
         "type": "Row",
-        "props": { "justify": "end", "gap": "xs" },
-        "children": ["viewAllBillsBtn", "openXeroBtn"]
+        "visible": {
+          "$state": "/ui/form/contactId"
+        }
+      },
+      "supplierRow": {
+        "children": [
+          "supplierSelect"
+        ],
+        "props": {
+          "label": "Supplier"
+        },
+        "type": "FormRow"
+      },
+      "supplierSelect": {
+        "props": {
+          "options": {
+            "$state": "/ui/contactOptions"
+          },
+          "placeholder": "Select a supplier…",
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/form/contactId"
+          }
+        },
+        "type": "Select"
+      },
+      "theyOweBlock": {
+        "children": [
+          "theyOweLabel",
+          "theyOweValue",
+          "theyOweOverdueCaption"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "theyOweLabel": {
+        "props": {
+          "text": "They owe us",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "theyOweOverdueCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "amt": {
+                "$state": "/ui/supplierBalances/theyOweOverdue"
+              },
+              "pattern": "{amt} overdue"
+            }
+          },
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/supplierBalances/theyOweIsOverdue"
+        }
+      },
+      "theyOweValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$state": "/ui/supplierBalances/theyOwe"
+          },
+          "tone": {
+            "$state": "/ui/supplierBalances/theyOweTone"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Bill Entry"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "FilePlus2",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "totalsLabel": {
+        "props": {
+          "text": "Total",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "totalsRow": {
+        "children": [
+          "totalsLabel",
+          "totalsValue"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "justify": "end"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/lineItems/0"
+        }
+      },
+      "totalsValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "xero-accounting_bill_entry_grand_total",
+            "args": {
+              "lines": {
+                "$state": "/ui/lineItems"
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "validationRow": {
+        "props": {
+          "text": {
+            "$computed": "xero-accounting_bill_entry_validation_message",
+            "args": {
+              "contactId": {
+                "$state": "/ui/form/contactId"
+              },
+              "date": {
+                "$state": "/ui/form/date"
+              },
+              "lines": {
+                "$state": "/ui/lineItems"
+              }
+            }
+          },
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$computed": "xero-accounting_bill_entry_is_invalid",
+          "args": {
+            "contactId": {
+              "$state": "/ui/form/contactId"
+            },
+            "date": {
+              "$state": "/ui/form/date"
+            },
+            "lines": {
+              "$state": "/ui/lineItems"
+            }
+          }
+        }
       },
       "viewAllBillsBtn": {
-        "type": "Button",
-        "props": { "label": "View All Bills", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
         "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/AccountsPayable/", "target": "_blank" } }
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://go.xero.com/AccountsPayable/"
+            }
+          }
+        },
+        "props": {
+          "label": "View All Bills",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "brand",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "weOweBlock": {
+        "children": [
+          "weOweLabel",
+          "weOweValue",
+          "weOweOverdueCaption"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "weOweLabel": {
+        "props": {
+          "text": "We owe them",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "weOweOverdueCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "amt": {
+                "$state": "/ui/supplierBalances/weOweOverdue"
+              },
+              "pattern": "{amt} overdue"
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/supplierBalances/weOweIsOverdue"
         }
       },
-      "openXeroBtn": {
-        "type": "Button",
-        "props": { "label": "Open Xero", "tone": "brand", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": {
-          "click": { "action": "open_url", "params": { "url": "https://go.xero.com/", "target": "_blank" } }
-        }
+      "weOweValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$state": "/ui/supplierBalances/weOwe"
+          },
+          "tone": {
+            "$state": "/ui/supplierBalances/weOweTone"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "xero",
+    "accounting",
+    "bills",
+    "accounts-payable",
+    "data-entry"
+  ],
+  "title": "Bill Entry"
 }

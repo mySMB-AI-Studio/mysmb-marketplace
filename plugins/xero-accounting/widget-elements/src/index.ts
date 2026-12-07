@@ -209,33 +209,29 @@ const reconciliation_breakdown: ComputedFunction = (args) => {
 // pick one). Nothing is added up across organisations.
 //
 // Unreconciled = entries recorded in Xero against a bank account that are
-// not yet matched to a bank statement line:
-//   - AUTHORISED bank transactions (spend and receive money, overpayment
-//     and prepayment receipts, and each leg of a transfer), plus
-//   - AUTHORISED payments on invoices, bills and credit notes made from or
-//     into a BANK account. A batch payment is one line on Xero's reconcile
-//     screen, so its payments count once. A payment to a non-bank account
-//     (such as a contra clearing account) can never be reconciled and is
-//     left out.
-// It is the same rule get_xero_bank_balance_difference uses for
-// `unreconciled`, except that tool counts each payment in a batch.
+// not yet matched to a bank statement line, read from the xero-accounting
+// server's get_xero_unreconciled_by_account (AUTHORISED bank transactions and
+// bank payments; a batch payment counts once). The row shows the total and
+// splits it between accounts with something reconciled in the last 90 days
+// and accounts with nothing reconciled lately (usually no bank feed: their
+// entries never reach Xero's reconcile screen).
 //
 // It is NOT Xero's "Reconcile N items" figure. That counts the bank's own
 // statement lines that are still unmatched, and Xero does not expose
-// statement lines through its API, so no tile can show that number.
+// statement lines through its API, so no tile can show that number. The row
+// says so in its note.
 //
-// If the payments or accounts read fails, the count falls back to bank
-// transactions alone and the subtitle says so, rather than blanking the
-// row or silently showing a smaller number.
+// If that read fails, the count shows "—" and the subtitle says so, rather
+// than silently showing a smaller number.
 //
 // Links use Xero's organisationlogin deep link with the organisation's
 // ShortCode, so they open the organisation the tile is showing rather than
 // whichever organisation the user last had open in Xero. Until
 // get_organisation answers they fall back to the plain go.xero.com page.
 //
-// Args: { invoices, bankTransactions, payments, bankAccounts, expenseClaims,
-//         organisation, paymentsError, bankAccountsError }
-// Returns: { ready, orgName, headline, homeUrl,
+// Args: { invoices, unreconciled (the tool's summary), unreconciledError,
+//         expenseClaims, organisation }
+// Returns: { ready, orgName, headline, homeUrl, recNote,
 //            rows: { inv, bill, rec, exp } } where each row is
 //            { count: number | '—', sub, pill, pillTone, countTone, url }
 type QueueRow = {
@@ -260,8 +256,6 @@ const aqXeroLink = (shortCode: string, path: string): string =>
     ? `https://go.xero.com/organisationlogin/default.aspx?shortcode=${encodeURIComponent(shortCode)}&redirecturl=${encodeURIComponent(path)}`
     : `https://go.xero.com${path}`;
 
-const aqNotReconciled = (v: unknown) => v === false || v === 'false';
-const aqAuthorised = (v: unknown) => v === undefined || v === 'AUTHORISED';
 const aqFailed = (v: unknown) => typeof v === 'string' && v.length > 0;
 
 const aqRow = (
@@ -283,58 +277,90 @@ const aqRow = (
   };
 };
 
+// Whole days from the due date to today: positive once past due, 0 on the
+// due date, negative before it. Xero due dates are midnight UTC on the due
+// day, so the UTC calendar date is compared with the viewer's local date.
+// A plain "2026-10-01T00:00:00" string has no zone, so its date part is
+// read as-is rather than parsed as local time.
+const aqDaysPastDue = (raw: unknown, today: Date): number | null => {
+  let dueDay: number;
+  const plain = typeof raw === 'string' ? raw.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+  if (plain) {
+    dueDay = Date.UTC(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3]));
+  } else {
+    const ms = toEpochMs(raw);
+    if (ms == null) return null;
+    const due = new Date(ms);
+    dueDay = Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate());
+  }
+  const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((todayDay - dueDay) / (24 * 60 * 60 * 1000));
+};
+
+// An invoices or bills row, toned by its most urgent due date under the
+// overdue rule (TILE-DISPLAY-STANDARDS.md §7): muted until the due date,
+// warning on the due date, destructive from the day after.
+const aqDueRow = (docs: Record<string, unknown>[] | null, url: string, today: Date): QueueRow => {
+  if (!docs) return aqRow('—', '—', '', 'muted', url);
+  let overdue = 0;
+  let dueToday = 0;
+  let undated = 0;
+  for (const d of docs) {
+    const days = aqDaysPastDue(d.DueDate ?? d.DueDateString, today);
+    if (days == null) undated += 1;
+    else if (days > 0) overdue += 1;
+    else if (days === 0) dueToday += 1;
+  }
+  const count = docs.length;
+  const sub = overdue > 0 ? `${count} outstanding · ${overdue} overdue` : `${count} outstanding`;
+  if (overdue > 0) return aqRow(count, sub, 'Overdue', 'destructive', url);
+  if (dueToday > 0) return aqRow(count, sub, 'Due Today', 'warning', url);
+  return aqRow(count, sub, undated > 0 ? 'Outstanding' : 'Not Yet Due', 'muted', url);
+};
+
 const action_queue_view: ComputedFunction = (args) => {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : null);
   const invoices = list(args.invoices);
-  const bankTransactions = list(args.bankTransactions);
-  const payments = list(args.payments);
-  const bankAccounts = list(args.bankAccounts);
   const expenseClaims = list(args.expenseClaims);
   const org = (args.organisation ?? {}) as Record<string, unknown>;
   const orgName = String(org.Name ?? '').trim();
   const shortCode = String(org.ShortCode ?? '').trim();
   const link = (path: string) => aqXeroLink(shortCode, path);
 
-  const invCount = invoices ? invoices.filter((i) => i.Type === 'ACCREC').length : '—';
-  const billCount = invoices ? invoices.filter((i) => i.Type === 'ACCPAY').length : '—';
+  const today = new Date();
+  const sales = invoices ? invoices.filter((i) => i.Type === 'ACCREC') : null;
+  const bills = invoices ? invoices.filter((i) => i.Type === 'ACCPAY') : null;
 
   let recCount: number | '—' = '—';
-  let recSub = 'Entered in Xero, not yet reconciled';
-  if (bankTransactions) {
-    const unmatchedTx = bankTransactions.filter(
-      (t) => aqNotReconciled(t.IsReconciled) && aqAuthorised(t.Status),
-    ).length;
-    if (payments && bankAccounts) {
-      const bankIds = new Set(
-        bankAccounts
-          .filter((a) => a.Type === undefined || a.Type === 'BANK')
-          .map((a) => String(a.AccountID ?? ''))
-          .filter(Boolean),
+  let recSub = 'Entered in Xero, not yet matched to the bank';
+  // The tool's `summary` object (see get_xero_unreconciled_by_account).
+  const recSummary = args.unreconciled as Record<string, unknown> | undefined;
+  if (recSummary && typeof recSummary.count === 'number') {
+    recCount = recSummary.count;
+    const onReconciled = Number(recSummary.reconciledAccountsCount ?? 0);
+    const onIdle = Number(recSummary.idleAccountsCount ?? 0);
+    const idleAccounts = Number(recSummary.idleAccounts ?? 0);
+    const days = Number(recSummary.lookbackDays ?? 90);
+    const parts: string[] = [];
+    if (onReconciled > 0 || onIdle === 0) parts.push(`${onReconciled.toLocaleString('en-AU')} on accounts reconciled in the last ${days} days`);
+    if (onIdle > 0) {
+      parts.push(
+        `${onIdle.toLocaleString('en-AU')} on ${idleAccounts} ${idleAccounts === 1 ? 'account' : 'accounts'} with nothing reconciled lately`,
       );
-      let single = 0;
-      const batches = new Set<string>();
-      for (const p of payments) {
-        if (!aqNotReconciled(p.IsReconciled) || !aqAuthorised(p.Status)) continue;
-        const accountId = String((p.Account as Record<string, unknown> | undefined)?.AccountID ?? '');
-        if (!bankIds.has(accountId)) continue;
-        const batchId = String(
-          p.BatchPaymentID ?? (p.BatchPayment as Record<string, unknown> | undefined)?.BatchPaymentID ?? '',
-        );
-        if (batchId) batches.add(batchId);
-        else single += 1;
-      }
-      recCount = unmatchedTx + single + batches.size;
-    } else if (aqFailed(args.paymentsError) || aqFailed(args.bankAccountsError)) {
-      recCount = unmatchedTx;
-      recSub = 'Bank transactions only: Xero did not return payments';
     }
+    recSub =
+      recCount === 0
+        ? 'All matched to the bank'
+        : `${recSummary.truncated === true ? 'At least: ' : ''}${parts.join(' · ')}`;
+  } else if (aqFailed(args.unreconciledError)) {
+    recSub = "Couldn't read unreconciled entries from Xero";
   }
 
   const expCount = expenseClaims ? expenseClaims.length : '—';
 
   const rows = {
-    inv: aqRow(invCount, invCount === '—' ? '—' : `${invCount} outstanding`, 'Chase Up', 'destructive', link(AQ_PATHS.inv)),
-    bill: aqRow(billCount, billCount === '—' ? '—' : `${billCount} outstanding`, 'Due Soon', 'warning', link(AQ_PATHS.bill)),
+    inv: aqDueRow(sales, link(AQ_PATHS.inv), today),
+    bill: aqDueRow(bills, link(AQ_PATHS.bill), today),
     rec: aqRow(recCount, recSub, 'To Review', 'warning', link(AQ_PATHS.rec)),
     exp: aqRow(expCount, 'Awaiting Approval', 'To Approve', 'warning', link(AQ_PATHS.exp)),
   };
@@ -349,6 +375,7 @@ const action_queue_view: ComputedFunction = (args) => {
     orgName,
     headline: ready ? (orgName ? `${orgName} · ${attention}` : attention) : 'Waiting for Xero…',
     homeUrl: shortCode ? link(AQ_PATHS.home) : 'https://go.xero.com/',
+    recNote: "Not Xero's Reconcile count, which counts bank feed lines",
     rows,
   };
 };

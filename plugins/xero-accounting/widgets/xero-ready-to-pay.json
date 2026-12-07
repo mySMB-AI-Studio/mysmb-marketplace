@@ -1,15 +1,16 @@
 {
-  "id": "xero-ready-to-pay",
-  "title": "Ready to Pay",
-  "description": "How much can go out now: Xero bills due in the next 7 days that passed every check (approved, supplier bank details on file, rate within 5% of usual), when they're due, and which bills are held back and why.",
   "category": "finance",
-  "tags": [
-    "xero",
-    "bills",
-    "payments",
-    "accounts-payable",
-    "cash-flow"
+  "connectorsUsed": [
+    "xero-accounting"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-accounting",
+    "params": {},
+    "tool": "list_xero_ready_to_pay"
+  },
+  "description": "How much can go out now: Xero bills due in the next 7 days that passed every check (approved, supplier bank details on file, rate within 5% of usual), when they're due, and which bills are held back and why.",
+  "id": "xero-ready-to-pay",
   "keywords": [
     "xero",
     "ready to pay",
@@ -23,40 +24,39 @@
     "accounts payable",
     "payment run"
   ],
-  "connectorsUsed": [
-    "xero-accounting"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 7
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 6
     },
-    "max": {
-      "colSpan": 10,
-      "rowSpan": 14
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
     }
   },
-  "dataProvider": {
-    "kind": "tool",
-    "mcp": "xero-accounting",
-    "tool": "list_xero_ready_to_pay",
-    "params": {}
-  },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
         "props": {},
+        "type": "Body"
+      },
+      "card": {
         "children": [
           "header",
           "body"
         ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/xero-accounting/list_xero_ready_to_pay/heldBills": {
             "action": "setState",
@@ -74,88 +74,136 @@
           }
         }
       },
-      "header": {
-        "type": "Header",
-        "props": {},
+      "content": {
         "children": [
-          "titleGroup"
-        ]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "titleIcon",
-          "title"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Wallet",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Ready to Pay",
-          "level": "h2"
-        }
-      },
-      "body": {
-        "type": "Body",
-        "props": {},
-        "children": [
-          "loading",
-          "empty",
-          "content"
-        ]
-      },
-      "loading": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3"
+          "hero",
+          "heroDivider",
+          "strip",
+          "held",
+          "footerDivider",
+          "footerRow"
         ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_ready_to_pay"
+          "$and": [
+            {
+              "$state": "/_loading/xero-accounting.list_xero_ready_to_pay",
+              "not": true
+            },
+            {
+              "$state": "/xero-accounting/list_xero_ready_to_pay/summary/totalCount"
+            }
+          ]
         }
       },
-      "sk1": {
-        "type": "Skeleton",
+      "dayAmount": {
         "props": {
-          "height": "5rem",
-          "rounded": "md"
+          "size": "xs",
+          "text": {
+            "$item": "amountText"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "dayAmountWrap": {
+        "children": [
+          "dayAmount"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "dayBar": {
+        "props": {
+          "tone": "success",
+          "value": {
+            "$item": "pct"
+          }
+        },
+        "type": "ProgressBar"
+      },
+      "dayBarWrap": {
+        "children": [
+          "dayBar"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Row"
+      },
+      "dayCol": {
+        "children": [
+          "dayAmountWrap",
+          "dayBarWrap",
+          "dayLabelWrap"
+        ],
+        "props": {
+          "align": "stretch",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "dayLabelWrap": {
+        "children": [
+          "dayNameToday",
+          "dayName",
+          "daySub"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "dayName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "dayLabel"
+          },
+          "weight": "medium"
+        },
+        "type": "Text",
+        "visible": {
+          "$item": "isToday",
+          "not": true
         }
       },
-      "sk2": {
-        "type": "Skeleton",
+      "dayNameToday": {
         "props": {
-          "height": "6rem",
-          "rounded": "md"
+          "size": "sm",
+          "text": {
+            "$item": "dayLabel"
+          },
+          "tone": "success",
+          "weight": "medium"
+        },
+        "type": "Text",
+        "visible": {
+          "$item": "isToday"
         }
       },
-      "sk3": {
-        "type": "Skeleton",
+      "daySub": {
         "props": {
-          "height": "3.5rem",
-          "rounded": "md"
-        }
+          "text": {
+            "$item": "subLabel"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "No bills due in the next 7 days."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -169,343 +217,103 @@
           ]
         }
       },
-      "content": {
-        "type": "Stack",
+      "footerChecks": {
         "props": {
-          "gap": "md"
+          "text": {
+            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/checksText"
+          },
+          "tone": "muted"
         },
+        "type": "Caption"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerOpen": {
         "children": [
-          "hero",
-          "heroDivider",
-          "strip",
-          "held",
-          "footerDivider",
-          "footerRow"
+          "footerOpenText",
+          "footerOpenIcon"
         ],
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/xero-accounting.list_xero_ready_to_pay",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/list_xero_ready_to_pay/summary/totalCount"
-            }
-          ]
-        }
-      },
-      "hero": {
-        "type": "Row",
-        "props": {
-          "gap": "md",
-          "align": "center",
-          "template": "minmax(0,1fr) auto"
-        },
-        "children": [
-          "heroText",
-          "heroRing"
-        ]
-      },
-      "heroRing": {
-        "type": "Donut",
-        "props": {
-          "segments": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/ringSegments"
-          },
-          "centerLabel": "bills",
-          "size": 84,
-          "thickness": 9
-        }
-      },
-      "heroText": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "heroEyebrow",
-          "heroAmount",
-          "heroSub"
-        ]
-      },
-      "heroEyebrow": {
-        "type": "Caption",
-        "props": {
-          "text": "READY TO PAY",
-          "tone": "success"
-        }
-      },
-      "heroAmount": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$computed": "format_currency",
-            "args": {
-              "value": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readyAmount"
-              },
-              "currency": "AUD"
-            }
-          }
-        }
-      },
-      "heroSub": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readySubtitle"
-          },
-          "tone": "muted"
-        }
-      },
-      "heroDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "strip": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "stripHead",
-          "stripDays"
-        ]
-      },
-      "stripHead": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "stripTitle",
-          "stripRange"
-        ]
-      },
-      "stripTitle": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "baseline"
-        },
-        "children": [
-          "stripTitleText",
-          "stripTitleNote"
-        ]
-      },
-      "stripTitleText": {
-        "type": "Text",
-        "props": {
-          "text": "Due by day",
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "stripTitleNote": {
-        "type": "Caption",
-        "props": {
-          "text": "· ready bills only",
-          "tone": "muted"
-        }
-      },
-      "stripRange": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/rangeText"
-          },
-          "tone": "muted"
-        }
-      },
-      "stripDays": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "end",
-          "template": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "repeat({n}, minmax(0, 1fr))",
-              "n": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/dayCount"
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/xero-accounting/list_xero_ready_to_pay/billsUrl"
               }
             }
           }
         },
-        "children": [
-          "dayCol"
-        ],
-        "repeat": {
-          "statePath": "/xero-accounting/list_xero_ready_to_pay/days",
-          "key": "key"
-        }
-      },
-      "dayCol": {
-        "type": "Stack",
         "props": {
+          "align": "center",
+          "clickable": true,
           "gap": "xs",
-          "align": "stretch"
+          "hover": true
         },
-        "children": [
-          "dayAmountWrap",
-          "dayBarWrap",
-          "dayLabelWrap"
-        ]
+        "type": "Row"
       },
-      "dayAmountWrap": {
-        "type": "Stack",
+      "footerOpenIcon": {
         "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "dayAmount"
-        ]
-      },
-      "dayAmount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "amountText"
-          },
+          "name": "ArrowRight",
           "size": "xs",
-          "weight": "medium"
-        }
-      },
-      "dayBarWrap": {
-        "type": "Row",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "dayBar"
-        ]
-      },
-      "dayBar": {
-        "type": "ProgressBar",
-        "props": {
-          "value": {
-            "$item": "pct"
-          },
-          "tone": "success"
-        }
-      },
-      "dayLabelWrap": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "dayNameToday",
-          "dayName",
-          "daySub"
-        ]
-      },
-      "dayNameToday": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "dayLabel"
-          },
-          "size": "sm",
-          "weight": "medium",
           "tone": "success"
         },
-        "visible": {
-          "$item": "isToday"
-        }
+        "type": "Icon"
       },
-      "dayName": {
-        "type": "Text",
+      "footerOpenText": {
         "props": {
-          "text": {
-            "$item": "dayLabel"
-          },
           "size": "sm",
+          "text": "Open in Xero",
+          "tone": "success",
           "weight": "medium"
         },
-        "visible": {
-          "$item": "isToday",
-          "not": true
-        }
+        "type": "Text"
       },
-      "daySub": {
-        "type": "Caption",
+      "footerRow": {
+        "children": [
+          "footerChecks",
+          "footerOpen"
+        ],
         "props": {
-          "text": {
-            "$item": "subLabel"
-          },
-          "tone": "muted"
-        }
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
       },
       "held": {
-        "type": "Section",
-        "props": {
-          "variant": "bordered"
-        },
         "children": [
           "heldHead",
           "heldList"
         ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section",
         "visible": {
           "$state": "/xero-accounting/list_xero_ready_to_pay/summary/heldCount"
         }
       },
-      "heldHead": {
-        "type": "Row",
+      "heldAmount": {
         "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "heldIcon",
-          "heldTitle"
-        ]
-      },
-      "heldIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "TriangleAlert",
-          "tone": "destructive",
-          "size": "xs"
-        }
-      },
-      "heldTitle": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/heldTitle"
-          },
           "size": "sm",
-          "weight": "medium",
-          "tone": "destructive"
-        }
-      },
-      "heldList": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
+          "text": {
+            "$item": "amountText"
+          },
+          "weight": "medium"
         },
-        "children": [
-          "heldChip"
-        ],
-        "repeat": {
-          "statePath": "/ui/rtp/bills",
-          "key": "id"
-        }
+        "type": "Text"
       },
       "heldChip": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "heldName",
           "heldAmount",
@@ -517,6 +325,7 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$computed": "identity",
                 "args": {
@@ -524,34 +333,61 @@
                     "$item": "reviewUrl"
                   }
                 }
-              },
-              "target": "_blank"
+              }
             }
           }
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true
+        },
+        "type": "Row"
+      },
+      "heldHead": {
+        "children": [
+          "heldIcon",
+          "heldTitle"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "heldIcon": {
+        "props": {
+          "name": "TriangleAlert",
+          "size": "xs",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "heldList": {
+        "children": [
+          "heldChip"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/rtp/bills"
+        },
+        "type": "Stack"
       },
       "heldName": {
-        "type": "Text",
         "props": {
+          "size": "sm",
           "text": {
             "$item": "contactName"
           },
-          "size": "sm",
           "truncate": true
-        }
-      },
-      "heldAmount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "amountText"
-          },
-          "size": "sm",
-          "weight": "medium"
-        }
+        },
+        "type": "Text"
       },
       "heldPill0": {
-        "type": "Badge",
         "props": {
           "text": {
             "$item": "pills/0"
@@ -559,12 +395,12 @@
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "pills/0"
         }
       },
       "heldPill1": {
-        "type": "Badge",
         "props": {
           "text": {
             "$item": "pills/1"
@@ -572,12 +408,12 @@
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "pills/1"
         }
       },
       "heldPill2": {
-        "type": "Badge",
         "props": {
           "text": {
             "$item": "pills/2"
@@ -585,76 +421,240 @@
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "pills/2"
         }
       },
-      "footerDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "footerRow": {
-        "type": "Row",
+      "heldTitle": {
         "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "footerChecks",
-          "footerOpen"
-        ]
-      },
-      "footerChecks": {
-        "type": "Caption",
-        "props": {
+          "size": "sm",
           "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/checksText"
+            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/heldTitle"
           },
-          "tone": "muted"
-        }
-      },
-      "footerOpen": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center",
-          "hover": true,
-          "clickable": true
+          "tone": "destructive",
+          "weight": "medium"
         },
+        "type": "Text"
+      },
+      "hero": {
         "children": [
-          "footerOpenText",
-          "footerOpenIcon"
+          "heroText",
+          "heroRing"
         ],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/billsUrl"
-              },
-              "target": "_blank"
+        "props": {
+          "align": "center",
+          "gap": "md",
+          "template": "minmax(0,1fr) auto"
+        },
+        "type": "Row"
+      },
+      "heroAmount": {
+        "props": {
+          "value": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readyAmount"
+              }
             }
           }
+        },
+        "type": "Stat"
+      },
+      "heroDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "heroEyebrow": {
+        "props": {
+          "text": "READY TO PAY",
+          "tone": "success"
+        },
+        "type": "Caption"
+      },
+      "heroRing": {
+        "props": {
+          "centerLabel": "bills",
+          "segments": {
+            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/ringSegments"
+          },
+          "size": 84,
+          "thickness": 9
+        },
+        "type": "Donut"
+      },
+      "heroSub": {
+        "props": {
+          "text": {
+            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readySubtitle"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "heroText": {
+        "children": [
+          "heroEyebrow",
+          "heroAmount",
+          "heroSub"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_xero_ready_to_pay"
         }
       },
-      "footerOpenText": {
-        "type": "Text",
+      "sk1": {
         "props": {
-          "text": "Open in Xero",
+          "height": "5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "6rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "strip": {
+        "children": [
+          "stripHead",
+          "stripDays"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "stripDays": {
+        "children": [
+          "dayCol"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "sm",
+          "template": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/dayCount"
+              },
+              "pattern": "repeat({n}, minmax(0, 1fr))"
+            }
+          }
+        },
+        "repeat": {
+          "key": "key",
+          "statePath": "/xero-accounting/list_xero_ready_to_pay/days"
+        },
+        "type": "Row"
+      },
+      "stripHead": {
+        "children": [
+          "stripTitle",
+          "stripRange"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "stripRange": {
+        "props": {
+          "text": {
+            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/rangeText"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "stripTitle": {
+        "children": [
+          "stripTitleText",
+          "stripTitleNote"
+        ],
+        "props": {
+          "align": "baseline",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "stripTitleNote": {
+        "props": {
+          "text": "· ready bills only",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "stripTitleText": {
+        "props": {
           "size": "sm",
-          "weight": "medium",
-          "tone": "success"
-        }
+          "text": "Due by day",
+          "weight": "medium"
+        },
+        "type": "Text"
       },
-      "footerOpenIcon": {
-        "type": "Icon",
+      "title": {
         "props": {
-          "name": "ArrowRight",
-          "size": "xs",
-          "tone": "success"
-        }
+          "level": "h2",
+          "text": "Ready to Pay"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Wallet",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "xero",
+    "bills",
+    "payments",
+    "accounts-payable",
+    "cash-flow"
+  ],
+  "title": "Ready to Pay"
 }

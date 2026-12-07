@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "Date DESC",
       "where": "PaymentType==\"ACCPAYPAYMENT\"&&Status==\"AUTHORISED\""
@@ -132,7 +132,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_payments",
+              "$state": "/_loading/xero-api.list_payments",
               "not": true
             },
             {
@@ -193,7 +193,7 @@
               }
             }
           ],
-          "/xero-accounting/list_payments/Payments": [
+          "/xero-api/list_payments/Payments": [
             {
               "action": "setState",
               "params": {
@@ -202,7 +202,7 @@
                   "$computed": "xero-accounting_remittance_rows",
                   "args": {
                     "payments": {
-                      "$state": "/xero-accounting/list_payments/Payments"
+                      "$state": "/xero-api/list_payments/Payments"
                     }
                   }
                 }
@@ -278,7 +278,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_payments",
+              "$state": "/_loading/xero-api.list_payments",
               "not": true
             },
             {
@@ -374,7 +374,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_payments",
+          "$state": "/_loading/xero-api.list_payments",
           "not": true
         }
       },
@@ -389,7 +389,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_payments"
+          "$state": "/_loading/xero-api.list_payments"
         }
       },
       "openXeroBtn": {

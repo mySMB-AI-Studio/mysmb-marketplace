@@ -1,16 +1,16 @@
 {
-  "id": "xero-rate-variance-check",
-  "title": "Rate-Variance Check",
-  "description": "Flags supplier bill lines billed above or below the supplier's usual rate for the same item (6-month median), sorted by dollar impact, so price creep is caught before bills are approved.",
   "category": "finance",
-  "tags": [
-    "xero",
-    "bills",
-    "suppliers",
-    "rates",
-    "pricing",
-    "accounts-payable"
+  "connectorsUsed": [
+    "xero-accounting"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-accounting",
+    "params": {},
+    "tool": "list_xero_rate_variance"
+  },
+  "description": "Flags supplier bill lines billed above or below the supplier's usual rate for the same item (6-month median), sorted by dollar impact, so price creep is caught before bills are approved.",
+  "id": "xero-rate-variance-check",
   "keywords": [
     "xero",
     "rate variance",
@@ -23,40 +23,193 @@
     "price check",
     "accounts payable"
   ],
-  "connectorsUsed": [
-    "xero-accounting"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 7
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 5
     },
-    "max": {
-      "colSpan": 10,
-      "rowSpan": 14
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
     }
   },
-  "dataProvider": {
-    "kind": "tool",
-    "mcp": "xero-accounting",
-    "tool": "list_xero_rate_variance",
-    "params": {}
-  },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "axisMax": {
+        "props": {
+          "text": {
+            "$state": "/ui/rv/axisMax"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "axisMaxCell": {
+        "children": [
+          "axisMax"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "axisMin": {
+        "props": {
+          "text": {
+            "$state": "/ui/rv/axisMin"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "axisMinCell": {
+        "children": [
+          "axisMin"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "axisRow": {
+        "children": [
+          "axisSp1",
+          "axisSp2",
+          "axisMinCell",
+          "axisZeroCell",
+          "axisMaxCell",
+          "axisSp3",
+          "axisSp4"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none",
+          "template": "minmax(0,2fr) 0.5rem minmax(0,1.5fr) 1px minmax(0,1.5fr) 0.5rem 5.25rem"
+        },
+        "type": "Row"
+      },
+      "axisSp1": {
         "props": {},
+        "type": "Stack"
+      },
+      "axisSp2": {
+        "props": {},
+        "type": "Stack"
+      },
+      "axisSp3": {
+        "props": {},
+        "type": "Stack"
+      },
+      "axisSp4": {
+        "props": {},
+        "type": "Stack"
+      },
+      "axisZero": {
+        "props": {
+          "text": "0",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "axisZeroCell": {
+        "children": [
+          "axisZero"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "barLeft": {
+        "children": [
+          "barLeftSpace",
+          "barLeftBand",
+          "barUnder"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none",
+          "template": {
+            "$item": "leftTemplate"
+          }
+        },
+        "type": "Row"
+      },
+      "barLeftBand": {
+        "props": {
+          "tone": "muted",
+          "value": 100
+        },
+        "type": "ProgressBar"
+      },
+      "barLeftSpace": {
+        "props": {},
+        "type": "Stack"
+      },
+      "barOver": {
+        "props": {
+          "tone": "warning",
+          "value": 100
+        },
+        "type": "ProgressBar"
+      },
+      "barRight": {
+        "children": [
+          "barOver",
+          "barRightBand",
+          "barRightSpace"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none",
+          "template": {
+            "$item": "rightTemplate"
+          }
+        },
+        "type": "Row"
+      },
+      "barRightBand": {
+        "props": {
+          "tone": "muted",
+          "value": 100
+        },
+        "type": "ProgressBar"
+      },
+      "barRightSpace": {
+        "props": {},
+        "type": "Stack"
+      },
+      "barUnder": {
+        "props": {
+          "tone": "info",
+          "value": 100
+        },
+        "type": "ProgressBar"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "card": {
         "children": [
           "header",
           "body"
         ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/xero-accounting/list_xero_rate_variance/lines": {
             "action": "setState",
@@ -65,109 +218,59 @@
               "value": {
                 "$computed": "xero-accounting_rate_variance_rows",
                 "args": {
-                  "value": {
-                    "$state": "/xero-accounting/list_xero_rate_variance/lines"
-                  },
+                  "limit": 5,
                   "tolerance": {
                     "$state": "/xero-accounting/list_xero_rate_variance/summary/tolerancePct"
                   },
-                  "limit": 5
+                  "value": {
+                    "$state": "/xero-accounting/list_xero_rate_variance/lines"
+                  }
                 }
               }
             }
           }
         }
       },
-      "header": {
-        "type": "Header",
-        "props": {},
+      "chart": {
         "children": [
-          "titleGroup"
-        ]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "titleIcon",
-          "title"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "ArrowUpDown",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Rate-Variance Check",
-          "level": "h2"
-        }
-      },
-      "body": {
-        "type": "Body",
-        "props": {},
-        "children": [
-          "loading",
-          "empty",
-          "content"
-        ]
-      },
-      "loading": {
-        "type": "Stack",
+          "axisRow",
+          "lineList"
+        ],
         "props": {
           "gap": "sm"
         },
+        "type": "Stack"
+      },
+      "content": {
         "children": [
-          "sk1",
-          "sk2",
-          "sk3",
-          "sk4"
+          "summary",
+          "summaryDivider",
+          "chart",
+          "legend",
+          "footerDivider",
+          "footerRow"
         ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_rate_variance"
-        }
-      },
-      "sk1": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk2": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
-        }
-      },
-      "sk4": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
+          "$and": [
+            {
+              "$state": "/_loading/xero-accounting.list_xero_rate_variance",
+              "not": true
+            },
+            {
+              "$state": "/xero-accounting/list_xero_rate_variance/lines/0"
+            }
+          ]
         }
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "Not enough bill history to compare supplier rates yet."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -181,207 +284,237 @@
           ]
         }
       },
-      "content": {
-        "type": "Stack",
+      "footerBaseline": {
         "props": {
-          "gap": "md"
+          "text": {
+            "$state": "/xero-accounting/list_xero_rate_variance/baselineText"
+          },
+          "tone": "muted"
         },
+        "type": "Caption"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "footerOpen": {
         "children": [
-          "summary",
-          "summaryDivider",
-          "chart",
-          "legend",
-          "footerDivider",
-          "footerRow"
+          "footerOpenText",
+          "footerOpenIcon"
         ],
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/xero-accounting.list_xero_rate_variance",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/list_xero_rate_variance/lines/0"
-            }
-          ]
-        }
-      },
-      "summary": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "summaryTop",
-          "overCounts"
-        ]
-      },
-      "summaryTop": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "baseline"
-        },
-        "children": [
-          "overAmount",
-          "overLabel"
-        ]
-      },
-      "overAmount": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$computed": "format_currency",
-            "args": {
-              "value": {
-                "$state": "/xero-accounting/list_xero_rate_variance/summary/overAmount"
-              },
-              "currency": "AUD"
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/xero-accounting/list_xero_rate_variance/billsUrl"
+              }
             }
           }
-        }
-      },
-      "overLabel": {
-        "type": "Text",
-        "props": {
-          "text": "over usual rates",
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "overCounts": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/xero-accounting/list_xero_rate_variance/summary/summaryText"
-          },
-          "tone": "muted"
-        }
-      },
-      "summaryDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "chart": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
         },
-        "children": [
-          "axisRow",
-          "lineList"
-        ]
-      },
-      "axisRow": {
-        "type": "Row",
         "props": {
-          "gap": "none",
           "align": "center",
-          "template": "minmax(0,2fr) 0.5rem minmax(0,1.5fr) 1px minmax(0,1.5fr) 0.5rem 5.25rem"
+          "clickable": true,
+          "gap": "xs",
+          "hover": true
         },
-        "children": [
-          "axisSp1",
-          "axisSp2",
-          "axisMinCell",
-          "axisZeroCell",
-          "axisMaxCell",
-          "axisSp3",
-          "axisSp4"
-        ]
+        "type": "Row"
       },
-      "axisSp1": {
-        "type": "Stack",
-        "props": {}
-      },
-      "axisSp2": {
-        "type": "Stack",
-        "props": {}
-      },
-      "axisSp3": {
-        "type": "Stack",
-        "props": {}
-      },
-      "axisSp4": {
-        "type": "Stack",
-        "props": {}
-      },
-      "axisMinCell": {
-        "type": "Stack",
+      "footerOpenIcon": {
         "props": {
-          "gap": "none",
-          "align": "start"
+          "name": "ArrowRight",
+          "size": "xs",
+          "tone": "info"
         },
-        "children": [
-          "axisMin"
-        ]
+        "type": "Icon"
       },
-      "axisZeroCell": {
-        "type": "Stack",
+      "footerOpenText": {
         "props": {
-          "gap": "none",
-          "align": "center"
+          "size": "sm",
+          "text": "Review in Xero",
+          "tone": "info",
+          "weight": "medium"
         },
-        "children": [
-          "axisZero"
-        ]
+        "type": "Text"
       },
-      "axisMaxCell": {
-        "type": "Stack",
+      "footerRow": {
+        "children": [
+          "footerBaseline",
+          "footerOpen"
+        ],
         "props": {
-          "gap": "none",
-          "align": "end"
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
         },
-        "children": [
-          "axisMax"
-        ]
+        "type": "Row"
       },
-      "axisMin": {
-        "type": "Caption",
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "legOver": {
+        "children": [
+          "legOverDot",
+          "legOverText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legOverDot": {
+        "props": {
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Dot"
+      },
+      "legOverText": {
+        "props": {
+          "text": "Above usual rate",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legTol": {
+        "children": [
+          "legTolDot",
+          "legTolText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legTolDot": {
+        "props": {
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Dot"
+      },
+      "legTolText": {
+        "props": {
+          "text": "±5% tolerance",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legUnder": {
+        "children": [
+          "legUnderDot",
+          "legUnderText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legUnderDot": {
+        "props": {
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Dot"
+      },
+      "legUnderText": {
+        "props": {
+          "text": "Below usual rate",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legend": {
+        "children": [
+          "legOver",
+          "legUnder",
+          "legTol"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "md"
+        },
+        "type": "Row"
+      },
+      "lineImpact": {
         "props": {
           "text": {
-            "$state": "/ui/rv/axisMin"
+            "$item": "impactText"
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
       },
-      "axisZero": {
-        "type": "Caption",
-        "props": {
-          "text": "0",
-          "tone": "muted"
-        }
-      },
-      "axisMax": {
-        "type": "Caption",
+      "lineItem": {
         "props": {
           "text": {
-            "$state": "/ui/rv/axisMax"
+            "$item": "itemLabel"
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
+      },
+      "lineLabel": {
+        "children": [
+          "lineName",
+          "lineItem"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       },
       "lineList": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
         "children": [
           "lineRow"
         ],
+        "props": {
+          "gap": "sm"
+        },
         "repeat": {
-          "statePath": "/ui/rv/rows",
-          "key": "id"
-        }
+          "key": "id",
+          "statePath": "/ui/rv/rows"
+        },
+        "type": "Stack"
+      },
+      "lineName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "contactName"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "linePadL": {
+        "props": {},
+        "type": "Stack"
+      },
+      "linePadR": {
+        "props": {},
+        "type": "Stack"
+      },
+      "linePct": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "variancePctText"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
       },
       "lineRow": {
-        "type": "Row",
-        "props": {
-          "gap": "none",
-          "align": "center",
-          "template": "minmax(0,2fr) 0.5rem minmax(0,1.5fr) 1px minmax(0,1.5fr) 0.5rem 5.25rem",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "lineLabel",
           "linePadL",
@@ -395,6 +528,7 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$computed": "identity",
                 "args": {
@@ -402,305 +536,171 @@
                     "$item": "reviewUrl"
                   }
                 }
-              },
-              "target": "_blank"
+              }
             }
           }
-        }
-      },
-      "lineLabel": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
         },
-        "children": [
-          "lineName",
-          "lineItem"
-        ]
-      },
-      "lineName": {
-        "type": "Text",
         "props": {
-          "text": {
-            "$item": "contactName"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "lineItem": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "itemLabel"
-          },
-          "tone": "muted"
-        }
-      },
-      "linePadL": {
-        "type": "Stack",
-        "props": {}
-      },
-      "linePadR": {
-        "type": "Stack",
-        "props": {}
-      },
-      "lineZero": {
-        "type": "Divider",
-        "props": {
-          "vertical": true
-        }
-      },
-      "barLeft": {
-        "type": "Row",
-        "props": {
-          "gap": "none",
           "align": "center",
-          "template": {
-            "$item": "leftTemplate"
-          }
-        },
-        "children": [
-          "barLeftSpace",
-          "barLeftBand",
-          "barUnder"
-        ]
-      },
-      "barLeftSpace": {
-        "type": "Stack",
-        "props": {}
-      },
-      "barLeftBand": {
-        "type": "ProgressBar",
-        "props": {
-          "value": 100,
-          "tone": "muted"
-        }
-      },
-      "barUnder": {
-        "type": "ProgressBar",
-        "props": {
-          "value": 100,
-          "tone": "info"
-        }
-      },
-      "barRight": {
-        "type": "Row",
-        "props": {
+          "clickable": true,
           "gap": "none",
-          "align": "center",
-          "template": {
-            "$item": "rightTemplate"
-          }
+          "hover": true,
+          "template": "minmax(0,2fr) 0.5rem minmax(0,1.5fr) 1px minmax(0,1.5fr) 0.5rem 5.25rem"
         },
-        "children": [
-          "barOver",
-          "barRightBand",
-          "barRightSpace"
-        ]
-      },
-      "barOver": {
-        "type": "ProgressBar",
-        "props": {
-          "value": 100,
-          "tone": "warning"
-        }
-      },
-      "barRightBand": {
-        "type": "ProgressBar",
-        "props": {
-          "value": 100,
-          "tone": "muted"
-        }
-      },
-      "barRightSpace": {
-        "type": "Stack",
-        "props": {}
+        "type": "Row"
       },
       "lineValues": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "end"
-        },
         "children": [
           "linePct",
           "lineImpact"
-        ]
-      },
-      "linePct": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "variancePctText"
-          },
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "lineImpact": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "impactText"
-          },
-          "tone": "muted"
-        }
-      },
-      "legend": {
-        "type": "Row",
-        "props": {
-          "gap": "md",
-          "align": "center"
-        },
-        "children": [
-          "legOver",
-          "legUnder",
-          "legTol"
-        ]
-      },
-      "legOver": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "legOverDot",
-          "legOverText"
-        ]
-      },
-      "legOverDot": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "warning"
-        }
-      },
-      "legOverText": {
-        "type": "Caption",
-        "props": {
-          "text": "Above usual rate",
-          "tone": "muted"
-        }
-      },
-      "legUnder": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "legUnderDot",
-          "legUnderText"
-        ]
-      },
-      "legUnderDot": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "info"
-        }
-      },
-      "legUnderText": {
-        "type": "Caption",
-        "props": {
-          "text": "Below usual rate",
-          "tone": "muted"
-        }
-      },
-      "legTol": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "legTolDot",
-          "legTolText"
-        ]
-      },
-      "legTolDot": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "muted"
-        }
-      },
-      "legTolText": {
-        "type": "Caption",
-        "props": {
-          "text": "±5% tolerance",
-          "tone": "muted"
-        }
-      },
-      "footerDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "footerRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "footerBaseline",
-          "footerOpen"
-        ]
-      },
-      "footerBaseline": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/xero-accounting/list_xero_rate_variance/baselineText"
-          },
-          "tone": "muted"
-        }
-      },
-      "footerOpen": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center",
-          "hover": true,
-          "clickable": true
-        },
-        "children": [
-          "footerOpenText",
-          "footerOpenIcon"
         ],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/xero-accounting/list_xero_rate_variance/billsUrl"
-              },
-              "target": "_blank"
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "lineZero": {
+        "props": {
+          "vertical": true
+        },
+        "type": "Divider"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_xero_rate_variance"
+        }
+      },
+      "overAmount": {
+        "props": {
+          "value": {
+            "$computed": "format_currency",
+            "args": {
+              "currency": "AUD",
+              "value": {
+                "$state": "/xero-accounting/list_xero_rate_variance/summary/overAmount"
+              }
             }
           }
-        }
+        },
+        "type": "Stat"
       },
-      "footerOpenText": {
-        "type": "Text",
+      "overCounts": {
         "props": {
-          "text": "Review in Xero",
+          "text": {
+            "$state": "/xero-accounting/list_xero_rate_variance/summary/summaryText"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "overLabel": {
+        "props": {
           "size": "sm",
-          "weight": "medium",
-          "tone": "info"
-        }
+          "text": "over usual rates",
+          "weight": "medium"
+        },
+        "type": "Text"
       },
-      "footerOpenIcon": {
-        "type": "Icon",
+      "sk1": {
         "props": {
-          "name": "ArrowRight",
-          "size": "xs",
-          "tone": "info"
-        }
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "summary": {
+        "children": [
+          "summaryTop",
+          "overCounts"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "summaryDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "summaryTop": {
+        "children": [
+          "overAmount",
+          "overLabel"
+        ],
+        "props": {
+          "align": "baseline",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Rate-Variance Check"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "ArrowUpDown",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "xero",
+    "bills",
+    "suppliers",
+    "rates",
+    "pricing",
+    "accounts-payable"
+  ],
+  "title": "Rate-Variance Check"
 }

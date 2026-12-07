@@ -1,16 +1,16 @@
 {
-  "id": "xero-bill-validation",
-  "title": "Bill Validation",
-  "description": "Checks every unpaid Xero bill for duplicates, supplier ABN, GST, line totals, bill date and a missing source document — one row per bill, one column per check, so problems stand out before payment.",
   "category": "finance",
-  "tags": [
-    "xero",
-    "bills",
-    "validation",
-    "compliance",
-    "accounts-payable",
-    "controls"
+  "connectorsUsed": [
+    "xero-accounting"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "xero-accounting",
+    "params": {},
+    "tool": "list_xero_bill_validation"
+  },
+  "description": "Checks every unpaid Xero bill for duplicates, supplier ABN, GST, line totals, bill date and a missing source document — one row per bill, one column per check, so problems stand out before payment.",
+  "id": "xero-bill-validation",
   "keywords": [
     "xero",
     "bill validation",
@@ -23,564 +23,115 @@
     "pre-payment check",
     "bill review"
   ],
-  "connectorsUsed": [
-    "xero-accounting"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 8
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 16
     },
     "min": {
       "colSpan": 5,
       "rowSpan": 6
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 16
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 8
     }
   },
-  "dataProvider": {
-    "kind": "tool",
-    "mcp": "xero-accounting",
-    "tool": "list_xero_bill_validation",
-    "params": {}
-  },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "props": {},
-        "children": [
-          "header",
-          "body"
-        ],
-        "watch": {
-          "/xero-accounting/list_xero_bill_validation/bills": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/bval",
-              "value": {
-                "$computed": "xero-accounting_paginate",
-                "args": {
-                  "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
-                  },
-                  "page": 0,
-                  "delta": 0,
-                  "size": 10
-                }
-              }
-            }
-          }
-        }
-      },
-      "header": {
-        "type": "Header",
-        "props": {},
-        "children": [
-          "titleGroup"
-        ]
-      },
-      "titleGroup": {
-        "type": "Row",
+      "billAmount": {
         "props": {
-          "gap": "sm",
-          "align": "center"
+          "size": "sm",
+          "text": {
+            "$item": "amountText"
+          },
+          "weight": "medium"
         },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
+        "type": "Text"
       },
-      "titleStack": {
-        "type": "Stack",
+      "billAmountWrap": {
+        "children": [
+          "billAmount"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "billDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "billInfo": {
+        "children": [
+          "billName",
+          "billNumber"
+        ],
         "props": {
           "gap": "none"
         },
-        "children": [
-          "title",
-          "eyebrow"
-        ]
-      },
-      "eyebrow": {
-        "type": "Eyebrow",
-        "props": {
-          "text": "Unpaid bills"
-        }
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "ListChecks",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Bill Validation",
-          "level": "h2"
-        }
-      },
-      "body": {
-        "type": "Body",
-        "props": {},
-        "children": [
-          "loading",
-          "empty",
-          "content"
-        ]
-      },
-      "loading": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "sk1",
-          "sk2",
-          "sk3",
-          "sk4"
-        ],
-        "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_bill_validation"
-        }
-      },
-      "sk1": {
-        "type": "Skeleton",
-        "props": {
-          "height": "4rem",
-          "rounded": "md"
-        }
-      },
-      "sk2": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
-        }
-      },
-      "sk4": {
-        "type": "Skeleton",
-        "props": {
-          "height": "2.5rem",
-          "rounded": "md"
-        }
-      },
-      "empty": {
-        "type": "Empty",
-        "props": {
-          "message": "No unpaid bills to check."
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/list_xero_bill_validation/summary/total",
-              "not": true
-            }
-          ]
-        }
-      },
-      "content": {
-        "type": "Stack",
-        "props": {
-          "gap": "md"
-        },
-        "children": [
-          "stats",
-          "statsDivider",
-          "matrix",
-          "pagerRow",
-          "legend",
-          "footerDivider",
-          "footerRow"
-        ],
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/list_xero_bill_validation/summary/total"
-            }
-          ]
-        }
-      },
-      "stats": {
-        "type": "Grid",
-        "props": {
-          "cols": 3,
-          "gap": "sm"
-        },
-        "children": [
-          "statPassedCard",
-          "statWarnCard",
-          "statFailCard"
-        ]
-      },
-      "statPassedCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "statPassed"
-        ]
-      },
-      "statPassed": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "valPassed",
-          "lblPassed"
-        ]
-      },
-      "valPassed": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/passed"
-          }
-        }
-      },
-      "lblPassed": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "dotPassed",
-          "textPassed"
-        ]
-      },
-      "dotPassed": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "success"
-        }
-      },
-      "textPassed": {
-        "type": "Caption",
-        "props": {
-          "text": "Passed",
-          "tone": "muted"
-        }
-      },
-      "statWarnCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "statWarn"
-        ]
-      },
-      "statWarn": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "valWarn",
-          "lblWarn"
-        ]
-      },
-      "valWarn": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/warnings"
-          }
-        }
-      },
-      "lblWarn": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "dotWarn",
-          "textWarn"
-        ]
-      },
-      "dotWarn": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "warning"
-        }
-      },
-      "textWarn": {
-        "type": "Caption",
-        "props": {
-          "text": "Warnings",
-          "tone": "muted"
-        }
-      },
-      "statFailCard": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "statFail"
-        ]
-      },
-      "statFail": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
-        "children": [
-          "valFail",
-          "lblFail"
-        ]
-      },
-      "valFail": {
-        "type": "Stat",
-        "props": {
-          "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/failed"
-          }
-        }
-      },
-      "lblFail": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "dotFail",
-          "textFail"
-        ]
-      },
-      "dotFail": {
-        "type": "Dot",
-        "props": {
-          "size": "sm",
-          "tone": "destructive"
-        }
-      },
-      "textFail": {
-        "type": "Caption",
-        "props": {
-          "text": "Failed",
-          "tone": "muted"
-        }
-      },
-      "statsDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "matrix": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "matrixHead",
-          "billList"
-        ]
-      },
-      "matrixHead": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center",
-          "template": "minmax(0,1fr) 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 5.5rem"
-        },
-        "children": [
-          "headBill",
-          "headDUP",
-          "headABN",
-          "headGST",
-          "headTOTAL",
-          "headDATE",
-          "headFILE",
-          "headAmount"
-        ]
-      },
-      "headBill": {
-        "type": "Caption",
-        "props": {
-          "text": "BILL",
-          "tone": "muted"
-        }
-      },
-      "headDUP": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headDUPText"
-        ]
-      },
-      "headDUPText": {
-        "type": "Caption",
-        "props": {
-          "text": "DUP",
-          "tone": "muted"
-        }
-      },
-      "headABN": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headABNText"
-        ]
-      },
-      "headABNText": {
-        "type": "Caption",
-        "props": {
-          "text": "ABN",
-          "tone": "muted"
-        }
-      },
-      "headGST": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headGSTText"
-        ]
-      },
-      "headGSTText": {
-        "type": "Caption",
-        "props": {
-          "text": "GST",
-          "tone": "muted"
-        }
-      },
-      "headTOTAL": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headTOTALText"
-        ]
-      },
-      "headTOTALText": {
-        "type": "Caption",
-        "props": {
-          "text": "TOTAL",
-          "tone": "muted"
-        }
-      },
-      "headDATE": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headDATEText"
-        ]
-      },
-      "headDATEText": {
-        "type": "Caption",
-        "props": {
-          "text": "DATE",
-          "tone": "muted"
-        }
-      },
-      "headFILE": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "headFILEText"
-        ]
-      },
-      "headFILEText": {
-        "type": "Caption",
-        "props": {
-          "text": "FILE",
-          "tone": "muted"
-        }
-      },
-      "headAmount": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "end"
-        },
-        "children": [
-          "headAmountText"
-        ]
-      },
-      "headAmountText": {
-        "type": "Caption",
-        "props": {
-          "text": "AMOUNT",
-          "tone": "muted"
-        }
+        "type": "Stack"
       },
       "billList": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
         "children": [
           "billRow"
         ],
+        "props": {
+          "gap": "sm"
+        },
         "repeat": {
-          "statePath": "/ui/bval/items",
-          "key": "id"
+          "key": "id",
+          "statePath": "/ui/bval/items"
+        },
+        "type": "Stack"
+      },
+      "billName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "contactName"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "billNumber": {
+        "props": {
+          "text": {
+            "$item": "invoiceNumber"
+          },
+          "tone": "muted",
+          "truncate": true
+        },
+        "type": "Caption"
+      },
+      "billReason": {
+        "props": {
+          "text": {
+            "$item": "reasonText"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "reasonText"
         }
       },
       "billRow": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs"
-        },
         "children": [
           "billRowContent",
           "billReason",
           "billDivider"
-        ]
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
       },
       "billRowContent": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center",
-          "template": "minmax(0,1fr) 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 5.5rem",
-          "hover": true,
-          "clickable": true
-        },
         "children": [
           "billInfo",
           "cellDUP",
@@ -595,6 +146,7 @@
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$computed": "identity",
                 "args": {
@@ -602,603 +154,1051 @@
                     "$item": "reviewUrl"
                   }
                 }
-              },
-              "target": "_blank"
+              }
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true,
+          "template": "minmax(0,1fr) 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 5.5rem"
+        },
+        "type": "Row"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "props": {},
+        "type": "Card",
+        "watch": {
+          "/xero-accounting/list_xero_bill_validation/bills": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/bval",
+              "value": {
+                "$computed": "xero-accounting_paginate",
+                "args": {
+                  "delta": 0,
+                  "page": 0,
+                  "size": 10,
+                  "value": {
+                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                  }
+                }
+              }
             }
           }
         }
       },
-      "billInfo": {
-        "type": "Stack",
+      "cellABN": {
+        "children": [
+          "cellABNPass",
+          "cellABNWarn",
+          "cellABNFail"
+        ],
         "props": {
+          "align": "center",
           "gap": "none"
         },
-        "children": [
-          "billName",
-          "billNumber"
-        ]
+        "type": "Stack"
       },
-      "billName": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "contactName"
-          },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
-      },
-      "billNumber": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "invoiceNumber"
-          },
-          "tone": "muted",
-          "truncate": true
-        }
-      },
-      "cellDUP": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "cellDUPPass",
-          "cellDUPWarn",
-          "cellDUPFail"
-        ]
-      },
-      "cellDUPPass": {
-        "type": "Badge",
-        "props": {
-          "text": "✓",
-          "tone": "success",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "dupState",
-          "eq": "pass"
-        }
-      },
-      "cellDUPWarn": {
-        "type": "Badge",
-        "props": {
-          "text": "!",
-          "tone": "warning",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "dupState",
-          "eq": "warn"
-        }
-      },
-      "cellDUPFail": {
-        "type": "Badge",
+      "cellABNFail": {
         "props": {
           "text": "✕",
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
-          "$item": "dupState",
+          "$item": "abnState",
           "eq": "fail"
         }
       },
-      "cellABN": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "cellABNPass",
-          "cellABNWarn",
-          "cellABNFail"
-        ]
-      },
       "cellABNPass": {
-        "type": "Badge",
         "props": {
           "text": "✓",
           "tone": "success",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "abnState",
           "eq": "pass"
         }
       },
       "cellABNWarn": {
-        "type": "Badge",
         "props": {
           "text": "!",
           "tone": "warning",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "abnState",
           "eq": "warn"
-        }
-      },
-      "cellABNFail": {
-        "type": "Badge",
-        "props": {
-          "text": "✕",
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "abnState",
-          "eq": "fail"
-        }
-      },
-      "cellGST": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "cellGSTPass",
-          "cellGSTWarn",
-          "cellGSTFail"
-        ]
-      },
-      "cellGSTPass": {
-        "type": "Badge",
-        "props": {
-          "text": "✓",
-          "tone": "success",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "gstState",
-          "eq": "pass"
-        }
-      },
-      "cellGSTWarn": {
-        "type": "Badge",
-        "props": {
-          "text": "!",
-          "tone": "warning",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "gstState",
-          "eq": "warn"
-        }
-      },
-      "cellGSTFail": {
-        "type": "Badge",
-        "props": {
-          "text": "✕",
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "gstState",
-          "eq": "fail"
-        }
-      },
-      "cellTOTAL": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "cellTOTALPass",
-          "cellTOTALWarn",
-          "cellTOTALFail"
-        ]
-      },
-      "cellTOTALPass": {
-        "type": "Badge",
-        "props": {
-          "text": "✓",
-          "tone": "success",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "totalState",
-          "eq": "pass"
-        }
-      },
-      "cellTOTALWarn": {
-        "type": "Badge",
-        "props": {
-          "text": "!",
-          "tone": "warning",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "totalState",
-          "eq": "warn"
-        }
-      },
-      "cellTOTALFail": {
-        "type": "Badge",
-        "props": {
-          "text": "✕",
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "totalState",
-          "eq": "fail"
         }
       },
       "cellDATE": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
         "children": [
           "cellDATEPass",
           "cellDATEWarn",
           "cellDATEFail"
-        ]
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "cellDATEFail": {
+        "props": {
+          "text": "✕",
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "dateState",
+          "eq": "fail"
+        }
       },
       "cellDATEPass": {
-        "type": "Badge",
         "props": {
           "text": "✓",
           "tone": "success",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "dateState",
           "eq": "pass"
         }
       },
       "cellDATEWarn": {
-        "type": "Badge",
         "props": {
           "text": "!",
           "tone": "warning",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "dateState",
           "eq": "warn"
         }
       },
-      "cellDATEFail": {
-        "type": "Badge",
+      "cellDUP": {
+        "children": [
+          "cellDUPPass",
+          "cellDUPWarn",
+          "cellDUPFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "cellDUPFail": {
         "props": {
           "text": "✕",
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
-          "$item": "dateState",
+          "$item": "dupState",
           "eq": "fail"
         }
       },
-      "cellFILE": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "center"
-        },
-        "children": [
-          "cellFILEPass",
-          "cellFILEWarn",
-          "cellFILEFail"
-        ]
-      },
-      "cellFILEPass": {
-        "type": "Badge",
+      "cellDUPPass": {
         "props": {
           "text": "✓",
           "tone": "success",
           "variant": "soft"
         },
+        "type": "Badge",
+        "visible": {
+          "$item": "dupState",
+          "eq": "pass"
+        }
+      },
+      "cellDUPWarn": {
+        "props": {
+          "text": "!",
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "dupState",
+          "eq": "warn"
+        }
+      },
+      "cellFILE": {
+        "children": [
+          "cellFILEPass",
+          "cellFILEWarn",
+          "cellFILEFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "cellFILEFail": {
+        "props": {
+          "text": "✕",
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "fileState",
+          "eq": "fail"
+        }
+      },
+      "cellFILEPass": {
+        "props": {
+          "text": "✓",
+          "tone": "success",
+          "variant": "soft"
+        },
+        "type": "Badge",
         "visible": {
           "$item": "fileState",
           "eq": "pass"
         }
       },
       "cellFILEWarn": {
-        "type": "Badge",
         "props": {
           "text": "!",
           "tone": "warning",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
           "$item": "fileState",
           "eq": "warn"
         }
       },
-      "cellFILEFail": {
-        "type": "Badge",
+      "cellGST": {
+        "children": [
+          "cellGSTPass",
+          "cellGSTWarn",
+          "cellGSTFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "cellGSTFail": {
         "props": {
           "text": "✕",
           "tone": "destructive",
           "variant": "soft"
         },
+        "type": "Badge",
         "visible": {
-          "$item": "fileState",
+          "$item": "gstState",
           "eq": "fail"
         }
       },
-      "billAmountWrap": {
-        "type": "Stack",
-        "props": {
-          "gap": "none",
-          "align": "end"
-        },
-        "children": [
-          "billAmount"
-        ]
-      },
-      "billAmount": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$item": "amountText"
-          },
-          "size": "sm",
-          "weight": "medium"
-        }
-      },
-      "billReason": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$item": "reasonText"
-          },
-          "tone": "muted"
-        },
-        "visible": {
-          "$item": "reasonText"
-        }
-      },
-      "billDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "pagerRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "pagerLabel",
-          "pagerButtons"
-        ],
-        "visible": {
-          "$state": "/ui/bval/hasPages"
-        }
-      },
-      "pagerLabel": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$state": "/ui/bval/label"
-          },
-          "tone": "muted"
-        }
-      },
-      "pagerButtons": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "pagerPrev",
-          "pagerNext"
-        ]
-      },
-      "pagerPrev": {
-        "type": "Button",
-        "props": {
-          "label": "Previous",
-          "variant": "secondary",
-          "size": "sm",
-          "leadingIcon": "ChevronLeft"
-        },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/bval",
-              "value": {
-                "$computed": "xero-accounting_paginate",
-                "args": {
-                  "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
-                  },
-                  "page": {
-                    "$state": "/ui/bval/page"
-                  },
-                  "delta": -1,
-                  "size": 10
-                }
-              }
-            }
-          }
-        },
-        "visible": {
-          "$state": "/ui/bval/hasPrev"
-        }
-      },
-      "pagerNext": {
-        "type": "Button",
-        "props": {
-          "label": "Next page",
-          "variant": "secondary",
-          "size": "sm",
-          "leadingIcon": "ChevronRight"
-        },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/bval",
-              "value": {
-                "$computed": "xero-accounting_paginate",
-                "args": {
-                  "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
-                  },
-                  "page": {
-                    "$state": "/ui/bval/page"
-                  },
-                  "delta": 1,
-                  "size": 10
-                }
-              }
-            }
-          }
-        },
-        "visible": {
-          "$state": "/ui/bval/hasNext"
-        }
-      },
-      "legend": {
-        "type": "Row",
-        "props": {
-          "gap": "md",
-          "align": "center"
-        },
-        "children": [
-          "legPass",
-          "legWarn",
-          "legFail"
-        ]
-      },
-      "legPass": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "legPassIcon",
-          "legPassText"
-        ]
-      },
-      "legPassIcon": {
-        "type": "Badge",
+      "cellGSTPass": {
         "props": {
           "text": "✓",
           "tone": "success",
           "variant": "soft"
-        }
-      },
-      "legPassText": {
-        "type": "Caption",
-        "props": {
-          "text": "Pass",
-          "tone": "muted"
-        }
-      },
-      "legWarn": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
         },
-        "children": [
-          "legWarnIcon",
-          "legWarnText"
-        ]
-      },
-      "legWarnIcon": {
         "type": "Badge",
+        "visible": {
+          "$item": "gstState",
+          "eq": "pass"
+        }
+      },
+      "cellGSTWarn": {
         "props": {
           "text": "!",
           "tone": "warning",
           "variant": "soft"
-        }
-      },
-      "legWarnText": {
-        "type": "Caption",
-        "props": {
-          "text": "Warning",
-          "tone": "muted"
-        }
-      },
-      "legFail": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
         },
-        "children": [
-          "legFailIcon",
-          "legFailText"
-        ]
-      },
-      "legFailIcon": {
         "type": "Badge",
+        "visible": {
+          "$item": "gstState",
+          "eq": "warn"
+        }
+      },
+      "cellTOTAL": {
+        "children": [
+          "cellTOTALPass",
+          "cellTOTALWarn",
+          "cellTOTALFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "cellTOTALFail": {
         "props": {
           "text": "✕",
           "tone": "destructive",
           "variant": "soft"
-        }
-      },
-      "legFailText": {
-        "type": "Caption",
-        "props": {
-          "text": "Fail",
-          "tone": "muted"
-        }
-      },
-      "footerDivider": {
-        "type": "Divider",
-        "props": {}
-      },
-      "footerRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
         },
+        "type": "Badge",
+        "visible": {
+          "$item": "totalState",
+          "eq": "fail"
+        }
+      },
+      "cellTOTALPass": {
+        "props": {
+          "text": "✓",
+          "tone": "success",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "totalState",
+          "eq": "pass"
+        }
+      },
+      "cellTOTALWarn": {
+        "props": {
+          "text": "!",
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "totalState",
+          "eq": "warn"
+        }
+      },
+      "content": {
         "children": [
-          "footerChecked",
-          "footerOpen"
-        ]
+          "stats",
+          "statsDivider",
+          "matrix",
+          "pagerRow",
+          "legend",
+          "footerDivider",
+          "footerRow"
+        ],
+        "props": {
+          "gap": "md"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
+              "not": true
+            },
+            {
+              "$state": "/xero-accounting/list_xero_bill_validation/summary/total"
+            }
+          ]
+        }
+      },
+      "dotFail": {
+        "props": {
+          "size": "sm",
+          "tone": "destructive"
+        },
+        "type": "Dot"
+      },
+      "dotPassed": {
+        "props": {
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Dot"
+      },
+      "dotWarn": {
+        "props": {
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Dot"
+      },
+      "empty": {
+        "props": {
+          "message": "No unpaid bills to check."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
+              "not": true
+            },
+            {
+              "$state": "/xero-accounting/list_xero_bill_validation/summary/total",
+              "not": true
+            }
+          ]
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Unpaid bills"
+        },
+        "type": "Eyebrow"
       },
       "footerChecked": {
-        "type": "Caption",
         "props": {
           "text": {
             "$state": "/xero-accounting/list_xero_bill_validation/summary/checkedText"
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
+      },
+      "footerDivider": {
+        "props": {},
+        "type": "Divider"
       },
       "footerOpen": {
-        "type": "Button",
-        "props": {
-          "label": "Open in Xero",
-          "variant": "primary",
-          "tone": "info",
-          "size": "sm"
-        },
         "on": {
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
               "url": {
                 "$state": "/xero-accounting/list_xero_bill_validation/billsUrl"
-              },
-              "target": "_blank"
+              }
             }
           }
+        },
+        "props": {
+          "label": "Open in Xero",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "footerRow": {
+        "children": [
+          "footerChecked",
+          "footerOpen"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "headABN": {
+        "children": [
+          "headABNText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headABNText": {
+        "props": {
+          "text": "ABN",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headAmount": {
+        "children": [
+          "headAmountText"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headAmountText": {
+        "props": {
+          "text": "AMOUNT",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headBill": {
+        "props": {
+          "text": "BILL",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headDATE": {
+        "children": [
+          "headDATEText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headDATEText": {
+        "props": {
+          "text": "DATE",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headDUP": {
+        "children": [
+          "headDUPText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headDUPText": {
+        "props": {
+          "text": "DUP",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headFILE": {
+        "children": [
+          "headFILEText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headFILEText": {
+        "props": {
+          "text": "FILE",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headGST": {
+        "children": [
+          "headGSTText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headGSTText": {
+        "props": {
+          "text": "GST",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "headTOTAL": {
+        "children": [
+          "headTOTALText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "headTOTALText": {
+        "props": {
+          "text": "TOTAL",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "lblFail": {
+        "children": [
+          "dotFail",
+          "textFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "lblPassed": {
+        "children": [
+          "dotPassed",
+          "textPassed"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "lblWarn": {
+        "children": [
+          "dotWarn",
+          "textWarn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legFail": {
+        "children": [
+          "legFailIcon",
+          "legFailText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legFailIcon": {
+        "props": {
+          "text": "✕",
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "legFailText": {
+        "props": {
+          "text": "Fail",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legPass": {
+        "children": [
+          "legPassIcon",
+          "legPassText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legPassIcon": {
+        "props": {
+          "text": "✓",
+          "tone": "success",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "legPassText": {
+        "props": {
+          "text": "Pass",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legWarn": {
+        "children": [
+          "legWarnIcon",
+          "legWarnText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "legWarnIcon": {
+        "props": {
+          "text": "!",
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "legWarnText": {
+        "props": {
+          "text": "Warning",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "legend": {
+        "children": [
+          "legPass",
+          "legWarn",
+          "legFail"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "md"
+        },
+        "type": "Row"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/xero-accounting.list_xero_bill_validation"
         }
+      },
+      "matrix": {
+        "children": [
+          "matrixHead",
+          "billList"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "matrixHead": {
+        "children": [
+          "headBill",
+          "headDUP",
+          "headABN",
+          "headGST",
+          "headTOTAL",
+          "headDATE",
+          "headFILE",
+          "headAmount"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "template": "minmax(0,1fr) 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 2.1rem 5.5rem"
+        },
+        "type": "Row"
+      },
+      "pagerButtons": {
+        "children": [
+          "pagerPrev",
+          "pagerNext"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "pagerLabel": {
+        "props": {
+          "text": {
+            "$state": "/ui/bval/label"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "pagerNext": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/bval",
+              "value": {
+                "$computed": "xero-accounting_paginate",
+                "args": {
+                  "delta": 1,
+                  "page": {
+                    "$state": "/ui/bval/page"
+                  },
+                  "size": 10,
+                  "value": {
+                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Next page",
+          "leadingIcon": "ChevronRight",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/ui/bval/hasNext"
+        }
+      },
+      "pagerPrev": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/bval",
+              "value": {
+                "$computed": "xero-accounting_paginate",
+                "args": {
+                  "delta": -1,
+                  "page": {
+                    "$state": "/ui/bval/page"
+                  },
+                  "size": 10,
+                  "value": {
+                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Previous",
+          "leadingIcon": "ChevronLeft",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/ui/bval/hasPrev"
+        }
+      },
+      "pagerRow": {
+        "children": [
+          "pagerLabel",
+          "pagerButtons"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/bval/hasPages"
+        }
+      },
+      "sk1": {
+        "props": {
+          "height": "4rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statFail": {
+        "children": [
+          "valFail",
+          "lblFail"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statFailCard": {
+        "children": [
+          "statFail"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statPassed": {
+        "children": [
+          "valPassed",
+          "lblPassed"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statPassedCard": {
+        "children": [
+          "statPassed"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "statWarn": {
+        "children": [
+          "valWarn",
+          "lblWarn"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "statWarnCard": {
+        "children": [
+          "statWarn"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "stats": {
+        "children": [
+          "statPassedCard",
+          "statWarnCard",
+          "statFailCard"
+        ],
+        "props": {
+          "cols": 3,
+          "gap": "sm"
+        },
+        "type": "Grid"
+      },
+      "statsDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "textFail": {
+        "props": {
+          "text": "Failed",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "textPassed": {
+        "props": {
+          "text": "Passed",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "textWarn": {
+        "props": {
+          "text": "Warnings",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Bill Validation"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "ListChecks",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "valFail": {
+        "props": {
+          "value": {
+            "$state": "/xero-accounting/list_xero_bill_validation/summary/failed"
+          }
+        },
+        "type": "Stat"
+      },
+      "valPassed": {
+        "props": {
+          "value": {
+            "$state": "/xero-accounting/list_xero_bill_validation/summary/passed"
+          }
+        },
+        "type": "Stat"
+      },
+      "valWarn": {
+        "props": {
+          "value": {
+            "$state": "/xero-accounting/list_xero_bill_validation/summary/warnings"
+          }
+        },
+        "type": "Stat"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "xero",
+    "bills",
+    "validation",
+    "compliance",
+    "accounts-payable",
+    "controls"
+  ],
+  "title": "Bill Validation"
 }
