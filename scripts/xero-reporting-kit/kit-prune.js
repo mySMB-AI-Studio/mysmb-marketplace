@@ -51,7 +51,9 @@ function reportKit(cfgText) {
   // /* ext: */ … /* :ext */: a source shipped by another extension (sources[id].extension) names that extension when it is not connected.
   const body4 = /\bextension:\s*'/.test(cfgText) ? body3 : body3.replace(/\/\* ext: \*\/[\s\S]*?\/\* :ext \*\//g, '');
   // /* first: */ … /* :first */: a report without get_organisation (firstOrg: true) names the connection's first organisation until another is picked.
-  const body = /\bfirstOrg:\s*true/.test(cfgText) ? body4 : body4.replace(/\/\* first: \*\/[\s\S]*?\/\* :first \*\//g, '');
+  const body5 = /\bfirstOrg:\s*true/.test(cfgText) ? body4 : body4.replace(/\/\* first: \*\/[\s\S]*?\/\* :first \*\//g, '');
+  // A report-specific binding error override is used only for its own typed failures.
+  const body = /\bbindingErrorMessage:\s*function/.test(cfgText) ? body5 : body5.replace(/\/\* binderr: \*\/[\s\S]*?\/\* :binderr \*\//g, '');
   const mod = "'use strict';" + body +'\nwindow.XK = {' + used.map((u) => MEMBERS.get(u)).join(',\n') + '};\n';
   const code = esbuild.transformSync(mod, { minifyWhitespace: true, minifySyntax: true, treeShaking: true, format: 'iife', lineLimit: 300, legalComments: 'none', target: 'es2017' }).code.trim();
   new Function(code); // parses

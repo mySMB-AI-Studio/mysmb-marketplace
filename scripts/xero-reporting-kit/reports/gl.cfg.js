@@ -13,9 +13,10 @@ XK.app({
   render: function (c) {
     var body = c.body, money = function (v) { return XK.money(v, c.currency, c.display); }, r2 = function (v) { return Math.round(v * 100) / 100; }, from = c.inputs.from_date, to = c.inputs.to_date;
     if (c.errors.journals) {
-      var e = c.err('journals'), scope = /\b(401|403)\b|unauthori[sz]ed|forbidden|scope/i.test(e);
-      body.innerHTML = '<p class="xk-err">' + (scope ? 'The General Ledger is not available on this Xero connection: it needs the journals permission (scope), which this connection was not granted. Reconnect Xero (Settings → Connections) to grant it, or use the Trial Balance and Profit and Loss meanwhile.' : XK.h(e)) + '</p>';
-      return { checks: [{ name: 'Journal feed loaded', pass: false, detail: scope ? 'Not authorised — the journals scope is not granted (' + e + ')' : e }] };
+      this._x = null; // do not offer another organisation's previous ledger for export
+      var e = c.err('journals');
+      body.innerHTML = '<p class="xk-err">' + XK.h(e) + '</p>';
+      return { checks: [{ name: 'Journal feed loaded', pass: false, detail: e }] };
     }
     if (!c.data.journals) return {};
     var SRC = { ACCREC: 'Receivable invoice', ACCPAY: 'Payable invoice', ACCRECCREDIT: 'Receivable credit note', ACCPAYCREDIT: 'Payable credit note', ACCRECPAYMENT: 'Receivable payment', ACCPAYPAYMENT: 'Payable payment', ARCREDITPAYMENT: 'Receivable credit note refund', APCREDITPAYMENT: 'Payable credit note refund', CASHREC: 'Receive money', CASHPAID: 'Spend money', TRANSFER: 'Bank transfer', ARPREPAYMENT: 'Receivable prepayment', APPREPAYMENT: 'Payable prepayment', AROVERPAYMENT: 'Receivable overpayment', APOVERPAYMENT: 'Payable overpayment', EXPCLAIM: 'Expense claim', EXPPAYMENT: 'Expense claim payment', MANJOURNAL: 'Manual journal', PAYSLIP: 'Payslip', WAGEPAYABLE: 'Wages payable', CONVERSION: 'Conversion balance', FIXEDASSET: 'Fixed asset' };
@@ -58,6 +59,23 @@ XK.app({
     this._x = { lines: lines, accList: accList, DR: DR, CR: CR };
     return { checks: checks, notes: ['Every posted transaction in Xero is a journal: invoices, bills, credit notes, payments, spend / receive money, transfers and manual journals. Journals dated in the period are shown, including ones entered later with an earlier date.', 'Debits positive, credits shown in their own column; a journal\'s lines always add to zero.'],
       na: ['Cash-basis journals (this ledger is accrual)', 'Tracking options on journal lines (not in the journal feed)'] };
+  },
+  bindingErrorMessage: function (id, error, data, errors, inputs, orgAt) {
+    if (id !== 'journals') return null;
+    var message = String(error.message || ''), selected = inputs.org || '';
+    var missingScope = error.code === 'insufficient_scope' ||
+      (error.code === 'tool_error' && /\binsufficient[_ -]scope\b|\baccounting\.journals\.read\b/i.test(message));
+    if (missingScope) return 'Xero Journals access is not enabled for this connection. Ask your Workspace admin to check the app’s Journals approval. In the meantime, use Trial Balance or Profit and Loss.';
+    var accessError = error.code === 'needs_connection' ||
+      (error.code === 'tool_error' && /\b(?:401|403)\b|\bunauthori[sz]ed\b|\bforbidden\b|\bauthenticationunsuccessful\b/i.test(message));
+    var org = !errors.org && XK.orgOf(data.org);
+    // The host maps a post-refresh 401 to needs_connection even when only Journals failed.
+    // A successful organisation read at the same input proves the connection is usable,
+    // but cannot distinguish app entitlement from an organisation-level permission.
+    if (accessError && org && (org.id || org.name) && orgAt.org === selected && orgAt.journals === selected) {
+      return 'Xero is connected, but journal access is unavailable for this organisation. Ask your Workspace admin to check Journals access and your Xero reporting permissions. In the meantime, use Trial Balance or Profit and Loss.';
+    }
+    return null;
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
