@@ -1,5 +1,5 @@
 {
-  "contentHash": "c036cd024b67bff5b116c3f1aea95afba74ce384d4f527472ed8d39c686b325a",
+  "contentHash": "8eb50402d16362eb5c5c2252a96f70c1d3fdd54d3d0846dbdb93e8362ed37a59",
   "definition": {
     "connections": [],
     "knowledge": [],
@@ -12,15 +12,6 @@
           "description": "Used when a request and the Brand Kit give none, for example Book now.",
           "maxLength": 80,
           "title": "Default call to action",
-          "type": "string"
-        },
-        "knowledge_folder": {
-          "default": "Social posts",
-          "description": "Top-level Knowledge folder. Each content type gets its own subfolder inside it, for example Social posts/Articles.",
-          "maxLength": 100,
-          "minLength": 1,
-          "pattern": "^[^/]+$",
-          "title": "Drafts folder in Knowledge",
           "type": "string"
         },
         "posts_per_week": {
@@ -55,7 +46,6 @@
         }
       },
       "required": [
-        "knowledge_folder",
         "time_zone",
         "review_lead_days"
       ],
@@ -65,7 +55,7 @@
     "tenantSettings": [],
     "version": 2
   },
-  "description": "Where drafts are saved, the time zone the agent works in and how much review time to leave. People (manager, backup and reviewer) are set when you activate the agent.",
+  "description": "The time zone the agent works in, how much review time to leave, a default call to action and an optional weekly rhythm. Drafts and images are saved in the agent's Files. People (manager, backup and reviewer) are set when you activate the agent.",
   "kind": "setup",
   "name": "Social Media Agent setup",
   "originKey": "0af865eb-c81f-5d97-ac8c-465de1608841"

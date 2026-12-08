@@ -36,7 +36,7 @@ The agent works with three kinds of record (under **Records**):
 
 - **Agent (1):** Social Media Agent (Sonnet). Role prompt with the draft-only, no-invented-facts, no-testimonials, Australian English and no-em-dash rules.
 - **Custom tables (3):** Brand Kits (one row per business: voice, messages, restrictions, colours, fonts, logo path), Campaigns, and Content pieces (one per post, article, email, announcement or visual; its stage runs planned, drafting, ready for review, changes requested, approved, then published or skipped).
-- **Setup (1):** Preferences: drafts folder in Knowledge (default `Social posts`), time zone (default Sydney), review lead time (default 2 business days) and a default call to action.
+- **Setup (1):** Preferences: time zone (default Sydney), review lead time (default 2 business days), a default call to action and an optional number of posts per week. Everything the agent saves (drafts, approved pieces, branded images, the Brand Kit copy, reviewer notes) is in its own Files; nothing goes to Knowledge.
 
 - **Processes (3):**
   - *Confirm a Brand Kit:* checks a new Brand Kit, asks the reviewer to confirm it, then saves a versioned copy in the agent's Files (Brand Kit) for the agent to draft from.
@@ -46,7 +46,7 @@ The agent works with three kinds of record (under **Records**):
 - **Automations (9):** six tools the processes use, one that checks and one that acts after approval for each process (check / confirm a Brand Kit, prepare and check / file a content piece, prepare and check a campaign plan / create an approved campaign), and three scheduled ones: **rhythm top-up** (Mondays 7:00, only when Posts per week is set), **publishing this week**, which every Monday at 8:00 (Sydney time) lists the week's pieces in one WorkQ item, and **seasonal prompts**, which every Monday at 9:00 suggests a campaign 3 to 6 weeks before an Australian occasion (New Year, Valentine's Day, Easter, Mother's Day, end of financial year, Father's Day, Small Business Month, Black Friday, Christmas). They use no AI and send nothing. An administrator publishes them after install.
 - **Skills (2):** `draft-content` and `plan-campaign`.
 
-**Known limit:** automations cannot move a record's stage yet, so a content piece's Stage stays at Planned. Follow progress on the job's WorkQ item and the piece's dates, checks and Knowledge link instead.
+**Stage.** A content piece's Stage follows its job: Drafting when drafting starts, Ready for review after each check, then Approved or Skipped. Published is not set automatically (nothing tells the agent a piece went out); tick the piece's 'Post it' item when you post it. A calendar-only piece stays Planned.
 
 ## Configuration
 
