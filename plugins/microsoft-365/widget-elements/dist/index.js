@@ -413,12 +413,12 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * two U+00A0 (non-breaking space) per depth level prepended -- this system's
  * components have no margin/indent prop, so indentation is composed into the
  * text itself; regular spaces would collapse in HTML, NBSP doesn't.
- * `isSelected`/`isExpanded` are pre-computed for the same reason
- * `isPendingDelete` is on mark_pending_delete below: json-render's eq/neq
- * never resolves an `$item` on the comparison's right-hand side, confirmed
- * live earlier on this exact tile (every row read back `selected: true`
- * until the comparison was pre-computed into the data instead of compared
- * inline).
+ * `isSelected`/`isExpanded` are pre-computed for the same reason the
+ * excluded-senders plugin's own mark_pending_delete pre-computes its flags:
+ * json-render's eq/neq never resolves an `$item` on the comparison's
+ * right-hand side, confirmed live earlier on this exact tile (every row read
+ * back `selected: true` until the comparison was pre-computed into the data
+ * instead of compared inline).
  *
  * Args: { items: array, selectedPath?: string, expandedPaths?: string[] }
  */
@@ -659,24 +659,6 @@ const move_error_message = (args) => {
     }
     return `Couldn't move that message: ${raw}`;
 };
-/**
- * Tags each excluded-sender row with `_isPendingDelete` (same single-step
- * delete-confirm pattern as the myOutlook tile's message rows), `_isLast`
- * (so the row divider can hide itself on the final row), and `_isDomain`
- * (no `@` in the pattern — a bare domain like `example.com` excludes every
- * sender from that domain, so it's tagged distinctly from one exact
- * address). Args: { items: array, pendingDeleteId?: string }
- */
-const mark_pending_delete = (args) => {
-    const items = Array.isArray(args.items) ? args.items : [];
-    const pendingDeleteId = String(args.pendingDeleteId ?? '');
-    return items.map((it, i) => ({
-        ...it,
-        _isPendingDelete: pendingDeleteId !== '' && String(it.id ?? '') === pendingDeleteId,
-        _isLast: i === items.length - 1,
-        _isDomain: !String(it.pattern ?? '').includes('@'),
-    }));
-};
 // ── compose_to_list ──────────────────────────────────────────────────
 // send_email's `to` param is an array; the compose UI's "To" field is one
 // free-typed string. Splits on comma or semicolon (both common in mail
@@ -736,7 +718,6 @@ const elements = {
         compose_send_disabled,
         filter_excluded_senders,
         mark_pending_actions,
-        mark_pending_delete,
         move_destination_options,
         move_error_message,
         folder_label_by_id,

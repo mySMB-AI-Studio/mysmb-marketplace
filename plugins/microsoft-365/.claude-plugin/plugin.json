@@ -5,20 +5,6 @@
   "briefingEmailSources": [
     "briefing-sources/email.json"
   ],
-  "connection": {
-    "authType": "api_key",
-    "fields": [
-      {
-        "helpText": "Not a vendor credential — a value you invent yourself, unique to your organisation.",
-        "label": "Tenant key (for Excluded Senders)",
-        "name": "EXCLUDED_SENDERS_TENANT_KEY",
-        "placeholder": "any-unique-value-you-choose",
-        "required": true,
-        "type": "password"
-      }
-    ],
-    "instructions": "Only needed for the `excluded-senders` connector (the myOutlook tile's sender-exclusion list) — every other server above connects with your Microsoft account via OAuth instead.\n\nThere's no vendor account to sign into for this one. Make up any unique value yourself — it just keeps your organisation's exclusion list separate from every other tenant's. Pick something memorable and don't change it later, or your existing list becomes unreachable."
-  },
   "content": {
     "agents": [],
     "automations": [
@@ -49,7 +35,10 @@
   ],
   "license": "MIT",
   "name": "microsoft-365",
-  "version": "3.1.34",
+  "version": "3.1.35",
   "widgetElements": "widget-elements/dist/index.js",
-  "widgets": "widgets"
+  "widgets": "widgets",
+  "connectorsFrom": {
+    "excluded-senders": "excluded-senders"
+  }
 }
