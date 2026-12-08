@@ -4,15 +4,15 @@
   },
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "DueDate ASC",
       "statuses": "AUTHORISED",
-      "where": "Type==\"ACCREC\" AND AmountDue>0"
+      "where": "Type==\"ACCREC\"&&AmountDue>0"
     },
     "tool": "list_invoices"
   },
@@ -83,7 +83,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   }
                 }
               },
@@ -101,11 +101,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_invoices",
+              "$state": "/_loading/xero-api.list_invoices",
               "not": true
             },
             {
-              "$state": "/xero-accounting/list_invoices/Invoices/0",
+              "$state": "/xero-api/list_invoices/Invoices/0",
               "not": true
             }
           ]
@@ -155,11 +155,11 @@
         },
         "repeat": {
           "key": "InvoiceID",
-          "statePath": "/xero-accounting/list_invoices/Invoices"
+          "statePath": "/xero-api/list_invoices/Invoices"
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices",
+          "$state": "/_loading/xero-api.list_invoices",
           "not": true
         }
       },
@@ -174,7 +174,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices"
+          "$state": "/_loading/xero-api.list_invoices"
         }
       },
       "nudge": {

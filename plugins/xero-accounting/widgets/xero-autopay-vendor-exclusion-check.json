@@ -7,9 +7,7 @@
   "dataProvider": {
     "kind": "tool",
     "mcp": "xero-api",
-    "params": {
-      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
-    },
+    "params": {},
     "tool": "list_repeating_invoices"
   },
   "description": "Flags which Xero repeating-bill vendors are fully automated (AUTHORISED repeating invoices that post without a human touching them — effectively 'autopay') versus still requiring manual approval each cycle (DRAFT repeating invoices). AUTHORISED vendors are 'Excluded from Check' — an automated routine bill review doesn't need to re-examine them every cycle. DRAFT vendors are flagged 'Needs Review' since a person has to approve each generated bill. 'New Exclusions' counts AUTHORISED vendors whose repeating schedule started in roughly the last 40 days — the closest real proxy available, since Xero's RepeatingInvoice object has no 'date authorised' field. Live-wired to the Xero API connector (xero-api): list_repeating_invoices (ACCPAY only) fires on mount, fans out to get_organisation for the real deep-link ShortCode, and analyze_autopay_exclusions computes the stats and detail rows.",
@@ -80,9 +78,7 @@
           "/xero-api/list_repeating_invoices/RepeatingInvoices": [
             {
               "action": "xero-api.get_organisation",
-              "params": {
-                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
-              }
+              "params": {}
             },
             {
               "action": "setState",
@@ -425,9 +421,7 @@
         "on": {
           "click": {
             "action": "xero-api.list_repeating_invoices",
-            "params": {
-              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
-            }
+            "params": {}
           }
         },
         "props": {
