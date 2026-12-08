@@ -1,5 +1,5 @@
 {
-  "contentHash": "01a2eb91a70c6064ae7a1bdd1e2fb4157304690af231918e09b2074fa266943e",
+  "contentHash": "e15fc701f8b736477118ffc94fadb559e28f58377b90f8e0276256ec0c5b1667",
   "definition": {
     "capabilities": [
       "records.read",
@@ -511,7 +511,7 @@
             }
           ]
         },
-        "instructions": "The person approved. The platform makes the approved 'approve in Xero' call itself and tells you its result; do not call it yourself unless you are told the run failed (see the rules).\n- written is true: comment the InvoiceID and the status Xero now shows, then move to Entered in Xero (email bill) or Approved in Xero (bill already in Xero).\n- written is false: nothing was sent to Xero. Comment the reason (`refused`) in plain words, then move by its code: duplicate or already_entered to Already in Xero; changed_in_xero or handled_in_xero to Checking in Xero; sheet_mismatch back to Preparing or Checking in Xero; anything else to Needs attention.",
+        "instructions": "The person approved. The platform makes the approved 'approve in Xero' call itself and tells you its result; do not call it yourself unless you are told the run failed (see the rules).\n- written is true: comment the InvoiceID, the status Xero now shows, and any PDF attachment outcome in `problems`. If a PDF needs attention, check or attach it on that bill without running bill creation again. Then move to Entered in Xero (email bill) or Approved in Xero (bill already in Xero).\n- written is false: nothing was sent to Xero. Comment the reason (`refused`) in plain words, then move by its code: duplicate or already_entered to Already in Xero; changed_in_xero or handled_in_xero to Checking in Xero; sheet_mismatch back to Preparing or Checking in Xero; anything else to Needs attention.",
         "key": "writing",
         "kind": "working",
         "label": "Updating Xero"
@@ -524,7 +524,7 @@
             }
           ]
         },
-        "instructions": "The person approved. The platform makes the approved 'approve in Xero after internal review' call itself and tells you its result; do not call it yourself unless you are told the run failed (see the rules).\n- written is true: comment the InvoiceID and the status Xero now shows, then move to Entered in Xero (email bill) or Approved in Xero (bill already in Xero).\n- written is false: nothing was sent to Xero. Comment the reason (`refused`) in plain words, then move by its code: duplicate or already_entered to Already in Xero; changed_in_xero or handled_in_xero to Checking in Xero; sheet_mismatch back to Preparing or Checking in Xero (the bill then goes to the bookkeeper again); anything else to Needs attention.",
+        "instructions": "The person approved. The platform makes the approved 'approve in Xero after internal review' call itself and tells you its result; do not call it yourself unless you are told the run failed (see the rules).\n- written is true: comment the InvoiceID, the status Xero now shows, and any PDF attachment outcome in `problems`. If a PDF needs attention, check or attach it on that bill without running bill creation again. Then move to Entered in Xero (email bill) or Approved in Xero (bill already in Xero).\n- written is false: nothing was sent to Xero. Comment the reason (`refused`) in plain words, then move by its code: duplicate or already_entered to Already in Xero; changed_in_xero or handled_in_xero to Checking in Xero; sheet_mismatch back to Preparing or Checking in Xero (the bill then goes to the bookkeeper again); anything else to Needs attention.",
         "key": "writingAfterReview",
         "kind": "working",
         "label": "Updating Xero after internal review"

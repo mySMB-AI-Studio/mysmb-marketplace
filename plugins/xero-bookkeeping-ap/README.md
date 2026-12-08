@@ -23,7 +23,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 Bookkeeping AP reads and writes Xero only through the **Xero API** connector (`xero-api`), which ships in the Xero Official extension. Install Xero Official and connect Xero API with a login that can see your clients' organisations. Setup asks for that account as the one Bookkeeping AP's Xero capabilities run with. The agent itself has no Xero connector: a job reads Xero through the 'read Xero' tool, and only the approval tools change Xero, after a person's yes. No Xero Accounting connection is used (4 Dec 2026).
 
-Attaching the bill PDF to bills created from email is paused until API connectors can upload files. The PDF stays on the AP bill row.
+After a person approves a new email bill, Bookkeeping AP attaches its original single-bill PDF to the exact bill in the client's Xero organisation. This requires the Xero API attachment permission and a Workspace build that supports binary connector uploads. For previously captured files without a verified single-bill source, mixed documents, or an upload that cannot be confirmed, the PDF stays on the AP bill row. Check the existing bill in Xero and attach the appropriate PDF manually if needed; do not enter the bill a second time.
 
 ## Configuration
 
