@@ -1,5 +1,5 @@
 {
-  "contentHash": "3fe16abdda9dfa3b44d7354f4043747365e2481b5fe55d67edca5397f0147297",
+  "contentHash": "01a2eb91a70c6064ae7a1bdd1e2fb4157304690af231918e09b2074fa266943e",
   "definition": {
     "capabilities": [
       "records.read",
@@ -393,7 +393,7 @@
         "label": "Checking the bill"
       },
       {
-        "instructions": "Comment on the job, in two or three plain sentences, what is wrong and exactly what a person must do. For example: the bill isn't linked to a client, so link it on the AP bill row and check that the client's Accounts payable fields are filled in (AP enabled, Xero organisation name, approval route, ABN for AP). Then wait.\nWhen someone says it is fixed, move to Checking and check the bill again from the start. If they say not to go ahead, an email bill moves to Not entered and a bill already in Xero moves to Left as it is in Xero.",
+        "instructions": "Before you move here, comment on the job, in two or three plain sentences, what is wrong and exactly what a person must do. For example: the bill isn't linked to a client, so link it on the AP bill row and check that the client's Accounts payable fields are filled in (AP enabled, Xero organisation name, approval route, ABN for AP). Then wait.\nWhen someone says it is fixed, move to Checking and check the bill again from the start. If they say not to go ahead, an email bill moves to Not entered and a bill already in Xero moves to Left as it is in Xero.",
         "key": "needsAttention",
         "kind": "waiting",
         "label": "Needs attention"
@@ -469,13 +469,13 @@
       {
         "instructions": "Call 'approve in Xero' once with these values:\n- An email bill: action = create, bill_record_id = the input billRecordId, xero_tenant_id, route, invoice = the xeroBill recorded at Preparing, sheet_digest = the sheetDigest recorded there.\n- A bill already in Xero: action = update, bill_record_id, xero_tenant_id, route, invoice_id, patch and expected_updated_utc from the xeroUpdate recorded at Checking in Xero, sheet_digest = the sheetDigest recorded there.\nGive a reason in two or three sentences: the supplier, the invoice number, the total, the status the bill will have in Xero, and what the reviewer should look at first. The platform asks the reviewer and shows them the review sheet and these exact values. The answers:\n- Approve: move to Updating Xero. Do not call 'approve in Xero' again: the platform makes the approved call itself there.\n- Fix a line: you are given their corrections. Move back to Preparing (email bill) or Checking in Xero (bill already in Xero), make exactly those changes there, rebuild the review sheet, and come back here to ask again.\n- Don't change Xero: an email bill moves to Not entered; a bill already in Xero moves to Left as it is in Xero.\n- A change asked for in a comment instead: treat it like Fix a line, and when you ask again pass ask_again: true so the earlier question is withdrawn.",
         "key": "review",
-        "kind": "waiting",
+        "kind": "working",
         "label": "Waiting for approval"
       },
       {
         "instructions": "This client wants its bookkeeper and then an internal reviewer to approve. Call 'send to internal review' once with the same values 'approve in Xero' takes:\n- An email bill: action = create, bill_record_id = the input billRecordId, xero_tenant_id, route, invoice = the xeroBill recorded at Preparing, sheet_digest = the sheetDigest recorded there.\n- A bill already in Xero: action = update, bill_record_id, xero_tenant_id, route, invoice_id, patch and expected_updated_utc from the xeroUpdate recorded at Checking in Xero, sheet_digest = the sheetDigest recorded there.\nGive a reason in two or three sentences, as for an approval. The platform asks the reviewer (the bookkeeper) and shows them the review sheet. Their yes approves nothing in Xero; it passes these exact values to the internal reviewer.\n- Approve: move to Sending to internal review. Do not call the tool again.\n- Fix a line: you are given their corrections. Move back to Preparing (email bill) or Checking in Xero (bill already in Xero), make exactly those changes there, rebuild the review sheet, and come back here to ask again.\n- Don't change Xero: an email bill moves to Not entered; a bill already in Xero moves to Left as it is in Xero.\n- A change asked for in a comment instead: treat it like Fix a line, and when you ask again pass ask_again: true so the earlier question is withdrawn.",
         "key": "firstReview",
-        "kind": "waiting",
+        "kind": "working",
         "label": "Waiting for the bookkeeper"
       },
       {
@@ -494,13 +494,13 @@
       {
         "instructions": "Call 'approve in Xero after internal review' once, with exactly the values the bookkeeper sent:\n- An email bill: action = create, bill_record_id = the input billRecordId, xero_tenant_id, route, invoice = the xeroBill recorded at Preparing, sheet_digest = the sheetDigest recorded there.\n- A bill already in Xero: action = update, bill_record_id, xero_tenant_id, route, invoice_id, patch and expected_updated_utc from the xeroUpdate recorded at Checking in Xero, sheet_digest = the sheetDigest recorded there.\nGive a reason that also says the bookkeeper has sent it on. The platform asks the manager or backup manager and shows them the review sheet.\n- Approve: move to Updating Xero after internal review. Do not call the tool again.\n- Fix a line: you are given their corrections. Move back to Preparing (email bill) or Checking in Xero (bill already in Xero), make exactly those changes there, rebuild the review sheet, and come back to the bookkeeper (Waiting for the bookkeeper) to ask again.\n- Don't change Xero: an email bill moves to Not entered; a bill already in Xero moves to Left as it is in Xero.\n- A change asked for in a comment instead: treat it like Fix a line, and when you ask again pass ask_again: true so the earlier question is withdrawn.",
         "key": "secondReview",
-        "kind": "waiting",
+        "kind": "working",
         "label": "Waiting for the internal reviewer"
       },
       {
         "instructions": "Comment the findings on the job, the most important first, in plain words. Never change the bill yourself. Ask the reviewer once with job_ask_a_question: ask = \"reviewer\"; question = 'Have you dealt with the findings on <supplier> <number> in Xero?'; why = the findings; options = [{ label: \"Done\", effect: \"Closes the job: you have looked at the findings and dealt with them in Xero.\" }, { label: \"Check again\", effect: \"The agent checks the bill in Xero again.\" }].\n- Done: move to Findings looked at.\n- Check again: move to Checking in Xero.",
         "key": "findingsToLookAt",
-        "kind": "waiting",
+        "kind": "working",
         "label": "Waiting for someone to look at the findings"
       },
       {
@@ -668,7 +668,7 @@
       }
     ],
     "variationPoints": [],
-    "version": "1.1.0",
+    "version": "1.1.1",
     "vocabulary": {
       "subject": "Bill"
     }
