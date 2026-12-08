@@ -183,6 +183,8 @@ export type ReportBinding = z.infer<typeof reportBindingSchema>;
 
 export const reportDataBindingsSchema = z
   .object({
+    // Opt-in: the host must choose an organisation before loading scoped data.
+    organisation: z.object({ input: inputNameSchema, choicesBinding: z.string().regex(BINDING_ID_RE) }).strict().optional(),
     inputs: z.array(reportInputSchema).max(MAX_REPORT_INPUTS).default([]),
     bindings: z.array(reportBindingSchema).min(1).max(MAX_REPORT_BINDINGS),
   })
@@ -194,6 +196,14 @@ export const reportDataBindingsSchema = z
         ctx.addIssue({ code: 'custom', message: `duplicate input name: ${input.name}` });
       }
       inputNames.add(input.name);
+    }
+    if (manifest.organisation) {
+      const { input, choicesBinding } = manifest.organisation;
+      const declared = manifest.inputs.find((i) => i.name === input);
+      const choices = manifest.bindings.find((b) => b.id === choicesBinding);
+      if (declared?.type !== 'string' || !choices || choices.tool.name !== 'list_connections' || Object.keys(choices.params).length > 0) {
+        ctx.addIssue({ code: 'custom', message: 'organisation needs a declared string input and a parameter-free list_connections choices binding' });
+      }
     }
     const bindingIds = new Set<string>();
     for (const binding of manifest.bindings) {
@@ -460,4 +470,42 @@ export function validateReportDocument(
   }
 
   return issues;
+}
+
+/**
+ * Read-time compatibility for saved Xero GL copies predating the opt-in key.
+ * Detect the server-held operation contract, never a title supplied by a caller.
+ * Missing/unsupported legacy inputs or choices stay blocked and require re-creation.
+ * No stored report, version, bytes, date or saved nonblank default is rewritten.
+ */
+export function reportOrganisationSelection(manifest: ReportDataBindings | null | undefined) {
+  if (!manifest) return undefined;
+  let scope = manifest.organisation;
+  if (!scope) {
+    const journals = manifest.bindings.find((binding) =>
+      ['xero-api', 'xero-accounting'].includes(binding.tool.mcp) && binding.tool.name === 'list_journals');
+    if (!journals) return undefined;
+    const orgParam = journals.params.xero_tenant_id;
+    const input = orgParam?.kind === 'input' ? orgParam.input : 'org';
+    const choices = manifest.bindings.find((binding) =>
+      ['xero-api', 'xero-accounting'].includes(binding.tool.mcp) && binding.tool.name === 'list_connections' && Object.keys(binding.params).length === 0);
+    scope = { input, choicesBinding: choices?.id ?? '' };
+  }
+  const input = manifest.inputs.find((i) => i.name === scope.input);
+  return { ...scope, defaultValue: input?.type === 'string' ? input.default : '' };
+}
+
+/** Refuse a missing organisation before credentials or external tools are resolved. */
+export function assertReportOrganisation(manifest: ReportDataBindings, binding: ReportBinding, inputs: ResolvedReportInputs): void {
+  const scope = reportOrganisationSelection(manifest);
+  if (scope && binding.id !== scope.choicesBinding) {
+    const selected = String(inputs[scope.input] ?? '').trim();
+    // Every scoped Xero GL binding must actually carry the chosen input.
+    // A malformed old manifest must not get a valid-looking picker then silently use a connector default.
+    const parameter = binding.params.xero_tenant_id;
+    const isXero = ['xero-api', 'xero-accounting'].includes(binding.tool.mcp);
+    if (!selected || (isXero && (parameter?.kind !== 'input' || parameter.input !== scope.input))) {
+      throw new ArtifactValidationError('Choose an organisation before loading this report; unsupported saved copies must be recreated from the template');
+    }
+  }
 }
