@@ -1,0 +1,91 @@
+{
+  "contentHash": "1b111a98bb213714d6f5c9a76312a7da8169c9e39d41e97e52e026691e16f201",
+  "declaredScopes": [
+    "records:ar_invoice_request:read",
+    "records:client:read"
+  ],
+  "dependencies": [],
+  "description": "Reads one client's Bookkeeping AR settings for a Bookkeeping AR job: whether AR is on for the client, its Xero organisation, contact emails, the status new invoices go in as, and its invoicing notes. It finds the client from the AR invoice request, or takes the client's id. Read only: nothing changes. The job calls it because agents can't read the Clients table themselves.",
+  "flowIr": {
+    "description": "Reads one client's Bookkeeping AR settings (the ar_ fields on the client row, plus the AP Xero organisation as a fallback) for a Bookkeeping AR job. Read only.",
+    "irVersion": 1,
+    "name": "Bookkeeping AR: read client settings",
+    "nodes": [
+      {
+        "code": "import json\nfrom typing import Any\n\n# Agents can't read the built-in Clients table with their records tools, so a Bookkeeping AR job reads its\n# client's AR settings here. Read only: nothing changes.\nPREFIX = \"ar_\"\n# The AP Xero organisation is the fallback when the AR one is blank.\nALSO = (\"ap_xero_tenant_id\", \"ap_xero_org_name\")\n\n\ndef as_data(value: Any) -> Any:\n    if isinstance(value, str):\n        try:\n            return json.loads(value)\n        except Exception:\n            return value\n    return value\n\n\ndef get_record(type_slug: str, record_id: str) -> Any:\n    if not record_id:\n        return {}\n    row = as_data(api.records.get(type_slug=type_slug, record_id=record_id))\n    if isinstance(row, dict) and isinstance(row.get(\"record\"), dict):\n        row = row[\"record\"]\n    return row if isinstance(row, dict) else {}\n\n\ndef field(row: Any, key: str) -> Any:\n    data = row.get(\"data\") or row.get(\"fields\") or {}\n    return data.get(key, row.get(key))\n\n\ndef client_id_of(row: Any) -> Any:\n    links = row.get(\"links\") if isinstance(row.get(\"links\"), dict) else {}\n    found = links.get(\"client\") or field(row, \"client\")\n    if isinstance(found, list):\n        found = found[0] if len(found) == 1 else \"\"\n    if isinstance(found, dict):\n        found = found.get(\"id\") or found.get(\"record_id\") or \"\"\n    return str(found or \"\")\n\n\nrequest_id = str(params.get(\"request_record_id\") or \"\").strip()\nclient_id = str(params.get(\"client_id\") or \"\").strip()\nok = False\nclient = {}\nerror = \"\"\ntry:\n    if request_id:\n        row = get_record(\"ar_invoice_request\", request_id)\n        if not row:\n            error = \"The AR invoice request row couldn't be read. Check the request's id.\"\n        else:\n            linked = client_id_of(row)\n            if client_id and linked and client_id != linked:\n                error = \"That client isn't the one linked on this request.\"\n            client_id = linked or client_id\n    elif not client_id:\n        error = \"Give request_record_id (the AR invoice request's id) or client_id.\"\n    if not error and not client_id:\n        error = \"This request has no client linked. A person needs to choose the client on the AR invoice request row.\"\n    if not error:\n        found = get_record(\"client\", client_id)\n        if not found:\n            error = \"The client couldn't be read (id \" + client_id + \").\"\n        else:\n            data = found.get(\"data\") or found.get(\"fields\") or {}\n            settings = {str(k): v for k, v in data.items() if str(k).startswith(PREFIX) or str(k) in ALSO}\n            client = {\"id\": found.get(\"id\") or client_id, \"name\": found.get(\"title\") or field(found, \"name\") or \"\", \"settings\": settings}\n            ok = True\nexcept Exception as err:\n    error = \"Couldn't read the client: \" + str(err)[:300]\n",
+        "id": "read_client",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when the client was read",
+            "name": "ok",
+            "type": "bool"
+          },
+          {
+            "description": "The client: id, name, and settings (every ar_ field on the client row, for example ar_enabled, ar_xero_tenant_id, ar_xero_org_name, ar_contact_emails, ar_invoice_status, ar_invoicing_notes, plus ap_xero_tenant_id and ap_xero_org_name when set)",
+            "name": "client",
+            "type": "dict"
+          },
+          {
+            "description": "Why the client couldn't be read, in plain words, or empty",
+            "name": "error",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.request_record_id }}",
+            "control": "hidden",
+            "name": "request_record_id",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.client_id }}",
+            "control": "hidden",
+            "name": "client_id",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Finds the client from the AR invoice request (or takes its id) and returns its AR settings. Read only.",
+        "title": "Read client settings"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "The AR invoice request row's id (the job's requestRecordId). The client is the one linked on that row.",
+        "label": "AR invoice request",
+        "name": "request_record_id",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The client's id, when there is no request row to start from.",
+        "label": "Client",
+        "name": "client_id",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "read_client"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AR: read client settings",
+  "originKey": "3fc6e955-4840-4d7d-bd03-d84352b8d4b2",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}
