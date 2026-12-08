@@ -420,12 +420,27 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * back `selected: true` until the comparison was pre-computed into the data
  * instead of compared inline).
  *
- * Args: { items: array, selectedPath?: string, expandedPaths?: string[] }
+ * `unreadAdjust` maps a folder path to how many of its unread messages this
+ * tile has since marked read (see note_folder_read). list_mail_folders is
+ * fetched once, and refetching it would re-run rightColumn's "load Inbox"
+ * watch, so the badge counts are corrected here instead, and stay corrected
+ * whenever the tree is rebuilt (expanding a folder, picking another one).
+ *
+ * Args: { items: array, selectedPath?: string, expandedPaths?: string[],
+ * unreadAdjust?: Record<string, number> }
  */
 const mail_folder_tree = (args) => {
     const items = Array.isArray(args.items) ? args.items : [];
     const selectedPath = String(args.selectedPath ?? '');
     const expanded = new Set(Array.isArray(args.expandedPaths) ? args.expandedPaths.map(String) : []);
+    const unreadAdjust = isRecord(args.unreadAdjust) ? args.unreadAdjust : {};
+    const adjustedUnread = (it, path) => {
+        const by = Number(unreadAdjust[path] ?? 0);
+        const unread = Number(it.unreadItemCount);
+        if (!(by > 0) || !Number.isFinite(unread))
+            return {};
+        return { unreadItemCount: Math.max(0, unread - by) };
+    };
     const childrenByParent = new Map();
     for (const it of items) {
         const path = String(it.path ?? '');
@@ -461,6 +476,7 @@ const mail_folder_tree = (args) => {
             const isExpanded = hasChildren && expanded.has(path);
             out.push({
                 ...it,
+                ...adjustedUnread(it, path),
                 depth,
                 hasChildren,
                 isExpanded,
@@ -723,6 +739,81 @@ const compose_send_disabled = (args) => {
  * disabled-until-non-blank prop.
  */
 const is_blank = (args) => !String(args.value ?? '').trim();
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/**
+ * Opening a message only fetches it (m365-mail-read.get_email), and Graph's
+ * GET never changes `isRead`, so the row click goes on to call
+ * m365-mail-send.mark_email_read. A failed tool call doesn't stop the rest of
+ * the click's actions (the host writes /_errors/<mcp>.<tool> and returns), so
+ * the local updates below first check that THIS call succeeded: no error, and
+ * the result names the clicked message as read.
+ */
+const markReadSucceeded = (args) => {
+    const id = String(args.id ?? '');
+    return (id !== '' &&
+        !String(args.error ?? '') &&
+        String(args.markedId ?? '') === id &&
+        args.markedIsRead !== false);
+};
+/**
+ * Flips one message to `isRead: true` in a loaded list (list_emails or
+ * search_emails) once mark_email_read has succeeded for it, so the unread
+ * dot, the "N unread" count and the Unread filter all update without
+ * refetching. Returns the SAME array when nothing changes, so watchers on the
+ * list don't fire for nothing.
+ * Args: { items: array, id: string, error?: string, markedId?: string,
+ * markedIsRead?: boolean }
+ */
+const mark_message_read = (args) => {
+    const items = args.items;
+    if (!Array.isArray(items) || !markReadSucceeded(args))
+        return items;
+    const id = String(args.id);
+    let changed = false;
+    const next = items.map((it) => {
+        if (isRecord(it) && String(it.id ?? '') === id && it.isRead !== true) {
+            changed = true;
+            return { ...it, isRead: true };
+        }
+        return it;
+    });
+    return changed ? next : items;
+};
+/**
+ * Counts a message opened from a folder against that folder's unread badge
+ * (mail_folder_tree's `unreadAdjust`), but only when it WAS unread before the
+ * click and mark_email_read succeeded. `wasRead` must come from the clicked
+ * row (`$item`, captured when the click started), not from the list, which
+ * mark_message_read may already have changed.
+ * Args: { adjust?: Record<string, number>, folderPath: string, wasRead:
+ * boolean, id: string, error?: string, markedId?: string, markedIsRead?:
+ * boolean }
+ */
+const note_folder_read = (args) => {
+    const folderPath = String(args.folderPath ?? '');
+    if (!folderPath || args.wasRead !== false || !markReadSucceeded(args))
+        return args.adjust;
+    const adjust = isRecord(args.adjust) ? args.adjust : {};
+    return { ...adjust, [folderPath]: (Number(adjust[folderPath]) || 0) + 1 };
+};
+/**
+ * Text for a failed mark_email_read, shown quietly in the message view: the
+ * message is still readable, it just stays unread in Outlook. Same known
+ * account-mismatch cause as move_error_message.
+ * Args: { value: string }
+ */
+const mark_read_error_message = (args) => {
+    const raw = String(args.value ?? '');
+    if (!raw)
+        return '';
+    if (/ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw)) {
+        return "Couldn't mark this message as read in Outlook — your Outlook Mail (read) and Outlook Mail (send) connections are linked to different Microsoft 365 accounts. Reconnect both to the same account in Connections.";
+    }
+    if (raw === 'tool-unavailable') {
+        return "Couldn't mark this message as read in Outlook — the Outlook Mail (send) connection isn't available. Connect it in Connections.";
+    }
+    return `Couldn't mark this message as read in Outlook: ${raw}`;
+};
 const elements = {
     slug: 'microsoft-365',
     functions: {
@@ -761,6 +852,9 @@ const elements = {
         move_error_message,
         folder_label_by_id,
         is_blank,
+        mark_message_read,
+        note_folder_read,
+        mark_read_error_message,
     },
 };
 export default elements;
