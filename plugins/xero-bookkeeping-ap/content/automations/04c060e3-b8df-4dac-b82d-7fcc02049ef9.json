@@ -1,0 +1,91 @@
+{
+  "contentHash": "8ed59148ea9498067d1d9bc315d9a67c96c61fbd47bb58be13bf1d4dbbbcca0d",
+  "declaredScopes": [
+    "records:ap_bill:read",
+    "records:client:read"
+  ],
+  "dependencies": [],
+  "description": "Reads one client's Bookkeeping AP settings for a Bookkeeping AP job: whether AP is on for the client, its Xero organisation, approval route, GST registration, tracking category, coding notes, ABN, other names and contact emails. It finds the client from the AP bill, or takes the client's id. Read only: nothing changes. The job calls it because agents can't read the Clients table themselves.",
+  "flowIr": {
+    "description": "Reads one client's Bookkeeping AP settings (the ap_ fields on the client row) for a Bookkeeping AP job. Read only.",
+    "irVersion": 1,
+    "name": "Bookkeeping AP: read client settings",
+    "nodes": [
+      {
+        "code": "import json\nfrom typing import Any\n\n# Agents can't read the built-in Clients table with their records tools, so a Bookkeeping AP job reads its\n# client's AP settings here. Read only: nothing changes.\nPREFIX = \"ap_\"\n\n\ndef as_data(value: Any) -> Any:\n    if isinstance(value, str):\n        try:\n            return json.loads(value)\n        except Exception:\n            return value\n    return value\n\n\ndef get_record(type_slug: str, record_id: str) -> Any:\n    if not record_id:\n        return {}\n    row = as_data(api.records.get(type_slug=type_slug, record_id=record_id))\n    if isinstance(row, dict) and isinstance(row.get(\"record\"), dict):\n        row = row[\"record\"]\n    return row if isinstance(row, dict) else {}\n\n\ndef field(row: Any, key: str) -> Any:\n    data = row.get(\"data\") or row.get(\"fields\") or {}\n    return data.get(key, row.get(key))\n\n\ndef client_id_of(row: Any) -> Any:\n    links = row.get(\"links\") if isinstance(row.get(\"links\"), dict) else {}\n    found = links.get(\"client\") or field(row, \"client\")\n    if isinstance(found, list):\n        found = found[0] if len(found) == 1 else \"\"\n    if isinstance(found, dict):\n        found = found.get(\"id\") or found.get(\"record_id\") or \"\"\n    return str(found or \"\")\n\n\nbill_id = str(params.get(\"bill_record_id\") or \"\").strip()\nclient_id = str(params.get(\"client_id\") or \"\").strip()\nok = False\nclient = {}\nerror = \"\"\ntry:\n    if bill_id:\n        row = get_record(\"ap_bill\", bill_id)\n        if not row:\n            error = \"The AP bill row couldn't be read. Check the bill's id.\"\n        else:\n            linked = client_id_of(row)\n            if client_id and linked and client_id != linked:\n                error = \"That client isn't the one linked on this bill.\"\n            client_id = linked or client_id\n    elif not client_id:\n        error = \"Give bill_record_id (the AP bill's id) or client_id.\"\n    if not error and not client_id:\n        error = \"This bill has no client linked. A person needs to choose the client on the AP bill row.\"\n    if not error:\n        found = get_record(\"client\", client_id)\n        if not found:\n            error = \"The client couldn't be read (id \" + client_id + \").\"\n        else:\n            data = found.get(\"data\") or found.get(\"fields\") or {}\n            settings = {str(k): v for k, v in data.items() if str(k).startswith(PREFIX)}\n            client = {\"id\": found.get(\"id\") or client_id, \"name\": found.get(\"title\") or field(found, \"name\") or \"\", \"settings\": settings}\n            ok = True\nexcept Exception as err:\n    error = \"Couldn't read the client: \" + str(err)[:300]\n",
+        "id": "read_client",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when the client was read",
+            "name": "ok",
+            "type": "bool"
+          },
+          {
+            "description": "The client: id, name, and settings (every ap_ field on the client row, for example ap_enabled, ap_xero_tenant_id, ap_xero_org_name, ap_approval_route, ap_gst_registered, ap_tracking_category, ap_coding_notes, ap_abn, ap_other_names, ap_contact_emails)",
+            "name": "client",
+            "type": "dict"
+          },
+          {
+            "description": "Why the client couldn't be read, in plain words, or empty",
+            "name": "error",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.bill_record_id }}",
+            "control": "hidden",
+            "name": "bill_record_id",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.client_id }}",
+            "control": "hidden",
+            "name": "client_id",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Finds the client from the AP bill (or takes its id) and returns its AP settings. Read only.",
+        "title": "Read client settings"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "The AP bill row's id (the job's billRecordId). The client is the one linked on that row.",
+        "label": "AP bill",
+        "name": "bill_record_id",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The client's id, when there is no bill row to start from.",
+        "label": "Client",
+        "name": "client_id",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "read_client"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AP: read client settings",
+  "originKey": "04c060e3-b8df-4dac-b82d-7fcc02049ef9",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}

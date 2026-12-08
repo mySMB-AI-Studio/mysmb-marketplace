@@ -5,7 +5,7 @@ description: Code one checked supplier bill that came by email and prepare the e
 
 # Code a supplier bill
 
-Use in the Preparing status of the Enter a supplier bill process. You prepare the bill; a person approves it, and only their approval creates it in Xero. Use the client, supplier, route and Xero organisation recorded when the job left Checking. Read the client row (`records_get`, `slug: "client"`, `id` = the recorded clientId) for its coding notes, GST registration and tracking category.
+Use in the Preparing status of the Enter a supplier bill process. You prepare the bill; a person approves it, and only their approval creates it in Xero. Use the client, supplier, route and Xero organisation recorded when the job left Checking. Read the client's settings with the tool 'read client settings' (`bill_record_id` = the job input `billRecordId`) for its coding notes (`ap_coding_notes`), GST registration (`ap_gst_registered`) and tracking category (`ap_tracking_category`). Never use `records_get` for the client: it can't read the Clients table.
 
 ## Reading Xero
 Read Xero only with the tool 'read Xero'. Give it `operation`, `xero_tenant_id` (this bill's Xero organisation ID) and `args`, the read's inputs. Where this skill names a read, for example `get_invoice` with `invoiceId` = the bill's id, run 'read Xero' with `operation: "get_invoice"` and `args: { "invoiceId": "<id>" }`. The reads are `get_invoice`, `list_invoices`, `list_contacts`, `list_accounts`, `list_tax_rates` and `list_tracking_categories`.

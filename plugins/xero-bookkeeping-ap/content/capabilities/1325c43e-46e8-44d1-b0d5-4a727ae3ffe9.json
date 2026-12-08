@@ -1,0 +1,95 @@
+{
+  "contentHash": "b3087ddfe9e554a9dde82f051d09826773f5bb41b9b987b55dc85d635a5772da",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "base64Content": "base64Content",
+          "fileName": "fileName",
+          "hostId": "hostId",
+          "hostType": "hostType",
+          "mimeType": "mimeType",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.attachments"
+        ],
+        "server": "xero-api",
+        "tool": "upload_attachment"
+      }
+    ],
+    "idempotency": {
+      "keyParam": "fileName",
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "base64Content": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "fileName": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostId": {
+          "description": "The Xero InvoiceID of the bill.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostType": {
+          "enum": [
+            "Invoices"
+          ],
+          "type": "string"
+        },
+        "mimeType": {
+          "enum": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation ID.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "hostType",
+        "hostId",
+        "fileName",
+        "base64Content"
+      ],
+      "type": "object"
+    },
+    "key": "xero.bill.attach",
+    "kind": "capability",
+    "originKey": "1325c43e-46e8-44d1-b0d5-4a727ae3ffe9",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Attachments": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "write_external",
+    "title": "Attach the PDF to a Xero bill"
+  },
+  "kind": "capability",
+  "name": "Attach the PDF to a Xero bill",
+  "originKey": "1325c43e-46e8-44d1-b0d5-4a727ae3ffe9"
+}
