@@ -6,7 +6,7 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
 
-- **Automations:** Bookkeeping AR: Read invoice requests (Outlook), Bookkeeping AR: Read invoice requests (Hotmail), Bookkeeping AR: Read invoice requests (Gmail), Bookkeeping AR: read Xero, Bookkeeping AR: build invoice sheet, Bookkeeping AR: create sales invoice in Xero, Bookkeeping AR: note request outcome (installed as Draft — publish in the installing workspace)
+- **Automations:** Bookkeeping AR: Read invoice requests (Outlook), Bookkeeping AR: Read invoice requests (Hotmail), Bookkeeping AR: Read invoice requests (Gmail), Bookkeeping AR: read Xero, Bookkeeping AR: build invoice sheet, Bookkeeping AR: create sales invoice in Xero, Bookkeeping AR: note request outcome, Bookkeeping AR: read client settings (installed as Draft — publish in the installing workspace)
 - **Custom tables:** AR invoice requests (review and publish during extension setup)
 - **Fields on built-in tables:** Client fields (Bookkeeping AR) (6 fields) (added on install; uninstalling keeps them and their data)
 - **Setup:** Bookkeeping AR setup (each person reviews their configuration and account bindings)
