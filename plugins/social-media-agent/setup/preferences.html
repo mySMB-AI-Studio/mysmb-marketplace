@@ -1,11 +1,6 @@
 <ws-stack gap="5">
   <ws-alert id="page-error" variant="destructive" heading="Your preferences could not be loaded" hidden></ws-alert>
 
-  <ws-field id="folder-field" label="Drafts folder in Knowledge" required>
-    <ws-input id="knowledge_folder" maxlength="100" placeholder="Social posts" required></ws-input>
-    <span slot="description" id="folder-hint">Each content type gets its own subfolder inside it.</span>
-  </ws-field>
-
   <ws-field id="zone-field" label="Time zone" description="Review and publish dates and reminders use this time zone, whoever asks for the content." required>
     <ws-select id="time_zone" required>
       <option value="Australia/Sydney">Sydney, Canberra (AEST/AEDT)</option>
@@ -56,25 +51,18 @@
     'Australia/Perth': 'Perth',
     'Australia/Hobart': 'Hobart',
   };
-  const DEFAULTS = { knowledge_folder: 'Social posts', time_zone: 'Australia/Sydney', review_lead_days: 2, default_cta: '', posts_per_week: null };
+  const DEFAULTS = { time_zone: 'Australia/Sydney', review_lead_days: 2, default_cta: '', posts_per_week: null };
   const el = (id) => document.getElementById(id);
-  const folder = el('knowledge_folder');
   const zone = el('time_zone');
   const lead = el('review_lead_days');
   const cta = el('default_cta');
   const rhythm = el('posts_per_week');
-  const fields = { knowledge_folder: el('folder-field'), time_zone: el('zone-field'), review_lead_days: el('lead-field'), default_cta: el('cta-field'), posts_per_week: el('rhythm-field') };
+  const fields = { time_zone: el('zone-field'), review_lead_days: el('lead-field'), default_cta: el('cta-field'), posts_per_week: el('rhythm-field') };
   const saveState = el('save-state');
   const setError = (key, message) => (message ? fields[key].setAttribute('error', message) : fields[key].removeAttribute('error'));
 
   // ── Checks (the server checks again on every save) ─────────────────────────
   function problemFor(key) {
-    if (key === 'knowledge_folder') {
-      const value = folder.value.trim();
-      if (!value) return 'Enter a folder name.';
-      if (value.includes('/')) return 'Use one folder name. The agent makes a subfolder inside it for each content type.';
-      return null;
-    }
     if (key === 'review_lead_days') {
       const raw = String(lead.value).trim();
       const days = Number(raw);
@@ -89,17 +77,10 @@
     }
     return null;
   }
-  const allValid = () => ['knowledge_folder', 'review_lead_days'].every((key) => problemFor(key) === null) && Boolean(zone.value);
+  const allValid = () => ['review_lead_days'].every((key) => problemFor(key) === null) && Boolean(zone.value);
   const allowContinue = () => workspace.wizard.setCanContinue({ value: allValid() }).catch(() => {});
 
   // ── Live sentences ─────────────────────────────────────────────────────────
-  function showFolderHint() {
-    const name = folder.value.trim() || DEFAULTS.knowledge_folder;
-    el('folder-hint').textContent = name.includes('/')
-      ? 'Each content type gets its own subfolder inside it.'
-      : `Each content type gets its own subfolder inside it, for example ${name}/Articles.`;
-  }
-
   // Today's calendar date in a time zone, as a UTC date (so the arithmetic below never crosses a daylight change).
   function todayIn(timeZone) {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -162,8 +143,6 @@
     }
   }
 
-  folder.addEventListener('input', () => { showFolderHint(); setError('knowledge_folder', null); allowContinue(); });
-  folder.addEventListener('change', () => save('knowledge_folder', folder.value.trim()));
   zone.addEventListener('change', () => { showLeadExample(); showZoneSuggestion(); save('time_zone', zone.value); });
   lead.addEventListener('input', () => { showLeadExample(); setError('review_lead_days', null); allowContinue(); });
   lead.addEventListener('change', () => save('review_lead_days', Number(String(lead.value).trim())));
@@ -192,12 +171,10 @@
       alert.textContent = 'Reload the page to try again. Your earlier answers are kept.';
       alert.hidden = false;
     }
-    folder.value = typeof saved.knowledge_folder === 'string' && saved.knowledge_folder ? saved.knowledge_folder : DEFAULTS.knowledge_folder;
     zone.value = ZONES[saved.time_zone] ? saved.time_zone : DEFAULTS.time_zone;
     lead.value = String(Number.isInteger(saved.review_lead_days) ? saved.review_lead_days : DEFAULTS.review_lead_days);
     cta.value = typeof saved.default_cta === 'string' ? saved.default_cta : DEFAULTS.default_cta;
     rhythm.value = Number.isInteger(saved.posts_per_week) && saved.posts_per_week > 0 ? String(saved.posts_per_week) : '';
-    showFolderHint();
     showLeadExample();
     showZoneSuggestion();
     allowContinue();
