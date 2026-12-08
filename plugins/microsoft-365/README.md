@@ -48,21 +48,10 @@ feature. `Team.ReadBasic.All` only enumerates the teams a user belongs to
 every team, for every user, until this was added. Existing `m365-teams`
 connections need to reconnect once to pick up the wider scope.
 
-One more server, unlike all the ones above: `excluded-senders` has no
-Microsoft Graph scopes and no OAuth at all — it isn't a Microsoft 365
-connection, it's a small internal store (in `myhub-mcp-servers`) for a
-tenant's own practice-specific sender-exclusion list, used by the myOutlook
-tile to hide messages from senders a practice doesn't want to see, on top
-of whatever each mail provider already filed as Junk. It authenticates with
-a single header (`X-MySMB-Tenant-Key`, filled from `EXCLUDED_SENDERS_TENANT_KEY`
-— see Configuration below) rather than a Microsoft account — connect it the
-same way as any API-key integration, by entering that value once.
-
-## Configuration
-
-| Variable | Used by |
-|---|---|
-| `EXCLUDED_SENDERS_TENANT_KEY` | `excluded-senders` MCP server |
+The myOutlook tile's sender-exclusion filter is backed by the separate
+`excluded-senders` plugin (its own `api_key` connection, intentionally not in
+this plugin.json — see that plugin's README for why), declared here via
+`connectorsFrom`.
 
 ## Admin consent for high-risk scopes
 
@@ -206,16 +195,6 @@ Read-only. `search_contacts_by_email` is the only filter Microsoft Graph
 documents for the contacts resource (`emailAddresses/any(a:a/address eq
 ...)`) — there's no general keyword search for contacts, unlike mail's
 `$search`. No write server exists yet for Hotmail contacts.
-
-### Excluded Senders (4 tools, `excluded-senders`)
-- `list_excluded_senders` — List every excluded sender/domain for this tenant
-- `add_excluded_sender` — Add a sender email address or bare domain
-- `update_excluded_sender` — Update an existing row's pattern or note
-- `remove_excluded_sender` — Remove a row by id
-
-Not a Microsoft Graph server — see the callout above
-**[excluded-senders](#servers)**. Backs the myOutlook tile's
-practice-specific exclusion filter.
 
 ## Briefing email source
 
