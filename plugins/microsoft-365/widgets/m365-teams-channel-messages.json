@@ -1,316 +1,968 @@
 {
-  "id": "m365-teams-channel-messages",
-  "title": "Channel Messages",
-  "description": "Browse Teams channel message content — pick a team, then a channel, to read its message feed. Complements the chat-list tiles (Teams Activity, Recent Teams Messages), which show chats but not channel message content.",
   "category": "productivity",
-  "tags": ["m365", "teams", "channels", "messages", "productivity"],
-  "keywords": ["teams", "channel", "channels", "messages", "feed", "conversation"],
-  "connectorsUsed": ["m365-teams"],
+  "connectorsUsed": [
+    "m365-teams"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-teams",
+    "params": {},
+    "tool": "list_teams"
+  },
+  "description": "Browse Teams channel message content — pick a team, then a channel, to read its message feed. Complements the chat-list tiles (Teams Activity, Recent Teams Messages), which show chats but not channel message content.",
+  "id": "m365-teams-channel-messages",
+  "keywords": [
+    "teams",
+    "channel",
+    "channels",
+    "messages",
+    "feed",
+    "conversation"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 8 },
-    "min": { "colSpan": 4, "rowSpan": 6 },
-    "max": { "colSpan": 10, "rowSpan": 14 }
-  },
-  "dataProvider": {
-    "mcp": "m365-teams",
-    "tool": "list_teams",
-    "params": {}
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 8
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": { "type": "Card", "props": {}, "children": ["header", "divider1", "breadcrumbRow", "body"] },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "Hash", "tone": "accent", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Channel Messages", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Teams · Microsoft 365" } },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "breadcrumbRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["backToTeamsBtn", "teamNameCaption", "channelSeparator", "backToChannelsBtn", "channelNameCaption"],
-        "visible": { "$state": "/ui/channelMsgTeamId" }
+      "backToChannelsBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelName",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": {
+            "$state": "/ui/channelMsgTeamName"
+          },
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button",
+        "visible": {
+          "$state": "/ui/channelMsgChannelId"
+        }
       },
       "backToTeamsBtn": {
-        "type": "Button",
-        "props": { "label": "Teams", "size": "sm", "variant": "ghost", "tone": "info", "leadingIcon": "ArrowLeft" },
         "on": {
           "click": [
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgTeamId", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgTeamName", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelId", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelName", "value": "" } }
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgTeamId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgTeamName",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelName",
+                "value": ""
+              }
+            }
           ]
+        },
+        "props": {
+          "label": "Teams",
+          "leadingIcon": "ArrowLeft",
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "body": {
+        "children": [
+          "teamsView",
+          "channelsView",
+          "messagesView"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "breadcrumbRow": {
+        "children": [
+          "backToTeamsBtn",
+          "teamNameCaption",
+          "channelSeparator",
+          "backToChannelsBtn",
+          "channelNameCaption"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/channelMsgTeamId"
         }
       },
-      "teamNameCaption": {
-        "type": "Caption",
-        "props": { "text": { "$state": "/ui/channelMsgTeamName" }, "tone": "muted" },
-        "visible": { "$state": "/ui/channelMsgChannelId", "not": true }
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "breadcrumbRow",
+          "body"
+        ],
+        "props": {},
+        "type": "Card"
       },
-      "channelSeparator": {
-        "type": "Caption",
-        "props": { "text": "/", "tone": "muted" },
-        "visible": { "$state": "/ui/channelMsgChannelId" }
+      "channelEnterIcon": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
       },
-      "backToChannelsBtn": {
-        "type": "Button",
-        "props": { "label": { "$state": "/ui/channelMsgTeamName" }, "size": "sm", "variant": "ghost", "tone": "info" },
-        "visible": { "$state": "/ui/channelMsgChannelId" },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelId", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelName", "value": "" } }
-          ]
-        }
+      "channelIcon": {
+        "props": {
+          "name": "Hash",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
       },
       "channelNameCaption": {
+        "props": {
+          "text": {
+            "$template": "# ${/ui/channelMsgChannelName}"
+          },
+          "tone": "accent",
+          "weight": "semibold"
+        },
         "type": "Caption",
-        "props": { "text": { "$template": "# ${/ui/channelMsgChannelName}" }, "tone": "accent", "weight": "semibold" },
-        "visible": { "$state": "/ui/channelMsgChannelId" }
-      },
-
-      "body": { "type": "Body", "props": {}, "children": ["teamsView", "channelsView", "messagesView"] },
-
-      "teamsView": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["teamsErrorBanner", "teamsLoading", "teamsEmpty", "teamsList"],
-        "visible": { "$state": "/ui/channelMsgTeamId", "not": true }
-      },
-      "teamsErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load teams: ${/_errors/m365-teams.list_teams}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-teams.list_teams" }
-      },
-      "teamsLoading": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["teamsSk1", "teamsSk2", "teamsSk3"],
-        "visible": { "$state": "/_loading/m365-teams.list_teams" }
-      },
-      "teamsSk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "teamsSk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "teamsSk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "teamsEmpty": {
-        "type": "Empty",
-        "props": { "message": "You're not a member of any Teams team." },
         "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-teams.list_teams", "not": true },
-            { "$state": "/m365-teams/list_teams/0", "not": true }
-          ]
+          "$state": "/ui/channelMsgChannelId"
         }
-      },
-      "teamsList": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["teamRow"],
-        "repeat": { "statePath": "/m365-teams/list_teams", "key": "id" },
-        "visible": { "$state": "/_loading/m365-teams.list_teams", "not": true }
-      },
-      "teamRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["teamRowLeft", "teamEnterIcon"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgTeamId", "value": { "$computed": "identity", "args": { "value": { "$item": "id" } } } } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgTeamName", "value": { "$computed": "identity", "args": { "value": { "$item": "displayName" } } } } },
-            { "action": "m365-teams.list_channels", "params": { "teamId": { "$computed": "identity", "args": { "value": { "$item": "id" } } } } }
-          ]
-        }
-      },
-      "teamRowLeft": { "type": "Row", "props": { "gap": "sm", "align": "center", "grow": true }, "children": ["teamIcon", "teamName"] },
-      "teamIcon": { "type": "Icon", "props": { "name": "Users", "tone": "accent", "size": "sm" } },
-      "teamName": { "type": "Text", "props": { "text": { "$item": "displayName" }, "size": "sm", "weight": "medium", "truncate": true } },
-      "teamEnterIcon": { "type": "Icon", "props": { "name": "ChevronRight", "tone": "muted", "size": "sm" } },
-
-      "channelsView": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["channelsErrorBanner", "channelsLoading", "channelsEmpty", "channelsList"],
-        "visible": {
-          "$and": [
-            { "$state": "/ui/channelMsgTeamId" },
-            { "$state": "/ui/channelMsgChannelId", "not": true }
-          ]
-        }
-      },
-      "channelsErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load channels: ${/_errors/m365-teams.list_channels}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-teams.list_channels" }
-      },
-      "channelsLoading": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["channelsSk1", "channelsSk2", "channelsSk3"],
-        "visible": { "$state": "/_loading/m365-teams.list_channels" }
-      },
-      "channelsSk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "channelsSk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "channelsSk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "channelsEmpty": {
-        "type": "Empty",
-        "props": { "message": "This team has no channels." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-teams.list_channels", "not": true },
-            { "$state": "/m365-teams/list_channels/0", "not": true }
-          ]
-        }
-      },
-      "channelsList": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["channelRow"],
-        "repeat": { "statePath": "/m365-teams/list_channels", "key": "id" },
-        "visible": { "$state": "/_loading/m365-teams.list_channels", "not": true }
       },
       "channelRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["channelRowLeft", "channelEnterIcon"],
+        "children": [
+          "channelRowLeft",
+          "channelEnterIcon"
+        ],
         "on": {
           "click": [
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelId", "value": { "$computed": "identity", "args": { "value": { "$item": "id" } } } } },
-            { "action": "setState", "params": { "statePath": "/ui/channelMsgChannelName", "value": { "$computed": "identity", "args": { "value": { "$item": "displayName" } } } } },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelId",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgChannelName",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "displayName"
+                    }
+                  }
+                }
+              }
+            },
             {
               "action": "m365-teams.list_messages",
               "params": {
-                "teamId": { "$state": "/ui/channelMsgTeamId" },
-                "channelId": { "$computed": "identity", "args": { "value": { "$item": "id" } } },
-                "limit": 30
+                "channelId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                },
+                "limit": 30,
+                "teamId": {
+                  "$state": "/ui/channelMsgTeamId"
+                }
               }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "channelRowLeft": {
+        "children": [
+          "channelIcon",
+          "channelRowName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "channelRowName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "displayName"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "channelSeparator": {
+        "props": {
+          "text": "/",
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/channelMsgChannelId"
+        }
+      },
+      "channelsEmpty": {
+        "props": {
+          "message": "This team has no channels."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams.list_channels",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams/list_channels/0",
+              "not": true
             }
           ]
         }
       },
-      "channelRowLeft": { "type": "Row", "props": { "gap": "sm", "align": "center", "grow": true }, "children": ["channelIcon", "channelRowName"] },
-      "channelIcon": { "type": "Icon", "props": { "name": "Hash", "tone": "accent", "size": "sm" } },
-      "channelRowName": { "type": "Text", "props": { "text": { "$item": "displayName" }, "size": "sm", "weight": "medium", "truncate": true } },
-      "channelEnterIcon": { "type": "Icon", "props": { "name": "ChevronRight", "tone": "muted", "size": "sm" } },
-
-      "messagesView": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["messagesErrorBanner", "messagesLoading", "messagesEmpty", "messagesList"],
-        "visible": { "$state": "/ui/channelMsgChannelId" }
-      },
-      "messagesErrorBanner": {
+      "channelsErrorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load channels: ${/_errors/m365-teams.list_channels}"
+          },
+          "tone": "destructive"
+        },
         "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load messages: ${/_errors/m365-teams.list_messages}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-teams.list_messages" }
+        "visible": {
+          "$state": "/_errors/m365-teams.list_channels"
+        }
       },
-      "messagesLoading": {
+      "channelsList": {
+        "children": [
+          "channelRow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-teams/list_channels"
+        },
         "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["messagesSk1", "messagesSk2", "messagesSk3"],
-        "visible": { "$state": "/_loading/m365-teams.list_messages" }
+        "visible": {
+          "$state": "/_loading/m365-teams.list_channels",
+          "not": true
+        }
       },
-      "messagesSk1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "messagesSk2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "messagesSk3": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "messagesEmpty": {
-        "type": "Empty",
-        "props": { "icon": "MessageSquare", "title": "No messages yet", "message": "Nobody has posted in this channel." },
+      "channelsLoading": {
+        "children": [
+          "channelsSk1",
+          "channelsSk2",
+          "channelsSk3"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_channels"
+        }
+      },
+      "channelsSk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "channelsSk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "channelsSk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "channelsView": {
+        "children": [
+          "channelsErrorBanner",
+          "channelsLoading",
+          "channelsEmpty",
+          "channelsList"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack",
         "visible": {
           "$and": [
-            { "$state": "/_loading/m365-teams.list_messages", "not": true },
-            { "$state": "/m365-teams/list_messages/0", "not": true }
+            {
+              "$state": "/ui/channelMsgTeamId"
+            },
+            {
+              "$state": "/ui/channelMsgChannelId",
+              "not": true
+            }
           ]
+        }
+      },
+      "divider1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Teams · Microsoft 365"
+        },
+        "type": "Eyebrow"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "messageRow": {
+        "children": [
+          "msgAvatar",
+          "msgBody"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "isSystemEvent",
+          "eq": false
+        }
+      },
+      "messagesEmpty": {
+        "props": {
+          "icon": "MessageSquare",
+          "message": "Nobody has posted in this channel.",
+          "title": "No messages yet"
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams.list_messages",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams/list_messages/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "messagesErrorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load messages: ${/_errors/m365-teams.list_messages}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-teams.list_messages"
         }
       },
       "messagesList": {
+        "children": [
+          "messageRow"
+        ],
+        "props": {
+          "gap": "sm",
+          "maxHeight": 420
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-teams/list_messages"
+        },
         "type": "Stack",
-        "props": { "gap": "sm", "maxHeight": 420 },
-        "children": ["messageRow"],
-        "repeat": { "statePath": "/m365-teams/list_messages", "key": "id" },
-        "visible": { "$state": "/_loading/m365-teams.list_messages", "not": true }
-      },
-      "messageRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start" },
-        "children": ["msgAvatar", "msgBody"],
-        "visible": { "$item": "isSystemEvent", "eq": false }
-      },
-      "msgAvatar": {
-        "type": "Avatar",
-        "props": { "size": "sm", "initials": { "$computed": "initials", "args": { "value": { "$item": "senderName" } } } }
-      },
-      "msgBody": {
-        "type": "Stack",
-        "props": { "gap": "xs", "grow": true },
-        "children": ["msgHeader", "msgText", "msgMeta"]
-      },
-      "msgHeader": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "baseline", "justify": "between" },
-        "children": ["msgSender", "msgTime"]
-      },
-      "msgSender": { "type": "Text", "props": { "text": { "$item": "senderName" }, "size": "sm", "weight": "semibold" } },
-      "msgTime": { "type": "Caption", "props": { "text": { "$item": "relativeTime" }, "tone": "muted" } },
-      "msgText": { "type": "Text", "props": { "text": { "$item": "text" }, "size": "sm", "preserveLines": true } },
-      "msgMeta": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["msgAttachmentCaption", "msgImageCaption", "msgReactionCaption", "msgOpenInTeams"],
         "visible": {
-          "$or": [
-            { "$item": "attachments/0" },
-            { "$item": "inlineImageCount", "gt": 0 },
-            { "$item": "reactions/0/count" }
-          ]
+          "$state": "/_loading/m365-teams.list_messages",
+          "not": true
+        }
+      },
+      "messagesLoading": {
+        "children": [
+          "messagesSk1",
+          "messagesSk2",
+          "messagesSk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_messages"
+        }
+      },
+      "messagesSk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "messagesSk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "messagesSk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "messagesView": {
+        "children": [
+          "messagesErrorBanner",
+          "messagesLoading",
+          "messagesEmpty",
+          "messagesList"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/channelMsgChannelId"
         }
       },
       "msgAttachmentCaption": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "fmt",
-            "args": { "pattern": "📎 {n}", "n": { "$computed": "count", "args": { "value": { "$item": "attachments" } } } }
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$item": "attachments"
+                  }
+                }
+              },
+              "pattern": "📎 {n}"
+            }
           },
           "tone": "muted"
         },
-        "visible": { "$item": "attachments/0" }
+        "type": "Caption",
+        "visible": {
+          "$item": "attachments/0"
+        }
+      },
+      "msgAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "senderName"
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
+      },
+      "msgBody": {
+        "children": [
+          "msgHeader",
+          "msgText",
+          "msgMeta"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "msgHeader": {
+        "children": [
+          "msgSender",
+          "msgTime"
+        ],
+        "props": {
+          "align": "baseline",
+          "gap": "xs",
+          "justify": "between"
+        },
+        "type": "Row"
       },
       "msgImageCaption": {
-        "type": "Caption",
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "🖼 {n}", "n": { "$item": "inlineImageCount" } } },
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$item": "inlineImageCount"
+              },
+              "pattern": "🖼 {n}"
+            }
+          },
           "tone": "muted"
         },
-        "visible": { "$item": "inlineImageCount", "gt": 0 }
+        "type": "Caption",
+        "visible": {
+          "$item": "inlineImageCount",
+          "gt": 0
+        }
       },
-      "msgReactionCaption": {
-        "type": "Caption",
+      "msgMeta": {
+        "children": [
+          "msgAttachmentCaption",
+          "msgImageCaption",
+          "msgReactionCaption",
+          "msgOpenInTeams"
+        ],
         "props": {
-          "text": { "$computed": "fmt", "args": { "pattern": "♥ {count}", "count": { "$item": "reactions/0/count" } } },
-          "tone": "muted"
+          "align": "center",
+          "gap": "sm"
         },
-        "visible": { "$item": "reactions/0/count" }
+        "type": "Row",
+        "visible": {
+          "$or": [
+            {
+              "$item": "attachments/0"
+            },
+            {
+              "$item": "inlineImageCount",
+              "gt": 0
+            },
+            {
+              "$item": "reactions/0/count"
+            }
+          ]
+        }
       },
       "msgOpenInTeams": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "hover": true, "clickable": true },
-        "children": ["msgOpenInTeamsIcon", "msgOpenInTeamsLabel"],
-        "visible": { "$item": "webUrl" },
+        "children": [
+          "msgOpenInTeamsIcon",
+          "msgOpenInTeamsLabel"
+        ],
         "on": {
           "click": {
             "action": "open_url",
-            "params": { "url": { "$computed": "identity", "args": { "value": { "$item": "webUrl" } } }, "target": "_blank" }
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$computed": "identity",
+                "args": {
+                  "value": {
+                    "$item": "webUrl"
+                  }
+                }
+              }
+            }
           }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "webUrl"
         }
       },
-      "msgOpenInTeamsIcon": { "type": "Icon", "props": { "name": "ExternalLink", "tone": "info", "size": "sm" } },
-      "msgOpenInTeamsLabel": { "type": "Caption", "props": { "text": "Open in Teams", "tone": "info" } }
-    }
-  }
+      "msgOpenInTeamsIcon": {
+        "props": {
+          "name": "ExternalLink",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "msgOpenInTeamsLabel": {
+        "props": {
+          "text": "Open in Teams",
+          "tone": "info"
+        },
+        "type": "Caption"
+      },
+      "msgReactionCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "count": {
+                "$item": "reactions/0/count"
+              },
+              "pattern": "♥ {count}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "reactions/0/count"
+        }
+      },
+      "msgSender": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "senderName"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "msgText": {
+        "props": {
+          "preserveLines": true,
+          "size": "sm",
+          "text": {
+            "$item": "text"
+          }
+        },
+        "type": "Text"
+      },
+      "msgTime": {
+        "props": {
+          "text": {
+            "$item": "relativeTime"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "teamEnterIcon": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "teamIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "teamName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "displayName"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "teamNameCaption": {
+        "props": {
+          "text": {
+            "$state": "/ui/channelMsgTeamName"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/channelMsgChannelId",
+          "not": true
+        }
+      },
+      "teamRow": {
+        "children": [
+          "teamRowLeft",
+          "teamEnterIcon"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgTeamId",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/channelMsgTeamName",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "displayName"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "m365-teams.list_channels",
+              "params": {
+                "teamId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "teamRowLeft": {
+        "children": [
+          "teamIcon",
+          "teamName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "teamsEmpty": {
+        "props": {
+          "message": "You're not a member of any Teams team."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams.list_teams",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams/list_teams/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "teamsErrorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load teams: ${/_errors/m365-teams.list_teams}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-teams.list_teams"
+        }
+      },
+      "teamsList": {
+        "children": [
+          "teamRow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-teams/list_teams"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_teams",
+          "not": true
+        }
+      },
+      "teamsLoading": {
+        "children": [
+          "teamsSk1",
+          "teamsSk2",
+          "teamsSk3"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_teams"
+        }
+      },
+      "teamsSk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "teamsSk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "teamsSk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "teamsView": {
+        "children": [
+          "teamsErrorBanner",
+          "teamsLoading",
+          "teamsEmpty",
+          "teamsList"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/channelMsgTeamId",
+          "not": true
+        }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Channel Messages"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Hash",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "teams",
+    "channels",
+    "messages",
+    "productivity"
+  ],
+  "title": "Channel Messages"
 }

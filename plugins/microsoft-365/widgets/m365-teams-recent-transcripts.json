@@ -1,31 +1,65 @@
 {
-  "id": "m365-teams-recent-transcripts",
-  "title": "Recent Transcripts",
-  "description": "Recent Teams meetings this week, each showing whether it's a real video recording or transcript-only at a glance. Live-wired to m365-teams-transcripts.list_recent_meetings_with_status, which fetches the calendar itself (Calendars.Read) and annotates every online meeting with hasRecording/hasTranscript in one call — the only way to show that per-row without a separate lookup per meeting. Clicking a row fetches the actual transcript text on demand via list_transcripts_by_join_url + get_transcript_content (not pre-fetched for every row, since transcript content itself is heavy). A \"Summarize\" button in the drawer calls m365-teams-transcripts.summarize_transcript (transcript, topic, meetingId, transcriptId) to produce an AI summary shown above the full transcript — tool code written in myhub-mcp-servers (src/integrations/m365/servers/teams-transcripts.ts, mirrors the proven Zoom summarize_transcript pattern, calls Claude via ANTHROPIC_API_KEY) but NOT YET COMMITTED/DEPLOYED there as of this writing. The full transcript itself is rendered via microsoft-365_transcript_display_text, which replaces each cue's raw HH:MM:SS timestamp with the speaker's name when Teams provides one (<v Speaker Name> tags) — CONFIRMED LIVE that this test tenant has speaker attribution disabled (Teams admin center > Meetings > Meeting settings > Transcript API access), so Graph returns plain-text cues with no speaker markup at all; the parser degrades to showing just the spoken text with no name line in that case rather than inventing a placeholder. Deliberately matches Microsoft Teams' own brand purple (brandColor) rather than the platform's generic mint decorative accent, per TILE-DISPLAY-STANDARDS.md §7's \"match a connector's own source UI\" allowance.",
-  "category": "productivity",
-  "tags": ["m365", "teams", "transcripts", "meetings", "recordings"],
-  "keywords": ["teams", "transcript", "recent", "meetings", "recording", "microsoft"],
-  "connectorsUsed": ["m365-teams-transcripts"],
   "brandColor": "#6264A7",
+  "category": "productivity",
+  "connectorsUsed": [
+    "m365-teams-transcripts"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-teams-transcripts",
+    "params": {
+      "endDateTime": "$now",
+      "limit": 25,
+      "sortOrder": "desc",
+      "startDateTime": "$week_start"
+    },
+    "tool": "list_recent_meetings_with_status"
+  },
+  "description": "Recent Teams meetings this week, each showing whether it's a real video recording or transcript-only at a glance. Live-wired to m365-teams-transcripts.list_recent_meetings_with_status, which fetches the calendar itself (Calendars.Read) and annotates every online meeting with hasRecording/hasTranscript in one call — the only way to show that per-row without a separate lookup per meeting. Clicking a row fetches the actual transcript text on demand via list_transcripts_by_join_url + get_transcript_content (not pre-fetched for every row, since transcript content itself is heavy). A \"Summarize\" button in the drawer calls m365-teams-transcripts.summarize_transcript (transcript, topic, meetingId, transcriptId) to produce an AI summary shown above the full transcript — tool code written in myhub-mcp-servers (src/integrations/m365/servers/teams-transcripts.ts, mirrors the proven Zoom summarize_transcript pattern, calls Claude via ANTHROPIC_API_KEY) but NOT YET COMMITTED/DEPLOYED there as of this writing. The full transcript itself is rendered via microsoft-365_transcript_display_text, which replaces each cue's raw HH:MM:SS timestamp with the speaker's name when Teams provides one (<v Speaker Name> tags) — CONFIRMED LIVE that this test tenant has speaker attribution disabled (Teams admin center > Meetings > Meeting settings > Transcript API access), so Graph returns plain-text cues with no speaker markup at all; the parser degrades to showing just the spoken text with no name line in that case rather than inventing a placeholder. Deliberately matches Microsoft Teams' own brand purple (brandColor) rather than the platform's generic mint decorative accent, per TILE-DISPLAY-STANDARDS.md §7's \"match a connector's own source UI\" allowance.",
+  "id": "m365-teams-recent-transcripts",
+  "keywords": [
+    "teams",
+    "transcript",
+    "recent",
+    "meetings",
+    "recording",
+    "microsoft"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 8 },
-    "min": { "colSpan": 4, "rowSpan": 6 },
-    "max": { "colSpan": 10, "rowSpan": 12 }
-  },
-  "dataProvider": {
-    "mcp": "m365-teams-transcripts",
-    "tool": "list_recent_meetings_with_status",
-    "params": { "startDateTime": "$week_start", "endDateTime": "$now", "limit": 25, "sortOrder": "desc" }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 12
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 8
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
         "props": {},
-        "children": ["header", "div0", "body", "transcriptDrawer"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "div0",
+          "body",
+          "transcriptDrawer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/m365-teams-transcripts/list_recent_meetings_with_status": {
             "action": "setState",
@@ -33,418 +67,1070 @@
               "statePath": "/ui/visibleMeetings",
               "value": {
                 "$computed": "top_n",
-                "args": { "value": { "$state": "/m365-teams-transcripts/list_recent_meetings_with_status" }, "limit": 3 }
+                "args": {
+                  "limit": 3,
+                  "value": {
+                    "$state": "/m365-teams-transcripts/list_recent_meetings_with_status"
+                  }
+                }
               }
             }
           }
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["headerRow"] },
-      "headerRow": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["teamsIcon", "titleStack"] },
-      "teamsIcon": { "type": "Icon", "props": { "name": "Users", "tone": "info", "size": "md" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Recent Transcripts", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "Microsoft Teams" } },
-
-      "div0": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["loading", "empty", "content"] },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status" },
-        "children": ["sk1", "sk2", "sk3"]
+      "chevron": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
       },
-      "sk1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "icon": "Video", "title": "No recent meetings", "message": "No Teams meetings found this week." },
+      "clockIcon": {
+        "props": {
+          "name": "Clock",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "content": {
+        "children": [
+          "list",
+          "div1",
+          "footerRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
         "visible": {
           "$and": [
-            { "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status", "not": true },
+            {
+              "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status",
+              "not": true
+            },
             {
               "$computed": "count",
-              "args": { "value": { "$state": "/m365-teams-transcripts/list_recent_meetings_with_status" } },
+              "args": {
+                "value": {
+                  "$state": "/m365-teams-transcripts/list_recent_meetings_with_status"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "div0": {
+        "props": {},
+        "type": "Divider"
+      },
+      "div1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "drawerBody": {
+        "children": [
+          "drawerLoading",
+          "drawerEmpty",
+          "drawerContent"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "drawerCard": {
+        "children": [
+          "drawerHeader",
+          "drawerMetaRow2",
+          "drawerOpenInTeamsRow",
+          "summarizeRow",
+          "summaryLoadingRow",
+          "summaryError",
+          "summarySection",
+          "summaryDivider",
+          "drawerBody"
+        ],
+        "props": {},
+        "type": "Card",
+        "watch": {
+          "/m365-teams-transcripts/summarize_transcript/summary": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/transcriptDetail/summaryOpen",
+              "value": true
+            }
+          }
+        }
+      },
+      "drawerCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/transcriptDetail/open",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "drawerContent": {
+        "props": {
+          "preserveLines": true,
+          "size": "sm",
+          "text": {
+            "$computed": "microsoft-365_transcript_display_text",
+            "args": {
+              "showTimestamp": true,
+              "value": {
+                "$state": "/m365-teams-transcripts/get_transcript_content"
+              }
+            }
+          }
+        },
+        "type": "Text",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0"
+            },
+            {
+              "$state": "/_loading/m365-teams-transcripts.get_transcript_content",
               "not": true
             }
           ]
         }
       },
-
-      "content": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["list", "div1", "footerRow"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status", "not": true },
-            {
-              "$computed": "count",
-              "args": { "value": { "$state": "/m365-teams-transcripts/list_recent_meetings_with_status" } }
-            }
-          ]
-        }
-      },
-
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "repeat": { "statePath": "/ui/visibleMeetings", "key": "id" },
-        "children": ["row"]
-      },
-
-      "row": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "end", "justify": "between", "clickable": true, "selected": true },
-        "children": ["rowContent", "rowRight"],
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/open", "value": true } },
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/subject", "value": { "$computed": "identity", "args": { "value": { "$item": "subject" } } } } },
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/webLink", "value": { "$computed": "identity", "args": { "value": { "$item": "webLink" } } } } },
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/chatDeepLink", "value": { "$computed": "identity", "args": { "value": { "$item": "chatDeepLink" } } } } },
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/hasRecording", "value": { "$computed": "identity", "args": { "value": { "$item": "hasRecording" } } } } },
-            { "action": "setState", "params": { "statePath": "/m365-teams-transcripts/summarize_transcript", "value": null } },
-            { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/summaryOpen", "value": null } },
-            {
-              "action": "m365-teams-transcripts.list_transcripts_by_join_url",
-              "params": { "joinWebUrl": { "$computed": "identity", "args": { "value": { "$item": "onlineMeeting/joinUrl" } } } }
-            }
-          ]
-        }
-      },
-      "rowContent": { "type": "Row", "props": { "gap": "sm", "align": "start" }, "children": ["rowAvatar", "rowTextStack"] },
-      "rowAvatar": {
-        "type": "Avatar",
+      "drawerDate": {
         "props": {
-          "size": "md",
-          "initials": { "$computed": "initials", "args": { "value": { "$item": "organizer/emailAddress/name" } } },
-          "tone": { "$computed": "microsoft-365_name_tone", "args": { "value": { "$item": "organizer/emailAddress/name" } } }
-        }
-      },
-      "rowTextStack": { "type": "Stack", "props": { "gap": "xs" }, "children": ["rowTitle", "rowSubtitle", "rowMetaRow"] },
-      "rowTitle": { "type": "Text", "props": { "size": "sm", "weight": "semibold", "text": { "$item": "subject" } } },
-      "rowSubtitle": {
-        "type": "Text",
-        "props": {
-          "size": "xs",
-          "tone": "muted",
           "text": {
-            "$computed": "fmt",
+            "$computed": "format_date",
             "args": {
-              "pattern": "{organizer} · {duration}",
-              "organizer": { "$item": "organizer/emailAddress/name" },
-              "duration": {
-                "$computed": "duration_between",
-                "args": { "start": { "$item": "start/dateTime" }, "end": { "$item": "end/dateTime" } }
-              }
-            }
-          }
-        }
-      },
-      "rowMetaRow": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["meetingTypeBadge", "rowRecordingBadge"] },
-      "meetingTypeBadge": {
-        "type": "Badge",
-        "props": {
-          "variant": "soft",
-          "tone": {
-            "$cond": {
-              "$computed": "microsoft-365_meeting_type",
-              "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } },
-              "eq": "External"
-            },
-            "$then": "warning",
-            "$else": "muted"
-          },
-          "text": {
-            "$computed": "microsoft-365_meeting_type",
-            "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } }
-          }
-        },
-        "visible": {
-          "$computed": "microsoft-365_meeting_type",
-          "args": { "organizerEmail": { "$item": "organizer/emailAddress/address" }, "attendees": { "$item": "attendees" } }
-        }
-      },
-      "rowRecordingBadge": {
-        "type": "Badge",
-        "props": {
-          "variant": "soft",
-          "tone": { "$cond": { "$item": "hasRecording" }, "$then": "success", "$else": "muted" },
-          "text": { "$cond": { "$item": "hasRecording" }, "$then": "Video recording", "$else": "Transcript only" }
-        },
-        "visible": { "$or": [{ "$item": "hasRecording" }, { "$item": "hasTranscript" }] }
-      },
-      "rowRight": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["waveformIcon", "clockIcon", "timeBadge", "chevron"] },
-      "waveformIcon": { "type": "Icon", "props": { "name": "AudioLines", "tone": "chart-1", "size": "sm" } },
-      "clockIcon": { "type": "Icon", "props": { "name": "Clock", "tone": "muted", "size": "xs" } },
-      "timeBadge": {
-        "type": "Badge",
-        "props": {
-          "tone": "muted",
-          "variant": "soft",
-          "text": { "$computed": "microsoft-365_smart_day_label", "args": { "value": { "$item": "start/dateTime" } } }
-        }
-      },
-      "chevron": { "type": "Icon", "props": { "name": "ChevronRight", "tone": "muted", "size": "sm" } },
-
-      "div1": { "type": "Divider", "props": {} },
-
-      "footerRow": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["footerIcon", "footerCaption"] },
-      "footerIcon": { "type": "Icon", "props": { "name": "FileText", "tone": "muted", "size": "sm" } },
-      "footerCaption": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} meetings this week",
-              "n": {
-                "$computed": "count",
-                "args": { "value": { "$state": "/m365-teams-transcripts/list_recent_meetings_with_status" } }
+              "format": "dd-mmm-yy",
+              "value": {
+                "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/createdDateTime"
               }
             }
           },
           "tone": "muted"
-        }
-      },
-      "transcriptDrawer": {
-        "type": "Overlay",
-        "props": { "maxWidth": "32rem" },
-        "children": ["drawerCard"],
-        "visible": { "$state": "/ui/transcriptDetail/open" },
-        "watch": {
-          "/m365-teams-transcripts/list_transcripts_by_join_url": {
-            "action": "m365-teams-transcripts.get_transcript_content",
-            "params": {
-              "meetingId": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/meetingId" },
-              "transcriptId": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/id" }
-            }
-          }
         },
-        "on": {
-          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/open", "value": false } }
+        "type": "Caption",
+        "visible": {
+          "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/createdDateTime"
         }
       },
-      "drawerCard": {
-        "type": "Card",
-        "props": {},
-        "children": ["drawerHeader", "drawerMetaRow2", "drawerOpenInTeamsRow", "summarizeRow", "summaryLoadingRow", "summaryError", "summarySection", "summaryDivider", "drawerBody"],
-        "watch": {
-          "/m365-teams-transcripts/summarize_transcript/summary": {
-            "action": "setState",
-            "params": { "statePath": "/ui/transcriptDetail/summaryOpen", "value": true }
-          }
-        }
-      },
-      "summarizeRow": {
-        "type": "Button",
-        "props": { "label": "Summarize", "leadingIcon": "Sparkles", "variant": "secondary", "size": "sm" },
+      "drawerEmpty": {
+        "props": {
+          "icon": "FileX",
+          "message": "This meeting wasn't transcribed, or the transcript is still processing.",
+          "title": "No transcript available"
+        },
+        "type": "Empty",
         "visible": {
           "$and": [
-            { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0" },
-            { "$state": "/_loading/m365-teams-transcripts.summarize_transcript", "not": true },
-            { "$state": "/m365-teams-transcripts/summarize_transcript/summary", "not": true }
-          ]
-        },
-        "on": {
-          "click": {
-            "action": "m365-teams-transcripts.summarize_transcript",
-            "params": {
-              "transcript": { "$state": "/m365-teams-transcripts/get_transcript_content" },
-              "topic": { "$state": "/ui/transcriptDetail/subject" },
-              "meetingId": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/meetingId" },
-              "transcriptId": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/id" }
-            }
-          }
-        }
-      },
-      "summaryLoadingRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["summaryLoadingSpinner", "summaryLoadingLabel"],
-        "visible": { "$state": "/_loading/m365-teams-transcripts.summarize_transcript" }
-      },
-      "summaryLoadingSpinner": { "type": "Spinner", "props": { "size": "sm" } },
-      "summaryLoadingLabel": { "type": "Caption", "props": { "tone": "muted", "text": "Summarizing…" } },
-      "summaryError": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["summaryErrorIcon", "summaryErrorLabel"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-teams-transcripts.summarize_transcript", "not": true },
-            { "$state": "/m365-teams-transcripts/summarize_transcript/summary", "not": true },
             {
-              "$or": [
-                { "$state": "/_errors/m365-teams-transcripts.summarize_transcript" },
-                { "$state": "/m365-teams-transcripts/summarize_transcript/error" }
+              "$state": "/_loading/m365-teams-transcripts.list_transcripts_by_join_url",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "drawerHeader": {
+        "children": [
+          "drawerTitleRow"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "drawerLoading": {
+        "children": [
+          "drawerSpinner",
+          "drawerLoadingLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row",
+        "visible": {
+          "$or": [
+            {
+              "$state": "/_loading/m365-teams-transcripts.list_transcripts_by_join_url"
+            },
+            {
+              "$and": [
+                {
+                  "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0"
+                },
+                {
+                  "$state": "/_loading/m365-teams-transcripts.get_transcript_content"
+                }
               ]
             }
           ]
         }
       },
-      "summaryErrorIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "tone": "destructive", "size": "xs" } },
-      "summaryErrorLabel": {
-        "type": "Caption",
+      "drawerLoadingLabel": {
         "props": {
-          "tone": "destructive",
+          "text": "Looking for a transcript…",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "drawerMetaRow2": {
+        "children": [
+          "recordingTypeBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "drawerOpenInTeamsRow": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$cond": {
+                  "$state": "/ui/transcriptDetail/chatDeepLink"
+                },
+                "$else": {
+                  "$state": "/ui/transcriptDetail/webLink"
+                },
+                "$then": {
+                  "$state": "/ui/transcriptDetail/chatDeepLink"
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "label": {
+            "$cond": {
+              "$state": "/ui/transcriptDetail/chatDeepLink"
+            },
+            "$else": "View event",
+            "$then": "Open in Teams"
+          },
+          "leadingIcon": "ArrowUpRight",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button"
+      },
+      "drawerSpinner": {
+        "props": {
+          "size": "sm"
+        },
+        "type": "Spinner"
+      },
+      "drawerTitle": {
+        "props": {
+          "level": "h2",
           "text": {
-            "$cond": { "$state": "/_errors/m365-teams-transcripts.summarize_transcript" },
-            "$then": { "$state": "/_errors/m365-teams-transcripts.summarize_transcript" },
-            "$else": { "$state": "/m365-teams-transcripts/summarize_transcript/error" }
+            "$state": "/ui/transcriptDetail/subject"
+          }
+        },
+        "type": "Heading"
+      },
+      "drawerTitleRight": {
+        "children": [
+          "drawerDate",
+          "drawerCloseBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "drawerTitleRow": {
+        "children": [
+          "drawerTitle",
+          "drawerTitleRight"
+        ],
+        "props": {
+          "align": "center",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "empty": {
+        "props": {
+          "icon": "Video",
+          "message": "No Teams meetings found this week.",
+          "title": "No recent meetings"
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status",
+              "not": true
+            },
+            {
+              "$computed": "count",
+              "args": {
+                "value": {
+                  "$state": "/m365-teams-transcripts/list_recent_meetings_with_status"
+                }
+              },
+              "not": true
+            }
+          ]
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Microsoft Teams"
+        },
+        "type": "Eyebrow"
+      },
+      "footerCaption": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/m365-teams-transcripts/list_recent_meetings_with_status"
+                  }
+                }
+              },
+              "pattern": "{n} meetings this week"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "footerIcon": {
+        "props": {
+          "name": "FileText",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "footerRow": {
+        "children": [
+          "footerIcon",
+          "footerCaption"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "headerRow"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "headerRow": {
+        "children": [
+          "teamsIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "list": {
+        "children": [
+          "row"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/visibleMeetings"
+        },
+        "type": "Stack"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams-transcripts.list_recent_meetings_with_status"
+        }
+      },
+      "meetingTypeBadge": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_meeting_type",
+            "args": {
+              "attendees": {
+                "$item": "attendees"
+              },
+              "organizerEmail": {
+                "$item": "organizer/emailAddress/address"
+              }
+            }
+          },
+          "tone": {
+            "$cond": {
+              "$computed": "microsoft-365_meeting_type",
+              "args": {
+                "attendees": {
+                  "$item": "attendees"
+                },
+                "organizerEmail": {
+                  "$item": "organizer/emailAddress/address"
+                }
+              },
+              "eq": "External"
+            },
+            "$else": "muted",
+            "$then": "warning"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$computed": "microsoft-365_meeting_type",
+          "args": {
+            "attendees": {
+              "$item": "attendees"
+            },
+            "organizerEmail": {
+              "$item": "organizer/emailAddress/address"
+            }
           }
         }
       },
-      "summarySection": {
-        "type": "Section",
-        "props": { "variant": "muted" },
-        "children": ["summaryHeaderRow", "summaryText"],
-        "visible": { "$state": "/m365-teams-transcripts/summarize_transcript/summary" }
+      "recordingTypeBadge": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$state": "/ui/transcriptDetail/hasRecording"
+            },
+            "$else": "Transcript only",
+            "$then": "Video recording"
+          },
+          "tone": {
+            "$cond": {
+              "$state": "/ui/transcriptDetail/hasRecording"
+            },
+            "$else": "muted",
+            "$then": "success"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "row": {
+        "children": [
+          "rowContent",
+          "rowRight"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/open",
+                "value": true
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/subject",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "subject"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/webLink",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "webLink"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/chatDeepLink",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "chatDeepLink"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/hasRecording",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "hasRecording"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/m365-teams-transcripts/summarize_transcript",
+                "value": null
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/transcriptDetail/summaryOpen",
+                "value": null
+              }
+            },
+            {
+              "action": "m365-teams-transcripts.list_transcripts_by_join_url",
+              "params": {
+                "joinWebUrl": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "onlineMeeting/joinUrl"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "end",
+          "clickable": true,
+          "gap": "sm",
+          "justify": "between",
+          "selected": true
+        },
+        "type": "Row"
+      },
+      "rowAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "organizer/emailAddress/name"
+              }
+            }
+          },
+          "size": "md",
+          "tone": {
+            "$computed": "microsoft-365_name_tone",
+            "args": {
+              "value": {
+                "$item": "organizer/emailAddress/name"
+              }
+            }
+          }
+        },
+        "type": "Avatar"
+      },
+      "rowContent": {
+        "children": [
+          "rowAvatar",
+          "rowTextStack"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "rowMetaRow": {
+        "children": [
+          "meetingTypeBadge",
+          "rowRecordingBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "rowRecordingBadge": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$item": "hasRecording"
+            },
+            "$else": "Transcript only",
+            "$then": "Video recording"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "hasRecording"
+            },
+            "$else": "muted",
+            "$then": "success"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$or": [
+            {
+              "$item": "hasRecording"
+            },
+            {
+              "$item": "hasTranscript"
+            }
+          ]
+        }
+      },
+      "rowRight": {
+        "children": [
+          "waveformIcon",
+          "clockIcon",
+          "timeBadge",
+          "chevron"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "rowSubtitle": {
+        "props": {
+          "size": "xs",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "duration": {
+                "$computed": "duration_between",
+                "args": {
+                  "end": {
+                    "$item": "end/dateTime"
+                  },
+                  "start": {
+                    "$item": "start/dateTime"
+                  }
+                }
+              },
+              "organizer": {
+                "$item": "organizer/emailAddress/name"
+              },
+              "pattern": "{organizer} · {duration}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "rowTextStack": {
+        "children": [
+          "rowTitle",
+          "rowSubtitle",
+          "rowMetaRow"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "rowTitle": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "subject"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "sk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "summarizeRow": {
+        "on": {
+          "click": {
+            "action": "m365-teams-transcripts.summarize_transcript",
+            "params": {
+              "meetingId": {
+                "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/meetingId"
+              },
+              "topic": {
+                "$state": "/ui/transcriptDetail/subject"
+              },
+              "transcript": {
+                "$state": "/m365-teams-transcripts/get_transcript_content"
+              },
+              "transcriptId": {
+                "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/id"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Summarize",
+          "leadingIcon": "Sparkles",
+          "size": "sm",
+          "variant": "secondary"
+        },
+        "type": "Button",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0"
+            },
+            {
+              "$state": "/_loading/m365-teams-transcripts.summarize_transcript",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams-transcripts/summarize_transcript/summary",
+              "not": true
+            }
+          ]
+        }
+      },
+      "summaryDivider": {
+        "props": {},
+        "type": "Divider",
+        "visible": {
+          "$state": "/m365-teams-transcripts/summarize_transcript/summary"
+        }
+      },
+      "summaryError": {
+        "children": [
+          "summaryErrorIcon",
+          "summaryErrorLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams-transcripts.summarize_transcript",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams-transcripts/summarize_transcript/summary",
+              "not": true
+            },
+            {
+              "$or": [
+                {
+                  "$state": "/_errors/m365-teams-transcripts.summarize_transcript"
+                },
+                {
+                  "$state": "/m365-teams-transcripts/summarize_transcript/error"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "summaryErrorIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "xs",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "summaryErrorLabel": {
+        "props": {
+          "text": {
+            "$cond": {
+              "$state": "/_errors/m365-teams-transcripts.summarize_transcript"
+            },
+            "$else": {
+              "$state": "/m365-teams-transcripts/summarize_transcript/error"
+            },
+            "$then": {
+              "$state": "/_errors/m365-teams-transcripts.summarize_transcript"
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption"
+      },
+      "summaryHeaderChevron": {
+        "props": {
+          "name": {
+            "$cond": {
+              "$state": "/ui/transcriptDetail/summaryOpen"
+            },
+            "$else": "ChevronDown",
+            "$then": "ChevronUp"
+          },
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "summaryHeaderIcon": {
+        "props": {
+          "name": "Sparkles",
+          "size": "xs",
+          "tone": "brand"
+        },
+        "type": "Icon"
+      },
+      "summaryHeaderLabel": {
+        "props": {
+          "text": "AI SUMMARY",
+          "tone": "default",
+          "weight": "medium"
+        },
+        "type": "Caption"
+      },
+      "summaryHeaderLeft": {
+        "children": [
+          "summaryHeaderIcon",
+          "summaryHeaderLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
       },
       "summaryHeaderRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center", "justify": "between", "clickable": true },
-        "children": ["summaryHeaderLeft", "summaryHeaderChevron"],
+        "children": [
+          "summaryHeaderLeft",
+          "summaryHeaderChevron"
+        ],
         "on": {
           "click": {
             "action": "setState",
             "params": {
               "statePath": "/ui/transcriptDetail/summaryOpen",
-              "value": { "$cond": { "$state": "/ui/transcriptDetail/summaryOpen" }, "$then": false, "$else": true }
+              "value": {
+                "$cond": {
+                  "$state": "/ui/transcriptDetail/summaryOpen"
+                },
+                "$else": true,
+                "$then": false
+              }
             }
           }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "summaryLoadingLabel": {
+        "props": {
+          "text": "Summarizing…",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "summaryLoadingRow": {
+        "children": [
+          "summaryLoadingSpinner",
+          "summaryLoadingLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/_loading/m365-teams-transcripts.summarize_transcript"
         }
       },
-      "summaryHeaderLeft": { "type": "Row", "props": { "gap": "xs", "align": "center" }, "children": ["summaryHeaderIcon", "summaryHeaderLabel"] },
-      "summaryHeaderIcon": { "type": "Icon", "props": { "name": "Sparkles", "tone": "brand", "size": "xs" } },
-      "summaryHeaderLabel": { "type": "Caption", "props": { "text": "AI SUMMARY", "tone": "default", "weight": "medium" } },
-      "summaryHeaderChevron": {
-        "type": "Icon",
+      "summaryLoadingSpinner": {
         "props": {
-          "name": { "$cond": { "$state": "/ui/transcriptDetail/summaryOpen" }, "$then": "ChevronUp", "$else": "ChevronDown" },
-          "tone": "muted",
-          "size": "xs"
+          "size": "sm"
+        },
+        "type": "Spinner"
+      },
+      "summarySection": {
+        "children": [
+          "summaryHeaderRow",
+          "summaryText"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
+        "visible": {
+          "$state": "/m365-teams-transcripts/summarize_transcript/summary"
         }
       },
       "summaryText": {
-        "type": "Text",
-        "props": { "size": "sm", "preserveLines": true, "text": { "$state": "/m365-teams-transcripts/summarize_transcript/summary" } },
-        "visible": { "$state": "/ui/transcriptDetail/summaryOpen" }
-      },
-      "summaryDivider": { "type": "Divider", "props": {}, "visible": { "$state": "/m365-teams-transcripts/summarize_transcript/summary" } },
-      "drawerMetaRow2": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["recordingTypeBadge"] },
-      "recordingTypeBadge": {
-        "type": "Badge",
         "props": {
-          "variant": "soft",
-          "tone": { "$cond": { "$state": "/ui/transcriptDetail/hasRecording" }, "$then": "success", "$else": "muted" },
-          "text": { "$cond": { "$state": "/ui/transcriptDetail/hasRecording" }, "$then": "Video recording", "$else": "Transcript only" }
-        }
-      },
-      "drawerHeader": { "type": "Header", "props": {}, "children": ["drawerTitleRow"] },
-      "drawerOpenInTeamsRow": {
-        "type": "Button",
-        "props": {
-          "label": {
-            "$cond": { "$state": "/ui/transcriptDetail/chatDeepLink" },
-            "$then": "Open in Teams",
-            "$else": "View event"
-          },
-          "leadingIcon": "ArrowUpRight",
-          "variant": "secondary",
-          "size": "sm"
-        },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$cond": { "$state": "/ui/transcriptDetail/chatDeepLink" },
-                "$then": { "$state": "/ui/transcriptDetail/chatDeepLink" },
-                "$else": { "$state": "/ui/transcriptDetail/webLink" }
-              },
-              "target": "_blank"
-            }
-          }
-        }
-      },
-      "drawerTitleRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["drawerTitle", "drawerTitleRight"]
-      },
-      "drawerTitle": { "type": "Heading", "props": { "text": { "$state": "/ui/transcriptDetail/subject" }, "level": "h2" } },
-      "drawerTitleRight": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["drawerDate", "drawerCloseBtn"] },
-      "drawerDate": {
-        "type": "Caption",
-        "props": {
-          "tone": "muted",
-          "text": {
-            "$computed": "format_date",
-            "args": { "value": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/createdDateTime" }, "format": "dd-mmm-yy" }
-          }
-        },
-        "visible": { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/createdDateTime" }
-      },
-      "drawerCloseBtn": {
-        "type": "IconButton",
-        "props": { "icon": "X", "tone": "muted", "ariaLabel": "Close" },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/transcriptDetail/open", "value": false } } }
-      },
-      "drawerBody": { "type": "Body", "props": {}, "children": ["drawerLoading", "drawerEmpty", "drawerContent"] },
-      "drawerLoading": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["drawerSpinner", "drawerLoadingLabel"],
-        "visible": {
-          "$or": [
-            { "$state": "/_loading/m365-teams-transcripts.list_transcripts_by_join_url" },
-            {
-              "$and": [
-                { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0" },
-                { "$state": "/_loading/m365-teams-transcripts.get_transcript_content" }
-              ]
-            }
-          ]
-        }
-      },
-      "drawerSpinner": { "type": "Spinner", "props": { "size": "sm" } },
-      "drawerLoadingLabel": { "type": "Caption", "props": { "tone": "muted", "text": "Looking for a transcript…" } },
-      "drawerEmpty": {
-        "type": "Empty",
-        "props": { "icon": "FileX", "title": "No transcript available", "message": "This meeting wasn't transcribed, or the transcript is still processing." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-teams-transcripts.list_transcripts_by_join_url", "not": true },
-            { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0", "not": true }
-          ]
-        }
-      },
-      "drawerContent": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
           "preserveLines": true,
+          "size": "sm",
           "text": {
-            "$computed": "microsoft-365_transcript_display_text",
-            "args": { "value": { "$state": "/m365-teams-transcripts/get_transcript_content" }, "showTimestamp": true }
+            "$state": "/m365-teams-transcripts/summarize_transcript/summary"
           }
         },
+        "type": "Text",
         "visible": {
-          "$and": [
-            { "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0" },
-            { "$state": "/_loading/m365-teams-transcripts.get_transcript_content", "not": true }
-          ]
+          "$state": "/ui/transcriptDetail/summaryOpen"
         }
+      },
+      "teamsIcon": {
+        "props": {
+          "name": "Users",
+          "size": "md",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "timeBadge": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_smart_day_label",
+            "args": {
+              "value": {
+                "$item": "start/dateTime"
+              }
+            }
+          },
+          "tone": "muted",
+          "variant": "soft"
+        },
+        "type": "Badge"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Recent Transcripts"
+        },
+        "type": "Heading"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "transcriptDrawer": {
+        "children": [
+          "drawerCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/transcriptDetail/open",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "32rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/transcriptDetail/open"
+        },
+        "watch": {
+          "/m365-teams-transcripts/list_transcripts_by_join_url": {
+            "action": "m365-teams-transcripts.get_transcript_content",
+            "params": {
+              "meetingId": {
+                "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/meetingId"
+              },
+              "transcriptId": {
+                "$state": "/m365-teams-transcripts/list_transcripts_by_join_url/0/id"
+              }
+            }
+          }
+        }
+      },
+      "waveformIcon": {
+        "props": {
+          "name": "AudioLines",
+          "size": "sm",
+          "tone": "chart-1"
+        },
+        "type": "Icon"
       }
-
-    }
+    },
+    "root": "card"
   },
-  "status": "draft"
+  "tags": [
+    "m365",
+    "teams",
+    "transcripts",
+    "meetings",
+    "recordings"
+  ],
+  "title": "Recent Transcripts"
 }

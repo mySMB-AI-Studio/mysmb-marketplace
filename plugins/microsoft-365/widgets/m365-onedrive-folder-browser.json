@@ -1,36 +1,120 @@
 {
-  "id": "m365-onedrive-folder-browser",
-  "title": "OneDrive — My Files",
-  "description": "Browse OneDrive folders starting from the root — click a folder to drill in, click a file to open it in the browser. Folders and files are listed separately (folders first) so each can have its own click behavior.",
   "category": "productivity",
-  "tags": ["m365", "onedrive", "files", "folders", "browser", "productivity"],
-  "keywords": ["onedrive", "folder browser", "files", "documents", "m365", "office", "drive"],
-  "connectorsUsed": ["m365-files"],
+  "connectorsUsed": [
+    "m365-files"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-files",
+    "params": {
+      "limit": 30
+    },
+    "tool": "list_files"
+  },
+  "description": "Browse OneDrive folders starting from the root — click a folder to drill in, click a file to open it in the browser. Folders and files are listed separately (folders first) so each can have its own click behavior.",
+  "id": "m365-onedrive-folder-browser",
+  "keywords": [
+    "onedrive",
+    "folder browser",
+    "files",
+    "documents",
+    "m365",
+    "office",
+    "drive"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 5, "rowSpan": 9 },
-    "min": { "colSpan": 4, "rowSpan": 7 },
-    "max": { "colSpan": 8, "rowSpan": 14 }
-  },
-  "dataProvider": {
-    "mcp": "m365-files",
-    "tool": "list_files",
-    "params": { "limit": 30 }
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 7
+    },
+    "preferred": {
+      "colSpan": 5,
+      "rowSpan": 9
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "backBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/currentFolderName",
+                "value": ""
+              }
+            },
+            {
+              "action": "m365-files.list_files",
+              "params": {
+                "limit": 30
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Back to Root",
+          "leadingIcon": "ArrowLeft",
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "body": {
+        "children": [
+          "errorBanner",
+          "emptyState",
+          "folderList",
+          "fileList"
+        ],
         "props": {},
-        "children": ["header", "divider1", "breadcrumbRow", "body", "divider2", "footer"],
+        "type": "Body"
+      },
+      "breadcrumbRow": {
+        "children": [
+          "backBtn",
+          "currentFolderLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/ui/currentFolderName"
+        }
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "breadcrumbRow",
+          "body",
+          "divider2",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/m365-files/list_files": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/folders",
-                "value": { "$computed": "microsoft-365_folder_items", "args": { "items": { "$state": "/m365-files/list_files" } } }
+                "value": {
+                  "$computed": "microsoft-365_folder_items",
+                  "args": {
+                    "items": {
+                      "$state": "/m365-files/list_files"
+                    }
+                  }
+                }
               }
             }
           ],
@@ -39,120 +123,354 @@
               "action": "setState",
               "params": {
                 "statePath": "/ui/files",
-                "value": { "$computed": "microsoft-365_file_items", "args": { "items": { "$state": "/m365-files/list_files" } } }
+                "value": {
+                  "$computed": "microsoft-365_file_items",
+                  "args": {
+                    "items": {
+                      "$state": "/m365-files/list_files"
+                    }
+                  }
+                }
               }
             }
           ]
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "FolderOpen", "tone": "warning", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "My Files", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "OneDrive · Microsoft 365" } },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "breadcrumbRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["backBtn", "currentFolderLabel"],
-        "visible": { "$state": "/ui/currentFolderName" }
+      "currentFolderLabel": {
+        "props": {
+          "text": {
+            "$state": "/ui/currentFolderName"
+          },
+          "tone": "warning",
+          "weight": "semibold"
+        },
+        "type": "Caption"
       },
-      "backBtn": {
-        "type": "Button",
-        "props": { "label": "Back to Root", "size": "sm", "variant": "ghost", "tone": "info", "leadingIcon": "ArrowLeft" },
-        "on": {
-          "click": [
-            { "action": "setState", "params": { "statePath": "/ui/currentFolderName", "value": "" } },
-            { "action": "m365-files.list_files", "params": { "limit": 30 } }
-          ]
-        }
+      "divider1": {
+        "props": {},
+        "type": "Divider"
       },
-      "currentFolderLabel": { "type": "Caption", "props": { "text": { "$state": "/ui/currentFolderName" }, "tone": "warning", "weight": "semibold" } },
-
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "emptyState", "folderList", "fileList"] },
-
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load this folder: ${/_errors/m365-files.list_files}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-files.list_files" }
+      "divider2": {
+        "props": {},
+        "type": "Divider"
       },
-
+      "emptyIcon": {
+        "props": {
+          "name": "FolderX",
+          "size": "md",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
       "emptyState": {
+        "children": [
+          "emptyIcon",
+          "emptyText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
         "type": "Stack",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["emptyIcon", "emptyText"],
         "visible": {
           "$and": [
-            { "$state": "/_loading/m365-files.list_files", "not": true },
-            { "$state": "/m365-files/list_files/0", "not": true }
-          ]
-        }
-      },
-      "emptyIcon": { "type": "Icon", "props": { "name": "FolderX", "tone": "muted", "size": "md" } },
-      "emptyText": { "type": "Caption", "props": { "text": "This folder is empty.", "tone": "muted" } },
-
-      "folderList": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["folderRow"],
-        "repeat": { "statePath": "/ui/folders", "key": "id" }
-      },
-      "folderRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["folderLeft", "folderEnterIcon"],
-        "on": {
-          "click": [
             {
-              "action": "setState",
-              "params": { "statePath": "/ui/currentFolderName", "value": { "$computed": "identity", "args": { "value": { "$item": "name" } } } }
+              "$state": "/_loading/m365-files.list_files",
+              "not": true
             },
             {
-              "action": "m365-files.list_files",
-              "params": { "folderId": { "$computed": "identity", "args": { "value": { "$item": "id" } } }, "limit": 30 }
+              "$state": "/m365-files/list_files/0",
+              "not": true
             }
           ]
         }
       },
-      "folderLeft": { "type": "Row", "props": { "gap": "sm", "align": "center", "grow": true }, "children": ["folderIcon", "folderName"] },
-      "folderIcon": { "type": "Icon", "props": { "name": "Folder", "tone": "warning", "size": "sm" } },
-      "folderName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "medium", "truncate": true } },
-      "folderEnterIcon": { "type": "Icon", "props": { "name": "ChevronRight", "tone": "muted", "size": "sm" } },
-
+      "emptyText": {
+        "props": {
+          "text": "This folder is empty.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load this folder: ${/_errors/m365-files.list_files}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-files.list_files"
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "OneDrive · Microsoft 365"
+        },
+        "type": "Eyebrow"
+      },
+      "fileIcon": {
+        "props": {
+          "name": "FileText",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "fileLeft": {
+        "children": [
+          "fileIcon",
+          "fileName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
       "fileList": {
-        "type": "Stack",
-        "props": { "gap": "none", "maxHeight": 360 },
-        "children": ["fileRow"],
-        "repeat": { "statePath": "/ui/files", "key": "id" }
+        "children": [
+          "fileRow"
+        ],
+        "props": {
+          "gap": "none",
+          "maxHeight": 360
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/files"
+        },
+        "type": "Stack"
+      },
+      "fileName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "truncate": true
+        },
+        "type": "Text"
+      },
+      "fileOpenIcon": {
+        "props": {
+          "name": "ExternalLink",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
       },
       "fileRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["fileLeft", "fileOpenIcon"],
+        "children": [
+          "fileLeft",
+          "fileOpenIcon"
+        ],
         "on": {
           "click": {
             "action": "open_url",
-            "params": { "url": { "$computed": "identity", "args": { "value": { "$item": "webUrl" } } }, "target": "_blank" }
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$computed": "identity",
+                "args": {
+                  "value": {
+                    "$item": "webUrl"
+                  }
+                }
+              }
+            }
           }
-        }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
       },
-      "fileLeft": { "type": "Row", "props": { "gap": "sm", "align": "center", "grow": true }, "children": ["fileIcon", "fileName"] },
-      "fileIcon": { "type": "Icon", "props": { "name": "FileText", "tone": "info", "size": "sm" } },
-      "fileName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "truncate": true } },
-      "fileOpenIcon": { "type": "Icon", "props": { "name": "ExternalLink", "tone": "muted", "size": "sm" } },
-
-      "divider2": { "type": "Divider", "props": {} },
-      "footer": { "type": "Row", "props": { "justify": "end" }, "children": ["openOneDriveBtn"] },
+      "folderEnterIcon": {
+        "props": {
+          "name": "ChevronRight",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "folderIcon": {
+        "props": {
+          "name": "Folder",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "folderLeft": {
+        "children": [
+          "folderIcon",
+          "folderName"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "folderList": {
+        "children": [
+          "folderRow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/folders"
+        },
+        "type": "Stack"
+      },
+      "folderName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "folderRow": {
+        "children": [
+          "folderLeft",
+          "folderEnterIcon"
+        ],
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/currentFolderName",
+                "value": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "name"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "m365-files.list_files",
+              "params": {
+                "folderId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                },
+                "limit": 30
+              }
+            }
+          ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "footer": {
+        "children": [
+          "openOneDriveBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
       "openOneDriveBtn": {
-        "type": "Button",
-        "props": { "label": "Open OneDrive", "tone": "info", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": { "click": { "action": "open_url", "params": { "url": "https://www.office.com/launch/onedrive", "target": "_blank" } } }
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://www.office.com/launch/onedrive"
+            }
+          }
+        },
+        "props": {
+          "label": "Open OneDrive",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "My Files"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "FolderOpen",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "m365",
+    "onedrive",
+    "files",
+    "folders",
+    "browser",
+    "productivity"
+  ],
+  "title": "OneDrive — My Files"
 }

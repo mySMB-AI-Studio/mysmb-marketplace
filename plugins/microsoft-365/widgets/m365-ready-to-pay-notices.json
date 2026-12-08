@@ -1,102 +1,106 @@
 {
-  "id": "m365-ready-to-pay-notices",
-  "title": "Ready-to-Pay Notices",
-  "description": "Inbox feed of 'Ready to pay' emails from accounts/ops over the last 14 days — surfaces unread notices, awaiting-reply reminders, and parses bill counts/totals from the preview.",
   "category": "productivity",
-  "tags": ["m365", "email", "inbox", "outlook", "accounts-payable", "payments"],
-  "keywords": ["ready to pay", "notices", "accounts", "bills", "outlook", "email"],
-  "connectorsUsed": ["m365-mail-read"],
+  "connectorsUsed": [
+    "m365-mail-read"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-mail-read",
+    "params": {},
+    "tool": "list_ready_to_pay_notices"
+  },
+  "description": "Inbox feed of 'Ready to pay' emails from accounts/ops over the last 14 days — surfaces unread notices, awaiting-reply reminders, and parses bill counts/totals from the preview.",
+  "id": "m365-ready-to-pay-notices",
+  "keywords": [
+    "ready to pay",
+    "notices",
+    "accounts",
+    "bills",
+    "outlook",
+    "email"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 6, "rowSpan": 9 },
-    "min":       { "colSpan": 4, "rowSpan": 6 },
-    "max":       { "colSpan": 10, "rowSpan": 14 }
-  },
-  "dataProvider": {
-    "mcp": "m365-mail-read",
-    "tool": "list_ready_to_pay_notices",
-    "params": {}
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 6
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 9
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-
-      "card": {
-        "type": "Card",
-        "props": {},
-        "children": ["header", "body"]
-      },
-
-      "header": {
-        "type": "Header",
-        "props": {},
-        "children": ["titleGroup"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["titleLeft", "newBadge"]
-      },
-      "titleLeft": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["titleIcon", "title"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "Mail", "tone": "accent", "size": "sm" }
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "Ready-to-Pay Notices", "level": "h2" }
-      },
-      "newBadge": {
-        "type": "Badge",
+      "allItem": {
+        "children": [
+          "messageRow",
+          "rowDivider"
+        ],
         "props": {
-          "text": { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/newBadgeText" },
-          "tone":  "info"
+          "gap": "sm"
         },
-        "visible": { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/newCount" }
+        "type": "Stack"
       },
-
-      "body": {
-        "type": "Body",
-        "props": {},
-        "children": ["loading", "empty", "content"]
-      },
-
-      "loading": {
+      "awaitingItem": {
+        "children": [
+          "messageRow",
+          "rowDivider"
+        ],
+        "props": {
+          "gap": "sm"
+        },
         "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3", "sk4", "sk5"],
-        "visible": { "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices" }
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.25rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "4rem",    "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "4rem",    "rounded": "md" } },
-      "sk4": { "type": "Skeleton", "props": { "height": "4rem",    "rounded": "md" } },
-      "sk5": { "type": "Skeleton", "props": { "height": "4rem",    "rounded": "md" } },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No ready-to-pay emails in the last 14 days." },
         "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices", "not": true },
-            { "$state": "/m365-mail-read/list_ready_to_pay_notices/messages/0", "not": true }
-          ]
+          "$item": "isAwaitingReply"
         }
       },
-
-      "content": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices", "not": true },
-            { "$state": "/m365-mail-read/list_ready_to_pay_notices/messages/0" }
-          ]
+      "badgeRow": {
+        "children": [
+          "billBadge",
+          "statusBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
         },
+        "type": "Row"
+      },
+      "billBadge": {
+        "props": {
+          "text": {
+            "$item": "billBadge"
+          },
+          "tone": "success",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "billBadge"
+        }
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "content"
+        ],
+        "props": {},
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "content": {
         "children": [
           "tabsRow",
           "tabsDivider",
@@ -106,251 +110,547 @@
           "emptyUnread",
           "emptyAwaiting",
           "footerRow"
-        ]
-      },
-
-      "tabsRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["tabAll", "tabUnread", "tabAwaiting"]
-      },
-      "tabAll": {
-        "type": "Row",
+        ],
         "props": {
-          "gap": "xs", "align": "center", "hover": true, "clickable": true,
-          "selected": { "$cond": { "$state": "/ui/rtp/tab", "not": true }, "$then": true, "$else": false }
+          "gap": "sm"
         },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/rtp/tab", "value": "" } } },
-        "children": ["tabAllText"]
-      },
-      "tabAllText": {
-        "type": "Caption",
-        "props": { "text": { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/allTabText" } }
-      },
-      "tabUnread": {
-        "type": "Row",
-        "props": {
-          "gap": "xs", "align": "center", "hover": true, "clickable": true,
-          "selected": { "$cond": { "$state": "/ui/rtp/tab", "eq": "unread" }, "$then": true, "$else": false }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/rtp/tab", "value": "unread" } } },
-        "children": ["tabUnreadText"]
-      },
-      "tabUnreadText": {
-        "type": "Caption",
-        "props": { "text": { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/unreadTabText" } }
-      },
-      "tabAwaiting": {
-        "type": "Row",
-        "props": {
-          "gap": "xs", "align": "center", "hover": true, "clickable": true,
-          "selected": { "$cond": { "$state": "/ui/rtp/tab", "eq": "awaiting" }, "$then": true, "$else": false }
-        },
-        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/rtp/tab", "value": "awaiting" } } },
-        "children": ["tabAwaitingText"]
-      },
-      "tabAwaitingText": {
-        "type": "Caption",
-        "props": { "text": { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/awaitingTabText" } }
-      },
-
-      "tabsDivider": { "type": "Divider", "props": {} },
-
-      "listAll": {
         "type": "Stack",
-        "props": { "gap": "sm" },
-        "repeat": { "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages", "key": "id" },
-        "visible": { "$state": "/ui/rtp/tab", "not": true },
-        "children": ["allItem"]
-      },
-      "allItem": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["messageRow", "rowDivider"]
-      },
-
-      "listUnread": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "repeat": { "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages", "key": "id" },
-        "visible": { "$state": "/ui/rtp/tab", "eq": "unread" },
-        "children": ["unreadItem"]
-      },
-      "unreadItem": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$item": "isUnread" },
-        "children": ["messageRow", "rowDivider"]
-      },
-
-      "listAwaiting": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "repeat": { "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages", "key": "id" },
-        "visible": { "$state": "/ui/rtp/tab", "eq": "awaiting" },
-        "children": ["awaitingItem"]
-      },
-      "awaitingItem": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "visible": { "$item": "isAwaitingReply" },
-        "children": ["messageRow", "rowDivider"]
-      },
-
-      "emptyUnread": {
-        "type": "Caption",
-        "props": { "text": "No unread notices.", "tone": "muted" },
         "visible": {
           "$and": [
-            { "$state": "/ui/rtp/tab", "eq": "unread" },
-            { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/unread", "not": true }
+            {
+              "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices",
+              "not": true
+            },
+            {
+              "$state": "/m365-mail-read/list_ready_to_pay_notices/messages/0"
+            }
+          ]
+        }
+      },
+      "empty": {
+        "props": {
+          "message": "No ready-to-pay emails in the last 14 days."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices",
+              "not": true
+            },
+            {
+              "$state": "/m365-mail-read/list_ready_to_pay_notices/messages/0",
+              "not": true
+            }
           ]
         }
       },
       "emptyAwaiting": {
+        "props": {
+          "text": "Nothing awaiting a reply.",
+          "tone": "muted"
+        },
         "type": "Caption",
-        "props": { "text": "Nothing awaiting a reply.", "tone": "muted" },
         "visible": {
           "$and": [
-            { "$state": "/ui/rtp/tab", "eq": "awaiting" },
-            { "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/awaitingReply", "not": true }
+            {
+              "$state": "/ui/rtp/tab",
+              "eq": "awaiting"
+            },
+            {
+              "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/awaitingReply",
+              "not": true
+            }
           ]
         }
       },
-
-      "rowDivider": { "type": "Divider", "props": {} },
-
-      "messageRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start", "template": "auto minmax(0,1fr) auto", "hover": true, "clickable": true },
+      "emptyUnread": {
+        "props": {
+          "text": "No unread notices.",
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/ui/rtp/tab",
+              "eq": "unread"
+            },
+            {
+              "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/unread",
+              "not": true
+            }
+          ]
+        }
+      },
+      "footerLeft": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_ready_to_pay_notices/subjectFilterText"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "footerRight": {
         "on": {
           "click": {
             "action": "open_url",
             "params": {
+              "target": "_blank",
+              "url": {
+                "$state": "/m365-mail-read/list_ready_to_pay_notices/inboxUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open in Outlook",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "footerRow": {
+        "children": [
+          "footerLeft",
+          "footerRight"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "listAll": {
+        "children": [
+          "allItem"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/rtp/tab",
+          "not": true
+        }
+      },
+      "listAwaiting": {
+        "children": [
+          "awaitingItem"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/rtp/tab",
+          "eq": "awaiting"
+        }
+      },
+      "listUnread": {
+        "children": [
+          "unreadItem"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-mail-read/list_ready_to_pay_notices/messages"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/ui/rtp/tab",
+          "eq": "unread"
+        }
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4",
+          "sk5"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-mail-read.list_ready_to_pay_notices"
+        }
+      },
+      "messageAvatar": {
+        "props": {
+          "initials": {
+            "$item": "initials"
+          },
+          "size": "md",
+          "tone": {
+            "$item": "avatarTone"
+          }
+        },
+        "type": "Avatar"
+      },
+      "messageBody": {
+        "children": [
+          "senderLine",
+          "subjectLine",
+          "previewLine",
+          "badgeRow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "messageRow": {
+        "children": [
+          "messageAvatar",
+          "messageBody",
+          "messageTime"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
               "url": {
                 "$computed": "identity",
-                "args": { "value": { "$item": "webLink" } }
-              },
-              "target": "_blank"
+                "args": {
+                  "value": {
+                    "$item": "webLink"
+                  }
+                }
+              }
             }
           }
         },
-        "children": ["messageAvatar", "messageBody", "messageTime"]
-      },
-
-      "messageAvatar": {
-        "type": "Avatar",
         "props": {
-          "initials": { "$item": "initials" },
-          "tone":     { "$item": "avatarTone" },
-          "size":     "md"
-        }
-      },
-
-      "messageBody": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["senderLine", "subjectLine", "previewLine", "badgeRow"]
-      },
-
-      "senderLine": {
-        "type": "Text",
-        "props": {
-          "text":     { "$item": "senderName" },
-          "size":     "sm",
-          "weight":   "semibold",
-          "truncate": true
-        }
-      },
-
-      "subjectLine": {
-        "type": "Text",
-        "props": {
-          "text":     { "$item": "subject" },
-          "size":     "sm",
-          "weight":   "semibold",
-          "truncate": true
-        }
-      },
-
-      "previewLine": {
-        "type": "Caption",
-        "props": {
-          "text":     { "$item": "preview" },
-          "tone":     "muted",
-          "truncate": true
-        }
-      },
-
-      "badgeRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["billBadge", "statusBadge"]
-      },
-
-      "billBadge": {
-        "type": "Badge",
-        "props": {
-          "text": { "$item": "billBadge" },
-          "tone": "success",
-          "variant": "soft"
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "template": "auto minmax(0,1fr) auto"
         },
-        "visible": { "$item": "billBadge" }
+        "type": "Row"
       },
-
-      "statusBadge": {
-        "type": "Badge",
-        "props": {
-          "text": { "$item": "statusBadge" },
-          "tone": { "$item": "statusTone" },
-          "variant": "soft"
-        },
-        "visible": { "$item": "statusBadge" }
-      },
-
       "messageTime": {
-        "type": "Caption",
         "props": {
-          "text": { "$item": "timestamp" },
-          "tone": { "$item": "timestampTone" }
-        }
-      },
-
-      "footerRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "justify": "between", "align": "center" },
-        "children": ["footerLeft", "footerRight"]
-      },
-
-      "footerLeft": {
-        "type": "Caption",
-        "props": {
-          "text": { "$state": "/m365-mail-read/list_ready_to_pay_notices/subjectFilterText" },
-          "tone": "muted"
-        }
-      },
-
-      "footerRight": {
-        "type": "Button",
-        "props": {
-          "label":       "Open in Outlook",
-          "variant":     "primary",
-          "tone":        "info",
-          "size":        "sm",
-          "leadingIcon": "ExternalLink"
+          "text": {
+            "$item": "timestamp"
+          },
+          "tone": {
+            "$item": "timestampTone"
+          }
         },
+        "type": "Caption"
+      },
+      "newBadge": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/newBadgeText"
+          },
+          "tone": "info"
+        },
+        "type": "Badge",
+        "visible": {
+          "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/newCount"
+        }
+      },
+      "previewLine": {
+        "props": {
+          "text": {
+            "$item": "preview"
+          },
+          "tone": "muted",
+          "truncate": true
+        },
+        "type": "Caption"
+      },
+      "rowDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "senderLine": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "senderName"
+          },
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "sk1": {
+        "props": {
+          "height": "2.25rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "4rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "4rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "4rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk5": {
+        "props": {
+          "height": "4rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "statusBadge": {
+        "props": {
+          "text": {
+            "$item": "statusBadge"
+          },
+          "tone": {
+            "$item": "statusTone"
+          },
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "statusBadge"
+        }
+      },
+      "subjectLine": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "subject"
+          },
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "tabAll": {
+        "children": [
+          "tabAllText"
+        ],
         "on": {
           "click": {
-            "action": "open_url",
+            "action": "setState",
             "params": {
-              "url":    { "$state": "/m365-mail-read/list_ready_to_pay_notices/inboxUrl" },
-              "target": "_blank"
+              "statePath": "/ui/rtp/tab",
+              "value": ""
             }
           }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true,
+          "selected": {
+            "$cond": {
+              "$state": "/ui/rtp/tab",
+              "not": true
+            },
+            "$else": false,
+            "$then": true
+          }
+        },
+        "type": "Row"
+      },
+      "tabAllText": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/allTabText"
+          }
+        },
+        "type": "Caption"
+      },
+      "tabAwaiting": {
+        "children": [
+          "tabAwaitingText"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/rtp/tab",
+              "value": "awaiting"
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true,
+          "selected": {
+            "$cond": {
+              "$state": "/ui/rtp/tab",
+              "eq": "awaiting"
+            },
+            "$else": false,
+            "$then": true
+          }
+        },
+        "type": "Row"
+      },
+      "tabAwaitingText": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/awaitingTabText"
+          }
+        },
+        "type": "Caption"
+      },
+      "tabUnread": {
+        "children": [
+          "tabUnreadText"
+        ],
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/rtp/tab",
+              "value": "unread"
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "xs",
+          "hover": true,
+          "selected": {
+            "$cond": {
+              "$state": "/ui/rtp/tab",
+              "eq": "unread"
+            },
+            "$else": false,
+            "$then": true
+          }
+        },
+        "type": "Row"
+      },
+      "tabUnreadText": {
+        "props": {
+          "text": {
+            "$state": "/m365-mail-read/list_ready_to_pay_notices/summary/unreadTabText"
+          }
+        },
+        "type": "Caption"
+      },
+      "tabsDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "tabsRow": {
+        "children": [
+          "tabAll",
+          "tabUnread",
+          "tabAwaiting"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Ready-to-Pay Notices"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleLeft",
+          "newBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Mail",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleLeft": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "unreadItem": {
+        "children": [
+          "messageRow",
+          "rowDivider"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$item": "isUnread"
         }
       }
-
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "m365",
+    "email",
+    "inbox",
+    "outlook",
+    "accounts-payable",
+    "payments"
+  ],
+  "title": "Ready-to-Pay Notices"
 }
