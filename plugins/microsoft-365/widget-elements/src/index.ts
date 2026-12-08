@@ -581,6 +581,39 @@ const filter_excluded_senders: ComputedFunction = (args) => {
 };
 
 /**
+ * myOutlook's filter bar: unread-only, has-attachments, and a received-date
+ * range, applied together (every active filter must pass). All three read
+ * off fields every list_emails/search_emails row already returns, so this
+ * is a pure client-side narrowing of whatever page is already loaded -- no
+ * extra Graph call, same as filter_excluded_senders above. Dates are plain
+ * "YYYY-MM-DD" from DateInput; `dateTo` is treated as inclusive (through
+ * 23:59:59.999 of that day), matching how a person reads "to 15 Nov".
+ * Args: { items: array, unreadOnly?: boolean, hasAttachments?: boolean,
+ * dateFrom?: string, dateTo?: string }
+ */
+const apply_message_filters: ComputedFunction = (args) => {
+  const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+  const unreadOnly = Boolean(args.unreadOnly);
+  const hasAttachments = Boolean(args.hasAttachments);
+  const dateFrom = String(args.dateFrom ?? '').trim();
+  const dateTo = String(args.dateTo ?? '').trim();
+  const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00Z`) : NaN;
+  const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59.999Z`) : NaN;
+  if (!unreadOnly && !hasAttachments && Number.isNaN(fromMs) && Number.isNaN(toMs)) return items;
+  return items.filter((item) => {
+    if (unreadOnly && item.isRead) return false;
+    if (hasAttachments && !item.hasAttachments) return false;
+    if (!Number.isNaN(fromMs) || !Number.isNaN(toMs)) {
+      const received = Date.parse(String(item.receivedDateTime ?? ''));
+      if (!Number.isFinite(received)) return false;
+      if (!Number.isNaN(fromMs) && received < fromMs) return false;
+      if (!Number.isNaN(toMs) && received > toMs) return false;
+    }
+    return true;
+  });
+};
+
+/**
  * Tags each message with `isPendingDelete`, `isPendingMove` and
  * `isMoveConfirming` so the per-row delete/move buttons vs their
  * confirm/cancel pairs can read a plain `{"$item":"isPendingDelete"}` /
@@ -740,6 +773,7 @@ const elements: PluginElementsModule = {
     compose_to_list,
     compose_send_disabled,
     filter_excluded_senders,
+    apply_message_filters,
     mark_pending_actions,
     move_destination_options,
     move_error_message,
