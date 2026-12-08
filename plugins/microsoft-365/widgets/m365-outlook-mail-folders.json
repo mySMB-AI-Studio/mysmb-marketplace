@@ -519,6 +519,118 @@
         },
         "type": "Eyebrow"
       },
+      "filterAttachmentsBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/filters/hasAttachments",
+              "value": {
+                "$cond": { "$state": "/ui/filters/hasAttachments" },
+                "$then": false,
+                "$else": true
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Has attachment",
+          "leadingIcon": "Paperclip",
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_tab_tone",
+            "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true }
+          },
+          "variant": {
+            "$computed": "microsoft-365_tab_variant",
+            "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true }
+          }
+        },
+        "type": "Button"
+      },
+      "filterBar": {
+        "children": [
+          "filterUnreadBtn",
+          "filterAttachmentsBtn",
+          "filterDateFromInput",
+          "filterDateToLabel",
+          "filterDateToInput",
+          "filterClearBtn"
+        ],
+        "props": { "align": "center", "gap": "xs", "wrap": true },
+        "type": "Row"
+      },
+      "filterClearBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/filters/unreadOnly", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/hasAttachments", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/dateFrom", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/dateTo", "value": "" } }
+          ]
+        },
+        "props": { "ariaLabel": "Clear filters", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton",
+        "visible": {
+          "$or": [
+            { "$state": "/ui/filters/unreadOnly" },
+            { "$state": "/ui/filters/hasAttachments" },
+            { "$state": "/ui/filters/dateFrom" },
+            { "$state": "/ui/filters/dateTo" }
+          ]
+        }
+      },
+      "filterDateFromInput": {
+        "props": {
+          "ariaLabel": "Filter: received from date",
+          "placeholder": "From",
+          "size": "sm",
+          "value": { "$bindState": "/ui/filters/dateFrom" }
+        },
+        "type": "DateInput"
+      },
+      "filterDateToInput": {
+        "props": {
+          "ariaLabel": "Filter: received to date",
+          "placeholder": "To",
+          "size": "sm",
+          "value": { "$bindState": "/ui/filters/dateTo" }
+        },
+        "type": "DateInput"
+      },
+      "filterDateToLabel": {
+        "props": { "text": "to", "tone": "muted" },
+        "type": "Caption"
+      },
+      "filterUnreadBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/filters/unreadOnly",
+              "value": {
+                "$cond": { "$state": "/ui/filters/unreadOnly" },
+                "$then": false,
+                "$else": true
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Unread",
+          "leadingIcon": "Mail",
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_tab_tone",
+            "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true }
+          },
+          "variant": {
+            "$computed": "microsoft-365_tab_variant",
+            "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true }
+          }
+        },
+        "type": "Button"
+      },
       "folderIcon": {
         "props": {
           "name": {
@@ -848,7 +960,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal."
         },
         "type": "Text"
       },
@@ -1183,14 +1295,23 @@
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
                     "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
-                        },
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                         "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        }
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
                     "moveConfirmId": {
@@ -1216,14 +1337,191 @@
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
                     "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
-                        },
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                         "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        }
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": {
+                      "$state": "/ui/moveConfirmId"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    },
+                    "pendingMoveId": {
+                      "$state": "/ui/pendingMoveId"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateFrom": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": {
+                      "$state": "/ui/moveConfirmId"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    },
+                    "pendingMoveId": {
+                      "$state": "/ui/pendingMoveId"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateTo": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": {
+                      "$state": "/ui/moveConfirmId"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    },
+                    "pendingMoveId": {
+                      "$state": "/ui/pendingMoveId"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/hasAttachments": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": {
+                      "$state": "/ui/moveConfirmId"
+                    },
+                    "pendingDeleteId": {
+                      "$state": "/ui/pendingDeleteId"
+                    },
+                    "pendingMoveId": {
+                      "$state": "/ui/pendingMoveId"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/unreadOnly": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
                     "moveConfirmId": {
@@ -1249,14 +1547,23 @@
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
                     "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
-                        },
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                         "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        }
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
                     "moveConfirmId": {
@@ -1282,14 +1589,23 @@
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
                     "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
-                        },
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                         "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        }
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
                     "moveConfirmId": {
@@ -1315,14 +1631,23 @@
                   "$computed": "microsoft-365_mark_pending_actions",
                   "args": {
                     "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "exclusions": {
-                          "$state": "/excluded-senders/list_excluded_senders/senders"
-                        },
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                         "items": {
-                          "$state": "/m365-mail-read/list_emails"
-                        }
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": {
+                              "$state": "/excluded-senders/list_excluded_senders/senders"
+                            },
+                            "items": {
+                              "$state": "/m365-mail-read/list_emails"
+                            }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
                     "moveConfirmId": {
@@ -1966,6 +2291,7 @@
       "rightColumn": {
         "children": [
           "rightHeader",
+          "filterBar",
           "messagesLoading",
           "messagesError",
           "deleteError",
@@ -2282,14 +2608,23 @@
               "params": {
                 "statePath": "/ui/searchResultsView",
                 "value": {
-                  "$computed": "microsoft-365_filter_excluded_senders",
+                  "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "exclusions": {
-                      "$state": "/excluded-senders/list_excluded_senders/senders"
-                    },
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                     "items": {
-                      "$state": "/m365-mail-read/search_emails"
-                    }
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
               }
@@ -2301,14 +2636,135 @@
               "params": {
                 "statePath": "/ui/searchResultsView",
                 "value": {
-                  "$computed": "microsoft-365_filter_excluded_senders",
+                  "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "exclusions": {
-                      "$state": "/excluded-senders/list_excluded_senders/senders"
-                    },
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
                     "items": {
-                      "$state": "/m365-mail-read/search_emails"
-                    }
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateFrom": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateTo": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/hasAttachments": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/unreadOnly": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": {
+                          "$state": "/excluded-senders/list_excluded_senders/senders"
+                        },
+                        "items": {
+                          "$state": "/m365-mail-read/search_emails"
+                        }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
               }
