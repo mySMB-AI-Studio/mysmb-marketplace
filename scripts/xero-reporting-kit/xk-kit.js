@@ -657,6 +657,10 @@ var XK = (function () {
   function app(cfg) {
     var MH = window.MyHubReport, live = !!(MH && MH.mode !== 'snapshot');
     var I = cfg.inputs || {}, S = { inputs: Object.assign({}, cfg.defaults), data: {}, errors: {}, fetchedAt: null, first: true, busy: 0, pages: {}, trunc: {} };
+    /* binderr: */
+    var orgAt = Object.create(null); // the organisation input each binding result actually used
+    function customBindingError(id) { return cfg.bindingErrorMessage && cfg.bindingErrorMessage(id, S.errors[id], S.data, S.errors, S.inputs, orgAt); }
+    /* :binderr */
     var $ = function (id) { return document.getElementById(id); };
     function disp() { return readDisplay(I.display ? S.inputs[I.display] : ''); }
     function setDisp(patch) { if (!I.display) return; var d = disp(), k; for (k in patch) d[k] = patch[k]; S.inputs[I.display] = writeDisplay(d); }
@@ -666,7 +670,7 @@ var XK = (function () {
     function absorb(id, v) { var e = errorOf(v); S.pages[id] = null; S.trunc[id] = false; /* feed: */ if (S.seekFrom) delete S.seekFrom[id]; /* :feed */ if (e) { delete S.data[id]; S.errors[id] = { code: 'tool_error', message: e }; } else { S.data[id] = v; delete S.errors[id]; } }
     function srcOf(id) { return (cfg.sources || {})[id] || null; }
     function quiet(id) { var sc = srcOf(id); return !!(sc && sc.quiet && sc.quiet(Object.assign({}, S.inputs))); }
-    function err(id) { var e = S.errors[id], sc = srcOf(id); if (!e) return null; if (e.code === 'needs_connection' && sc) return /* ext: */ sc.extension ? sc.name + ' is not connected — add the ' + sc.extension + ' extension and connect ' + sc.name + ' (Settings → Connections) to include this.' : /* :ext */ sc.name + ' is not connected — add the ' + sc.name + ' extension and connect it (Settings → Connections) to include this.'; return (FRIENDLY[e.code] || e.message || 'Unavailable') + (e.code === 'tool_error' && e.message ? ' (' + e.message + ')' : ''); }
+    function err(id) { var e = S.errors[id], sc = srcOf(id); if (!e) return null; /* binderr: */ var custom = customBindingError(id); if (custom) return custom; /* :binderr */ if (e.code === 'needs_connection' && sc) return /* ext: */ sc.extension ? sc.name + ' is not connected — add the ' + sc.extension + ' extension and connect ' + sc.name + ' (Settings → Connections) to include this.' : /* :ext */ sc.name + ' is not connected — add the ' + sc.name + ' extension and connect it (Settings → Connections) to include this.'; return (FRIENDLY[e.code] || e.message || 'Unavailable') + (e.code === 'tool_error' && e.message ? ' (' + e.message + ')' : ''); }
     function announce() { if (MH && live) MH.setInputs(Object.assign({}, S.inputs)); }
     function status(t) { var el = $('xk-status'); if (el) el.textContent = t || ''; }
     // Xero allows 5 calls in progress per organisation and the host opens every binding at once, so a report with more
@@ -675,7 +679,7 @@ var XK = (function () {
     function limited() { return Object.keys(S.errors).filter(function (id) { var e = S.errors[id]; return e && RATE.test(String(e.message || '')); }); }
     function fetchOne(id, inputs) {
       S.req = S.req || {}; var tok = S.req[id] = (S.req[id] || 0) + 1, latest = function () { return S.req[id] === tok; }; // a slower, older reload never overwrites a newer one
-      return MH.getData(id, inputs).then(function (v) { if (latest()) absorb(id, v); }, function (e) { if (latest()) S.errors[id] = { code: (e && e.code) || 'tool_error', message: (e && e.message) || String(e) }; });
+      return MH.getData(id, inputs).then(function (v) { if (latest()) { /* binderr: */ orgAt[id] = inputs[I.org] || ''; /* :binderr */ absorb(id, v); } }, function (e) { if (latest()) { /* binderr: */ orgAt[id] = inputs[I.org] || ''; /* :binderr */ S.errors[id] = { code: (e && e.code) || 'tool_error', message: (e && e.message) || String(e) }; } });
     }
     function retryLimited(round) {
       var ids = limited(); if (!MH || !live || !ids.length || round > 3) return Promise.resolve(false);
@@ -892,7 +896,7 @@ var XK = (function () {
       if (window.__xkIntegrity && !window.__xkIntegrity.ok) last.checks.unshift({ name: 'Report code = the tested version', pass: false, detail: 'This copy was damaged when it was created — create the report again from Reports → From your plugins' });
       stale().forEach(function (x) { last.checks.unshift({ name: 'Xero report dates = the selected dates', pass: false, detail: (cfg.tools || {})[x.id] + ' returned "' + x.title + '" — press Refresh' }); });
       // Not connected: always say so at the top of the report, whichever view is showing.
-      var nc = Object.keys(S.errors).some(function (id) { return S.errors[id] && S.errors[id].code === 'needs_connection' && !srcOf(id); });
+      var nc = Object.keys(S.errors).some(function (id) { return S.errors[id] && S.errors[id].code === 'needs_connection' && !srcOf(id) /* binderr: */ && !customBindingError(id) /* :binderr */; });
       if (nc && c.body && c.body.textContent.indexOf(FRIENDLY.needs_connection) < 0) { var dv = document.createElement('div'); dv.className = 'xk-banner fail'; dv.textContent = FRIENDLY.needs_connection; c.body.insertBefore(dv, c.body.firstChild); }
       // A failed data source is never silent: it turns the banner red even when the report's own checks still pass.
       Object.keys(S.errors).forEach(function (id) {
@@ -953,6 +957,10 @@ var XK = (function () {
       // snapshot captured at the reader's inputs): take them, so the controls, header and organisation match the figures.
       var bi = bundle.inputs, k0; if (bi && typeof bi === 'object') for (k0 in bi) if (Object.prototype.hasOwnProperty.call(S.inputs, k0)) S.inputs[k0] = bi[k0];
       S.data = {}; S.errors = Object.assign({}, bundle.errors || {}); S.fetchedAt = bundle.fetchedAt || null;
+      /* binderr: */
+      orgAt = Object.create(null);
+      Object.keys(bundle.data || {}).concat(Object.keys(S.errors)).forEach(function (id) { orgAt[id] = S.inputs[I.org] || ''; });
+      /* :binderr */
       /* fanx: */ if (cfg.fanChain) { S.fan = {}; S.fanKeep = {}; } // a new bundle (open or Refresh): every fanned figure is fetched again /* :fanx */
       Object.keys(bundle.data || {}).forEach(function (id) { if (!S.errors[id]) absorb(id, bundle.data[id]); });
       adoptHeader(); status('');
