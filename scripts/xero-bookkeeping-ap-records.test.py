@@ -1,6 +1,7 @@
 """Execute packaged AP Python against synthetic APIs only; no network or live runs."""
 import ast
 import base64
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -94,6 +95,73 @@ class FakeApi:
         if tool == "upload_attachment":
             return {}
         raise AssertionError(f"Unexpected synthetic connector call: {server}/{tool}")
+
+
+class FakeApprovalApi:
+    def __init__(self, scratch):
+        self.row = {"source": "gmail", "xero_tenant_id": "xero-a", "document_artifact_id": "artifact-a",
+                    "pdf_upload_source": "artifact-a", "attachment_name": "Supplier + INV-1.pdf",
+                    "invoice_number": "INV-1", "page_range": "1"}
+        self.client = {"ap_xero_tenant_id": "xero-a"}
+        self.record_reads, self.updated, self.calls, self.artifact_reads = [], [], [], []
+        self.pdf = b"%PDF-1.7\nsynthetic fixture\n%%EOF"
+        self.row["pdf_upload_source"] = f"artifact-a:{hashlib.sha256(self.pdf).hexdigest()}"
+        self.pdf_pages, self.pdf_encrypted = 1, False
+        self.path = Path(scratch) / "invoice.pdf"
+        self.path.write_bytes(self.pdf)
+        self.records = SimpleNamespace(get=self.get, update=self.update)
+        self.connectors = SimpleNamespace(invoke=self.invoke)
+        self.artifacts = SimpleNamespace(get=self.download)
+        self.created_bill = None
+        self.attachment = None
+        self.upload_outcome = "ok"
+        self.create_outcome = "ok"
+        self.fail_id_save = False
+
+    def download(self, *, artifact_id):
+        self.artifact_reads.append(artifact_id)
+        return str(self.path)
+
+    def get(self, *, type_slug, record_id):
+        self.record_reads.append((type_slug, record_id))
+        if type_slug == "ap_bill" and record_id == "bill-a":
+            return {"links": {"client": [CLIENT]}, "data": self.row.copy()}
+        if type_slug == "client" and record_id == CLIENT:
+            return {"data": self.client.copy()}
+        raise AssertionError((type_slug, record_id))
+
+    def update(self, *, type_slug, record_id, record):
+        assert (type_slug, record_id, set(record)) == ("ap_bill", "bill-a", {"data"})
+        if self.fail_id_save and "xero_bill_id" in record["data"]:
+            raise RuntimeError("record could not be updated")
+        self.updated.append(record)
+        self.row.update(record["data"])
+
+    def invoke(self, *, server, tool, args):
+        self.calls.append((server, tool, args))
+        assert server == "xero-api"
+        if tool == "list_invoices":
+            return {"Invoices": [self.created_bill] if self.created_bill else []}
+        if tool == "create_invoice":
+            self.created_bill = {**args["invoice"], "InvoiceID": "created-xero-bill"}
+            if self.create_outcome == "lost":
+                raise RuntimeError("creation response lost after provider write")
+            if self.create_outcome == "different":
+                return {"Invoices": [{**self.created_bill, "InvoiceNumber": "a-different-bill"}]}
+            return {"Invoices": [self.created_bill]}
+        if tool == "upload_attachment":
+            self.upload_started_after = self.row.get("xero_bill_id")
+            if self.upload_outcome != "failed":
+                self.attachment = args["base64Content"]
+            if self.upload_outcome != "ok":
+                raise RuntimeError("private provider error")
+            return {"Attachments": [{"AttachmentID": "pdf-a", "FileName": args["fileName"]}]}
+        if tool == "get_attachment":
+            return {"base64": self.attachment, "contentType": "application/pdf"} if self.attachment else {}
+        if tool in ("get_invoice", "update_invoice"):
+            return {"Invoices": [{"InvoiceID": args["invoiceId"], "UpdatedDateUTC": "2026-12-01T00:00:00Z",
+                                  "Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1"}]}
+        raise AssertionError((server, tool, args))
 
 
 class PackagedRecordCalls(unittest.TestCase):
@@ -251,18 +319,127 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertIn(message, ns["error"])
                 self.assertEqual(calls, [])
 
-    def test_attach_pdf_uses_strict_patch_and_tenant_bound_connector_calls(self):
-        found = next(((doc, code) for doc, code in scripts() if "Attach bill PDFs" in doc["name"]), None)
-        if found is None:
-            self.skipTest("Attach bill PDFs is paused: API connectors can't upload files yet (4 Dec 2026)")
-        document, code = found
-        with tempfile.TemporaryDirectory() as scratch:
-            api = FakeApi(scratch)
-            api.records.list = lambda **kw: {"records": [{"id": "bill-a", "data": {"document_artifact_id": "artifact-a", "xero_tenant_id": "xero-a", "invoice_number": "INV-1", "supplier_name": "Supplier"}}], "nextCursor": None}
-            namespace = {"api": api}
-            exec(compile(code, document["name"], "exec"), namespace)
-            self.assertEqual(namespace["problems"], "")
-            self.assertEqual(api.updated, [{"data": {"pdf_attached": True, "xero_bill_id": "xero-bill-a"}}])
+    def test_email_intake_marks_only_a_single_document_for_automatic_pdf_upload(self):
+        for document, code in scripts():
+            if not is_intake(code) or "Find new bills" in document["name"]:
+                continue
+            invoice = {"kind": "tax_invoice", "pages": "1", "supplier_name": "Supplier", "bill_to_name": "Alpha",
+                       "invoice_number": "INV-1", "total": 123.45, "gst": 11.22, "confidence": 90, "currency": "AUD"}
+            for mixed in (False, True):
+                with self.subTest(automation=document["name"], mixed=mixed), tempfile.TemporaryDirectory() as scratch:
+                    api = FakeApi(scratch)
+                    docs = [invoice] + ([{"kind": "statement", "pages": "2"}] if mixed else [])
+                    api.ai.extract = lambda **kw: {"documents": docs}
+                    exec(compile(code, document["name"], "exec"), {"api": api})
+                    self.assertEqual(len(api.created), 1)
+                    self.assertEqual(api.created[0]["data"].get("pdf_upload_source"),
+                                     None if mixed else f"artifact-a:{hashlib.sha256(b'synthetic PDF').hexdigest()}")
+
+    def run_approval_pdf(self, api, *, internal=False, changes=None, params_changes=None, trigger=None):
+        from unittest.mock import patch
+        from sys import modules
+
+        code = next(code for doc, code in scripts() if doc["name"] ==
+                    "Bookkeeping AP: approve in Xero" + (" after internal review" if internal else ""))
+        bill = {"Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1", "Contact": {"ContactID": "contact-a"},
+                "LineItems": [{"Description": "Bookkeeping", "Quantity": 1, "UnitAmount": 100, "AccountCode": "400"}]}
+        params = {"action": "create", "bill_record_id": "bill-a", "xero_tenant_id": "xero-a", "invoice": bill,
+                  "route": "hj_reviewer" if internal else "draft_only"}
+        params.update(params_changes or {})
+        helpers = ast.parse(code)
+        helpers.body = [n for n in helpers.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))]
+        exports = {}
+        exec(compile(helpers, "approval_digest", "exec"), exports)
+        params.setdefault("sheet_digest", exports["approval_digest"](
+            params["action"], params["xero_tenant_id"], params.get("invoice"), params.get("invoice_id"), params.get("patch")))
+        api.row.update({"approval_route": params["route"], "internal_review_digest": params["sheet_digest"], **(changes or {})})
+        api.client["ap_approval_route"] = params["route"]
+        namespace = {"api": api, "params": params, "trigger": trigger if trigger is not None else
+                     {"kind": "process", "runId": "test-approval", "stepKey": "approve"}}
+        # The shipped runtime supplies pypdf; CI's Python requirement is otherwise stdlib-only.
+        # Stub only the PDF parser, not any node, record or connector paths.
+        with patch.dict(modules, {"pypdf": SimpleNamespace(PdfReader=lambda _stream: SimpleNamespace(
+                is_encrypted=api.pdf_encrypted, pages=[None] * api.pdf_pages))}):
+            exec(compile(code, "approved Xero write", "exec"), namespace)
+        return namespace
+
+    def test_pdf_attaches_original_bytes_to_exact_new_bill_after_each_approval_route(self):
+        for internal in (False, True):
+            with self.subTest(internal=internal), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                ns = self.run_approval_pdf(api, internal=internal)
+                self.assertTrue(ns["written"], ns["result"])
+                self.assertEqual(ns["invoice_id"], "created-xero-bill")
+                self.assertIn("original supplier PDF is attached", ns["problems"])
+                self.assertEqual([call[1] for call in api.calls], ["list_invoices", "create_invoice", "upload_attachment"])
+                self.assertEqual(api.calls[-1], ("xero-api", "upload_attachment", {
+                    "xero_tenant_id": "xero-a", "hostType": "Invoices", "hostId": "created-xero-bill",
+                    "fileName": "Supplier-INV-1.pdf", "mimeType": "application/pdf",
+                    "base64Content": base64.b64encode(api.pdf).decode("ascii"),
+                }))
+                self.assertEqual(api.artifact_reads, ["artifact-a"])
+                self.assertEqual(api.updated[-1], {"data": {"pdf_attached": True}})
+                self.assertEqual(api.updated[-2]["data"]["xero_bill_id"], "created-xero-bill")
+                self.assertEqual(api.upload_started_after, "created-xero-bill")
+
+    def test_an_ambiguous_upload_is_only_read_back_never_recreated(self):
+        for provider_saved in (False, True):
+            with self.subTest(provider_saved=provider_saved), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                api.upload_outcome = "lost" if provider_saved else "failed"
+                ns = self.run_approval_pdf(api)
+                self.assertTrue(ns["written"], ns["result"])
+                self.assertEqual([call[1] for call in api.calls],
+                                 ["list_invoices", "create_invoice", "upload_attachment", "get_attachment"])
+                self.assertEqual(api.row.get("pdf_attached"), provider_saved or None)
+                if not provider_saved:
+                    self.assertIn("attach the relevant PDF manually", ns["problems"])
+                    self.assertNotIn("private provider error", ns["problems"])
+                retry = self.run_approval_pdf(api)
+                self.assertFalse(retry["written"])
+                self.assertTrue(retry["refused"].startswith("already_entered:"))
+                self.assertEqual([call[1] for call in api.calls].count("create_invoice"), 1)
+                self.assertEqual([call[1] for call in api.calls].count("upload_attachment"), 1)
+
+    def test_pdf_is_never_uploaded_without_verified_document_and_creation(self):
+        for case, changes in (
+            ("different-source", {"pdf_upload_source": "wrong-artifact"}),
+            ("mixed-source", {"pdf_upload_source": None}),
+            ("changed-pdf", {"pdf_upload_source": "artifact-a:" + ("0" * 64)}),
+            ("wrong-number", {"invoice_number": "INV-other"}),
+            ("missing-org-link", {"xero_tenant_id": ""}),
+            ("partial-pages", {"page_range": "2"}),
+            ("unmarked-extra-page", {}),
+            ("encrypted", {}),
+            ("creation-response-lost", {}),
+            ("save-id-failed", {}),
+            ("returned-another-invoice", {}),
+        ):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                api.pdf_pages = 2 if case == "unmarked-extra-page" else 1
+                api.pdf_encrypted = case == "encrypted"
+                api.create_outcome = "lost" if case == "creation-response-lost" else "different" if case == "returned-another-invoice" else "ok"
+                api.fail_id_save = case == "save-id-failed"
+                ns = self.run_approval_pdf(api, changes=changes)
+                self.assertTrue(ns["written"], ns["result"])
+                self.assertNotIn("upload_attachment", [call[1] for call in api.calls])
+                self.assertIn("attach the relevant PDF manually", ns["problems"])
+                self.assertNotIn("pdf_attached", api.row)
+
+    def test_no_upload_for_unapproved_wrong_tenant_or_existing_bill_changes(self):
+        for case in ("not-in-job", "wrong-tenant", "sheet-mismatch", "existing-update"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                overrides = {"xero_tenant_id": "xero-b"} if case == "wrong-tenant" else {"sheet_digest": "changed"} if case == "sheet-mismatch" else {}
+                if case == "existing-update":
+                    api.row["xero_bill_id"] = "created-xero-bill"
+                    overrides = {"action": "update", "invoice_id": "created-xero-bill", "patch": {"DueDate": "2026-12-30"},
+                                 "expected_updated_utc": "2026-12-01T00:00:00Z"}
+                ns = self.run_approval_pdf(api, params_changes=overrides, trigger={"kind": "manual"} if case == "not-in-job" else None)
+                self.assertEqual(ns["written"], case == "existing-update")
+                self.assertNotIn("upload_attachment", [call[1] for call in api.calls])
+                self.assertEqual(api.artifact_reads, [])
 
     def test_all_intakes_use_minor_units_and_read_projected_extension_fields(self):
         for document, code in scripts():
