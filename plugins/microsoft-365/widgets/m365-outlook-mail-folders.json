@@ -355,6 +355,7 @@
         "children": [
           "kvFrom",
           "kvReceived",
+          "markReadError",
           "bodySection",
           "detailActions",
           "replyDivider",
@@ -702,6 +703,34 @@
                     },
                     "selectedPath": {
                       "$state": "/ui/selectedFolderPath"
+                    },
+                    "unreadAdjust": {
+                      "$state": "/ui/folderReadAdjust"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/folderReadAdjust": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/sortedFolders",
+                "value": {
+                  "$computed": "microsoft-365_mail_folder_tree",
+                  "args": {
+                    "expandedPaths": {
+                      "$state": "/ui/expandedFolderPaths"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/list_mail_folders"
+                    },
+                    "selectedPath": {
+                      "$state": "/ui/selectedFolderPath"
+                    },
+                    "unreadAdjust": {
+                      "$state": "/ui/folderReadAdjust"
                     }
                   }
                 }
@@ -724,6 +753,9 @@
                     },
                     "selectedPath": {
                       "$state": "/ui/selectedFolderPath"
+                    },
+                    "unreadAdjust": {
+                      "$state": "/ui/folderReadAdjust"
                     }
                   }
                 }
@@ -960,7 +992,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal."
         },
         "type": "Text"
       },
@@ -1098,6 +1130,23 @@
           "template": "14rem 1fr"
         },
         "type": "Row"
+      },
+      "markReadError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_mark_read_error_message",
+            "args": {
+              "value": {
+                "$state": "/_errors/m365-mail-send.mark_email_read"
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-mail-send.mark_email_read"
+        }
       },
       "messageActionsRow": {
         "children": [
@@ -1950,6 +1999,13 @@
             {
               "action": "setState",
               "params": {
+                "statePath": "/_errors/m365-mail-send.mark_email_read",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
                 "statePath": "/ui/replyText",
                 "value": ""
               }
@@ -1975,6 +2031,72 @@
               "params": {
                 "id": {
                   "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "m365-mail-send.mark_email_read",
+              "params": {
+                "id": {
+                  "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/folderReadAdjust",
+                "value": {
+                  "$computed": "microsoft-365_note_folder_read",
+                  "args": {
+                    "adjust": {
+                      "$state": "/ui/folderReadAdjust"
+                    },
+                    "error": {
+                      "$state": "/_errors/m365-mail-send.mark_email_read"
+                    },
+                    "folderPath": {
+                      "$state": "/ui/selectedFolderPath"
+                    },
+                    "id": {
+                      "$item": "id"
+                    },
+                    "markedId": {
+                      "$state": "/m365-mail-send/mark_email_read/id"
+                    },
+                    "markedIsRead": {
+                      "$state": "/m365-mail-send/mark_email_read/isRead"
+                    },
+                    "wasRead": {
+                      "$item": "isRead"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/m365-mail-read/list_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": {
+                      "$state": "/_errors/m365-mail-send.mark_email_read"
+                    },
+                    "id": {
+                      "$item": "id"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/list_emails"
+                    },
+                    "markedId": {
+                      "$state": "/m365-mail-send/mark_email_read/id"
+                    },
+                    "markedIsRead": {
+                      "$state": "/m365-mail-send/mark_email_read/isRead"
+                    }
+                  }
                 }
               }
             }
@@ -2839,6 +2961,13 @@
             {
               "action": "setState",
               "params": {
+                "statePath": "/_errors/m365-mail-send.mark_email_read",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
                 "statePath": "/ui/replyText",
                 "value": ""
               }
@@ -2864,6 +2993,66 @@
               "params": {
                 "id": {
                   "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "m365-mail-send.mark_email_read",
+              "params": {
+                "id": {
+                  "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/m365-mail-read/list_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": {
+                      "$state": "/_errors/m365-mail-send.mark_email_read"
+                    },
+                    "id": {
+                      "$item": "id"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/list_emails"
+                    },
+                    "markedId": {
+                      "$state": "/m365-mail-send/mark_email_read/id"
+                    },
+                    "markedIsRead": {
+                      "$state": "/m365-mail-send/mark_email_read/isRead"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/m365-mail-read/search_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": {
+                      "$state": "/_errors/m365-mail-send.mark_email_read"
+                    },
+                    "id": {
+                      "$item": "id"
+                    },
+                    "items": {
+                      "$state": "/m365-mail-read/search_emails"
+                    },
+                    "markedId": {
+                      "$state": "/m365-mail-send/mark_email_read/id"
+                    },
+                    "markedIsRead": {
+                      "$state": "/m365-mail-send/mark_email_read/isRead"
+                    }
+                  }
                 }
               }
             }
