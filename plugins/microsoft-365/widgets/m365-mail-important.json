@@ -1,131 +1,116 @@
 {
-  "id": "m365-mail-important",
-  "title": "Today's Important Emails",
-  "description": "Unread messages received recently, surfaced to the top of your inbox.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "email",
-    "important",
-    "priority"
+  "connectorsUsed": [
+    "m365-mail-read"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-mail-read",
+    "params": {
+      "limit": 30
+    },
+    "tool": "list_emails"
+  },
+  "description": "Unread messages received recently, surfaced to the top of your inbox.",
+  "id": "m365-mail-important",
   "keywords": [
     "important",
     "priority",
     "today",
     "unread"
   ],
-  "connectorsUsed": [
-    "m365-mail-read"
-  ],
   "popularity": 60,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 6
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 12
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 12
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-mail-read",
-    "tool": "list_emails",
-    "params": {
-      "limit": 30
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 6
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "children": [
-          "header",
-          "body"
-        ]
-      },
-      "header": {
-        "type": "Header",
-        "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start"
-        },
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "Flame",
-          "tone": "warning",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Important Today",
-          "level": "h2"
-        }
-      },
-      "count": {
-        "type": "Eyebrow",
+      "age": {
         "props": {
           "text": {
-            "$computed": "fmt",
+            "$computed": "relative_time",
             "args": {
-              "pattern": "{n} Unread",
-              "n": {
-                "$computed": "count_where",
-                "args": {
-                  "value": {
-                    "$state": "/m365-mail-read/list_emails"
-                  },
-                  "whereField": "isRead",
-                  "equals": false
-                }
+              "value": {
+                "$item": "receivedDateTime"
               }
             }
           }
-        }
+        },
+        "type": "Caption"
+      },
+      "avatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "from/emailAddress/name"
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
       },
       "body": {
-        "type": "Body",
         "children": [
           "loading",
           "empty",
           "list"
-        ]
+        ],
+        "type": "Body"
       },
-      "loading": {
-        "type": "Skeleton",
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "count": {
         "props": {
-          "height": "8rem",
-          "rounded": "md"
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count_where",
+                "args": {
+                  "equals": false,
+                  "value": {
+                    "$state": "/m365-mail-read/list_emails"
+                  },
+                  "whereField": "isRead"
+                }
+              },
+              "pattern": "{n} Unread"
+            }
+          }
         },
-        "visible": {
-          "$state": "/_loading/m365-mail-read.list_emails"
-        }
+        "type": "Eyebrow"
+      },
+      "dot": {
+        "props": {
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Dot"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "message": "Inbox zero."
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -139,32 +124,65 @@
           ]
         }
       },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "labels": {
+        "children": [
+          "subject",
+          "preview"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
       "list": {
-        "type": "Stack",
+        "children": [
+          "row"
+        ],
         "props": {
           "gap": "none"
         },
         "repeat": {
-          "statePath": "/m365-mail-read/list_emails",
-          "key": "id"
+          "key": "id",
+          "statePath": "/m365-mail-read/list_emails"
         },
-        "children": [
-          "row"
-        ]
+        "type": "Stack"
+      },
+      "loading": {
+        "props": {
+          "height": "8rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton",
+        "visible": {
+          "$state": "/_loading/m365-mail-read.list_emails"
+        }
+      },
+      "preview": {
+        "props": {
+          "text": {
+            "$computed": "email_preview",
+            "args": {
+              "maxLength": 140,
+              "value": {
+                "$item": "bodyPreview"
+              }
+            }
+          }
+        },
+        "type": "Caption"
       },
       "row": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "justify": "between",
-          "hover": true,
-          "clickable": true
-        },
-        "visible": {
-          "$item": "isRead",
-          "eq": false
-        },
+        "children": [
+          "rowLeft",
+          "age"
+        ],
         "on": {
           "click": {
             "action": "open_url",
@@ -175,113 +193,96 @@
             }
           }
         },
-        "children": [
-          "rowLeft",
-          "age"
-        ]
+        "props": {
+          "align": "start",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "isRead",
+          "eq": false
+        }
       },
       "rowLeft": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "grow": true
-        },
         "children": [
           "dot",
           "avatar",
           "labels"
-        ]
-      },
-      "dot": {
-        "type": "Dot",
+        ],
         "props": {
-          "tone": "warning",
-          "size": "sm"
-        }
-      },
-      "avatar": {
-        "type": "Avatar",
-        "props": {
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$item": "from/emailAddress/name"
-              }
-            }
-          },
-          "size": "sm"
-        }
-      },
-      "labels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
+          "align": "start",
+          "gap": "sm",
           "grow": true
         },
-        "children": [
-          "subject",
-          "preview"
-        ]
+        "type": "Row"
       },
       "subject": {
-        "type": "Text",
         "props": {
+          "size": "sm",
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n} \u2014 {s}",
               "n": {
                 "$item": "from/emailAddress/name"
               },
+              "pattern": "{n} — {s}",
               "s": {
                 "$item": "subject"
               }
             }
           },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Important Today"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Flame",
           "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
+          "tone": "warning"
+        },
+        "type": "Icon"
       },
-      "preview": {
-        "type": "Caption",
+      "titleRow": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
         "props": {
-          "text": {
-            "$computed": "email_preview",
-            "args": {
-              "value": {
-                "$item": "bodyPreview"
-              },
-              "maxLength": 140
-            }
-          }
-        }
-      },
-      "age": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$item": "receivedDateTime"
-              }
-            }
-          }
-        }
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
       "titleStack": {
-        "type": "Stack",
-        "props": {
-          "gap": "none"
-        },
         "children": [
           "title",
           "count"
-        ]
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "email",
+    "important",
+    "priority"
+  ],
+  "title": "Today's Important Emails"
 }

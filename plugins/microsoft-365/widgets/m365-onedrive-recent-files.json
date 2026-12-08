@@ -1,33 +1,63 @@
 {
-  "id": "m365-onedrive-recent-files",
-  "title": "OneDrive — Recent Files",
-  "description": "Up to 10 files from the connected OneDrive account — name, last-modified date, size, and a one-click open in the browser. Leads with truly recently-accessed files (Microsoft Graph's activity-tracked list), then fills any remaining slots from the root folder sorted by last-modified date, so the tile stays useful even on an account with little recent-access history.",
   "category": "productivity",
-  "tags": ["m365", "onedrive", "files", "recent", "productivity"],
-  "keywords": ["onedrive", "recent files", "documents", "m365", "office", "drive"],
-  "connectorsUsed": ["m365-files"],
+  "connectorsUsed": [
+    "m365-files"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-files",
+    "params": {
+      "limit": 15
+    },
+    "tool": "list_recent_files"
+  },
+  "description": "Up to 10 files from the connected OneDrive account — name, last-modified date, size, and a one-click open in the browser. Leads with truly recently-accessed files (Microsoft Graph's activity-tracked list), then fills any remaining slots from the root folder sorted by last-modified date, so the tile stays useful even on an account with little recent-access history.",
+  "id": "m365-onedrive-recent-files",
+  "keywords": [
+    "onedrive",
+    "recent files",
+    "documents",
+    "m365",
+    "office",
+    "drive"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 5, "rowSpan": 9 },
-    "min": { "colSpan": 4, "rowSpan": 7 },
-    "max": { "colSpan": 8, "rowSpan": 14 }
-  },
-  "dataProvider": {
-    "mcp": "m365-files",
-    "tool": "list_recent_files",
-    "params": { "limit": 15 }
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 14
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 7
+    },
+    "preferred": {
+      "colSpan": 5,
+      "rowSpan": 9
+    }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "body": {
+        "children": [
+          "errorBanner",
+          "emptyState",
+          "fileList"
+        ],
         "props": {},
-        "children": ["header", "divider1", "body", "divider2", "footer"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider1",
+          "body",
+          "divider2",
+          "footer"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
-          "/m365-files/list_recent_files": [
-            { "action": "m365-files.list_files", "params": { "limit": 30 } }
-          ],
           "/m365-files/list_files": [
             {
               "action": "setState",
@@ -36,100 +66,309 @@
                 "value": {
                   "$computed": "microsoft-365_merge_recent_files",
                   "args": {
-                    "recent": { "$state": "/m365-files/list_recent_files" },
-                    "files": { "$state": "/m365-files/list_files" },
-                    "limit": 10
+                    "files": {
+                      "$state": "/m365-files/list_files"
+                    },
+                    "limit": 10,
+                    "recent": {
+                      "$state": "/m365-files/list_recent_files"
+                    }
                   }
                 }
+              }
+            }
+          ],
+          "/m365-files/list_recent_files": [
+            {
+              "action": "m365-files.list_files",
+              "params": {
+                "limit": 30
               }
             }
           ]
         }
       },
-
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
-      "titleIcon": { "type": "Icon", "props": { "name": "Clock", "tone": "info", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Recent Files", "level": "h2" } },
-      "eyebrow": { "type": "Eyebrow", "props": { "text": "OneDrive · Microsoft 365" } },
-
-      "divider1": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "emptyState", "fileList"] },
-
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load recent files: ${/_errors/m365-files.list_recent_files}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-files.list_recent_files" }
+      "divider1": {
+        "props": {},
+        "type": "Divider"
       },
-
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "emptyIcon": {
+        "props": {
+          "name": "FileX",
+          "size": "md",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
       "emptyState": {
+        "children": [
+          "emptyIcon",
+          "emptyText"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
         "type": "Stack",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["emptyIcon", "emptyText"],
         "visible": {
           "$and": [
-            { "$state": "/_loading/m365-files.list_files", "not": true },
-            { "$state": "/ui/recentFiles/0", "not": true }
+            {
+              "$state": "/_loading/m365-files.list_files",
+              "not": true
+            },
+            {
+              "$state": "/ui/recentFiles/0",
+              "not": true
+            }
           ]
         }
       },
-      "emptyIcon": { "type": "Icon", "props": { "name": "FileX", "tone": "muted", "size": "md" } },
-      "emptyText": { "type": "Caption", "props": { "text": "No files found.", "tone": "muted" } },
-
-      "fileList": {
-        "type": "Stack",
-        "props": { "gap": "none", "maxHeight": 480 },
-        "children": ["fileRow"],
-        "repeat": { "statePath": "/ui/recentFiles", "key": "id" }
-      },
-      "fileRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["fileLeft", "fileOpenIcon"],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": { "url": { "$computed": "identity", "args": { "value": { "$item": "webUrl" } } }, "target": "_blank" }
-          }
-        }
-      },
-      "fileLeft": { "type": "Row", "props": { "gap": "sm", "align": "start", "grow": true }, "children": ["fileIcon", "fileInfo"] },
-      "fileIcon": {
-        "type": "Icon",
+      "emptyText": {
         "props": {
-          "name": { "$computed": "microsoft-365_item_icon", "args": { "isFolder": { "$item": "folder" } } },
-          "tone": { "$computed": "microsoft-365_item_tone", "args": { "isFolder": { "$item": "folder" } } },
-          "size": "sm"
+          "text": "No files found.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load recent files: ${/_errors/m365-files.list_recent_files}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-files.list_recent_files"
         }
       },
-      "fileInfo": { "type": "Stack", "props": { "gap": "xs", "grow": true }, "children": ["fileName", "fileMeta"] },
-      "fileName": { "type": "Text", "props": { "text": { "$item": "name" }, "size": "sm", "weight": "medium", "truncate": true } },
+      "eyebrow": {
+        "props": {
+          "text": "OneDrive · Microsoft 365"
+        },
+        "type": "Eyebrow"
+      },
+      "fileIcon": {
+        "props": {
+          "name": {
+            "$computed": "microsoft-365_item_icon",
+            "args": {
+              "isFolder": {
+                "$item": "folder"
+              }
+            }
+          },
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_item_tone",
+            "args": {
+              "isFolder": {
+                "$item": "folder"
+              }
+            }
+          }
+        },
+        "type": "Icon"
+      },
+      "fileInfo": {
+        "children": [
+          "fileName",
+          "fileMeta"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "fileLeft": {
+        "children": [
+          "fileIcon",
+          "fileInfo"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm",
+          "grow": true
+        },
+        "type": "Row"
+      },
+      "fileList": {
+        "children": [
+          "fileRow"
+        ],
+        "props": {
+          "gap": "none",
+          "maxHeight": 480
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/ui/recentFiles"
+        },
+        "type": "Stack"
+      },
       "fileMeta": {
-        "type": "Caption",
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
+              "d": {
+                "$computed": "format_date",
+                "args": {
+                  "format": "dd-mmm-yy",
+                  "value": {
+                    "$item": "lastModifiedDateTime"
+                  }
+                }
+              },
               "pattern": "Modified {d} · {s}",
-              "d": { "$computed": "format_date", "args": { "value": { "$item": "lastModifiedDateTime" }, "format": "dd-mmm-yy" } },
-              "s": { "$computed": "microsoft-365_format_bytes", "args": { "value": { "$item": "size" } } }
+              "s": {
+                "$computed": "microsoft-365_format_bytes",
+                "args": {
+                  "value": {
+                    "$item": "size"
+                  }
+                }
+              }
             }
           },
           "tone": "muted"
-        }
+        },
+        "type": "Caption"
       },
-      "fileOpenIcon": { "type": "Icon", "props": { "name": "ExternalLink", "tone": "muted", "size": "sm" } },
-
-      "divider2": { "type": "Divider", "props": {} },
-      "footer": { "type": "Row", "props": { "justify": "end" }, "children": ["openOneDriveBtn"] },
+      "fileName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "name"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "fileOpenIcon": {
+        "props": {
+          "name": "ExternalLink",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "fileRow": {
+        "children": [
+          "fileLeft",
+          "fileOpenIcon"
+        ],
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": {
+                "$computed": "identity",
+                "args": {
+                  "value": {
+                    "$item": "webUrl"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "footer": {
+        "children": [
+          "openOneDriveBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
       "openOneDriveBtn": {
-        "type": "Button",
-        "props": { "label": "Open OneDrive", "tone": "info", "variant": "ghost", "size": "sm", "leadingIcon": "ExternalLink" },
-        "on": { "click": { "action": "open_url", "params": { "url": "https://www.office.com/launch/onedrive", "target": "_blank" } } }
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "target": "_blank",
+              "url": "https://www.office.com/launch/onedrive"
+            }
+          }
+        },
+        "props": {
+          "label": "Open OneDrive",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "tone": "info",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Recent Files"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Clock",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "m365",
+    "onedrive",
+    "files",
+    "recent",
+    "productivity"
+  ],
+  "title": "OneDrive — Recent Files"
 }

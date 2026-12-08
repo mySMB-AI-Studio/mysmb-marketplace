@@ -394,6 +394,426 @@ const transcript_display_text = (args) => {
     })
         .join('\n\n');
 };
+/**
+ * Inbox/Drafts/Sent Items pin to the top in that fixed order (matching
+ * Outlook's own left-rail convention); everything else at the same level
+ * sorts alphabetically by displayName.
+ */
+const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
+/**
+ * Flattens list_mail_folders' response (now fetched at maxDepth: 4, not 1 --
+ * every item already carries its full `path`, e.g. "Inbox/Bills/Acme
+ * Plumbing", and its own `childFolderCount`) into the rows the left rail
+ * actually renders: top-level folders always shown, a folder's children
+ * shown directly underneath it ONLY while that folder's path is in
+ * `expandedPaths` -- an inline expand/collapse tree, not a drill-down.
+ *
+ * Each returned row carries `depth` (1 = top-level), `hasChildren`,
+ * `isExpanded` and `isSelected` already resolved, and an `indentedName` with
+ * two U+00A0 (non-breaking space) per depth level prepended -- this system's
+ * components have no margin/indent prop, so indentation is composed into the
+ * text itself; regular spaces would collapse in HTML, NBSP doesn't.
+ * `isSelected`/`isExpanded` are pre-computed for the same reason the
+ * excluded-senders plugin's own mark_pending_delete pre-computes its flags:
+ * json-render's eq/neq never resolves an `$item` on the comparison's
+ * right-hand side, confirmed live earlier on this exact tile (every row read
+ * back `selected: true` until the comparison was pre-computed into the data
+ * instead of compared inline).
+ *
+ * `unreadAdjust` maps a folder path to how many of its unread messages this
+ * tile has since marked read (see note_folder_read). list_mail_folders is
+ * fetched once, and refetching it would re-run rightColumn's "load Inbox"
+ * watch, so the badge counts are corrected here instead, and stay corrected
+ * whenever the tree is rebuilt (expanding a folder, picking another one).
+ *
+ * Args: { items: array, selectedPath?: string, expandedPaths?: string[],
+ * unreadAdjust?: Record<string, number> }
+ */
+const mail_folder_tree = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const selectedPath = String(args.selectedPath ?? '');
+    const expanded = new Set(Array.isArray(args.expandedPaths) ? args.expandedPaths.map(String) : []);
+    const unreadAdjust = isRecord(args.unreadAdjust) ? args.unreadAdjust : {};
+    const adjustedUnread = (it, path) => {
+        const by = Number(unreadAdjust[path] ?? 0);
+        const unread = Number(it.unreadItemCount);
+        if (!(by > 0) || !Number.isFinite(unread))
+            return {};
+        return { unreadItemCount: Math.max(0, unread - by) };
+    };
+    const childrenByParent = new Map();
+    for (const it of items) {
+        const path = String(it.path ?? '');
+        const slash = path.lastIndexOf('/');
+        const parentPath = slash === -1 ? '' : path.slice(0, slash);
+        const list = childrenByParent.get(parentPath);
+        if (list)
+            list.push(it);
+        else
+            childrenByParent.set(parentPath, [it]);
+    }
+    const sortLevel = (level, pinned) => {
+        if (!pinned)
+            return [...level].sort((a, b) => String(a.displayName ?? '').localeCompare(String(b.displayName ?? '')));
+        const pinnedOut = [];
+        const rest = [];
+        for (const it of level) {
+            const idx = PINNED_FOLDER_ORDER.indexOf(String(it.displayName ?? ''));
+            if (idx === -1)
+                rest.push(it);
+            else
+                pinnedOut[idx] = it;
+        }
+        rest.sort((a, b) => String(a.displayName ?? '').localeCompare(String(b.displayName ?? '')));
+        return [...pinnedOut.filter((it) => Boolean(it)), ...rest];
+    };
+    const out = [];
+    const walk = (parentPath, depth) => {
+        const level = childrenByParent.get(parentPath) ?? [];
+        for (const it of sortLevel(level, depth === 1)) {
+            const path = String(it.path ?? '');
+            const hasChildren = Number(it.childFolderCount ?? 0) > 0;
+            const isExpanded = hasChildren && expanded.has(path);
+            out.push({
+                ...it,
+                ...adjustedUnread(it, path),
+                depth,
+                hasChildren,
+                isExpanded,
+                isSelected: path === selectedPath,
+                indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+            });
+            if (isExpanded)
+                walk(path, depth + 1);
+        }
+    };
+    walk('', 1);
+    return out;
+};
+/**
+ * Toggles one folder path in/out of the expanded set. Args: { expandedPaths:
+ * string[] | undefined, path: string }
+ */
+const mail_folder_toggle_expanded = (args) => {
+    const current = Array.isArray(args.expandedPaths) ? args.expandedPaths.map(String) : [];
+    const path = String(args.path ?? '');
+    return current.includes(path) ? current.filter((p) => p !== path) : [...current, path];
+};
+const FOLDER_ICONS = {
+    Inbox: 'Inbox',
+    Drafts: 'FileEdit',
+    'Sent Items': 'Send',
+    Outbox: 'ArrowUpCircle',
+    Snoozed: 'Clock',
+    'Deleted Items': 'Trash2',
+    'Junk Email': 'ShieldAlert',
+    Archive: 'Archive',
+    'Conversation History': 'History',
+    'Sync Issues': 'RefreshCw',
+    Notes: 'StickyNote',
+};
+/** Lucide icon name for a folder, by its well-known Outlook display name; "Folder" for anything custom. */
+const mail_folder_icon = (args) => {
+    const name = String(args.value ?? '');
+    return FOLDER_ICONS[name] ?? 'Folder';
+};
+// Decorative categorical colors (chart-1..5), not status tones -- a folder
+// isn't "good" or "bad", it's just one of several, same reasoning as the
+// ClickUp channel-type coloring and @myhub/widget-tokens' own chart-N doc
+// comment. Hashed from the folder's own name (not list position) so each
+// folder keeps the same color every load regardless of how many folders
+// exist or what order they render in.
+const CHART_TONE_COUNT = 5;
+const mail_folder_tone = (args) => {
+    const name = String(args.value ?? '');
+    let hash = 0;
+    for (let i = 0; i < name.length; i++)
+        hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    // A plain *31 hash clusters badly on short, similar strings like folder
+    // names (verified: 5 of 10 real Outlook folder names collided on one
+    // tone) -- this finalizer (Murmur3-style) spreads them evenly instead.
+    hash ^= hash >>> 15;
+    hash = Math.imul(hash, 2246822519) >>> 0;
+    hash = (hash ^ (hash >>> 13)) >>> 0;
+    return `chart-${(hash % CHART_TONE_COUNT) + 1}`;
+};
+/**
+ * Filters out messages whose sender matches a tenant's practice-specific
+ * exclusion list (a Records Engine Custom Table, conventionally named
+ * "excluded_senders") -- so personal/junk/irrelevant senders a specific
+ * practice doesn't want never show up in the inbox, separate from
+ * Outlook's own Junk folder (already excluded at the MCP layer). Each
+ * exclusion row's pattern can be a full address ("bob@example.com") or a
+ * bare domain ("example.com" or "@example.com") to drop every sender from
+ * that domain at once. Matching is case-insensitive.
+ *
+ * Gracefully returns `items` completely unfiltered when the exclusion
+ * table doesn't exist for a tenant yet (an absent/empty/non-array
+ * `exclusions` arg) -- this is an opt-in, practice-specific feature, not a
+ * hard requirement, and a tenant that never set one up should see the
+ * tile behave exactly as it did before this existed.
+ * Args: { items: array (mail messages), exclusions: array (from
+ * records.list_excluded_senders), field?: string (the exclusion row's
+ * pattern field name, default "pattern") }
+ */
+const getSenderAddress = (item) => {
+    const from = item.from;
+    const emailAddress = from?.emailAddress;
+    return String(emailAddress?.address ?? '');
+};
+const filter_excluded_senders = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const exclusions = Array.isArray(args.exclusions) ? args.exclusions : [];
+    if (exclusions.length === 0)
+        return items;
+    const field = typeof args.field === 'string' && args.field ? args.field : 'pattern';
+    const patterns = exclusions
+        .map((row) => String(row[field] ?? '').trim().toLowerCase())
+        .filter(Boolean)
+        .map((p) => (p.startsWith('@') ? p.slice(1) : p));
+    if (patterns.length === 0)
+        return items;
+    return items.filter((item) => {
+        const address = getSenderAddress(item).toLowerCase();
+        if (!address)
+            return true;
+        const domain = address.split('@')[1] ?? '';
+        return !patterns.some((p) => p === address || (domain !== '' && p === domain));
+    });
+};
+/**
+ * myOutlook's filter bar: unread-only, has-attachments, and a received-date
+ * range, applied together (every active filter must pass). All three read
+ * off fields every list_emails/search_emails row already returns, so this
+ * is a pure client-side narrowing of whatever page is already loaded -- no
+ * extra Graph call, same as filter_excluded_senders above. Dates are plain
+ * "YYYY-MM-DD" from DateInput; `dateTo` is treated as inclusive (through
+ * 23:59:59.999 of that day), matching how a person reads "to 15 Nov".
+ * Args: { items: array, unreadOnly?: boolean, hasAttachments?: boolean,
+ * dateFrom?: string, dateTo?: string }
+ */
+const apply_message_filters = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const unreadOnly = Boolean(args.unreadOnly);
+    const hasAttachments = Boolean(args.hasAttachments);
+    const dateFrom = String(args.dateFrom ?? '').trim();
+    const dateTo = String(args.dateTo ?? '').trim();
+    const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00Z`) : NaN;
+    const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59.999Z`) : NaN;
+    if (!unreadOnly && !hasAttachments && Number.isNaN(fromMs) && Number.isNaN(toMs))
+        return items;
+    return items.filter((item) => {
+        if (unreadOnly && item.isRead)
+            return false;
+        if (hasAttachments && !item.hasAttachments)
+            return false;
+        if (!Number.isNaN(fromMs) || !Number.isNaN(toMs)) {
+            const received = Date.parse(String(item.receivedDateTime ?? ''));
+            if (!Number.isFinite(received))
+                return false;
+            if (!Number.isNaN(fromMs) && received < fromMs)
+                return false;
+            if (!Number.isNaN(toMs) && received > toMs)
+                return false;
+        }
+        return true;
+    });
+};
+/**
+ * Tags each message with `isPendingDelete`, `isPendingMove` and
+ * `isMoveConfirming` so the per-row delete/move buttons vs their
+ * confirm/cancel pairs can read a plain `{"$item":"isPendingDelete"}` /
+ * `{"$item":"isPendingMove"}` / `{"$item":"isMoveConfirming"}` -- same
+ * state-vs-$item comparison limitation as mail_folder_sorted's
+ * `isSelected`, worked around the same way. All three flags come from this
+ * one function (not separate mark_pending_* calls) so a single watched-state
+ * change always recomputes a self-consistent view -- e.g. opening Move while
+ * Delete's confirm is still showing on a DIFFERENT row correctly clears that
+ * row's isPendingDelete too, since every flag is derived together from the
+ * same ids every time. `isPendingMove` is the folder-picker step;
+ * `isMoveConfirming` is the second "Move to X?" step after a destination has
+ * been picked -- the two are mutually exclusive per row.
+ */
+const mark_pending_actions = (args) => {
+    const items = Array.isArray(args.items) ? args.items : [];
+    const pendingDeleteId = String(args.pendingDeleteId ?? '');
+    const pendingMoveId = String(args.pendingMoveId ?? '');
+    const moveConfirmId = String(args.moveConfirmId ?? '');
+    return items.map((it) => {
+        const id = String(it.id ?? '');
+        return {
+            ...it,
+            isPendingDelete: pendingDeleteId !== '' && id === pendingDeleteId,
+            isPendingMove: pendingMoveId !== '' && id === pendingMoveId,
+            isMoveConfirming: moveConfirmId !== '' && id === moveConfirmId,
+        };
+    });
+};
+/**
+ * Looks up a folder's display path by its id, for the final "Move to
+ * {path}?" confirmation label -- the picker's Select only gives us the
+ * chosen folder's id (`/ui/moveDestination`), not its human-readable path.
+ * Args: { folders: array, id: string }
+ */
+const folder_label_by_id = (args) => {
+    const folders = Array.isArray(args.folders) ? args.folders : [];
+    const id = String(args.id ?? '');
+    const match = folders.find((f) => String(f.id ?? '') === id);
+    return match ? String(match.path ?? '') : '';
+};
+/**
+ * Outlook's own auto-generated system/sync folders -- never real places a
+ * person files mail, so never useful "Move to" destinations. There's no
+ * well-known-folder-type field in list_mail_folders' response to key off
+ * (Graph's wellKnownName isn't requested), so this matches on path/name,
+ * the only signal available. Exact matches for top-level noise, a prefix
+ * match for "Sync Issues" since its three subfolders (Conflicts, Local
+ * Failures, Server Failures) all nest under it.
+ */
+const SYSTEM_FOLDER_EXCLUSIONS = ['Outbox', 'Snoozed', 'Conversation History'];
+const is_system_folder = (path) => SYSTEM_FOLDER_EXCLUSIONS.includes(path) || path === 'Sync Issues' || path.startsWith('Sync Issues/');
+/**
+ * Select options for the per-message "Move to folder" picker: every folder
+ * EXCEPT the one currently open (moving a message into the folder it's
+ * already in is a no-op the picker shouldn't offer) and EXCEPT Outlook's
+ * own system/sync noise (Sync Issues and its subfolders, Outbox, Snoozed,
+ * Conversation History) -- never valid filing destinations, and a long
+ * flat folder list makes the real options hard to find once a mailbox has
+ * any sync history. Labeled by full path so a nested folder reads
+ * unambiguously (e.g. "Inbox/Bills", not just "Bills"). `folders` is the
+ * same list_mail_folders response mail_folder_tree also consumes.
+ * Args: { folders: array, excludePath?: string }
+ */
+const move_destination_options = (args) => {
+    const folders = Array.isArray(args.folders) ? args.folders : [];
+    const excludePath = String(args.excludePath ?? '');
+    return folders
+        .filter((f) => String(f.path ?? '') !== excludePath)
+        .filter((f) => !is_system_folder(String(f.path ?? '')))
+        .map((f) => ({ value: String(f.id ?? ''), label: String(f.path ?? '') }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+};
+/**
+ * Translates move_email's raw error into something actionable when it's the
+ * one specific, known cause: the tile's two Outlook connections (read and
+ * send) are authenticated as different Microsoft 365 accounts. Graph reports
+ * this as "ErrorInvalidMailboxItemId" / "doesn't belong to the targeted
+ * mailbox" -- confirmed live (QA, 2026-11-19): list_emails returns an id from
+ * the read connection's mailbox, move_email rejects it because the send
+ * connection is signed in as someone else. Any other error passes through
+ * unchanged so a genuinely different failure still shows its real message.
+ * Args: { value: string }
+ */
+const move_error_message = (args) => {
+    const raw = String(args.value ?? '');
+    if (!raw)
+        return '';
+    if (/ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw)) {
+        return "Couldn't move that message — your Outlook Mail (read) and Outlook Mail (send) connections are linked to different Microsoft 365 accounts. Go to Connections and reconnect both to the same account, then try again.";
+    }
+    return `Couldn't move that message: ${raw}`;
+};
+// ── compose_to_list ──────────────────────────────────────────────────
+// send_email's `to` param is an array; the compose UI's "To" field is one
+// free-typed string. Splits on comma or semicolon (both common in mail
+// clients), trims, drops empties -- Graph itself validates address shape,
+// so no email-format checking here.
+// Args: { value: string }
+const compose_to_list = (args) => {
+    const raw = String(args.value ?? '');
+    return raw
+        .split(/[,;]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+};
+/** Send is disabled until both To and Subject have something in them. */
+const compose_send_disabled = (args) => {
+    return !String(args.to ?? '').trim() || !String(args.subject ?? '').trim();
+};
+/**
+ * `{"$state": path, "not": true}` as a plain prop value does NOT negate --
+ * `not` is only honored by the visibility-condition evaluator, not by
+ * resolvePropValue for ordinary props (confirmed live: a Button's
+ * `disabled` bound that way inverted, staying enabled when the field was
+ * empty and disabling once text was typed). Use this instead for a
+ * disabled-until-non-blank prop.
+ */
+const is_blank = (args) => !String(args.value ?? '').trim();
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/**
+ * Opening a message only fetches it (m365-mail-read.get_email), and Graph's
+ * GET never changes `isRead`, so the row click goes on to call
+ * m365-mail-send.mark_email_read. A failed tool call doesn't stop the rest of
+ * the click's actions (the host writes /_errors/<mcp>.<tool> and returns), so
+ * the local updates below first check that THIS call succeeded: no error, and
+ * the result names the clicked message as read.
+ */
+const markReadSucceeded = (args) => {
+    const id = String(args.id ?? '');
+    return (id !== '' &&
+        !String(args.error ?? '') &&
+        String(args.markedId ?? '') === id &&
+        args.markedIsRead !== false);
+};
+/**
+ * Flips one message to `isRead: true` in a loaded list (list_emails or
+ * search_emails) once mark_email_read has succeeded for it, so the unread
+ * dot, the "N unread" count and the Unread filter all update without
+ * refetching. Returns the SAME array when nothing changes, so watchers on the
+ * list don't fire for nothing.
+ * Args: { items: array, id: string, error?: string, markedId?: string,
+ * markedIsRead?: boolean }
+ */
+const mark_message_read = (args) => {
+    const items = args.items;
+    if (!Array.isArray(items) || !markReadSucceeded(args))
+        return items;
+    const id = String(args.id);
+    let changed = false;
+    const next = items.map((it) => {
+        if (isRecord(it) && String(it.id ?? '') === id && it.isRead !== true) {
+            changed = true;
+            return { ...it, isRead: true };
+        }
+        return it;
+    });
+    return changed ? next : items;
+};
+/**
+ * Counts a message opened from a folder against that folder's unread badge
+ * (mail_folder_tree's `unreadAdjust`), but only when it WAS unread before the
+ * click and mark_email_read succeeded. `wasRead` must come from the clicked
+ * row (`$item`, captured when the click started), not from the list, which
+ * mark_message_read may already have changed.
+ * Args: { adjust?: Record<string, number>, folderPath: string, wasRead:
+ * boolean, id: string, error?: string, markedId?: string, markedIsRead?:
+ * boolean }
+ */
+const note_folder_read = (args) => {
+    const folderPath = String(args.folderPath ?? '');
+    if (!folderPath || args.wasRead !== false || !markReadSucceeded(args))
+        return args.adjust;
+    const adjust = isRecord(args.adjust) ? args.adjust : {};
+    return { ...adjust, [folderPath]: (Number(adjust[folderPath]) || 0) + 1 };
+};
+/**
+ * Text for a failed mark_email_read, shown quietly in the message view: the
+ * message is still readable, it just stays unread in Outlook. Same known
+ * account-mismatch cause as move_error_message.
+ * Args: { value: string }
+ */
+const mark_read_error_message = (args) => {
+    const raw = String(args.value ?? '');
+    if (!raw)
+        return '';
+    if (/ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw)) {
+        return "Couldn't mark this message as read in Outlook — your Outlook Mail (read) and Outlook Mail (send) connections are linked to different Microsoft 365 accounts. Reconnect both to the same account in Connections.";
+    }
+    if (raw === 'tool-unavailable') {
+        return "Couldn't mark this message as read in Outlook — the Outlook Mail (send) connection isn't available. Connect it in Connections.";
+    }
+    return `Couldn't mark this message as read in Outlook: ${raw}`;
+};
 const elements = {
     slug: 'microsoft-365',
     functions: {
@@ -419,6 +839,22 @@ const elements = {
         day_end_iso,
         schedule_title,
         transcript_display_text,
+        mail_folder_tree,
+        mail_folder_toggle_expanded,
+        mail_folder_icon,
+        mail_folder_tone,
+        compose_to_list,
+        compose_send_disabled,
+        filter_excluded_senders,
+        apply_message_filters,
+        mark_pending_actions,
+        move_destination_options,
+        move_error_message,
+        folder_label_by_id,
+        is_blank,
+        mark_message_read,
+        note_folder_read,
+        mark_read_error_message,
     },
 };
 export default elements;

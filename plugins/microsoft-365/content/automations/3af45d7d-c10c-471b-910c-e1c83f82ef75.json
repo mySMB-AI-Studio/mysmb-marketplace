@@ -1,0 +1,71 @@
+{
+  "contentHash": "97673b335a2ce1b84428b7c50e77a5db14eff375657f17b60dd567a38d74494f",
+  "declaredScopes": [
+    "workq:read",
+    "workq:write",
+    "connectors:m365-mail-read"
+  ],
+  "dependencies": [],
+  "description": "Each weekday morning, scans the owner's own Inbox for unread messages 2-10 business days old with no reply sent on the same thread, cross-checks each against open WorkQ items by sender/subject, and files one Daily Triage WorkQ item (missed/unassigned/overdue).",
+  "flowIr": {
+    "description": "Each weekday morning, scans the owner's own Inbox for unread messages 2-10 business days old with no reply sent on the same thread, cross-checks each against open WorkQ items by sender/subject, and files one Daily Triage WorkQ item (missed / unassigned / overdue).",
+    "irVersion": 1,
+    "name": "Daily Inbox Triage",
+    "nodes": [
+      {
+        "code": "import re\nfrom datetime import datetime, timedelta, timezone\n\nNOW = datetime.now(timezone.utc)\nLOOKBACK_DAYS = 10\nMIN_REPLY_BUSINESS_DAYS = 2\n\n\ndef business_days_since(dt):\n    cur = dt.date()\n    today = NOW.date()\n    days = 0\n    while cur < today:\n        cur = cur + timedelta(days=1)\n        if cur.weekday() < 5:\n            days += 1\n    return days\n\n\ndef norm(s):\n    return re.sub(r\"[^a-z0-9]+\", \" \", (s or \"\").lower()).strip()\n\n\ninbox_raw = api.connectors.invoke(server=\"m365-mail-read\", tool=\"list_emails\", args={\"folder\": \"inbox\", \"limit\": 50, \"oldestFirst\": False})\nsent_raw = api.connectors.invoke(server=\"m365-mail-read\", tool=\"list_emails\", args={\"folder\": \"sentitems\", \"limit\": 50, \"oldestFirst\": False})\ninbox = inbox_raw if isinstance(inbox_raw, list) else []\nsent = sent_raw if isinstance(sent_raw, list) else []\n\nreplied_conversations = set()\nfor m in sent:\n    cid = m.get(\"conversationId\")\n    if cid:\n        replied_conversations.add(cid)\n\ncandidates = []\nfor m in inbox:\n    if m.get(\"isRead\", True):\n        continue\n    received = datetime.fromisoformat(m[\"receivedDateTime\"].replace(\"Z\", \"+00:00\"))\n    age_days = business_days_since(received)\n    if age_days < MIN_REPLY_BUSINESS_DAYS or age_days > LOOKBACK_DAYS:\n        continue\n    cid = m.get(\"conversationId\")\n    if cid and cid in replied_conversations:\n        continue\n    candidates.append(m)\n\nopen_items = api.workq.list(status=\"not_started\") + api.workq.list(status=\"in_progress\")\ntoday_str = NOW.date().isoformat()\n\nunassigned, overdue, missed = [], [], []\nfor m in candidates:\n    subj_norm = norm(m.get(\"subject\"))\n    from_info = (m.get(\"from\") or {}).get(\"emailAddress\", {}) or {}\n    sender_name = from_info.get(\"name\") or from_info.get(\"address\") or \"(unknown sender)\"\n    sender_norm = norm(sender_name)\n\n    match = None\n    for t in open_items:\n        t_title_norm = norm(t.get(\"title\"))\n        if (subj_norm and subj_norm in t_title_norm) or (sender_norm and sender_norm in t_title_norm):\n            match = t\n            break\n\n    entry = {\n        \"subject\": m.get(\"subject\") or \"(no subject)\",\n        \"sender\": sender_name,\n        \"received\": m.get(\"receivedDateTime\"),\n        \"webLink\": m.get(\"webLink\"),\n    }\n\n    if match is None:\n        missed.append(entry)\n        continue\n\n    entry[\"workq_title\"] = match.get(\"title\")\n    if not match.get(\"assigneeIds\"):\n        unassigned.append(dict(entry))\n\n    due = match.get(\"dueDate\")\n    if due and due < today_str and match.get(\"status\") != \"done\":\n        overdue.append(dict(entry))\n\n\ndef fmt_section(label, items):\n    if not items:\n        return f\"**{label}:** none\"\n    lines = [f\"**{label} ({len(items)}):**\"]\n    for it in items:\n        line = f\"- {it['sender']} — \\\"{it['subject']}\\\"\"\n        if it.get(\"workq_title\"):\n            line += f\" (matched WorkQ item: {it['workq_title']})\"\n        lines.append(line)\n    return \"\\n\".join(lines)\n\n\nbody_md = \"\\n\\n\".join([\n    fmt_section(\"Missed (no matching WorkQ item)\", missed),\n    fmt_section(\"Unassigned\", unassigned),\n    fmt_section(\"Overdue\", overdue),\n])\n\ntriage_count = len(missed) + len(unassigned) + len(overdue)\n\ncreated = api.workq.create(\n    title=f\"Daily Triage — {today_str}\",\n    description=body_md if triage_count > 0 else \"No actionable, unassigned, overdue or missed items found today.\",\n)\n",
+        "id": "daily_triage",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "How many missed/unassigned/overdue items were found and filed today.",
+            "name": "triage_count",
+            "type": "int"
+          }
+        ],
+        "params": [],
+        "summary": "Reads Inbox + Sent Items, flags unread/no-reply messages 2-10 business days old, matches them to open WorkQ items, and creates a Daily Triage WorkQ item.",
+        "title": "Scan inbox, cross-check WorkQ, file triage item"
+      }
+    ],
+    "params": [],
+    "rootOrder": [
+      "daily_triage"
+    ],
+    "triggers": [
+      {
+        "cron": "0 7 * * 1-5",
+        "kind": "schedule",
+        "timezone": "Australia/Melbourne"
+      },
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Daily Inbox Triage",
+  "originKey": "3af45d7d-c10c-471b-910c-e1c83f82ef75",
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_emails"
+      },
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_emails"
+      },
+      {
+        "method": "create",
+        "ns": "workq",
+        "summary": "workq.create — Daily Triage — 2026-12-07"
+      }
+    ],
+    "version": 3
+  },
+  "tags": []
+}

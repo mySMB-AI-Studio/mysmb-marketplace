@@ -1,16 +1,18 @@
 {
-  "id": "m365-teams-mentions",
-  "title": "Teams Activity",
-  "description": "Recent Teams chats — unread first, with sender, snippet, and inline reply. Click any chat for a chat-bubble drawer with composer pinned at the bottom.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "teams",
-    "chats",
-    "activity",
-    "unread",
-    "mentions"
+  "connectorsUsed": [
+    "m365-teams"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-teams",
+    "params": {
+      "limit": 25
+    },
+    "tool": "list_chats"
+  },
+  "description": "Recent Teams chats — unread first, with sender, snippet, and inline reply. Click any chat for a chat-bubble drawer with composer pinned at the bottom.",
+  "id": "m365-teams-mentions",
   "keywords": [
     "teams",
     "chats",
@@ -20,42 +22,63 @@
     "mentions",
     "messages"
   ],
-  "connectorsUsed": [
-    "m365-teams"
-  ],
   "popularity": 70,
   "sizing": {
-    "preferred": {
-      "colSpan": 6,
-      "rowSpan": 7
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 12
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 5
     },
-    "max": {
-      "colSpan": 12,
-      "rowSpan": 12
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-teams",
-    "tool": "list_chats",
-    "params": {
-      "limit": 25
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 7
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "avatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$cond": {
+                  "$item": "senderName"
+                },
+                "$else": {
+                  "$item": "displayName"
+                },
+                "$then": {
+                  "$item": "senderName"
+                }
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
+      },
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "emptyUnread",
+          "emptyMentions",
+          "list"
+        ],
+        "type": "Body"
+      },
       "card": {
-        "type": "Card",
         "children": [
           "header",
           "filterBar",
           "body",
           "drawer"
         ],
+        "type": "Card",
         "watch": {
           "/m365-teams/list_chats": [
             {
@@ -65,11 +88,11 @@
                 "value": {
                   "$computed": "count_where",
                   "args": {
+                    "equals": true,
                     "value": {
                       "$state": "/m365-teams/list_chats"
                     },
-                    "whereField": "unread",
-                    "equals": true
+                    "whereField": "unread"
                   }
                 }
               }
@@ -81,11 +104,11 @@
                 "value": {
                   "$computed": "count_where",
                   "args": {
+                    "equals": true,
                     "value": {
                       "$state": "/m365-teams/list_chats"
                     },
-                    "whereField": "mentionsMe",
-                    "equals": true
+                    "whereField": "mentionsMe"
                   }
                 }
               }
@@ -93,211 +116,263 @@
           ]
         }
       },
-      "header": {
-        "type": "Header",
+      "drawer": {
         "children": [
-          "titleRow"
-        ]
-      },
-      "titleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "titleIcon",
-          "title"
-        ]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": {
-          "name": "MessagesSquare",
-          "tone": "accent",
-          "size": "sm"
-        }
-      },
-      "title": {
-        "type": "Heading",
-        "props": {
-          "text": "Teams Activity",
-          "level": "h2"
-        }
-      },
-      "filterBar": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "center"
-        },
-        "children": [
-          "filterAll",
-          "filterUnread",
-          "filterMentions"
+          "drawerCard"
         ],
+        "on": {
+          "backdropClick": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsActiveChatId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsReplyText",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsActiveAccountId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "maxWidth": "32rem"
+        },
+        "type": "Overlay",
         "visible": {
-          "$state": "/_loading/m365-teams.list_chats",
-          "not": true
+          "$state": "/ui/teamsActiveChatId"
         }
       },
-      "filterAll": {
-        "type": "Button",
-        "props": {
-          "label": "All",
-          "size": "sm",
-          "variant": {
-            "$cond": {
-              "$and": [
-                {
-                  "$state": "/ui/teamsFilter",
-                  "neq": "unread"
-                },
-                {
-                  "$state": "/ui/teamsFilter",
-                  "neq": "mentions"
-                }
-              ]
-            },
-            "$then": "primary",
-            "$else": "ghost"
-          }
-        },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/teamsFilter",
-              "value": "all"
-            }
-          }
-        }
-      },
-      "filterUnread": {
-        "type": "Button",
-        "props": {
-          "label": "Unread",
-          "size": "sm",
-          "variant": {
-            "$cond": {
-              "$state": "/ui/teamsFilter",
-              "eq": "unread"
-            },
-            "$then": "primary",
-            "$else": "ghost"
-          }
-        },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/teamsFilter",
-              "value": "unread"
-            }
-          }
-        }
-      },
-      "filterMentions": {
-        "type": "Button",
-        "props": {
-          "label": "Mentions",
-          "size": "sm",
-          "variant": {
-            "$cond": {
-              "$state": "/ui/teamsFilter",
-              "eq": "mentions"
-            },
-            "$then": "primary",
-            "$else": "ghost"
-          }
-        },
-        "on": {
-          "click": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/teamsFilter",
-              "value": "mentions"
-            }
-          }
-        }
-      },
-      "body": {
-        "type": "Body",
+      "drawerBody": {
         "children": [
-          "loading",
-          "empty",
-          "emptyUnread",
-          "emptyMentions",
-          "list"
-        ]
+          "drawerLoading",
+          "drawerEmpty",
+          "drawerMessages"
+        ],
+        "type": "Body"
       },
-      "loading": {
-        "type": "Stack",
+      "drawerCard": {
+        "children": [
+          "drawerHeader",
+          "drawerBody",
+          "drawerComposerArea"
+        ],
+        "type": "Card"
+      },
+      "drawerCloseBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsActiveChatId",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsReplyText",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsActiveAccountId",
+                "value": ""
+              }
+            }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "drawerComposer": {
+        "props": {
+          "placeholder": "Type a reply…",
+          "value": {
+            "$bindState": "/ui/teamsReplyText"
+          }
+        },
+        "type": "TextInput"
+      },
+      "drawerComposerArea": {
+        "children": [
+          "drawerComposer",
+          "drawerSendBtn"
+        ],
         "props": {
           "gap": "sm"
         },
-        "visible": {
-          "$state": "/_loading/m365-teams.list_chats"
-        },
-        "children": [
-          "loadingHeader",
-          "sk1",
-          "sk2",
-          "sk3"
-        ]
+        "type": "Stack"
       },
-      "loadingHeader": {
-        "type": "Row",
+      "drawerEmpty": {
         "props": {
-          "gap": "sm",
-          "align": "center"
+          "icon": "MessageCircle",
+          "message": "Be the first to say something.",
+          "title": "No messages yet"
         },
-        "children": [
-          "loadingSpinner",
-          "loadingLabel"
-        ]
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-teams.list_messages",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams/list_messages/0",
+              "not": true
+            }
+          ]
+        }
       },
-      "loadingSpinner": {
-        "type": "Spinner",
+      "drawerHeader": {
+        "children": [
+          "drawerTitleRow"
+        ],
+        "type": "Header"
+      },
+      "drawerLoading": {
+        "children": [
+          "drawerLoadingSpinner",
+          "drawerLoadingLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_messages"
+        }
+      },
+      "drawerLoadingLabel": {
+        "props": {
+          "text": "Loading conversation…",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "drawerLoadingSpinner": {
         "props": {
           "size": "sm"
+        },
+        "type": "Spinner"
+      },
+      "drawerMessages": {
+        "children": [
+          "messageRowOther",
+          "messageRowMe"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-teams/list_messages"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_messages",
+          "not": true
         }
       },
-      "loadingLabel": {
-        "type": "Caption",
+      "drawerSendBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "m365-teams.send_message",
+              "params": {
+                "_accountId": {
+                  "$state": "/ui/teamsActiveAccountId"
+                },
+                "chatId": {
+                  "$state": "/ui/teamsActiveChatId"
+                },
+                "content": {
+                  "$state": "/ui/teamsReplyText"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/teamsReplyText",
+                "value": ""
+              }
+            },
+            {
+              "action": "m365-teams.list_messages",
+              "params": {
+                "_accountId": {
+                  "$state": "/ui/teamsActiveAccountId"
+                },
+                "chatId": {
+                  "$state": "/ui/teamsActiveChatId"
+                },
+                "limit": 15
+              }
+            }
+          ]
+        },
         "props": {
-          "tone": "muted",
-          "text": "Loading chats…"
-        }
+          "disabled": {
+            "$cond": {
+              "$state": "/ui/teamsReplyText"
+            },
+            "$else": true,
+            "$then": false
+          },
+          "label": "Send",
+          "leadingIcon": "Send",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
       },
-      "sk1": {
-        "type": "Skeleton",
+      "drawerTitle": {
         "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
+          "level": "h2",
+          "text": {
+            "$state": "/ui/teamsActiveChatName"
+          }
+        },
+        "type": "Heading"
       },
-      "sk2": {
-        "type": "Skeleton",
+      "drawerTitleRow": {
+        "children": [
+          "drawerTitle",
+          "drawerCloseBtn"
+        ],
         "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
-      },
-      "sk3": {
-        "type": "Skeleton",
-        "props": {
-          "height": "3rem",
-          "rounded": "md"
-        }
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
       },
       "empty": {
-        "type": "Empty",
         "props": {
           "icon": "Inbox",
-          "title": "All caught up",
-          "message": "No recent Teams activity."
+          "message": "No recent Teams activity.",
+          "title": "All caught up"
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -311,40 +386,13 @@
           ]
         }
       },
-      "emptyUnread": {
-        "type": "Empty",
-        "props": {
-          "icon": "CheckCircle2",
-          "title": "Inbox zero",
-          "message": "No unread chats. Switch to All to see your recent activity."
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/m365-teams.list_chats",
-              "not": true
-            },
-            {
-              "$state": "/m365-teams/list_chats/0"
-            },
-            {
-              "$state": "/ui/teamsFilter",
-              "eq": "unread"
-            },
-            {
-              "$state": "/ui/teamsUnreadCount",
-              "eq": 0
-            }
-          ]
-        }
-      },
       "emptyMentions": {
-        "type": "Empty",
         "props": {
           "icon": "AtSign",
-          "title": "No mentions",
-          "message": "Nobody has @-mentioned you in your recent chats."
+          "message": "Nobody has @-mentioned you in your recent chats.",
+          "title": "No mentions"
         },
+        "type": "Empty",
         "visible": {
           "$and": [
             {
@@ -365,64 +413,407 @@
           ]
         }
       },
-      "list": {
-        "type": "Stack",
+      "emptyUnread": {
         "props": {
-          "gap": "xs"
+          "icon": "CheckCircle2",
+          "message": "No unread chats. Switch to All to see your recent activity.",
+          "title": "Inbox zero"
         },
-        "repeat": {
-          "statePath": "/m365-teams/list_chats",
-          "key": "id"
-        },
-        "children": [
-          "row"
-        ],
-        "visible": {
-          "$state": "/_loading/m365-teams.list_chats",
-          "not": true
-        }
-      },
-      "row": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between",
-          "hover": true,
-          "clickable": true
-        },
-        "children": [
-          "rowLeft",
-          "rowRight"
-        ],
+        "type": "Empty",
         "visible": {
           "$and": [
             {
-              "$or": [
+              "$state": "/_loading/m365-teams.list_chats",
+              "not": true
+            },
+            {
+              "$state": "/m365-teams/list_chats/0"
+            },
+            {
+              "$state": "/ui/teamsFilter",
+              "eq": "unread"
+            },
+            {
+              "$state": "/ui/teamsUnreadCount",
+              "eq": 0
+            }
+          ]
+        }
+      },
+      "filterAll": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/teamsFilter",
+              "value": "all"
+            }
+          }
+        },
+        "props": {
+          "label": "All",
+          "size": "sm",
+          "variant": {
+            "$cond": {
+              "$and": [
                 {
                   "$state": "/ui/teamsFilter",
                   "neq": "unread"
                 },
                 {
-                  "$item": "unread",
-                  "eq": true
+                  "$state": "/ui/teamsFilter",
+                  "neq": "mentions"
                 }
               ]
             },
+            "$else": "ghost",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "filterBar": {
+        "children": [
+          "filterAll",
+          "filterUnread",
+          "filterMentions"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_chats",
+          "not": true
+        }
+      },
+      "filterMentions": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/teamsFilter",
+              "value": "mentions"
+            }
+          }
+        },
+        "props": {
+          "label": "Mentions",
+          "size": "sm",
+          "variant": {
+            "$cond": {
+              "$state": "/ui/teamsFilter",
+              "eq": "mentions"
+            },
+            "$else": "ghost",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "filterUnread": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/teamsFilter",
+              "value": "unread"
+            }
+          }
+        },
+        "props": {
+          "label": "Unread",
+          "size": "sm",
+          "variant": {
+            "$cond": {
+              "$state": "/ui/teamsFilter",
+              "eq": "unread"
+            },
+            "$else": "ghost",
+            "$then": "primary"
+          }
+        },
+        "type": "Button"
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "labels": {
+        "children": [
+          "topLine",
+          "snippet"
+        ],
+        "props": {
+          "gap": "xs",
+          "grow": true
+        },
+        "type": "Stack"
+      },
+      "list": {
+        "children": [
+          "row"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-teams/list_chats"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_chats",
+          "not": true
+        }
+      },
+      "loading": {
+        "children": [
+          "loadingHeader",
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-teams.list_chats"
+        }
+      },
+      "loadingHeader": {
+        "children": [
+          "loadingSpinner",
+          "loadingLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "loadingLabel": {
+        "props": {
+          "text": "Loading chats…",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "loadingSpinner": {
+        "props": {
+          "size": "sm"
+        },
+        "type": "Spinner"
+      },
+      "mentionPill": {
+        "props": {
+          "text": "@you",
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Badge",
+        "visible": {
+          "$item": "mentionsMe",
+          "eq": true
+        }
+      },
+      "messageRowMe": {
+        "children": [
+          "msgBubbleMe"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row",
+        "visible": {
+          "$item": "isFromMe",
+          "eq": true
+        }
+      },
+      "messageRowOther": {
+        "children": [
+          "msgAvatar",
+          "msgBubbleOther"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm",
+          "justify": "start"
+        },
+        "type": "Row",
+        "visible": {
+          "$and": [
             {
-              "$or": [
-                {
-                  "$state": "/ui/teamsFilter",
-                  "neq": "mentions"
-                },
-                {
-                  "$item": "mentionsMe",
-                  "eq": true
-                }
-              ]
+              "$item": "isFromMe",
+              "eq": false
+            },
+            {
+              "$item": "isSystemEvent",
+              "eq": false
             }
           ]
+        }
+      },
+      "msgAvatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "senderName"
+              }
+            }
+          },
+          "size": "sm"
         },
+        "type": "Avatar"
+      },
+      "msgBubbleMe": {
+        "children": [
+          "msgBubbleMeHeader",
+          "msgBubbleMeText"
+        ],
+        "props": {
+          "variant": "bordered"
+        },
+        "type": "Section"
+      },
+      "msgBubbleMeHeader": {
+        "children": [
+          "msgBubbleMeTime"
+        ],
+        "props": {
+          "align": "baseline",
+          "gap": "sm",
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "msgBubbleMeText": {
+        "props": {
+          "preserveLines": true,
+          "size": "sm",
+          "text": {
+            "$item": "text"
+          }
+        },
+        "type": "Text"
+      },
+      "msgBubbleMeTime": {
+        "props": {
+          "text": {
+            "$item": "relativeTime"
+          },
+          "tone": "accent"
+        },
+        "type": "Caption"
+      },
+      "msgBubbleOther": {
+        "children": [
+          "msgBubbleOtherHeader",
+          "msgBubbleOtherText"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section"
+      },
+      "msgBubbleOtherHeader": {
+        "children": [
+          "msgBubbleOtherSender",
+          "msgBubbleOtherTime"
+        ],
+        "props": {
+          "align": "baseline",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "msgBubbleOtherSender": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "senderName"
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "msgBubbleOtherText": {
+        "props": {
+          "preserveLines": true,
+          "size": "sm",
+          "text": {
+            "$item": "text"
+          }
+        },
+        "type": "Text"
+      },
+      "msgBubbleOtherTime": {
+        "props": {
+          "text": {
+            "$item": "relativeTime"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "primaryLabel": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$cond": {
+              "$item": "senderName"
+            },
+            "$else": {
+              "$item": "displayName"
+            },
+            "$then": {
+              "$item": "senderName"
+            }
+          },
+          "truncate": true,
+          "weight": {
+            "$cond": {
+              "$item": "unread",
+              "eq": true
+            },
+            "$else": "medium",
+            "$then": "semibold"
+          }
+        },
+        "type": "Text"
+      },
+      "reactionSummary": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "count": {
+                "$item": "reactions/0/count"
+              },
+              "pattern": "♥ {count}"
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "reactions/0/count"
+        }
+      },
+      "row": {
+        "children": [
+          "rowLeft",
+          "rowRight"
+        ],
         "on": {
           "click": [
             {
@@ -470,7 +861,9 @@
             {
               "action": "list_update_by_id",
               "params": {
-                "listPath": "/m365-teams/list_chats",
+                "changes": {
+                  "unread": false
+                },
                 "id": {
                   "$computed": "identity",
                   "args": {
@@ -479,14 +872,20 @@
                     }
                   }
                 },
-                "changes": {
-                  "unread": false
-                }
+                "listPath": "/m365-teams/list_chats"
               }
             },
             {
               "action": "m365-teams.list_messages",
               "params": {
+                "_accountId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "_account/accountId"
+                    }
+                  }
+                },
                 "chatId": {
                   "$computed": "identity",
                   "args": {
@@ -495,149 +894,186 @@
                     }
                   }
                 },
-                "limit": 15,
-                "_accountId": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "_account/accountId"
-                    }
-                  }
-                }
+                "limit": 15
               }
             },
             {
               "action": "m365-teams.mark_chat_read",
               "params": {
-                "chatId": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                },
                 "_accountId": {
                   "$computed": "identity",
                   "args": {
                     "value": {
                       "$item": "_account/accountId"
+                    }
+                  }
+                },
+                "chatId": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
                     }
                   }
                 }
               }
             }
           ]
+        },
+        "props": {
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row",
+        "visible": {
+          "$and": [
+            {
+              "$or": [
+                {
+                  "$state": "/ui/teamsFilter",
+                  "neq": "unread"
+                },
+                {
+                  "$item": "unread",
+                  "eq": true
+                }
+              ]
+            },
+            {
+              "$or": [
+                {
+                  "$state": "/ui/teamsFilter",
+                  "neq": "mentions"
+                },
+                {
+                  "$item": "mentionsMe",
+                  "eq": true
+                }
+              ]
+            }
+          ]
         }
       },
       "rowLeft": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "grow": true
-        },
         "children": [
           "unreadDot",
           "avatar",
           "labels"
-        ]
-      },
-      "unreadDot": {
-        "type": "Dot",
+        ],
         "props": {
-          "tone": {
-            "$cond": {
-              "$item": "mentionsMe",
-              "eq": true
-            },
-            "$then": "destructive",
-            "$else": "accent"
-          },
-          "size": "sm"
-        },
-        "visible": {
-          "$item": "unread",
-          "eq": true
-        }
-      },
-      "avatar": {
-        "type": "Avatar",
-        "props": {
-          "size": "sm",
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$cond": {
-                  "$item": "senderName"
-                },
-                "$then": {
-                  "$item": "senderName"
-                },
-                "$else": {
-                  "$item": "displayName"
-                }
-              }
-            }
-          }
-        }
-      },
-      "labels": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
+          "align": "center",
+          "gap": "sm",
           "grow": true
         },
+        "type": "Row"
+      },
+      "rowRight": {
         "children": [
-          "topLine",
-          "snippet"
-        ]
+          "time",
+          "reactionSummary"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "sk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "snippet": {
+        "props": {
+          "size": "xs",
+          "text": {
+            "$cond": {
+              "$item": "snippet"
+            },
+            "$else": {
+              "$item": "snippetFallback"
+            },
+            "$then": {
+              "$item": "snippet"
+            }
+          },
+          "tone": "muted",
+          "truncate": true
+        },
+        "type": "Text"
+      },
+      "time": {
+        "props": {
+          "text": {
+            "$item": "relativeTime"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "relativeTime"
+        }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Teams Activity"
+        },
+        "type": "Heading"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "MessagesSquare",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleRow": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
       "topLine": {
-        "type": "Row",
-        "props": {
-          "gap": "xs",
-          "align": "baseline"
-        },
         "children": [
           "primaryLabel",
           "topicSuffix",
           "mentionPill"
-        ]
-      },
-      "primaryLabel": {
-        "type": "Text",
+        ],
         "props": {
-          "size": "sm",
-          "truncate": true,
-          "weight": {
-            "$cond": {
-              "$item": "unread",
-              "eq": true
-            },
-            "$then": "semibold",
-            "$else": "medium"
-          },
-          "text": {
-            "$cond": {
-              "$item": "senderName"
-            },
-            "$then": {
-              "$item": "senderName"
-            },
-            "$else": {
-              "$item": "displayName"
-            }
-          }
-        }
+          "align": "baseline",
+          "gap": "xs"
+        },
+        "type": "Row"
       },
       "topicSuffix": {
-        "type": "Text",
         "props": {
           "size": "xs",
-          "tone": "muted",
-          "truncate": true,
           "text": {
             "$computed": "fmt",
             "args": {
@@ -646,8 +1082,11 @@
                 "$item": "topic"
               }
             }
-          }
+          },
+          "tone": "muted",
+          "truncate": true
         },
+        "type": "Text",
         "visible": {
           "$and": [
             {
@@ -659,472 +1098,34 @@
           ]
         }
       },
-      "mentionPill": {
-        "type": "Badge",
+      "unreadDot": {
         "props": {
-          "text": "@you",
-          "tone": "destructive",
-          "variant": "soft"
-        },
-        "visible": {
-          "$item": "mentionsMe",
-          "eq": true
-        }
-      },
-      "snippet": {
-        "type": "Text",
-        "props": {
-          "size": "xs",
-          "tone": "muted",
-          "truncate": true,
-          "text": {
+          "size": "sm",
+          "tone": {
             "$cond": {
-              "$item": "snippet"
+              "$item": "mentionsMe",
+              "eq": true
             },
-            "$then": {
-              "$item": "snippet"
-            },
-            "$else": {
-              "$item": "snippetFallback"
-            }
-          }
-        }
-      },
-      "rowRight": {
-        "type": "Stack",
-        "props": {
-          "gap": "xs",
-          "align": "end"
-        },
-        "children": [
-          "time",
-          "reactionSummary"
-        ]
-      },
-      "time": {
-        "type": "Caption",
-        "props": {
-          "tone": "muted",
-          "text": {
-            "$item": "relativeTime"
+            "$else": "accent",
+            "$then": "destructive"
           }
         },
+        "type": "Dot",
         "visible": {
-          "$item": "relativeTime"
-        }
-      },
-      "reactionSummary": {
-        "type": "Caption",
-        "props": {
-          "tone": "muted",
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "♥ {count}",
-              "count": {
-                "$item": "reactions/0/count"
-              }
-            }
-          }
-        },
-        "visible": {
-          "$item": "reactions/0/count"
-        }
-      },
-      "drawer": {
-        "type": "Overlay",
-        "props": {
-          "maxWidth": "32rem"
-        },
-        "children": [
-          "drawerCard"
-        ],
-        "visible": {
-          "$state": "/ui/teamsActiveChatId"
-        },
-        "on": {
-          "backdropClick": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsActiveChatId",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsReplyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsActiveAccountId",
-                "value": ""
-              }
-            }
-          ]
-        }
-      },
-      "drawerCard": {
-        "type": "Card",
-        "children": [
-          "drawerHeader",
-          "drawerBody",
-          "drawerComposerArea"
-        ]
-      },
-      "drawerHeader": {
-        "type": "Header",
-        "children": [
-          "drawerTitleRow"
-        ]
-      },
-      "drawerTitleRow": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center",
-          "justify": "between"
-        },
-        "children": [
-          "drawerTitle",
-          "drawerCloseBtn"
-        ]
-      },
-      "drawerTitle": {
-        "type": "Heading",
-        "props": {
-          "text": {
-            "$state": "/ui/teamsActiveChatName"
-          },
-          "level": "h2"
-        }
-      },
-      "drawerCloseBtn": {
-        "type": "IconButton",
-        "props": {
-          "icon": "X",
-          "tone": "muted",
-          "ariaLabel": "Close"
-        },
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsActiveChatId",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsReplyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsActiveAccountId",
-                "value": ""
-              }
-            }
-          ]
-        }
-      },
-      "drawerBody": {
-        "type": "Body",
-        "children": [
-          "drawerLoading",
-          "drawerEmpty",
-          "drawerMessages"
-        ]
-      },
-      "drawerLoading": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "center"
-        },
-        "children": [
-          "drawerLoadingSpinner",
-          "drawerLoadingLabel"
-        ],
-        "visible": {
-          "$state": "/_loading/m365-teams.list_messages"
-        }
-      },
-      "drawerLoadingSpinner": {
-        "type": "Spinner",
-        "props": {
-          "size": "sm"
-        }
-      },
-      "drawerLoadingLabel": {
-        "type": "Caption",
-        "props": {
-          "tone": "muted",
-          "text": "Loading conversation…"
-        }
-      },
-      "drawerEmpty": {
-        "type": "Empty",
-        "props": {
-          "icon": "MessageCircle",
-          "title": "No messages yet",
-          "message": "Be the first to say something."
-        },
-        "visible": {
-          "$and": [
-            {
-              "$state": "/_loading/m365-teams.list_messages",
-              "not": true
-            },
-            {
-              "$state": "/m365-teams/list_messages/0",
-              "not": true
-            }
-          ]
-        }
-      },
-      "drawerMessages": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "messageRowOther",
-          "messageRowMe"
-        ],
-        "repeat": {
-          "statePath": "/m365-teams/list_messages",
-          "key": "id"
-        },
-        "visible": {
-          "$state": "/_loading/m365-teams.list_messages",
-          "not": true
-        }
-      },
-      "messageRowOther": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "justify": "start"
-        },
-        "children": [
-          "msgAvatar",
-          "msgBubbleOther"
-        ],
-        "visible": {
-          "$and": [
-            {
-              "$item": "isFromMe",
-              "eq": false
-            },
-            {
-              "$item": "isSystemEvent",
-              "eq": false
-            }
-          ]
-        }
-      },
-      "msgAvatar": {
-        "type": "Avatar",
-        "props": {
-          "size": "sm",
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$item": "senderName"
-              }
-            }
-          }
-        }
-      },
-      "msgBubbleOther": {
-        "type": "Section",
-        "props": {
-          "variant": "muted"
-        },
-        "children": [
-          "msgBubbleOtherHeader",
-          "msgBubbleOtherText"
-        ]
-      },
-      "msgBubbleOtherHeader": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "baseline",
-          "justify": "between"
-        },
-        "children": [
-          "msgBubbleOtherSender",
-          "msgBubbleOtherTime"
-        ]
-      },
-      "msgBubbleOtherSender": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "weight": "semibold",
-          "text": {
-            "$item": "senderName"
-          }
-        }
-      },
-      "msgBubbleOtherTime": {
-        "type": "Caption",
-        "props": {
-          "tone": "muted",
-          "text": {
-            "$item": "relativeTime"
-          }
-        }
-      },
-      "msgBubbleOtherText": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "preserveLines": true,
-          "text": {
-            "$item": "text"
-          }
-        }
-      },
-      "messageRowMe": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "start",
-          "justify": "end"
-        },
-        "children": [
-          "msgBubbleMe"
-        ],
-        "visible": {
-          "$item": "isFromMe",
+          "$item": "unread",
           "eq": true
-        }
-      },
-      "msgBubbleMe": {
-        "type": "Section",
-        "props": {
-          "variant": "bordered"
-        },
-        "children": [
-          "msgBubbleMeHeader",
-          "msgBubbleMeText"
-        ]
-      },
-      "msgBubbleMeHeader": {
-        "type": "Row",
-        "props": {
-          "gap": "sm",
-          "align": "baseline",
-          "justify": "end"
-        },
-        "children": [
-          "msgBubbleMeTime"
-        ]
-      },
-      "msgBubbleMeTime": {
-        "type": "Caption",
-        "props": {
-          "tone": "accent",
-          "text": {
-            "$item": "relativeTime"
-          }
-        }
-      },
-      "msgBubbleMeText": {
-        "type": "Text",
-        "props": {
-          "size": "sm",
-          "preserveLines": true,
-          "text": {
-            "$item": "text"
-          }
-        }
-      },
-      "drawerComposerArea": {
-        "type": "Stack",
-        "props": {
-          "gap": "sm"
-        },
-        "children": [
-          "drawerComposer",
-          "drawerSendBtn"
-        ]
-      },
-      "drawerComposer": {
-        "type": "TextInput",
-        "props": {
-          "value": {
-            "$bindState": "/ui/teamsReplyText"
-          },
-          "placeholder": "Type a reply…"
-        }
-      },
-      "drawerSendBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Send",
-          "variant": "primary",
-          "size": "sm",
-          "leadingIcon": "Send",
-          "disabled": {
-            "$cond": {
-              "$state": "/ui/teamsReplyText"
-            },
-            "$then": false,
-            "$else": true
-          }
-        },
-        "on": {
-          "click": [
-            {
-              "action": "m365-teams.send_message",
-              "params": {
-                "chatId": {
-                  "$state": "/ui/teamsActiveChatId"
-                },
-                "content": {
-                  "$state": "/ui/teamsReplyText"
-                },
-                "_accountId": {
-                  "$state": "/ui/teamsActiveAccountId"
-                }
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/teamsReplyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "m365-teams.list_messages",
-              "params": {
-                "chatId": {
-                  "$state": "/ui/teamsActiveChatId"
-                },
-                "limit": 15,
-                "_accountId": {
-                  "$state": "/ui/teamsActiveAccountId"
-                }
-              }
-            }
-          ]
         }
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "teams",
+    "chats",
+    "activity",
+    "unread",
+    "mentions"
+  ],
+  "title": "Teams Activity"
 }

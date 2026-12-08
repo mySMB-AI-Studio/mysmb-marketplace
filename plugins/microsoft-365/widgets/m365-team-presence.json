@@ -1,16 +1,18 @@
 {
-  "id": "m365-team-presence",
-  "title": "Team Presence",
-  "description": "Live Teams/Microsoft 365 availability for your most frequent collaborators, ranked by Microsoft Graph's own relevance scoring, plus a picker to set your own status. Setting your status is temporary — it overlays your real presence and expires on its own (60 minutes here) unless cleared first. Requires a separate, admin-consented connection from the other Microsoft 365 tiles.",
   "category": "productivity",
-  "tags": [
-    "m365",
-    "teams",
-    "presence",
-    "status",
-    "availability",
-    "colleagues"
+  "connectorsUsed": [
+    "m365-presence"
   ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "m365-presence",
+    "params": {
+      "limit": 10
+    },
+    "tool": "list_colleague_presence"
+  },
+  "description": "Live Teams/Microsoft 365 availability for your most frequent collaborators, ranked by Microsoft Graph's own relevance scoring, plus a picker to set your own status. Setting your status is temporary — it overlays your real presence and expires on its own (60 minutes here) unless cleared first. Requires a separate, admin-consented connection from the other Microsoft 365 tiles.",
+  "id": "m365-team-presence",
   "keywords": [
     "presence",
     "availability",
@@ -21,258 +23,549 @@
     "who's online",
     "team"
   ],
-  "connectorsUsed": [
-    "m365-presence"
-  ],
   "popularity": 0,
   "sizing": {
-    "preferred": {
-      "colSpan": 5,
-      "rowSpan": 6
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 12
     },
     "min": {
       "colSpan": 4,
       "rowSpan": 4
     },
-    "max": {
-      "colSpan": 10,
-      "rowSpan": 12
-    }
-  },
-  "dataProvider": {
-    "mcp": "m365-presence",
-    "tool": "list_colleague_presence",
-    "params": {
-      "limit": 10
+    "preferred": {
+      "colSpan": 5,
+      "rowSpan": 6
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
+      "activityCaption": {
+        "props": {
+          "text": {
+            "$item": "activity"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "avatar": {
+        "props": {
+          "initials": {
+            "$computed": "initials",
+            "args": {
+              "value": {
+                "$item": "displayName"
+              }
+            }
+          },
+          "size": "sm"
+        },
+        "type": "Avatar"
+      },
+      "body": {
+        "children": [
+          "errorBanner",
+          "loading",
+          "empty",
+          "list"
+        ],
         "props": {},
-        "children": ["header", "divider", "myStatusSection", "divider2", "body"],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "divider",
+          "myStatusSection",
+          "divider2",
+          "body"
+        ],
+        "props": {},
+        "type": "Card",
         "watch": {
           "/m365-presence/list_colleague_presence": [
-            { "action": "m365-presence.get_my_presence", "params": {} }
+            {
+              "action": "m365-presence.get_my_presence",
+              "params": {}
+            }
           ]
         }
       },
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": { "type": "Icon", "props": { "name": "Users", "tone": "accent", "size": "sm" } },
-      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
-      "title": { "type": "Heading", "props": { "text": "Team Presence", "level": "h2" } },
-      "eyebrow": {
-        "type": "Eyebrow",
+      "clearErrorBanner": {
         "props": {
           "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} shown",
-              "n": { "$computed": "count", "args": { "value": { "$state": "/m365-presence/list_colleague_presence" } } }
-            }
-          }
+            "$template": "Couldn't clear your status: ${/_errors/m365-presence.clear_my_presence}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-presence.clear_my_presence"
         }
       },
-      "divider": { "type": "Divider", "props": {} },
-
-      "myStatusSection": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["myStatusRow", "pickerRow", "setErrorBanner", "clearErrorBanner"]
-      },
-      "myStatusRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["myStatusDot", "myStatusLabel", "myStatusValue"]
-      },
-      "myStatusDot": {
-        "type": "Dot",
-        "props": {
-          "tone": { "$computed": "microsoft-365_presence_tone", "args": { "value": { "$state": "/m365-presence/get_my_presence/availability" } } },
-          "size": "sm"
+      "clearPresenceBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "m365-presence.clear_my_presence",
+              "params": {}
+            },
+            {
+              "action": "m365-presence.get_my_presence",
+              "params": {}
+            }
+          ]
         },
-        "visible": { "$state": "/m365-presence/get_my_presence/availability" }
-      },
-      "myStatusLabel": { "type": "Caption", "props": { "text": "Your status:", "tone": "muted" } },
-      "myStatusValue": {
-        "type": "Text",
         "props": {
+          "label": "Clear",
           "size": "sm",
-          "weight": "medium",
+          "tone": "muted",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "divider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
+      "empty": {
+        "props": {
+          "message": "No frequent collaborators found yet."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/m365-presence.list_colleague_presence",
+              "not": true
+            },
+            {
+              "$state": "/m365-presence/list_colleague_presence/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't load presence: ${/_errors/m365-presence.list_colleague_presence}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-presence.list_colleague_presence"
+        }
+      },
+      "eyebrow": {
+        "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{availability} · {activity}",
-              "availability": { "$state": "/m365-presence/get_my_presence/availability" },
-              "activity": { "$state": "/m365-presence/get_my_presence/activity" }
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/m365-presence/list_colleague_presence"
+                  }
+                }
+              },
+              "pattern": "{n} shown"
             }
           }
         },
-        "visible": { "$state": "/m365-presence/get_my_presence/availability" }
+        "type": "Eyebrow"
       },
-      "pickerRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["myPresenceSelect", "setPresenceBtn", "clearPresenceBtn", "refreshPresenceBtn"]
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "jobTitleCaption": {
+        "props": {
+          "text": {
+            "$item": "jobTitle"
+          },
+          "tone": "muted"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "jobTitle"
+        }
+      },
+      "labels": {
+        "children": [
+          "nameText",
+          "jobTitleCaption"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "list": {
+        "children": [
+          "row"
+        ],
+        "props": {
+          "gap": "xs",
+          "maxHeight": 440
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/m365-presence/list_colleague_presence"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-presence.list_colleague_presence",
+          "not": true
+        }
+      },
+      "loading": {
+        "children": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/m365-presence.list_colleague_presence"
+        }
       },
       "myPresenceSelect": {
-        "type": "Select",
         "props": {
-          "value": { "$bindState": "/ui/myPresenceState" },
           "options": [
-            { "value": "available", "label": "Available" },
-            { "value": "busy", "label": "Busy" },
-            { "value": "in_a_conference_call", "label": "In a conference call" },
-            { "value": "away", "label": "Away" },
-            { "value": "presenting", "label": "Presenting (Do Not Disturb)" }
+            {
+              "label": "Available",
+              "value": "available"
+            },
+            {
+              "label": "Busy",
+              "value": "busy"
+            },
+            {
+              "label": "In a conference call",
+              "value": "in_a_conference_call"
+            },
+            {
+              "label": "Away",
+              "value": "away"
+            },
+            {
+              "label": "Presenting (Do Not Disturb)",
+              "value": "presenting"
+            }
           ],
           "placeholder": "Set your status…",
-          "size": "sm"
+          "size": "sm",
+          "value": {
+            "$bindState": "/ui/myPresenceState"
+          }
+        },
+        "type": "Select"
+      },
+      "myStatusDot": {
+        "props": {
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_presence_tone",
+            "args": {
+              "value": {
+                "$state": "/m365-presence/get_my_presence/availability"
+              }
+            }
+          }
+        },
+        "type": "Dot",
+        "visible": {
+          "$state": "/m365-presence/get_my_presence/availability"
+        }
+      },
+      "myStatusLabel": {
+        "props": {
+          "text": "Your status:",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "myStatusRow": {
+        "children": [
+          "myStatusDot",
+          "myStatusLabel",
+          "myStatusValue"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "myStatusSection": {
+        "children": [
+          "myStatusRow",
+          "pickerRow",
+          "setErrorBanner",
+          "clearErrorBanner"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "myStatusValue": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "activity": {
+                "$state": "/m365-presence/get_my_presence/activity"
+              },
+              "availability": {
+                "$state": "/m365-presence/get_my_presence/availability"
+              },
+              "pattern": "{availability} · {activity}"
+            }
+          },
+          "weight": "medium"
+        },
+        "type": "Text",
+        "visible": {
+          "$state": "/m365-presence/get_my_presence/availability"
+        }
+      },
+      "nameText": {
+        "props": {
+          "size": "md",
+          "text": {
+            "$item": "displayName"
+          },
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "oooCaption": {
+        "props": {
+          "text": "Out of office",
+          "tone": "warning"
+        },
+        "type": "Caption",
+        "visible": {
+          "$item": "isOutOfOffice",
+          "eq": true
+        }
+      },
+      "pickerRow": {
+        "children": [
+          "myPresenceSelect",
+          "setPresenceBtn",
+          "clearPresenceBtn",
+          "refreshPresenceBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "presenceDot": {
+        "props": {
+          "size": "sm",
+          "tone": {
+            "$computed": "microsoft-365_presence_tone",
+            "args": {
+              "value": {
+                "$item": "availability"
+              }
+            }
+          }
+        },
+        "type": "Dot"
+      },
+      "refreshPresenceBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "m365-presence.get_my_presence",
+              "params": {}
+            }
+          ]
+        },
+        "props": {
+          "label": "Refresh",
+          "size": "sm",
+          "tone": "muted",
+          "variant": "ghost"
+        },
+        "type": "Button"
+      },
+      "row": {
+        "children": [
+          "rowLeft",
+          "rowRight"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "rowLeft": {
+        "children": [
+          "presenceDot",
+          "avatar",
+          "labels"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "rowRight": {
+        "children": [
+          "activityCaption",
+          "oooCaption"
+        ],
+        "props": {
+          "align": "end",
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "s1": {
+        "props": {
+          "height": "2.75rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "s2": {
+        "props": {
+          "height": "2.75rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "s3": {
+        "props": {
+          "height": "2.75rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "s4": {
+        "props": {
+          "height": "2.75rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "setErrorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't set your status: ${/_errors/m365-presence.set_my_presence}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/m365-presence.set_my_presence"
         }
       },
       "setPresenceBtn": {
-        "type": "Button",
-        "props": {
-          "label": "Set",
-          "size": "sm",
-          "variant": "primary",
-          "tone": "accent",
-          "disabled": { "$cond": { "$state": "/ui/myPresenceState", "not": true }, "$then": true, "$else": false }
-        },
         "on": {
           "click": [
             {
               "action": "m365-presence.set_my_presence",
-              "params": { "state": { "$state": "/ui/myPresenceState" }, "expirationMinutes": 60 }
+              "params": {
+                "expirationMinutes": 60,
+                "state": {
+                  "$state": "/ui/myPresenceState"
+                }
+              }
             },
-            { "action": "m365-presence.get_my_presence", "params": {} }
+            {
+              "action": "m365-presence.get_my_presence",
+              "params": {}
+            }
           ]
-        }
-      },
-      "clearPresenceBtn": {
-        "type": "Button",
-        "props": { "label": "Clear", "size": "sm", "variant": "ghost", "tone": "muted" },
-        "on": {
-          "click": [
-            { "action": "m365-presence.clear_my_presence", "params": {} },
-            { "action": "m365-presence.get_my_presence", "params": {} }
-          ]
-        }
-      },
-      "refreshPresenceBtn": {
-        "type": "Button",
-        "props": { "label": "Refresh", "size": "sm", "variant": "ghost", "tone": "muted" },
-        "on": {
-          "click": [
-            { "action": "m365-presence.get_my_presence", "params": {} }
-          ]
-        }
-      },
-      "setErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't set your status: ${/_errors/m365-presence.set_my_presence}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-presence.set_my_presence" }
-      },
-      "clearErrorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't clear your status: ${/_errors/m365-presence.clear_my_presence}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-presence.clear_my_presence" }
-      },
-
-      "divider2": { "type": "Divider", "props": {} },
-
-      "body": { "type": "Body", "props": {}, "children": ["errorBanner", "loading", "empty", "list"] },
-      "errorBanner": {
-        "type": "Caption",
-        "props": { "text": { "$template": "Couldn't load presence: ${/_errors/m365-presence.list_colleague_presence}" }, "tone": "destructive" },
-        "visible": { "$state": "/_errors/m365-presence.list_colleague_presence" }
-      },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["s1", "s2", "s3", "s4"],
-        "visible": { "$state": "/_loading/m365-presence.list_colleague_presence" }
-      },
-      "s1": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
-      "s2": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
-      "s3": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
-      "s4": { "type": "Skeleton", "props": { "height": "2.75rem", "rounded": "md" } },
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No frequent collaborators found yet." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/m365-presence.list_colleague_presence", "not": true },
-            { "$state": "/m365-presence/list_colleague_presence/0", "not": true }
-          ]
-        }
-      },
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "xs", "maxHeight": 440 },
-        "children": ["row"],
-        "repeat": { "statePath": "/m365-presence/list_colleague_presence", "key": "id" },
-        "visible": { "$state": "/_loading/m365-presence.list_colleague_presence", "not": true }
-      },
-      "row": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["rowLeft", "rowRight"]
-      },
-      "rowLeft": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["presenceDot", "avatar", "labels"]
-      },
-      "presenceDot": {
-        "type": "Dot",
+        },
         "props": {
-          "tone": { "$computed": "microsoft-365_presence_tone", "args": { "value": { "$item": "availability" } } },
-          "size": "sm"
-        }
-      },
-      "avatar": {
-        "type": "Avatar",
-        "props": {
+          "disabled": {
+            "$cond": {
+              "$state": "/ui/myPresenceState",
+              "not": true
+            },
+            "$else": false,
+            "$then": true
+          },
+          "label": "Set",
           "size": "sm",
-          "initials": { "$computed": "initials", "args": { "value": { "$item": "displayName" } } }
-        }
+          "tone": "accent",
+          "variant": "primary"
+        },
+        "type": "Button"
       },
-      "labels": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["nameText", "jobTitleCaption"]
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Team Presence"
+        },
+        "type": "Heading"
       },
-      "nameText": {
-        "type": "Text",
-        "props": { "text": { "$item": "displayName" }, "size": "md", "weight": "medium" }
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
-      "jobTitleCaption": {
-        "type": "Caption",
-        "props": { "text": { "$item": "jobTitle" }, "tone": "muted" },
-        "visible": { "$item": "jobTitle" }
+      "titleIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
       },
-      "rowRight": {
-        "type": "Stack",
-        "props": { "gap": "none", "align": "end" },
-        "children": ["activityCaption", "oooCaption"]
-      },
-      "activityCaption": {
-        "type": "Caption",
-        "props": { "text": { "$item": "activity" }, "tone": "muted" }
-      },
-      "oooCaption": {
-        "type": "Caption",
-        "props": { "text": "Out of office", "tone": "warning" },
-        "visible": { "$item": "isOutOfOffice", "eq": true }
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "m365",
+    "teams",
+    "presence",
+    "status",
+    "availability",
+    "colleagues"
+  ],
+  "title": "Team Presence"
 }

@@ -1,0 +1,99 @@
+{
+  "recipe": {
+    "connector": {
+      "mcpServer": "m365-mail-read"
+    },
+    "delivery": "fetched",
+    "description": "Each new email in a mailbox becomes one message, with its attachments.",
+    "fetch": {
+      "everySeconds": 60,
+      "files": {
+        "get": {
+          "args": {
+            "attachmentId": {
+              "file": "id"
+            },
+            "messageId": {
+              "item": "id"
+            }
+          },
+          "contentPath": "contentBase64",
+          "namePath": "name",
+          "tool": "get_email_attachment",
+          "typePath": "contentType"
+        },
+        "list": {
+          "args": {
+            "id": {
+              "item": "id"
+            }
+          },
+          "idPath": "id",
+          "namePath": "name",
+          "only": [
+            {
+              "equals": "file",
+              "path": "kind"
+            },
+            {
+              "equals": false,
+              "path": "isInline"
+            }
+          ],
+          "sizePath": "size",
+          "tool": "list_email_attachments",
+          "typePath": "contentType"
+        },
+        "when": {
+          "equals": true,
+          "path": "hasAttachments"
+        }
+      },
+      "get": {
+        "args": {
+          "id": {
+            "item": "id"
+          }
+        },
+        "tool": "get_email"
+      },
+      "list": {
+        "args": {
+          "folder": {
+            "option": "folder"
+          },
+          "limit": 25,
+          "oldestFirst": true,
+          "receivedAfter": {
+            "cursor": true
+          }
+        },
+        "cursorPath": "receivedDateTime",
+        "idPath": "id",
+        "tool": "list_emails"
+      },
+      "message": {
+        "from": "from.emailAddress.address",
+        "fromName": "from.emailAddress.name",
+        "sentAt": "receivedDateTime",
+        "subject": "subject",
+        "text": "body.content",
+        "textTypePath": "body.contentType",
+        "threadId": "conversationId"
+      }
+    },
+    "itemName": "email",
+    "key": "mailbox",
+    "name": "Microsoft 365 mailbox",
+    "options": [
+      {
+        "default": "inbox",
+        "help": "The folder to read, by name or path, for example Inbox or Inbox/Orders.",
+        "key": "folder",
+        "label": "Folder",
+        "required": true
+      }
+    ]
+  },
+  "version": 1
+}

@@ -48,11 +48,10 @@ feature. `Team.ReadBasic.All` only enumerates the teams a user belongs to
 every team, for every user, until this was added. Existing `m365-teams`
 connections need to reconnect once to pick up the wider scope.
 
-## Configuration
-
-No environment variables required. Each server uses OAuth — click Connect in
-MyHub to sign in with your Microsoft account. Each server requests only its
-own scopes.
+The myOutlook tile's sender-exclusion filter is backed by the separate
+`excluded-senders` plugin (its own `api_key` connection, intentionally not in
+this plugin.json — see that plugin's README for why), declared here via
+`connectorsFrom`.
 
 ## Admin consent for high-risk scopes
 
