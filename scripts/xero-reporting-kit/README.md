@@ -85,3 +85,26 @@ Open the PR only when `npm run roundtrip` and `validate.ts` both pass.
 Helpers: `XK.walk(report)` → `{lines:[{kind:'header'|'row'|'total', depth, label, id, group, parent, calc, closes, values}], sections, columns, titles}`; `sectionTotal` / `sectionBy(walked, /title/)`; `linesTies` (SummaryRow = Σ rows) / `parentTies` (Total Assets = Σ sections) / `runningTies` (Gross / Net Profit = running Σ); `currentYearEarnings(lines)`; `orgOf` / `connections` / `companyOf` / `fiscalStart`; `find` / `val`; `money` / `pct` / `periodLine` / `rangeLabel` / `asOfLine` / `footerStamp`; `statement` / `grid` / `kpis` / `bars` / `line` / `donut` / `waterfall`; `preset` / `asAt` / `compare` / `fyStartOf`; `xlsx` / `sheetFromLines`. Lists: `doc` / `openDocs(sets, base, asAt)` (credits negative) / `ageingCols(asAt, by, n, len)` / `byContact` / `pipeline(invoices, asAt)` (draft, approval, awaiting, overdue). Parts: `plParts(walked, col)` (income, expenses, trading, cos, opex, gp, np) / `bsParts(walked, col)` (bank, currentAssets, currentLiabilities, ar, ap, gst, totals, cye). Months: `monthCols(walked)` / `monthsEnding(end, n)` / `monthKey` / `monthLabel`; `dateWhere(field, from, to)` (Xero `where` for a date window).
 
 A document carries only the members its config calls (`kit-prune.js` finds them by the text `XK.<name>`), so call kit members as `XK.<name>`, never through an alias.
+
+
+### GL explicit organisation contract (coordinated platform change)
+
+The GL source manifest declares `organisation: { input: "org", choicesBinding: "connections" }`.
+This requires the platform explicit-organisation gate and pre-provider validation before
+publication: older strict parsers reject the new key. The coordinated platform worktree is
+`fix/report-explicit-org-20261208` (base `a3bd0203258e3357b525fa3a4b8508e66d93e324`). Its
+synthetic integration fixture validates this exact generated manifest and unchanged GL HTML
+through ArtifactBody, including the connected-but-Journals-unavailable message.
+
+Package/catalog versions remain under the standard AI Studio lifecycle controls; this Dev
+PR does not advance them manually. QA's currently published 3.2.36 remains unchanged until
+platform support is deployed and the individual package is published through AI Studio.
+No Xero Official connector defaults change. Installing the updated package does not rewrite
+saved artifacts. The platform recognizes supported old Xero GL operation manifests at read
+time, preserves saved explicit inputs and blocks missing or unsupported scope before any
+accounting call. Unsupported old copies must be recreated; never substitute the first org.
+
+Local verification: kit 746 checks; round-trip 708 checks plus all 23 generated manifests,
+documents and templates; root validation; root Vitest 224 tests / 12 files. The platform
+fixture's 7 contract tests validate actual generated GL content; its browser check used only
+synthetic provider results. No live provider, publication, installation or rollout occurred.
