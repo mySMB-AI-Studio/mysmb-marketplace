@@ -1,0 +1,170 @@
+{
+  "category": "projects",
+  "connectorsUsed": [
+    "trello-rest-api"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "trello-rest-api",
+    "params": {
+      "fields": "name",
+      "id": "me"
+    },
+    "tool": "get_members_id_boards"
+  },
+  "description": "The Trello boards you belong to, from the Trello REST API.",
+  "id": "my-trello-boards",
+  "keywords": [
+    "trello boards",
+    "board list"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 5
+    }
+  },
+  "spec": {
+    "elements": {
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "table"
+        ],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "empty": {
+        "props": {
+          "message": "You're not on any Trello boards yet."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/trello-rest-api.get_members_id_boards",
+              "not": true
+            },
+            {
+              "$state": "/trello-rest-api/get_members_id_boards/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "eyebrow": {
+        "props": {
+          "text": "Trello"
+        },
+        "type": "Eyebrow"
+      },
+      "header": {
+        "children": [
+          "titleStack"
+        ],
+        "type": "Header"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/trello-rest-api.get_members_id_boards"
+        }
+      },
+      "sk1": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "table": {
+        "props": {
+          "columns": [
+            {
+              "field": "name",
+              "header": "Board",
+              "id": "name",
+              "priority": 1
+            }
+          ],
+          "rows": {
+            "$state": "/trello-rest-api/get_members_id_boards"
+          }
+        },
+        "type": "Table",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/trello-rest-api.get_members_id_boards",
+              "not": true
+            },
+            {
+              "$state": "/trello-rest-api/get_members_id_boards/0"
+            }
+          ]
+        }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "My Trello Boards"
+        },
+        "type": "Heading"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "trello",
+    "boards"
+  ],
+  "title": "My Trello Boards"
+}
