@@ -96,9 +96,9 @@ publication: older strict parsers reject the new key. The coordinated platform w
 synthetic integration fixture validates this exact generated manifest and unchanged GL HTML
 through ArtifactBody, including the connected-but-Journals-unavailable message.
 
-This local Dev source advances Reporting Studio 0.2.1 to 0.2.2 in the package and catalog.
-QA's previously published 3.2.36 is a separate lifecycle version; this does not publish a QA
-release. Deploy platform support first, then review ordinary package publication separately.
+Package/catalog versions remain under the standard AI Studio lifecycle controls; this Dev
+PR does not advance them manually. QA's currently published 3.2.36 remains unchanged until
+platform support is deployed and the individual package is published through AI Studio.
 No Xero Official connector defaults change. Installing the updated package does not rewrite
 saved artifacts. The platform recognizes supported old Xero GL operation manifests at read
 time, preserves saved explicit inputs and blocks missing or unsupported scope before any
