@@ -2656,6 +2656,43 @@
       "tags": [],
       "version": "2.0.11",
       "source": "./plugins/xero-official"
+    },
+    {
+      "author": {
+        "name": "mySMB AI Studio"
+      },
+      "connection": {
+        "authType": "api_key",
+        "fields": [
+          {
+            "helpText": "Not a vendor credential — a value you invent yourself, unique to your organisation.",
+            "label": "Tenant key (for Excluded Senders)",
+            "name": "EXCLUDED_SENDERS_TENANT_KEY",
+            "placeholder": "any-unique-value-you-choose",
+            "required": true,
+            "type": "password"
+          }
+        ],
+        "instructions": "There's no vendor account to sign into — this is a small internal store, not a Microsoft 365 connection. Make up any unique value yourself; it just keeps your organisation's exclusion list separate from every other tenant's. Pick something memorable and don't change it later, or your existing list becomes unreachable."
+      },
+      "description": "A practice-specific sender/domain exclusion list used by inbox tiles (starting with Microsoft 365's myOutlook) to hide unwanted mail on top of whatever each provider already files as Junk.",
+      "displayName": "Excluded Senders",
+      "homepage": "https://github.com/mySMB-AI-Studio/mysmb-marketplace/tree/main/plugins/excluded-senders",
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNCNDUzMDkiLz48cGF0aCBkPSJNMTQgMjBoMzZ2MjRhNCA0IDAgMCAxLTQgNEgxOGE0IDQgMCAwIDEtNC00VjIweiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNCAyMGwxOCAxNCAxOC0xNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjQ1MzA5IiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik00MCA0MGwxMiAxMk01MiA0MGwtMTIgMTIiIHN0cm9rZT0iI0RDMjYyNiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
+      "keywords": [
+        "email",
+        "mail",
+        "exclusions",
+        "junk",
+        "practice settings",
+        "inbox filter"
+      ],
+      "license": "MIT",
+      "name": "excluded-senders",
+      "version": "1.0.1",
+      "widgetElements": "widget-elements/dist/index.js",
+      "widgets": "widgets",
+      "source": "./plugins/excluded-senders"
     }
   ]
 }
