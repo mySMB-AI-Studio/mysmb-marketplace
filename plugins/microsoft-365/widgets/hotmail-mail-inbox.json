@@ -1,18 +1,19 @@
 {
   "category": "productivity",
   "connectorsUsed": [
-    "hotmail-mail"
+    "hotmail-mail",
+    "hotmail-mail-send",
+    "excluded-senders"
   ],
   "dataProvider": {
     "kind": "tool",
     "mcp": "hotmail-mail",
     "params": {
-      "folder": "inbox",
-      "limit": 50
+      "maxDepth": 4
     },
-    "tool": "list_emails"
+    "tool": "list_mail_folders"
   },
-  "description": "Inbox, Sent, and Drafts from a Hotmail/Outlook.com/Live.com account (personal or work/school), with unread indicator and colored sender avatars. Drafts are view-only — opening one shows its content, not an editor.",
+  "description": "Outlook-style two-pane view of a personal Hotmail/Outlook.com/Live.com mailbox: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details and reply. Includes mailbox-wide search, a filter bar (unread, has attachment, date range), and move/delete on folder messages. There's no compose here — open a message in Outlook.com for a new message.",
   "id": "hotmail-mail-inbox",
   "keywords": [
     "hotmail",
@@ -24,357 +25,461 @@
     "message",
     "messages",
     "mail",
-    "unread"
+    "unread",
+    "folders",
+    "search",
+    "filter",
+    "delete",
+    "move",
+    "reply"
   ],
   "popularity": 0,
   "sizing": {
     "max": {
       "colSpan": 12,
-      "rowSpan": 12
+      "rowSpan": 16
     },
     "min": {
-      "colSpan": 4,
-      "rowSpan": 4
+      "colSpan": 6,
+      "rowSpan": 7
     },
     "preferred": {
-      "colSpan": 7,
-      "rowSpan": 5
+      "colSpan": 8,
+      "rowSpan": 10
     }
   },
   "spec": {
     "elements": {
       "accountPill": {
         "props": {
-          "text": {
-            "$item": "_account/label"
-          },
+          "text": { "$item": "_account/label" },
           "tone": "muted",
           "variant": "soft"
         },
         "type": "Badge",
-        "visible": {
-          "$item": "_account/label"
-        }
-      },
-      "actions": {
-        "children": [
-          "openBtn"
-        ],
-        "props": {
-          "gap": "sm",
-          "justify": "end"
-        },
-        "type": "Row"
-      },
-      "avatar": {
-        "props": {
-          "initials": {
-            "$computed": "initials",
-            "args": {
-              "value": {
-                "$item": "from/emailAddress/name"
-              }
-            }
-          },
-          "size": "sm",
-          "tone": {
-            "$computed": "microsoft-365_sender_tone",
-            "args": {
-              "value": {
-                "$item": "from/emailAddress/name"
-              }
-            }
-          }
-        },
-        "type": "Avatar"
+        "visible": { "$item": "_account/label" }
       },
       "body": {
-        "children": [
-          "loading",
-          "empty",
-          "list"
-        ],
+        "children": ["foldersError", "mainRow"],
+        "props": {},
         "type": "Body"
       },
       "bodyHtml": {
         "props": {
-          "html": {
-            "$state": "/hotmail-mail/get_email/body/content"
-          },
+          "html": { "$state": "/hotmail-mail/get_email/body/content" },
           "maxHeight": 520,
           "minHeight": 120
         },
         "type": "RichHtml"
       },
-      "bodyPreview": {
-        "children": [
-          "bodyHtml"
-        ],
-        "props": {
-          "variant": "muted"
-        },
+      "bodySection": {
+        "children": ["bodyHtml"],
+        "props": { "variant": "muted" },
         "type": "Section"
       },
       "card": {
-        "children": [
-          "header",
-          "tabDivider",
-          "tabBar",
-          "body",
-          "overlay"
-        ],
+        "children": ["header", "divider1", "searchBar", "body", "divider2", "footer", "detailOverlay", "infoOverlay"],
+        "props": {},
         "type": "Card"
+      },
+      "deleteError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "delete that message",
+              "connection": "Hotmail Mail Send",
+              "value": { "$state": "/_errors/hotmail-mail-send.delete_email" }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": { "$state": "/_errors/hotmail-mail-send.delete_email" }
+      },
+      "detailActions": {
+        "children": ["openInOutlookBtn"],
+        "props": { "justify": "end" },
+        "type": "Row"
       },
       "detailBody": {
         "children": [
           "kvFrom",
           "kvReceived",
-          "bodyPreview",
-          "actions"
+          "markReadError",
+          "bodySection",
+          "detailActions",
+          "replyDivider",
+          "replySection"
         ],
-        "props": {
-          "gap": "sm"
-        },
+        "props": { "gap": "sm" },
         "type": "Stack",
-        "visible": {
-          "$state": "/hotmail-mail/get_email/id",
-          "eq": {
-            "$state": "/ui/selectedEmailId"
-          }
-        }
+        "visible": { "$state": "/hotmail-mail/get_email/id", "eq": { "$state": "/ui/selectedEmailId" } }
       },
       "detailCard": {
-        "children": [
-          "detailHeader",
-          "detailSpinner",
-          "detailError",
-          "detailBody"
-        ],
+        "children": ["detailHeader", "detailDivider", "detailSpinner", "detailError", "detailBody"],
+        "props": {},
         "type": "Card"
       },
-      "detailClose": {
+      "detailCloseBtn": {
         "on": {
           "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEmailId",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/replyText",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/replySent",
-                "value": ""
-              }
-            }
+            { "action": "setState", "params": { "statePath": "/ui/selectedEmailId", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replyText", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replySent", "value": false } }
           ]
         },
-        "props": {
-          "ariaLabel": "Close",
-          "icon": "X",
-          "size": "md",
-          "tone": "default",
-          "variant": "outlined"
-        },
+        "props": { "ariaLabel": "Close", "icon": "X", "size": "sm", "tone": "muted" },
         "type": "IconButton"
       },
+      "detailDivider": { "props": {}, "type": "Divider" },
       "detailError": {
-        "props": {
-          "message": "Couldn’t load this message. Close and try again."
-        },
+        "props": { "message": "Couldn't load this message. Close and try again." },
         "type": "Empty",
-        "visible": {
-          "$state": "/_errors/hotmail-mail.get_email"
-        }
+        "visible": { "$state": "/_errors/hotmail-mail.get_email" }
       },
       "detailHeader": {
-        "children": [
-          "detailTitle",
-          "detailClose"
-        ],
-        "props": {
-          "align": "center",
-          "gap": "sm",
-          "justify": "between"
-        },
+        "children": ["detailTitle", "detailCloseBtn"],
+        "props": { "align": "center", "gap": "sm", "justify": "between" },
         "type": "Row"
       },
-      "detailSpinner": {
-        "props": {
-          "label": "Loading message…"
+      "detailOverlay": {
+        "children": ["detailCard"],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": { "statePath": "/ui/selectedEmailId", "value": "" }
+          }
         },
+        "props": { "maxWidth": "48rem" },
+        "type": "Overlay",
+        "visible": { "$state": "/ui/selectedEmailId" }
+      },
+      "detailSpinner": {
+        "props": { "label": "Loading message…" },
         "type": "Spinner",
         "visible": {
           "$and": [
-            {
-              "$state": "/_errors/hotmail-mail.get_email",
-              "not": true
-            },
-            {
-              "$state": "/hotmail-mail/get_email/id",
-              "neq": {
-                "$state": "/ui/selectedEmailId"
-              }
-            }
+            { "$state": "/_errors/hotmail-mail.get_email", "not": true },
+            { "$state": "/hotmail-mail/get_email/id", "neq": { "$state": "/ui/selectedEmailId" } }
           ]
         }
       },
       "detailTitle": {
-        "props": {
-          "level": "h2",
-          "text": {
-            "$state": "/hotmail-mail/get_email/subject"
-          }
-        },
+        "props": { "level": "h2", "text": { "$state": "/hotmail-mail/get_email/subject" } },
         "type": "Heading"
       },
-      "draftsTabBtn": {
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/activeTab",
-                "value": "drafts"
-              }
-            },
-            {
-              "action": "hotmail-mail.list_emails",
-              "params": {
-                "folder": "drafts",
-                "limit": 50
-              }
-            }
+      "divider1": { "props": {}, "type": "Divider" },
+      "divider2": { "props": {}, "type": "Divider" },
+      "exclusionsFetcher": {
+        "children": [],
+        "props": {},
+        "type": "Row",
+        "visible": false,
+        "watch": {
+          "/hotmail-mail/list_mail_folders": [
+            { "action": "excluded-senders.list_excluded_senders", "params": {} }
           ]
-        },
-        "props": {
-          "label": "Drafts",
-          "leadingIcon": "FileEdit",
-          "size": "sm",
-          "tone": {
-            "$computed": "microsoft-365_tab_tone",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "drafts"
-            }
-          },
-          "variant": {
-            "$computed": "microsoft-365_tab_variant",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "drafts"
+        }
+      },
+      "eyebrow": {
+        "props": { "text": "Hotmail · Outlook.com · Live.com" },
+        "type": "Eyebrow"
+      },
+      "filterAttachmentsBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/filters/hasAttachments",
+              "value": { "$cond": { "$state": "/ui/filters/hasAttachments" }, "$then": false, "$else": true }
             }
           }
+        },
+        "props": {
+          "label": "Has attachment",
+          "leadingIcon": "Paperclip",
+          "size": "sm",
+          "tone": { "$computed": "microsoft-365_tab_tone", "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true } },
+          "variant": { "$computed": "microsoft-365_tab_variant", "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true } }
         },
         "type": "Button"
       },
-      "empty": {
-        "props": {
-          "message": {
-            "$computed": "microsoft-365_mail_folder_empty_message",
-            "args": {
-              "tab": {
-                "$state": "/ui/activeTab"
-              }
+      "filterBar": {
+        "children": ["filterUnreadBtn", "filterAttachmentsBtn", "filterDateFromInput", "filterDateToLabel", "filterDateToInput", "filterClearBtn"],
+        "props": { "align": "center", "gap": "xs", "wrap": true },
+        "type": "Row"
+      },
+      "filterClearBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/filters/unreadOnly", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/hasAttachments", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/dateFrom", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/filters/dateTo", "value": "" } }
+          ]
+        },
+        "props": { "ariaLabel": "Clear filters", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton",
+        "visible": {
+          "$or": [
+            { "$state": "/ui/filters/unreadOnly" },
+            { "$state": "/ui/filters/hasAttachments" },
+            { "$state": "/ui/filters/dateFrom" },
+            { "$state": "/ui/filters/dateTo" }
+          ]
+        }
+      },
+      "filterDateFromInput": {
+        "props": { "ariaLabel": "Filter: received from date", "placeholder": "From", "size": "sm", "value": { "$bindState": "/ui/filters/dateFrom" } },
+        "type": "DateInput"
+      },
+      "filterDateToInput": {
+        "props": { "ariaLabel": "Filter: received to date", "placeholder": "To", "size": "sm", "value": { "$bindState": "/ui/filters/dateTo" } },
+        "type": "DateInput"
+      },
+      "filterDateToLabel": {
+        "props": { "text": "to", "tone": "muted" },
+        "type": "Caption"
+      },
+      "filterUnreadBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/filters/unreadOnly",
+              "value": { "$cond": { "$state": "/ui/filters/unreadOnly" }, "$then": false, "$else": true }
             }
           }
         },
-        "type": "Empty",
-        "visible": {
-          "$and": [
+        "props": {
+          "label": "Unread",
+          "leadingIcon": "Mail",
+          "size": "sm",
+          "tone": { "$computed": "microsoft-365_tab_tone", "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true } },
+          "variant": { "$computed": "microsoft-365_tab_variant", "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true } }
+        },
+        "type": "Button"
+      },
+      "folderIcon": {
+        "props": {
+          "name": { "$computed": "microsoft-365_mail_folder_icon", "args": { "value": { "$item": "displayName" } } },
+          "size": "sm",
+          "tone": { "$computed": "microsoft-365_mail_folder_tone", "args": { "value": { "$item": "displayName" } } }
+        },
+        "type": "Icon",
+        "visible": { "$item": "depth", "eq": 1 }
+      },
+      "folderLeft": {
+        "children": ["folderIcon", "subFolderIcon", "folderName"],
+        "props": { "align": "center", "gap": "sm" },
+        "type": "Row"
+      },
+      "folderList": {
+        "children": ["folderRow"],
+        "props": { "gap": "none" },
+        "repeat": { "key": "id", "statePath": "/ui/sortedFolders" },
+        "type": "Stack",
+        "visible": { "$state": "/_loading/hotmail-mail.list_mail_folders", "not": true },
+        "watch": {
+          "/ui/expandedFolderPaths": [
             {
-              "$state": "/_loading/hotmail-mail.list_emails",
-              "not": true
-            },
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/sortedFolders",
+                "value": {
+                  "$computed": "microsoft-365_mail_folder_tree",
+                  "args": {
+                    "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
+                    "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "selectedPath": { "$state": "/ui/selectedFolderPath" },
+                    "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/folderReadAdjust": [
             {
-              "$state": "/hotmail-mail/list_emails/0",
-              "not": true
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/sortedFolders",
+                "value": {
+                  "$computed": "microsoft-365_mail_folder_tree",
+                  "args": {
+                    "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
+                    "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "selectedPath": { "$state": "/ui/selectedFolderPath" },
+                    "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/selectedFolderPath": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/sortedFolders",
+                "value": {
+                  "$computed": "microsoft-365_mail_folder_tree",
+                  "args": {
+                    "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
+                    "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "selectedPath": { "$state": "/ui/selectedFolderPath" },
+                    "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
+                  }
+                }
+              }
             }
           ]
         }
       },
-      "header": {
-        "children": [
-          "titleGroup"
-        ],
-        "type": "Header"
+      "folderName": {
+        "props": { "size": "sm", "text": { "$item": "indentedName" }, "truncate": true, "weight": "medium" },
+        "type": "Text"
       },
-      "inboxTabBtn": {
+      "folderRow": {
+        "children": ["folderLeft", "folderUnreadBadge"],
         "on": {
           "click": [
+            { "action": "setState", "params": { "statePath": "/ui/selectedFolderPath", "value": { "$bindItem": "path" } } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedFolderName", "value": { "$bindItem": "displayName" } } },
             {
               "action": "setState",
               "params": {
-                "statePath": "/ui/activeTab",
-                "value": "inbox"
-              }
-            },
-            {
-              "action": "hotmail-mail.list_emails",
-              "params": {
-                "folder": "inbox",
-                "limit": 50
+                "statePath": "/ui/expandedFolderPaths",
+                "value": {
+                  "$computed": "microsoft-365_mail_folder_toggle_expanded",
+                  "args": { "expandedPaths": { "$state": "/ui/expandedFolderPaths" }, "path": { "$bindItem": "path" } }
+                }
               }
             }
           ]
         },
+        "props": { "align": "center", "clickable": true, "gap": "sm", "hover": true, "justify": "between", "selected": { "$item": "isSelected" } },
+        "type": "Row"
+      },
+      "folderUnreadBadge": {
         "props": {
-          "label": "Inbox",
-          "leadingIcon": "Inbox",
-          "size": "sm",
+          "text": { "$item": "unreadItemCount" },
           "tone": {
-            "$computed": "microsoft-365_tab_tone",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "inbox"
-            }
-          },
-          "variant": {
-            "$computed": "microsoft-365_tab_variant",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "inbox"
-            }
+            "$cond": { "$item": "depth", "eq": 1 },
+            "$else": "muted",
+            "$then": { "$computed": "microsoft-365_mail_folder_tone", "args": { "value": { "$item": "displayName" } } }
           }
         },
-        "type": "Button"
+        "type": "Badge",
+        "visible": { "$item": "unreadItemCount" }
+      },
+      "foldersError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load mail folders",
+              "connection": "Hotmail Mail",
+              "value": { "$state": "/_errors/hotmail-mail.list_mail_folders" }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": { "$state": "/_errors/hotmail-mail.list_mail_folders" }
+      },
+      "foldersLoading": {
+        "props": { "height": "10rem", "rounded": "md" },
+        "type": "Skeleton",
+        "visible": { "$state": "/_loading/hotmail-mail.list_mail_folders" }
+      },
+      "footer": {
+        "children": ["openOutlookBtn"],
+        "props": { "justify": "end" },
+        "type": "Row"
+      },
+      "header": {
+        "children": ["headerRow"],
+        "props": {},
+        "type": "Header"
+      },
+      "headerActions": {
+        "children": ["infoBtn"],
+        "props": { "align": "center", "gap": "xs" },
+        "type": "Row"
+      },
+      "headerRow": {
+        "children": ["titleGroup", "headerActions"],
+        "props": { "align": "center", "gap": "sm", "justify": "between" },
+        "type": "Row"
+      },
+      "infoBody": {
+        "children": ["infoWhatLabel", "infoWhatText", "infoHowLabel", "infoHowText"],
+        "props": { "gap": "md" },
+        "type": "Stack"
+      },
+      "infoBtn": {
+        "on": {
+          "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } }
+        },
+        "props": { "ariaLabel": "About this tile", "icon": "Info", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "infoCard": {
+        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"],
+        "props": {},
+        "type": "Card"
+      },
+      "infoCloseBtn": {
+        "on": {
+          "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
+        },
+        "props": { "ariaLabel": "Close", "floating": true, "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "infoDivider": { "props": {}, "type": "Divider" },
+      "infoHowLabel": {
+        "props": { "text": "Using it", "tone": "muted", "weight": "semibold" },
+        "type": "Caption"
+      },
+      "infoHowText": {
+        "props": {
+          "size": "sm",
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete and move all act on your real mailbox — there's no undo for sending a reply, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal. There's no compose here — use \"Open in Outlook\" on a message, or \"Open Outlook\" at the bottom, for a new message."
+        },
+        "type": "Text"
+      },
+      "infoOverlay": {
+        "children": ["infoCard"],
+        "on": {
+          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
+        },
+        "props": { "maxWidth": "28rem" },
+        "type": "Overlay",
+        "visible": { "$state": "/ui/showInfo" }
+      },
+      "infoTitleIcon": {
+        "props": { "name": "Info", "size": "sm", "tone": "info" },
+        "type": "Icon"
+      },
+      "infoTitleRow": {
+        "children": ["infoTitleIcon", "infoTitleText"],
+        "props": { "align": "center", "gap": "sm" },
+        "type": "Row"
+      },
+      "infoTitleText": {
+        "props": { "level": "h2", "text": "About Hotmail Inbox" },
+        "type": "Heading"
+      },
+      "infoWhatLabel": {
+        "props": { "text": "What this is", "tone": "muted", "weight": "semibold" },
+        "type": "Caption"
+      },
+      "infoWhatText": {
+        "props": {
+          "size": "sm",
+          "text": "An Outlook-style view of a personal Hotmail, Outlook.com or Live.com mailbox: your folders on the left (Inbox, Drafts and Sent Items first, then the rest alphabetically), and whichever folder's messages on the right. Any folder with sub-folders can be expanded in place to show them. Junk/Spam is excluded by default."
+        },
+        "type": "Text"
       },
       "kvFrom": {
         "props": {
@@ -382,12 +487,8 @@
           "value": {
             "$computed": "fmt",
             "args": {
-              "addr": {
-                "$state": "/hotmail-mail/get_email/from/emailAddress/address"
-              },
-              "name": {
-                "$state": "/hotmail-mail/get_email/from/emailAddress/name"
-              },
+              "addr": { "$state": "/hotmail-mail/get_email/from/emailAddress/address" },
+              "name": { "$state": "/hotmail-mail/get_email/from/emailAddress/name" },
               "pattern": "{name} <{addr}>"
             }
           }
@@ -397,407 +498,1184 @@
       "kvReceived": {
         "props": {
           "label": "Received",
-          "value": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$state": "/hotmail-mail/get_email/receivedDateTime"
-              }
-            }
-          }
+          "value": { "$computed": "relative_time", "args": { "value": { "$state": "/hotmail-mail/get_email/receivedDateTime" } } }
         },
         "type": "KeyValue"
       },
-      "labelBottom": {
+      "markReadError": {
         "props": {
-          "size": "sm",
           "text": {
-            "$computed": "email_preview",
+            "$computed": "microsoft-365_mark_read_error_message",
             "args": {
-              "maxLength": 140,
-              "value": {
-                "$item": "bodyPreview"
-              }
+              "account": "Microsoft account",
+              "readConnection": "Hotmail Mail",
+              "sendConnection": "Hotmail Mail Send",
+              "value": { "$state": "/_errors/hotmail-mail-send.mark_email_read" }
             }
           },
           "tone": "muted"
         },
-        "type": "Text"
+        "type": "Caption",
+        "visible": { "$state": "/_errors/hotmail-mail-send.mark_email_read" }
       },
-      "labelTop": {
+      "leftColumn": {
+        "children": ["foldersLoading", "folderList"],
+        "props": { "gap": "none" },
+        "type": "Stack",
+        "watch": {
+          "/hotmail-mail/list_mail_folders": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedFolderPath",
+                "value": {
+                  "$cond": { "$state": "/ui/selectedFolderPath" },
+                  "$else": "Inbox",
+                  "$then": { "$state": "/ui/selectedFolderPath" }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "mainRow": {
+        "children": ["leftColumn", "rightColumn"],
+        "props": { "align": "start", "gap": "md", "template": "14rem 1fr" },
+        "type": "Row"
+      },
+      "messageActionsRow": {
+        "children": ["messageMoveBtn", "messageDeleteBtn"],
+        "props": { "align": "center", "gap": "xs" },
+        "type": "Row",
+        "visible": {
+          "$and": [
+            { "$item": "isPendingDelete", "not": true },
+            { "$item": "isPendingMove", "not": true },
+            { "$item": "isMoveConfirming", "not": true }
+          ]
+        }
+      },
+      "messageAvatar": {
         "props": {
-          "size": "md",
+          "initials": { "$computed": "initials", "args": { "value": { "$item": "from/emailAddress/name" } } },
+          "size": "sm",
+          "tone": { "$computed": "microsoft-365_sender_tone", "args": { "value": { "$item": "from/emailAddress/name" } } }
+        },
+        "type": "Avatar"
+      },
+      "messageDeleteBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": { "statePath": "/ui/pendingDeleteId", "value": { "$bindItem": "id" } }
+          }
+        },
+        "props": { "ariaLabel": "Delete", "icon": "Trash2", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "messageDeleteCancelBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": { "statePath": "/ui/pendingDeleteId", "value": "" }
+          }
+        },
+        "props": { "ariaLabel": "Cancel", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "messageDeleteConfirm": {
+        "children": ["messageDeleteConfirmLabel", "messageDeleteConfirmBtn", "messageDeleteCancelBtn"],
+        "props": { "align": "center", "gap": "xs" },
+        "type": "Row",
+        "visible": { "$item": "isPendingDelete" }
+      },
+      "messageDeleteConfirmBtn": {
+        "on": {
+          "click": [
+            { "action": "hotmail-mail-send.delete_email", "params": { "id": { "$bindItem": "id" } } },
+            { "action": "setState", "params": { "statePath": "/ui/pendingDeleteId", "value": "" } },
+            { "action": "hotmail-mail.list_emails", "params": { "folder": { "$state": "/ui/selectedFolderPath" }, "limit": 20 } }
+          ]
+        },
+        "props": { "ariaLabel": "Confirm delete", "icon": "Check", "size": "sm", "tone": "destructive" },
+        "type": "IconButton"
+      },
+      "messageDeleteConfirmLabel": {
+        "props": { "text": "Delete?", "tone": "destructive" },
+        "type": "Caption"
+      },
+      "messageLabels": {
+        "children": ["messageSubject", "messagePreview"],
+        "props": { "gap": "none", "grow": true },
+        "type": "Stack"
+      },
+      "messageLeft": {
+        "children": ["messageUnreadDot", "messageAvatar", "messageLabels"],
+        "props": { "align": "start", "gap": "sm", "grow": true },
+        "type": "Row"
+      },
+      "messageList": {
+        "children": ["messageRow"],
+        "props": { "gap": "none" },
+        "repeat": { "key": "id", "statePath": "/ui/messagesView" },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_loading/hotmail-mail.list_emails", "not": true }
+          ]
+        },
+        "watch": {
+          "/excluded-senders/list_excluded_senders/senders": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/hotmail-mail/list_emails": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateFrom": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateTo": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/hasAttachments": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/unreadOnly": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/moveConfirmId": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/pendingDeleteId": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/pendingMoveId": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/messagesView",
+                "value": {
+                  "$computed": "microsoft-365_mark_pending_actions",
+                  "args": {
+                    "items": {
+                      "$computed": "microsoft-365_apply_message_filters",
+                      "args": {
+                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                        "dateTo": { "$state": "/ui/filters/dateTo" },
+                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "items": {
+                          "$computed": "microsoft-365_filter_excluded_senders",
+                          "args": {
+                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                            "items": { "$state": "/hotmail-mail/list_emails" }
+                          }
+                        },
+                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                      }
+                    },
+                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
+                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
+                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "messageMoveBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/pendingMoveId", "value": { "$bindItem": "id" } } },
+            { "action": "setState", "params": { "statePath": "/ui/moveDestination", "value": "" } }
+          ]
+        },
+        "props": { "ariaLabel": "Move to folder", "icon": "FolderInput", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "messageMoveCancelBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": { "statePath": "/ui/pendingMoveId", "value": "" }
+          }
+        },
+        "props": { "ariaLabel": "Cancel", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "messageMoveConfirm": {
+        "children": ["moveDestinationSelect", "messageMoveConfirmBtn", "messageMoveCancelBtn"],
+        "props": { "align": "center", "gap": "xs" },
+        "type": "Row",
+        "visible": { "$item": "isPendingMove" }
+      },
+      "messageMoveConfirmBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/moveConfirmId", "value": { "$bindItem": "id" } } },
+            { "action": "setState", "params": { "statePath": "/ui/moveConfirmDestinationId", "value": { "$state": "/ui/moveDestination" } } },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/moveConfirmFolderLabel",
+                "value": {
+                  "$computed": "microsoft-365_folder_label_by_id",
+                  "args": { "folders": { "$state": "/hotmail-mail/list_mail_folders" }, "id": { "$state": "/ui/moveDestination" } }
+                }
+              }
+            },
+            { "action": "setState", "params": { "statePath": "/ui/pendingMoveId", "value": "" } }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Confirm move",
+          "disabled": { "$computed": "microsoft-365_is_blank", "args": { "value": { "$state": "/ui/moveDestination" } } },
+          "icon": "Check",
+          "size": "sm",
+          "tone": "info"
+        },
+        "type": "IconButton"
+      },
+      "messageMoveFinalCancelBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": { "statePath": "/ui/moveConfirmId", "value": "" }
+          }
+        },
+        "props": { "ariaLabel": "Cancel", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton"
+      },
+      "messageMoveFinalConfirm": {
+        "children": ["messageMoveFinalConfirmLabel", "messageMoveFinalConfirmBtn", "messageMoveFinalCancelBtn"],
+        "props": { "align": "center", "gap": "xs" },
+        "type": "Row",
+        "visible": { "$item": "isMoveConfirming" }
+      },
+      "messageMoveFinalConfirmBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "hotmail-mail-send.move_email",
+              "params": { "destinationFolderId": { "$state": "/ui/moveConfirmDestinationId" }, "id": { "$bindItem": "id" } }
+            },
+            { "action": "setState", "params": { "statePath": "/ui/moveConfirmId", "value": "" } },
+            { "action": "hotmail-mail.list_emails", "params": { "folder": { "$state": "/ui/selectedFolderPath" }, "limit": 20 } }
+          ]
+        },
+        "props": { "ariaLabel": "Yes, move it", "icon": "Check", "size": "sm", "tone": "info" },
+        "type": "IconButton"
+      },
+      "messageMoveFinalConfirmLabel": {
+        "props": { "text": { "$template": "Move to ${/ui/moveConfirmFolderLabel}?" }, "tone": "info" },
+        "type": "Caption"
+      },
+      "messagePreview": {
+        "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "name": {
-                "$item": "from/emailAddress/name"
-              },
-              "pattern": "{name} — {subject}",
-              "subject": {
-                "$item": "subject"
-              }
+              "name": { "$item": "from/emailAddress/name" },
+              "pattern": "{name} — {preview}",
+              "preview": { "$computed": "email_preview", "args": { "maxLength": 80, "value": { "$item": "bodyPreview" } } }
             }
           },
-          "truncate": true,
-          "weight": "medium"
+          "tone": "muted",
+          "truncate": true
         },
-        "type": "Text"
+        "type": "Caption"
       },
-      "labels": {
-        "children": [
-          "labelTop",
-          "labelBottom"
-        ],
+      "messageReceived": {
         "props": {
-          "gap": "xs",
-          "grow": true
+          "text": { "$computed": "relative_time", "args": { "value": { "$item": "receivedDateTime" } } },
+          "tone": "muted"
         },
+        "type": "Caption"
+      },
+      "messageRight": {
+        "children": ["messageReceived", "accountPill", "messageActionsRow", "messageDeleteConfirm", "messageMoveConfirm", "messageMoveFinalConfirm"],
+        "props": { "align": "end", "gap": "xs" },
         "type": "Stack"
       },
-      "list": {
-        "children": [
-          "row"
-        ],
-        "props": {
-          "gap": "none"
-        },
-        "repeat": {
-          "key": "id",
-          "statePath": "/hotmail-mail/list_emails"
-        },
-        "type": "Stack",
-        "visible": {
-          "$state": "/_loading/hotmail-mail.list_emails",
-          "not": true
-        }
-      },
-      "loading": {
-        "children": [
-          "s1",
-          "s2",
-          "s3",
-          "s4"
-        ],
-        "props": {
-          "gap": "sm"
-        },
-        "type": "Stack",
-        "visible": {
-          "$state": "/_loading/hotmail-mail.list_emails"
-        }
-      },
-      "openBtn": {
+      "messageRow": {
+        "children": ["messageLeft", "messageRight"],
         "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$state": "/hotmail-mail/get_email/webLink"
+          "click": [
+            { "action": "setState", "params": { "statePath": "/hotmail-mail/get_email", "value": {} } },
+            { "action": "setState", "params": { "statePath": "/_errors/hotmail-mail.get_email", "value": "" } },
+            {
+              "action": "setState",
+              "params": { "statePath": "/_errors/hotmail-mail-send.mark_email_read", "value": "" }
+            },
+            { "action": "setState", "params": { "statePath": "/ui/replyText", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replySent", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedEmailId", "value": { "$bindItem": "id" } } },
+            { "action": "hotmail-mail.get_email", "params": { "id": { "$bindItem": "id" } } },
+            { "action": "hotmail-mail-send.mark_email_read", "params": { "id": { "$bindItem": "id" } } },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/folderReadAdjust",
+                "value": {
+                  "$computed": "microsoft-365_note_folder_read",
+                  "args": {
+                    "adjust": { "$state": "/ui/folderReadAdjust" },
+                    "error": { "$state": "/_errors/hotmail-mail-send.mark_email_read" },
+                    "folderPath": { "$state": "/ui/selectedFolderPath" },
+                    "id": { "$item": "id" },
+                    "markedId": { "$state": "/hotmail-mail-send/mark_email_read/id" },
+                    "markedIsRead": { "$state": "/hotmail-mail-send/mark_email_read/isRead" },
+                    "wasRead": { "$item": "isRead" }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/hotmail-mail/list_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": { "$state": "/_errors/hotmail-mail-send.mark_email_read" },
+                    "id": { "$item": "id" },
+                    "items": { "$state": "/hotmail-mail/list_emails" },
+                    "markedId": { "$state": "/hotmail-mail-send/mark_email_read/id" },
+                    "markedIsRead": { "$state": "/hotmail-mail-send/mark_email_read/isRead" }
+                  }
+                }
               }
             }
-          }
+          ]
+        },
+        "props": { "align": "start", "clickable": true, "gap": "sm", "hover": true, "justify": "between" },
+        "type": "Row"
+      },
+      "messageSubject": {
+        "props": { "size": "sm", "text": { "$item": "subject" }, "truncate": true, "weight": "medium" },
+        "type": "Text"
+      },
+      "messageUnreadDot": {
+        "props": {
+          "size": "sm",
+          "tone": { "$cond": { "$item": "isRead" }, "$else": "accent", "$then": "muted" }
+        },
+        "type": "Dot"
+      },
+      "messagesEmpty": {
+        "props": { "text": "No messages in this folder.", "tone": "muted" },
+        "type": "Caption",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_loading/hotmail-mail.list_emails", "not": true },
+            { "$state": "/ui/messagesView/0", "not": true }
+          ]
+        }
+      },
+      "messagesError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load messages",
+              "connection": "Hotmail Mail",
+              "value": { "$state": "/_errors/hotmail-mail.list_emails" }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_errors/hotmail-mail.list_emails" }
+          ]
+        }
+      },
+      "messagesLoading": {
+        "children": ["ms1", "ms2", "ms3"],
+        "props": { "gap": "sm" },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active", "not": true },
+            { "$state": "/_loading/hotmail-mail.list_emails" }
+          ]
+        }
+      },
+      "ms1": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "ms2": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "ms3": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "moveDestinationSelect": {
+        "props": {
+          "options": {
+            "$computed": "microsoft-365_move_destination_options",
+            "args": { "excludePath": { "$state": "/ui/selectedFolderPath" }, "folders": { "$state": "/hotmail-mail/list_mail_folders" } }
+          },
+          "placeholder": "Move to…",
+          "size": "sm",
+          "value": { "$bindState": "/ui/moveDestination" }
+        },
+        "type": "Select"
+      },
+      "moveError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_move_error_message",
+            "args": {
+              "value": { "$state": "/_errors/hotmail-mail-send.move_email" },
+              "account": "Microsoft account",
+              "readConnection": "Hotmail Mail",
+              "sendConnection": "Hotmail Mail Send"
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": { "$state": "/_errors/hotmail-mail-send.move_email" }
+      },
+      "openInOutlookBtn": {
+        "on": {
+          "click": { "action": "open_url", "params": { "url": { "$state": "/hotmail-mail/get_email/webLink" } } }
+        },
+        "props": { "label": "Open in Outlook", "leadingIcon": "ExternalLink", "size": "sm", "variant": "primary" },
+        "type": "Button"
+      },
+      "openOutlookBtn": {
+        "on": {
+          "click": { "action": "open_url", "params": { "target": "_blank", "url": "https://outlook.live.com/mail/" } }
+        },
+        "props": { "label": "Open Outlook", "leadingIcon": "ExternalLink", "size": "sm", "tone": "info", "variant": "ghost" },
+        "type": "Button"
+      },
+      "replyDivider": { "props": {}, "type": "Divider" },
+      "replyError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that reply",
+              "connection": "Hotmail Mail Send",
+              "value": { "$state": "/_errors/hotmail-mail-send.reply_to_email" }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": { "$state": "/_errors/hotmail-mail-send.reply_to_email" }
+      },
+      "replyInput": {
+        "props": { "multiline": true, "placeholder": "Write a reply…", "rows": 3, "value": { "$bindState": "/ui/replyText" } },
+        "type": "TextInput"
+      },
+      "replyLabel": {
+        "props": { "text": "Reply", "tone": "muted", "weight": "semibold" },
+        "type": "Caption"
+      },
+      "replyRow": {
+        "children": ["replySendBtn"],
+        "props": { "justify": "end" },
+        "type": "Row"
+      },
+      "replySection": {
+        "children": ["replyLabel", "replyInput", "replyRow", "replySentCaption", "replyError"],
+        "props": { "gap": "xs" },
+        "type": "Stack"
+      },
+      "replySendBtn": {
+        "on": {
+          "click": [
+            { "action": "hotmail-mail-send.reply_to_email", "params": { "comment": { "$state": "/ui/replyText" }, "id": { "$state": "/ui/selectedEmailId" } } },
+            { "action": "setState", "params": { "statePath": "/ui/replyText", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replySent", "value": true } }
+          ]
         },
         "props": {
-          "label": "Open in Outlook",
-          "leadingIcon": "ExternalLink",
+          "disabled": { "$computed": "microsoft-365_is_blank", "args": { "value": { "$state": "/ui/replyText" } } },
+          "label": "Send reply",
+          "leadingIcon": "Send",
           "size": "sm",
           "variant": "primary"
         },
         "type": "Button"
       },
-      "overlay": {
-        "children": [
-          "detailCard"
-        ],
-        "on": {
-          "backdropClick": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/selectedEmailId",
-              "value": ""
-            }
-          }
-        },
-        "props": {
-          "maxWidth": "48rem"
-        },
-        "type": "Overlay",
-        "visible": {
-          "$state": "/ui/selectedEmailId"
+      "replySentCaption": {
+        "props": { "text": "Reply sent.", "tone": "success" },
+        "type": "Caption",
+        "visible": { "$state": "/ui/replySent" }
+      },
+      "rightColumn": {
+        "children": ["rightHeader", "filterBar", "messagesLoading", "messagesError", "deleteError", "moveError", "messagesEmpty", "messageList", "searchLoading", "searchError", "searchEmpty", "searchList"],
+        "props": { "gap": "sm", "grow": true },
+        "type": "Stack",
+        "watch": {
+          "/hotmail-mail/list_mail_folders": [
+            { "action": "hotmail-mail.list_emails", "params": { "folder": "Inbox", "limit": 20 } }
+          ],
+          "/ui/selectedFolderPath": [
+            { "action": "hotmail-mail.list_emails", "params": { "folder": { "$state": "/ui/selectedFolderPath" }, "limit": 20 } }
+          ]
         }
       },
-      "received": {
-        "props": {
-          "text": {
-            "$computed": "relative_time",
-            "args": {
-              "value": {
-                "$item": "receivedDateTime"
-              }
-            }
-          }
-        },
-        "type": "Caption"
-      },
-      "receivedCol": {
-        "children": [
-          "received",
-          "accountPill"
-        ],
-        "props": {
-          "align": "end",
-          "gap": "xs"
-        },
-        "type": "Stack"
-      },
-      "row": {
-        "children": [
-          "unreadDot",
-          "avatar",
-          "labels",
-          "receivedCol"
-        ],
-        "on": {
-          "click": [
+      "rightHeader": {
+        "children": ["rightHeaderTitle", "rightHeaderUnread", "searchResultsCount"],
+        "props": { "align": "center", "gap": "sm", "justify": "between" },
+        "type": "Row",
+        "watch": {
+          "/hotmail-mail/list_mail_folders": [
             {
               "action": "setState",
               "params": {
-                "statePath": "/hotmail-mail/get_email",
-                "value": {}
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/_errors/hotmail-mail.get_email",
-                "value": ""
-              }
-            },
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/selectedEmailId",
+                "statePath": "/ui/selectedFolderName",
                 "value": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "action": "hotmail-mail.get_email",
-              "params": {
-                "_accountId": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "_account/accountId"
-                    }
-                  }
-                },
-                "id": {
-                  "$computed": "identity",
-                  "args": {
-                    "value": {
-                      "$item": "id"
-                    }
-                  }
+                  "$cond": { "$state": "/ui/selectedFolderName" },
+                  "$else": "Inbox",
+                  "$then": { "$state": "/ui/selectedFolderName" }
                 }
               }
             }
           ]
-        },
-        "props": {
-          "align": "start",
-          "clickable": true,
-          "gap": "sm",
-          "hover": true,
-          "justify": "between"
-        },
-        "type": "Row"
+        }
       },
-      "s1": {
+      "rightHeaderTitle": {
         "props": {
-          "height": "2.75rem",
-          "rounded": "md"
-        },
-        "type": "Skeleton"
-      },
-      "s2": {
-        "props": {
-          "height": "2.75rem",
-          "rounded": "md"
-        },
-        "type": "Skeleton"
-      },
-      "s3": {
-        "props": {
-          "height": "2.75rem",
-          "rounded": "md"
-        },
-        "type": "Skeleton"
-      },
-      "s4": {
-        "props": {
-          "height": "2.75rem",
-          "rounded": "md"
-        },
-        "type": "Skeleton"
-      },
-      "sentTabBtn": {
-        "on": {
-          "click": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/activeTab",
-                "value": "sent"
-              }
-            },
-            {
-              "action": "hotmail-mail.list_emails",
-              "params": {
-                "folder": "sentitems",
-                "limit": 50
-              }
-            }
-          ]
-        },
-        "props": {
-          "label": "Sent",
-          "leadingIcon": "Send",
-          "size": "sm",
-          "tone": {
-            "$computed": "microsoft-365_tab_tone",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "sent"
-            }
-          },
-          "variant": {
-            "$computed": "microsoft-365_tab_variant",
-            "args": {
-              "active": {
-                "$computed": "microsoft-365_default_tab",
-                "args": {
-                  "value": {
-                    "$state": "/ui/activeTab"
-                  }
-                }
-              },
-              "match": "sent"
-            }
+          "level": "h3",
+          "text": {
+            "$cond": { "$state": "/ui/mailSearch/active" },
+            "$else": { "$state": "/ui/selectedFolderName" },
+            "$then": "Search results"
           }
-        },
-        "type": "Button"
-      },
-      "tabBar": {
-        "children": [
-          "inboxTabBtn",
-          "sentTabBtn",
-          "draftsTabBtn"
-        ],
-        "props": {
-          "gap": "xs"
-        },
-        "type": "Row"
-      },
-      "tabDivider": {
-        "props": {},
-        "type": "Divider"
-      },
-      "title": {
-        "props": {
-          "level": "h2",
-          "text": "Hotmail Inbox"
         },
         "type": "Heading"
       },
-      "titleGroup": {
-        "children": [
-          "titleIcon",
-          "titleStack"
-        ],
-        "props": {
-          "align": "start",
-          "gap": "sm"
-        },
-        "type": "Row"
-      },
-      "titleIcon": {
-        "props": {
-          "name": "Mail",
-          "size": "sm",
-          "tone": "accent"
-        },
-        "type": "Icon"
-      },
-      "titleStack": {
-        "children": [
-          "title",
-          "unreadCount"
-        ],
-        "props": {
-          "gap": "none"
-        },
-        "type": "Stack"
-      },
-      "unreadCount": {
+      "rightHeaderUnread": {
         "props": {
           "text": {
             "$computed": "fmt",
             "args": {
-              "n": {
-                "$computed": "count_where",
-                "args": {
-                  "equals": false,
-                  "value": {
-                    "$state": "/hotmail-mail/list_emails"
-                  },
-                  "whereField": "isRead"
-                }
-              },
-              "pattern": "{n} Unread"
+              "n": { "$computed": "count_where", "args": { "equals": false, "value": { "$state": "/hotmail-mail/list_emails" }, "whereField": "isRead" } },
+              "pattern": "{n} unread"
             }
           }
         },
         "type": "Eyebrow",
+        "visible": { "$state": "/ui/mailSearch/active", "not": true }
+      },
+      "searchBar": {
+        "children": ["searchInput", "searchBtn", "searchClearBtn"],
+        "props": { "align": "center", "gap": "sm" },
+        "type": "Row"
+      },
+      "searchBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": true } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": true } },
+            { "action": "hotmail-mail.search_emails", "params": { "limit": 20, "query": { "$state": "/ui/mailSearch/query" } } }
+          ]
+        },
+        "props": {
+          "disabled": { "$computed": "microsoft-365_is_blank", "args": { "value": { "$state": "/ui/mailSearch/query" } } },
+          "label": "Search",
+          "leadingIcon": "Search",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "searchClearBtn": {
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/query", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": false } }
+          ]
+        },
+        "props": { "ariaLabel": "Clear search", "icon": "X", "size": "sm", "tone": "muted" },
+        "type": "IconButton",
+        "visible": { "$state": "/ui/mailSearch/active" }
+      },
+      "searchEmpty": {
+        "props": { "text": "No messages match that search.", "tone": "muted" },
+        "type": "Caption",
         "visible": {
           "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/hotmail-mail.search_emails", "not": true },
+            { "$state": "/_errors/hotmail-mail.search_emails", "not": true },
+            { "$state": "/ui/searchResultsView/0", "not": true }
+          ]
+        }
+      },
+      "searchError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "search mail",
+              "connection": "Hotmail Mail",
+              "value": { "$state": "/_errors/hotmail-mail.search_emails" }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$and": [{ "$state": "/ui/mailSearch/active" }, { "$state": "/_errors/hotmail-mail.search_emails" }]
+        }
+      },
+      "searchInput": {
+        "on": {
+          "submit": [
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/active", "value": true } },
+            { "action": "setState", "params": { "statePath": "/ui/mailSearch/done", "value": true } },
+            { "action": "hotmail-mail.search_emails", "params": { "limit": 20, "query": { "$state": "/ui/mailSearch/query" } } }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Search mailbox",
+          "placeholder": "Search all mail for a word or phrase…",
+          "value": { "$bindState": "/ui/mailSearch/query" }
+        },
+        "type": "TextInput"
+      },
+      "searchList": {
+        "children": ["searchRow"],
+        "props": { "gap": "none" },
+        "repeat": { "key": "id", "statePath": "/ui/searchResultsView" },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/hotmail-mail.search_emails", "not": true }
+          ]
+        },
+        "watch": {
+          "/excluded-senders/list_excluded_senders/senders": [
             {
-              "$state": "/ui/activeTab",
-              "neq": "sent"
-            },
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/hotmail-mail/search_emails": [
             {
-              "$state": "/ui/activeTab",
-              "neq": "drafts"
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateFrom": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/dateTo": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/hasAttachments": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
+            }
+          ],
+          "/ui/filters/unreadOnly": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/searchResultsView",
+                "value": {
+                  "$computed": "microsoft-365_apply_message_filters",
+                  "args": {
+                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
+                    "dateTo": { "$state": "/ui/filters/dateTo" },
+                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "items": {
+                      "$computed": "microsoft-365_filter_excluded_senders",
+                      "args": {
+                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
+                        "items": { "$state": "/hotmail-mail/search_emails" }
+                      }
+                    },
+                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                  }
+                }
+              }
             }
           ]
         }
       },
-      "unreadDot": {
+      "searchLoading": {
+        "children": ["ss1", "ss2", "ss3"],
+        "props": { "gap": "sm" },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            { "$state": "/ui/mailSearch/active" },
+            { "$state": "/_loading/hotmail-mail.search_emails" }
+          ]
+        }
+      },
+      "searchResultsCount": {
         "props": {
-          "size": "sm",
-          "tone": {
-            "$cond": {
-              "$item": "isRead"
-            },
-            "$else": "accent",
-            "$then": "muted"
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": { "$computed": "count", "args": { "value": { "$state": "/ui/searchResultsView" } } },
+              "pattern": "{n} found"
+            }
           }
         },
-        "type": "Dot"
+        "type": "Eyebrow",
+        "visible": { "$state": "/ui/mailSearch/active" }
+      },
+      "searchRow": {
+        "children": ["searchRowLeft", "searchRowReceived"],
+        "on": {
+          "click": [
+            { "action": "setState", "params": { "statePath": "/hotmail-mail/get_email", "value": {} } },
+            { "action": "setState", "params": { "statePath": "/_errors/hotmail-mail.get_email", "value": "" } },
+            {
+              "action": "setState",
+              "params": { "statePath": "/_errors/hotmail-mail-send.mark_email_read", "value": "" }
+            },
+            { "action": "setState", "params": { "statePath": "/ui/replyText", "value": "" } },
+            { "action": "setState", "params": { "statePath": "/ui/replySent", "value": false } },
+            { "action": "setState", "params": { "statePath": "/ui/selectedEmailId", "value": { "$bindItem": "id" } } },
+            { "action": "hotmail-mail.get_email", "params": { "id": { "$bindItem": "id" } } },
+            { "action": "hotmail-mail-send.mark_email_read", "params": { "id": { "$bindItem": "id" } } },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/hotmail-mail/list_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": { "$state": "/_errors/hotmail-mail-send.mark_email_read" },
+                    "id": { "$item": "id" },
+                    "items": { "$state": "/hotmail-mail/list_emails" },
+                    "markedId": { "$state": "/hotmail-mail-send/mark_email_read/id" },
+                    "markedIsRead": { "$state": "/hotmail-mail-send/mark_email_read/isRead" }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/hotmail-mail/search_emails",
+                "value": {
+                  "$computed": "microsoft-365_mark_message_read",
+                  "args": {
+                    "error": { "$state": "/_errors/hotmail-mail-send.mark_email_read" },
+                    "id": { "$item": "id" },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "markedId": { "$state": "/hotmail-mail-send/mark_email_read/id" },
+                    "markedIsRead": { "$state": "/hotmail-mail-send/mark_email_read/isRead" }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "props": { "align": "start", "clickable": true, "gap": "sm", "hover": true, "justify": "between" },
+        "type": "Row"
+      },
+      "searchRowAvatar": {
+        "props": {
+          "initials": { "$computed": "initials", "args": { "value": { "$item": "from/emailAddress/name" } } },
+          "size": "sm",
+          "tone": { "$computed": "microsoft-365_sender_tone", "args": { "value": { "$item": "from/emailAddress/name" } } }
+        },
+        "type": "Avatar"
+      },
+      "searchRowLabels": {
+        "children": ["searchRowSubject", "searchRowPreview"],
+        "props": { "gap": "none", "grow": true },
+        "type": "Stack"
+      },
+      "searchRowLeft": {
+        "children": ["searchRowAvatar", "searchRowLabels"],
+        "props": { "align": "start", "gap": "sm", "grow": true },
+        "type": "Row"
+      },
+      "searchRowPreview": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "name": { "$item": "from/emailAddress/name" },
+              "pattern": "{name} — {preview}",
+              "preview": { "$computed": "email_preview", "args": { "maxLength": 80, "value": { "$item": "bodyPreview" } } }
+            }
+          },
+          "tone": "muted",
+          "truncate": true
+        },
+        "type": "Caption"
+      },
+      "searchRowReceived": {
+        "props": {
+          "text": { "$computed": "relative_time", "args": { "value": { "$item": "receivedDateTime" } } },
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "searchRowSubject": {
+        "props": { "size": "sm", "text": { "$item": "subject" }, "truncate": true, "weight": "medium" },
+        "type": "Text"
+      },
+      "ss1": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "ss2": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "ss3": { "props": { "height": "2.75rem", "rounded": "md" }, "type": "Skeleton" },
+      "subFolderIcon": {
+        "props": { "name": "Folder", "size": "sm", "tone": "muted" },
+        "type": "Icon",
+        "visible": { "$item": "depth", "eq": 1, "not": true }
+      },
+      "title": {
+        "props": { "level": "h2", "text": "Hotmail Inbox" },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": ["titleIcon", "titleStack"],
+        "props": { "align": "center", "gap": "sm" },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": { "name": "Mail", "size": "sm", "tone": "info" },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": ["title", "eyebrow", "exclusionsFetcher"],
+        "props": { "gap": "none" },
+        "type": "Stack"
       }
     },
     "root": "card"
@@ -809,7 +1687,10 @@
     "personal",
     "email",
     "inbox",
-    "productivity"
+    "productivity",
+    "folders",
+    "search",
+    "filter"
   ],
   "title": "Hotmail Inbox"
 }
