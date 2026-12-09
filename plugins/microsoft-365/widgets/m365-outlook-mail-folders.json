@@ -172,7 +172,14 @@
       "composeError": {
         "props": {
           "text": {
-            "$template": "Couldn't send that message: ${/_errors/m365-mail-send.send_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that message",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.send_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -333,7 +340,14 @@
       "deleteError": {
         "props": {
           "text": {
-            "$template": "Couldn't delete that message: ${/_errors/m365-mail-send.delete_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "delete that message",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.delete_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -527,9 +541,11 @@
             "params": {
               "statePath": "/ui/filters/hasAttachments",
               "value": {
-                "$cond": { "$state": "/ui/filters/hasAttachments" },
-                "$then": false,
-                "$else": true
+                "$cond": {
+                  "$state": "/ui/filters/hasAttachments"
+                },
+                "$else": true,
+                "$then": false
               }
             }
           }
@@ -540,11 +556,21 @@
           "size": "sm",
           "tone": {
             "$computed": "microsoft-365_tab_tone",
-            "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true }
+            "args": {
+              "active": {
+                "$state": "/ui/filters/hasAttachments"
+              },
+              "match": true
+            }
           },
           "variant": {
             "$computed": "microsoft-365_tab_variant",
-            "args": { "active": { "$state": "/ui/filters/hasAttachments" }, "match": true }
+            "args": {
+              "active": {
+                "$state": "/ui/filters/hasAttachments"
+              },
+              "match": true
+            }
           }
         },
         "type": "Button"
@@ -558,26 +584,67 @@
           "filterDateToInput",
           "filterClearBtn"
         ],
-        "props": { "align": "center", "gap": "xs", "wrap": true },
+        "props": {
+          "align": "center",
+          "gap": "xs",
+          "wrap": true
+        },
         "type": "Row"
       },
       "filterClearBtn": {
         "on": {
           "click": [
-            { "action": "setState", "params": { "statePath": "/ui/filters/unreadOnly", "value": false } },
-            { "action": "setState", "params": { "statePath": "/ui/filters/hasAttachments", "value": false } },
-            { "action": "setState", "params": { "statePath": "/ui/filters/dateFrom", "value": "" } },
-            { "action": "setState", "params": { "statePath": "/ui/filters/dateTo", "value": "" } }
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/filters/unreadOnly",
+                "value": false
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/filters/hasAttachments",
+                "value": false
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/filters/dateFrom",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/filters/dateTo",
+                "value": ""
+              }
+            }
           ]
         },
-        "props": { "ariaLabel": "Clear filters", "icon": "X", "size": "sm", "tone": "muted" },
+        "props": {
+          "ariaLabel": "Clear filters",
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
         "type": "IconButton",
         "visible": {
           "$or": [
-            { "$state": "/ui/filters/unreadOnly" },
-            { "$state": "/ui/filters/hasAttachments" },
-            { "$state": "/ui/filters/dateFrom" },
-            { "$state": "/ui/filters/dateTo" }
+            {
+              "$state": "/ui/filters/unreadOnly"
+            },
+            {
+              "$state": "/ui/filters/hasAttachments"
+            },
+            {
+              "$state": "/ui/filters/dateFrom"
+            },
+            {
+              "$state": "/ui/filters/dateTo"
+            }
           ]
         }
       },
@@ -586,7 +653,9 @@
           "ariaLabel": "Filter: received from date",
           "placeholder": "From",
           "size": "sm",
-          "value": { "$bindState": "/ui/filters/dateFrom" }
+          "value": {
+            "$bindState": "/ui/filters/dateFrom"
+          }
         },
         "type": "DateInput"
       },
@@ -595,12 +664,17 @@
           "ariaLabel": "Filter: received to date",
           "placeholder": "To",
           "size": "sm",
-          "value": { "$bindState": "/ui/filters/dateTo" }
+          "value": {
+            "$bindState": "/ui/filters/dateTo"
+          }
         },
         "type": "DateInput"
       },
       "filterDateToLabel": {
-        "props": { "text": "to", "tone": "muted" },
+        "props": {
+          "text": "to",
+          "tone": "muted"
+        },
         "type": "Caption"
       },
       "filterUnreadBtn": {
@@ -610,9 +684,11 @@
             "params": {
               "statePath": "/ui/filters/unreadOnly",
               "value": {
-                "$cond": { "$state": "/ui/filters/unreadOnly" },
-                "$then": false,
-                "$else": true
+                "$cond": {
+                  "$state": "/ui/filters/unreadOnly"
+                },
+                "$else": true,
+                "$then": false
               }
             }
           }
@@ -623,11 +699,21 @@
           "size": "sm",
           "tone": {
             "$computed": "microsoft-365_tab_tone",
-            "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true }
+            "args": {
+              "active": {
+                "$state": "/ui/filters/unreadOnly"
+              },
+              "match": true
+            }
           },
           "variant": {
             "$computed": "microsoft-365_tab_variant",
-            "args": { "active": { "$state": "/ui/filters/unreadOnly" }, "match": true }
+            "args": {
+              "active": {
+                "$state": "/ui/filters/unreadOnly"
+              },
+              "match": true
+            }
           }
         },
         "type": "Button"
@@ -860,7 +946,14 @@
       "foldersError": {
         "props": {
           "text": {
-            "$template": "Couldn't load mail folders: ${/_errors/m365-mail-read.list_mail_folders}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load mail folders",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.list_mail_folders"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -1346,9 +1439,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1360,7 +1459,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1388,9 +1489,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1402,7 +1509,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1430,9 +1539,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1444,7 +1559,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1472,9 +1589,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1486,7 +1609,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1514,9 +1639,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1528,7 +1659,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1556,9 +1689,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1570,7 +1709,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1598,9 +1739,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1612,7 +1759,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1640,9 +1789,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1654,7 +1809,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -1682,9 +1839,15 @@
                     "items": {
                       "$computed": "microsoft-365_apply_message_filters",
                       "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                        "dateFrom": {
+                          "$state": "/ui/filters/dateFrom"
+                        },
+                        "dateTo": {
+                          "$state": "/ui/filters/dateTo"
+                        },
+                        "hasAttachments": {
+                          "$state": "/ui/filters/hasAttachments"
+                        },
                         "items": {
                           "$computed": "microsoft-365_filter_excluded_senders",
                           "args": {
@@ -1696,7 +1859,9 @@
                             }
                           }
                         },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                        "unreadOnly": {
+                          "$state": "/ui/filters/unreadOnly"
+                        }
                       }
                     },
                     "moveConfirmId": {
@@ -2161,7 +2326,14 @@
       "messagesError": {
         "props": {
           "text": {
-            "$template": "Couldn't load messages: ${/_errors/m365-mail-read.list_emails}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load messages",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.list_emails"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2304,7 +2476,14 @@
       "replyError": {
         "props": {
           "text": {
-            "$template": "Couldn't send that reply: ${/_errors/m365-mail-send.reply_to_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that reply",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.reply_to_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2647,7 +2826,14 @@
       "searchError": {
         "props": {
           "text": {
-            "$template": "Couldn't search mail: ${/_errors/m365-mail-read.search_emails}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "search mail",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.search_emails"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2732,9 +2918,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2746,7 +2938,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
@@ -2760,9 +2954,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2774,7 +2974,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
@@ -2788,9 +2990,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2802,7 +3010,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
@@ -2816,9 +3026,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2830,7 +3046,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
@@ -2844,9 +3062,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2858,7 +3082,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
@@ -2872,9 +3098,15 @@
                 "value": {
                   "$computed": "microsoft-365_apply_message_filters",
                   "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
+                    "dateFrom": {
+                      "$state": "/ui/filters/dateFrom"
+                    },
+                    "dateTo": {
+                      "$state": "/ui/filters/dateTo"
+                    },
+                    "hasAttachments": {
+                      "$state": "/ui/filters/hasAttachments"
+                    },
                     "items": {
                       "$computed": "microsoft-365_filter_excluded_senders",
                       "args": {
@@ -2886,7 +3118,9 @@
                         }
                       }
                     },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
+                    "unreadOnly": {
+                      "$state": "/ui/filters/unreadOnly"
+                    }
                   }
                 }
               }
