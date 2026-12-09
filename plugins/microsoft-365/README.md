@@ -303,3 +303,7 @@ the HOTMAIL app for `hotmail-people` to work.
 > need a new block to backfill this onto production without a redeploy).
 > Registering the production redirect URI now is still worthwhile so it's
 > not forgotten later.
+
+## Configuration
+
+No configuration variables are required.
