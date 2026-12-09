@@ -109,7 +109,7 @@ class FakeApprovalApi:
         self.pdf_pages, self.pdf_encrypted = 1, False
         self.path = Path(scratch) / "invoice.pdf"
         self.path.write_bytes(self.pdf)
-        self.records = SimpleNamespace(get=self.get, update=self.update)
+        self.records = SimpleNamespace(get=self.get, list=self.list_records, update=self.update)
         self.connectors = SimpleNamespace(invoke=self.invoke)
         self.artifacts = SimpleNamespace(get=self.download)
         self.created_bill = None
@@ -126,9 +126,18 @@ class FakeApprovalApi:
         self.record_reads.append((type_slug, record_id))
         if type_slug == "ap_bill" and record_id == "bill-a":
             return {"links": {"client": [CLIENT]}, "data": self.row.copy()}
-        if type_slug == "client" and record_id == CLIENT:
-            return {"data": self.client.copy()}
+        if type_slug == "client":
+            # Like the platform: records.get refuses built-in tables; only records.list reads them.
+            raise RuntimeError("record type not found")
         raise AssertionError((type_slug, record_id))
+
+    def list_records(self, *, type_slug, limit=None, cursor=None, **kw):
+        assert type_slug == "client", type_slug
+        self.record_reads.append(("client", "list"))
+        other = {"id": "22222222-2222-4222-8222-222222222222", "data": {"ap_xero_tenant_id": "xero-b"}}
+        if cursor is None:
+            return {"records": [other], "nextCursor": "page-2"}
+        return {"records": [{"id": CLIENT, "data": self.client.copy()}], "nextCursor": None}
 
     def update(self, *, type_slug, record_id, record):
         assert (type_slug, record_id, set(record)) == ("ap_bill", "bill-a", {"data"})
@@ -296,6 +305,27 @@ class PackagedRecordCalls(unittest.TestCase):
             with self.subTest(automation=document["name"]):
                 self.assertNotIn("xero-accounting", code)
                 self.assertNotIn("connectors:xero-accounting", document["declaredScopes"])
+
+    def test_clients_are_read_through_records_list(self):
+        # The platform's records.get refuses built-in tables such as client (QA, 10 Dec 2026):
+        # a script that reads one client finds it with records.list instead.
+        for document, code in scripts():
+            if 'get_record("client"' not in code:
+                continue
+            with self.subTest(automation=document["name"]):
+                self.assertIn('if type_slug == "client":\n        return find_client(record_id)', code)
+                self.assertIn('api.records.list(type_slug="client"', code)
+
+    def test_read_client_settings_finds_the_client_on_a_later_page(self):
+        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: read client settings")
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.client = {"ap_enabled": True, "ap_xero_tenant_id": "xero-a", "ap_approval_route": "bookkeeper"}
+            namespace = {"api": api, "params": {"bill_record_id": "bill-a"}}
+            exec(compile(code, document["name"], "exec"), namespace)
+            self.assertTrue(namespace["ok"], namespace.get("error"))
+            self.assertEqual(namespace["client"]["id"], CLIENT)
+            self.assertNotIn(("client", CLIENT), api.record_reads)
 
     def test_read_xero_tool_reads_only_through_xero_api(self):
         document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: read Xero")
