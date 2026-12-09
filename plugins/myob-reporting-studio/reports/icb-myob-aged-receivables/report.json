@@ -1,0 +1,139 @@
+{
+  "dataBindings": {
+    "bindings": [
+      {
+        "id": "invoices",
+        "params": {
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "status": {
+            "kind": "static",
+            "value": "All"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "bs",
+        "params": {
+          "date": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "reporting_basis": {
+            "kind": "static",
+            "value": "Accrual"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "get_balance_sheet"
+        }
+      },
+      {
+        "id": "accounts",
+        "params": {
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_accounts"
+        }
+      },
+      {
+        "id": "company_files",
+        "params": {},
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_company_files"
+        }
+      },
+      {
+        "id": "customers",
+        "params": {
+          "myob_company_file_id": {
+            "input": "company_file",
+            "kind": "input"
+          },
+          "page_size": {
+            "kind": "static",
+            "value": 1000
+          },
+          "type": {
+            "kind": "static",
+            "value": "Customer"
+          }
+        },
+        "tool": {
+          "mcp": "myob-accounting",
+          "name": "list_contacts"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "Due date",
+        "label": "Ageing method",
+        "name": "method",
+        "options": [
+          "Invoice date",
+          "Due date"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "",
+        "label": "Company file",
+        "maxLength": 64,
+        "name": "company_file",
+        "type": "string"
+      },
+      {
+        "default": "Bookkeeper",
+        "label": "View as",
+        "name": "persona",
+        "options": [
+          "Client",
+          "Bookkeeper",
+          "Practitioner",
+          "Executive"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"paren\",\"red\":0,\"hdr\":1,\"ftr\":1,\"style\":\"myob\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"today\",\"c\":\"none\",\"v\":\"customers\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
+    ]
+  },
+  "description": "Live, validated MYOB Aged Receivables (M32): Aged receivables, Invoices, Ageing by invoice date. Includes credit notes and negative sales lines (the original MYOB Aged Receivables report omits them). Adds an Email button on each overdue debtor row that opens an editable draft — never sent automatically.",
+  "tags": [
+    "myob",
+    "aged-receivables",
+    "receivables",
+    "ageing",
+    "icb"
+  ],
+  "title": "ICB - MYOB Aged Receivables"
+}
