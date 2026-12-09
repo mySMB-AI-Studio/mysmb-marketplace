@@ -172,7 +172,14 @@
       "composeError": {
         "props": {
           "text": {
-            "$template": "Couldn't send that message: ${/_errors/m365-mail-send.send_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that message",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.send_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -333,7 +340,14 @@
       "deleteError": {
         "props": {
           "text": {
-            "$template": "Couldn't delete that message: ${/_errors/m365-mail-send.delete_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "delete that message",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.delete_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -932,7 +946,14 @@
       "foldersError": {
         "props": {
           "text": {
-            "$template": "Couldn't load mail folders: ${/_errors/m365-mail-read.list_mail_folders}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load mail folders",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.list_mail_folders"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2305,7 +2326,14 @@
       "messagesError": {
         "props": {
           "text": {
-            "$template": "Couldn't load messages: ${/_errors/m365-mail-read.list_emails}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "load messages",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.list_emails"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2448,7 +2476,14 @@
       "replyError": {
         "props": {
           "text": {
-            "$template": "Couldn't send that reply: ${/_errors/m365-mail-send.reply_to_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that reply",
+              "connection": "Outlook Mail (send)",
+              "value": {
+                "$state": "/_errors/m365-mail-send.reply_to_email"
+              }
+            }
           },
           "tone": "destructive"
         },
@@ -2791,7 +2826,14 @@
       "searchError": {
         "props": {
           "text": {
-            "$template": "Couldn't search mail: ${/_errors/m365-mail-read.search_emails}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "search mail",
+              "connection": "Outlook Mail",
+              "value": {
+                "$state": "/_errors/m365-mail-read.search_emails"
+              }
+            }
           },
           "tone": "destructive"
         },
