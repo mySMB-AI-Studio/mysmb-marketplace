@@ -708,22 +708,68 @@ const move_destination_options: ComputedFunction = (args) => {
 };
 
 /**
+ * The host's error for a widget action whose tool isn't in the viewer's MCP
+ * tool catalogue, so the call never left the browser. A tile's dataProvider
+ * calls its tool directly and can load through a shared connection, but every
+ * click and watch action needs the tool in the viewer's own catalogue, which
+ * lists only connections in their own name and drops a server that didn't
+ * answer its last check (myHubV2 mcp-tools-source.ts). So a tile can show its
+ * folders while every action reports this (production, 10 Dec 2026). A newly
+ * made connection can also take a reload to reach the catalogue.
+ */
+const TOOL_UNAVAILABLE = 'tool-unavailable';
+
+const unavailableAdvice = (connection: string): string =>
+  `Reload the page. If it keeps happening, check in Connections that ${connection} is connected under your own account.`;
+
+const isMailboxMismatch = (raw: string): boolean =>
+  /ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw);
+
+/** Connection and account names for the mail tiles' messages; myOutlook's by default. */
+const mailLabels = (args: Record<string, unknown>) => ({
+  read: String(args.readConnection ?? '') || 'Outlook Mail',
+  send: String(args.sendConnection ?? '') || 'Outlook Mail (send)',
+  account: String(args.account ?? '') || 'Microsoft 365 account',
+});
+
+/**
+ * Text for a failed tool call in a mail tile: "Couldn't <action>: <error>",
+ * except that tool-unavailable (see TOOL_UNAVAILABLE) says what to do instead
+ * of showing the raw code.
+ * Args: { value: string, action: string (e.g. "load messages"),
+ * connection: string (the connection's name in Connections) }
+ */
+const connection_error_message: ComputedFunction = (args) => {
+  const raw = String(args.value ?? '');
+  if (!raw) return '';
+  const action = String(args.action ?? '') || 'do that';
+  if (raw === TOOL_UNAVAILABLE) {
+    return `Couldn't ${action}. ${unavailableAdvice(String(args.connection ?? '') || 'this connection')}`;
+  }
+  return `Couldn't ${action}: ${raw}`;
+};
+
+/**
  * Translates move_email's raw error into something actionable when it's the
- * one specific, known cause: the tile's two Outlook connections (read and
- * send) are authenticated as different Microsoft 365 accounts. Graph reports
- * this as "ErrorInvalidMailboxItemId" / "doesn't belong to the targeted
- * mailbox" -- confirmed live (QA, 2026-11-19): list_emails returns an id from
- * the read connection's mailbox, move_email rejects it because the send
- * connection is signed in as someone else. Any other error passes through
- * unchanged so a genuinely different failure still shows its real message.
- * Args: { value: string }
+ * one specific, known cause: the tile's two mail connections (read and send)
+ * are authenticated as different accounts. Graph reports this as
+ * "ErrorInvalidMailboxItemId" / "doesn't belong to the targeted mailbox" --
+ * confirmed live (QA, 2026-11-19): list_emails returns an id from the read
+ * connection's mailbox, move_email rejects it because the send connection is
+ * signed in as someone else. tool-unavailable gets the same advice as
+ * connection_error_message. Any other error passes through unchanged so a
+ * genuinely different failure still shows its real message.
+ * Args: { value: string, readConnection?: string, sendConnection?: string,
+ * account?: string } (labels default to myOutlook's)
  */
 const move_error_message: ComputedFunction = (args) => {
   const raw = String(args.value ?? '');
   if (!raw) return '';
-  if (/ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw)) {
-    return "Couldn't move that message — your Outlook Mail (read) and Outlook Mail (send) connections are linked to different Microsoft 365 accounts. Go to Connections and reconnect both to the same account, then try again.";
+  const labels = mailLabels(args);
+  if (isMailboxMismatch(raw)) {
+    return `Couldn't move that message — your ${labels.read} and ${labels.send} connections are linked to different ${labels.account}s. Go to Connections and reconnect both to the same account, then try again.`;
   }
+  if (raw === TOOL_UNAVAILABLE) return `Couldn't move that message. ${unavailableAdvice(labels.send)}`;
   return `Couldn't move that message: ${raw}`;
 };
 
@@ -760,9 +806,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * Opening a message only fetches it (m365-mail-read.get_email), and Graph's
- * GET never changes `isRead`, so the row click goes on to call
- * m365-mail-send.mark_email_read. A failed tool call doesn't stop the rest of
+ * Opening a message only fetches it (m365-mail-read.get_email, or
+ * hotmail-mail.get_email in the Hotmail Inbox tile), and Graph's GET never
+ * changes `isRead`, so the row click goes on to call mark_email_read on the
+ * matching send server. A failed tool call doesn't stop the rest of
  * the click's actions (the host writes /_errors/<mcp>.<tool> and returns), so
  * the local updates below first check that THIS call succeeded: no error, and
  * the result names the clicked message as read.
@@ -821,17 +868,20 @@ const note_folder_read: ComputedFunction = (args) => {
 /**
  * Text for a failed mark_email_read, shown quietly in the message view: the
  * message is still readable, it just stays unread in Outlook. Same known
- * account-mismatch cause as move_error_message.
- * Args: { value: string }
+ * account-mismatch cause as move_error_message. tool-unavailable often clears
+ * with a reload (see TOOL_UNAVAILABLE), so the advice starts there.
+ * Args: { value: string, readConnection?: string, sendConnection?: string,
+ * account?: string } (labels default to myOutlook's)
  */
 const mark_read_error_message: ComputedFunction = (args) => {
   const raw = String(args.value ?? '');
   if (!raw) return '';
-  if (/ErrorInvalidMailboxItemId/i.test(raw) || /doesn.t belong to the targeted mailbox/i.test(raw)) {
-    return "Couldn't mark this message as read in Outlook — your Outlook Mail (read) and Outlook Mail (send) connections are linked to different Microsoft 365 accounts. Reconnect both to the same account in Connections.";
+  const labels = mailLabels(args);
+  if (isMailboxMismatch(raw)) {
+    return `Couldn't mark this message as read in Outlook — your ${labels.read} and ${labels.send} connections are linked to different ${labels.account}s. Reconnect both to the same account in Connections.`;
   }
-  if (raw === 'tool-unavailable') {
-    return "Couldn't mark this message as read in Outlook — the Outlook Mail (send) connection isn't available. Connect it in Connections.";
+  if (raw === TOOL_UNAVAILABLE) {
+    return `Couldn't mark this message as read in Outlook. ${unavailableAdvice(labels.send)}`;
   }
   return `Couldn't mark this message as read in Outlook: ${raw}`;
 };
@@ -872,6 +922,7 @@ const elements: PluginElementsModule = {
     mark_pending_actions,
     move_destination_options,
     move_error_message,
+    connection_error_message,
     folder_label_by_id,
     is_blank,
     mark_message_read,

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 //
-// myOutlook (plugins/microsoft-365/widgets/m365-outlook-mail-folders.json) in
-// the real widget runtime: @json-render/react 0.16.0 on React 19.2.4 (the
-// versions pinned in myHubV2's lockfile) with the BUILT microsoft-365
-// widget-elements module. Covers opening a message marking it read in
-// Outlook (m365-mail-send.mark_email_read) and in the tile: the unread dot,
-// the "N unread" count, the folder badge and the Unread filter.
+// The two Outlook mail tiles in the real widget runtime: myOutlook
+// (plugins/microsoft-365/widgets/m365-outlook-mail-folders.json, work and
+// school mail) and Hotmail Inbox (hotmail-mail-inbox.json, personal
+// Outlook.com/Hotmail mail). Runs on @json-render/react 0.16.0 and React
+// 19.2.4 (the versions pinned in myHubV2's lockfile) with the BUILT
+// microsoft-365 widget-elements module. Covers opening a message marking it
+// read in Outlook (<send server>.mark_email_read) and in the tile: the unread
+// dot, the "N unread" count, the folder badge and the Unread filter. Also
+// covers the tiles' messages when a tool isn't available to the viewer.
 //
 // The host is simulated the way myHubV2 does it:
 //   - the dataProvider (list_mail_folders) writes its result to state;
@@ -14,7 +17,8 @@
 //     at /<mcp>/<tool> for an array (widgets-system/call-tool.ts
 //     resultToStateWrites). A failed call writes /_errors/<mcp>.<tool> and
 //     returns WITHOUT throwing, so the rest of a click's actions still run
-//     (widgets-system/registry.ts).
+//     (widgets-system/registry.ts). A tool missing from the viewer's
+//     catalogue fails the same way with the error 'tool-unavailable'.
 // Synthetic data only. Components are DOM stubs.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,13 +31,44 @@ import elements from '../plugins/microsoft-365/widget-elements/dist/index.js';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-const widget = JSON.parse(
-  readFileSync(join(process.cwd(), 'plugins/microsoft-365/widgets/m365-outlook-mail-folders.json'), 'utf8'),
-);
+interface TileConfig {
+  name: string;
+  file: string;
+  read: string;
+  send: string;
+  readLabel: string;
+  sendLabel: string;
+  account: RegExp;
+}
 
-const spec = structuredClone(widget.spec);
-for (const [key, el] of Object.entries(spec.elements as Record<string, { props?: Record<string, unknown> }>)) {
-  el.props = { ...(el.props ?? {}), __key: key };
+const TILES: TileConfig[] = [
+  {
+    name: 'myOutlook',
+    file: 'm365-outlook-mail-folders.json',
+    read: 'm365-mail-read',
+    send: 'm365-mail-send',
+    readLabel: 'Outlook Mail',
+    sendLabel: 'Outlook Mail (send)',
+    account: /linked to different Microsoft 365 accounts/,
+  },
+  {
+    name: 'Hotmail Inbox',
+    file: 'hotmail-mail-inbox.json',
+    read: 'hotmail-mail',
+    send: 'hotmail-mail-send',
+    readLabel: 'Hotmail Mail',
+    sendLabel: 'Hotmail Mail Send',
+    account: /linked to different Microsoft accounts/,
+  },
+];
+
+function loadSpec(file: string) {
+  const widget = JSON.parse(readFileSync(join(process.cwd(), 'plugins/microsoft-365/widgets', file), 'utf8'));
+  const spec = structuredClone(widget.spec);
+  for (const [key, el] of Object.entries(spec.elements as Record<string, { props?: Record<string, unknown> }>)) {
+    el.props = { ...(el.props ?? {}), __key: key };
+  }
+  return spec;
 }
 
 function Stub({ element, children, emit }: { element: { type: string; props: Record<string, unknown> }; children?: ReactNode; emit: (e: string) => void }) {
@@ -78,46 +113,7 @@ const MAIL: Record<string, ReturnType<typeof message>[]> = {
 };
 const SEARCH = [message('m3', 'Payroll query', false), message('x9', 'Old thread', false)];
 
-// ── harness ──────────────────────────────────────────────────────────
-interface Tile {
-  store: StateStore;
-  container: HTMLElement;
-  calls: Array<{ action: string; params: Record<string, unknown> }>;
-}
-
-const mounted: Root[] = [];
-
-afterEach(async () => {
-  for (const root of mounted.splice(0)) await act(async () => root.unmount());
-  document.body.innerHTML = '';
-});
-
-function specActions(): string[] {
-  const found = new Set<string>();
-  const walk = (n: unknown) => {
-    if (Array.isArray(n)) return n.forEach(walk);
-    if (!n || typeof n !== 'object') return;
-    const o = n as Record<string, unknown>;
-    if (typeof o.action === 'string' && o.action.includes('.')) found.add(o.action);
-    Object.values(o).forEach(walk);
-  };
-  for (const el of Object.values(spec.elements as Record<string, { on?: unknown; watch?: unknown }>)) {
-    walk(el.on);
-    walk(el.watch);
-  }
-  return [...found];
-}
-
-const writeResult = (store: StateStore, mcp: string, tool: string, data: unknown) => {
-  const base = `/${mcp}/${tool}`;
-  if (data && typeof data === 'object' && !Array.isArray(data)) {
-    for (const [k, v] of Object.entries(data as Record<string, unknown>)) store.set(`${base}/${k}`, v);
-  } else {
-    store.set(base, data);
-  }
-};
-
-// Host functions the tile uses (myHubV2 widgets-system/system/functions.ts).
+// Host functions the tiles use (myHubV2 widgets-system/system/functions.ts).
 const hostFunctions: Record<string, (args: Record<string, unknown>) => unknown> = {
   fmt: (args) => String(args.pattern ?? '').replace(/\{(\w+)\}/g, (_, k: string) => String(args[k] ?? '')),
   count_where: (args) =>
@@ -133,62 +129,61 @@ const functions = new Proxy(
   { get: (t, k: string) => t[k] ?? (() => undefined), has: () => true },
 );
 
-function answer(action: string, params: Record<string, unknown>): unknown {
-  switch (action) {
-    case 'm365-mail-read.list_emails':
+function answer(tool: string, params: Record<string, unknown>): unknown {
+  switch (tool) {
+    case 'list_emails':
       return structuredClone(MAIL[String(params.folder)] ?? []);
-    case 'm365-mail-read.search_emails':
+    case 'search_emails':
       return structuredClone(SEARCH);
-    case 'm365-mail-read.get_email':
+    case 'get_email':
       return { id: params.id, subject: 'Opened', body: { content: '<p>Hello</p>' }, webLink: 'https://outlook.office.com/x' };
-    case 'm365-mail-send.mark_email_read':
+    case 'mark_email_read':
       return { id: params.id, isRead: true };
-    case 'excluded-senders.list_excluded_senders':
+    case 'list_excluded_senders':
       return { senders: [] };
     default:
       return {};
   }
 }
 
-async function mount(opts: { fail?: Record<string, string> } = {}): Promise<Tile> {
-  const store = createStateStore({});
-  const calls: Tile['calls'] = [];
-  const handlers: Record<string, (params: Record<string, unknown>) => Promise<void>> = {};
-  for (const name of specActions()) {
-    const [mcp, tool] = name.split('.') as [string, string];
-    handlers[name] = async (params) => {
-      calls.push({ action: name, params: JSON.parse(JSON.stringify(params ?? {})) });
-      store.set(`/_errors/${name}`, '');
-      store.set(`/_loading/${name}`, true);
-      try {
-        await new Promise((r) => setTimeout(r, 0));
-        const failure = opts.fail?.[name];
-        if (failure) {
-          store.set(`/_errors/${name}`, failure);
-          return;
-        }
-        writeResult(store, mcp, tool, answer(name, params ?? {}));
-      } finally {
-        store.set(`/_loading/${name}`, false);
-      }
-    };
-  }
-  const container = document.createElement('div');
-  document.body.appendChild(container);
-  const root = createRoot(container);
-  mounted.push(root);
-  await act(async () => {
-    root.render(h(JSONUIProvider, { registry: {}, store, handlers, functions } as never, h(Renderer, { spec, registry: {}, fallback: Stub } as never)));
-  });
-  // The host's dataProvider fetch of list_mail_folders.
-  await act(async () => {
-    store.set('/_loading/m365-mail-read.list_mail_folders', true);
-    writeResult(store, 'm365-mail-read', 'list_mail_folders', structuredClone(FOLDERS));
-    store.set('/_loading/m365-mail-read.list_mail_folders', false);
-  });
-  await settle();
-  return { store, container, calls };
+// ── harness ──────────────────────────────────────────────────────────
+interface Tile {
+  store: StateStore;
+  container: HTMLElement;
+  calls: Array<{ action: string; params: Record<string, unknown> }>;
 }
+
+const mounted: Root[] = [];
+
+afterEach(async () => {
+  for (const root of mounted.splice(0)) await act(async () => root.unmount());
+  document.body.innerHTML = '';
+});
+
+function specActions(spec: { elements: Record<string, { on?: unknown; watch?: unknown }> }): string[] {
+  const found = new Set<string>();
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== 'object') return;
+    const o = n as Record<string, unknown>;
+    if (typeof o.action === 'string' && o.action.includes('.')) found.add(o.action);
+    Object.values(o).forEach(walk);
+  };
+  for (const el of Object.values(spec.elements)) {
+    walk(el.on);
+    walk(el.watch);
+  }
+  return [...found];
+}
+
+const writeResult = (store: StateStore, mcp: string, tool: string, data: unknown) => {
+  const base = `/${mcp}/${tool}`;
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    for (const [k, v] of Object.entries(data as Record<string, unknown>)) store.set(`${base}/${k}`, v);
+  } else {
+    store.set(base, data);
+  }
+};
 
 async function settle() {
   for (let i = 0; i < 30; i++) {
@@ -224,10 +219,53 @@ async function openMessage(tile: Tile, subject: string) {
 }
 
 const unreadHeader = (tile: Tile) => textOf(tile.container, 'rightHeaderUnread');
-const markCalls = (tile: Tile) => tile.calls.filter((c) => c.action === 'm365-mail-send.mark_email_read');
 
 // ── tests ────────────────────────────────────────────────────────────
-describe('myOutlook marks a message read when it is opened', () => {
+describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
+  const spec = loadSpec(cfg.file);
+  const MARK = `${cfg.send}.mark_email_read`;
+  const markCalls = (tile: Tile) => tile.calls.filter((c) => c.action === MARK);
+
+  async function mount(opts: { fail?: Record<string, string> } = {}): Promise<Tile> {
+    const store = createStateStore({});
+    const calls: Tile['calls'] = [];
+    const handlers: Record<string, (params: Record<string, unknown>) => Promise<void>> = {};
+    for (const name of specActions(spec)) {
+      const [mcp, tool] = name.split('.') as [string, string];
+      handlers[name] = async (params) => {
+        calls.push({ action: name, params: JSON.parse(JSON.stringify(params ?? {})) });
+        store.set(`/_errors/${name}`, '');
+        store.set(`/_loading/${name}`, true);
+        try {
+          await new Promise((r) => setTimeout(r, 0));
+          const failure = opts.fail?.[name];
+          if (failure) {
+            store.set(`/_errors/${name}`, failure);
+            return;
+          }
+          writeResult(store, mcp, tool, answer(tool, params ?? {}));
+        } finally {
+          store.set(`/_loading/${name}`, false);
+        }
+      };
+    }
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push(root);
+    await act(async () => {
+      root.render(h(JSONUIProvider, { registry: {}, store, handlers, functions } as never, h(Renderer, { spec, registry: {}, fallback: Stub } as never)));
+    });
+    // The host's dataProvider fetch of list_mail_folders.
+    await act(async () => {
+      store.set(`/_loading/${cfg.read}.list_mail_folders`, true);
+      writeResult(store, cfg.read, 'list_mail_folders', structuredClone(FOLDERS));
+      store.set(`/_loading/${cfg.read}.list_mail_folders`, false);
+    });
+    await settle();
+    return { store, container, calls };
+  }
+
   it('loads the Inbox with its unread state', async () => {
     const tile = await mount();
     expect(rows(tile).map((r) => [r.subject, r.dot])).toEqual([
@@ -243,9 +281,9 @@ describe('myOutlook marks a message read when it is opened', () => {
     const tile = await mount();
     await openMessage(tile, 'BAS question');
 
-    const order = tile.calls.map((c) => c.action).filter((a) => a.startsWith('m365-mail-read.get_email') || a.startsWith('m365-mail-send'));
-    expect(order).toEqual(['m365-mail-read.get_email', 'm365-mail-send.mark_email_read']);
-    expect(markCalls(tile)).toEqual([{ action: 'm365-mail-send.mark_email_read', params: { id: 'm1' } }]);
+    const order = tile.calls.map((c) => c.action).filter((a) => a === `${cfg.read}.get_email` || a.startsWith(`${cfg.send}.`));
+    expect(order).toEqual([`${cfg.read}.get_email`, MARK]);
+    expect(markCalls(tile)).toEqual([{ action: MARK, params: { id: 'm1' } }]);
 
     expect(rows(tile).find((r) => r.subject === 'BAS question')?.dot).toBe('muted');
     expect(unreadHeader(tile)).toBe('1 unread');
@@ -288,26 +326,28 @@ describe('myOutlook marks a message read when it is opened', () => {
 
   it('leaves the message unread and says why when marking it read fails', async () => {
     const tile = await mount({
-      fail: { 'm365-mail-send.mark_email_read': 'Graph API 404: ErrorInvalidMailboxItemId — the item doesn\'t belong to the targeted mailbox' },
+      fail: { [MARK]: 'Graph API 404: ErrorInvalidMailboxItemId — the item doesn\'t belong to the targeted mailbox' },
     });
     await openMessage(tile, 'BAS question');
 
     expect(rows(tile).find((r) => r.subject === 'BAS question')?.dot).toBe('accent');
     expect(unreadHeader(tile)).toBe('2 unread');
     expect(badges(tile)).toEqual({ Inbox: '2', Admin: '1' });
-    expect(textOf(tile.container, 'markReadError')).toMatch(/linked to different Microsoft 365 accounts/);
+    expect(textOf(tile.container, 'markReadError')).toMatch(cfg.account);
     // The message itself still opened.
-    expect(tile.store.get('/m365-mail-read/get_email/id')).toBe('m1');
+    expect(tile.store.get(`/${cfg.read}/get_email/id`)).toBe('m1');
   });
 
   it('clears an earlier mark-read error when the next message is opened', async () => {
-    const fail: Record<string, string> = { 'm365-mail-send.mark_email_read': 'tool-unavailable' };
+    const fail: Record<string, string> = { [MARK]: 'tool-unavailable' };
     const tile = await mount({ fail });
     await openMessage(tile, 'BAS question');
-    expect(textOf(tile.container, 'markReadError')).toMatch(/Outlook Mail \(send\) connection/);
+    expect(textOf(tile.container, 'markReadError')).toBe(
+      `Couldn't mark this message as read in Outlook. Reload the page. If it keeps happening, check in Connections that ${cfg.sendLabel} is connected under your own account.`,
+    );
 
-    // The connection comes back; the next open succeeds and the note goes.
-    delete fail['m365-mail-send.mark_email_read'];
+    // The tool comes back; the next open succeeds and the note goes.
+    delete fail[MARK];
     await click(all(tile, 'detailCloseBtn')[0]);
     await openMessage(tile, 'Payroll query');
     expect(textOf(tile.container, 'markReadError')).toBeNull();
@@ -337,12 +377,26 @@ describe('myOutlook marks a message read when it is opened', () => {
     await click(result);
 
     expect(markCalls(tile).map((c) => c.params.id)).toEqual(['m3']);
-    const search = tile.store.get('/m365-mail-read/search_emails') as Array<{ id: string; isRead: boolean }>;
+    const search = tile.store.get(`/${cfg.read}/search_emails`) as Array<{ id: string; isRead: boolean }>;
     expect(search.map((m) => [m.id, m.isRead])).toEqual([
       ['m3', true],
       ['x9', false],
     ]);
-    const inbox = tile.store.get('/m365-mail-read/list_emails') as Array<{ id: string; isRead: boolean }>;
+    const inbox = tile.store.get(`/${cfg.read}/list_emails`) as Array<{ id: string; isRead: boolean }>;
     expect(inbox.find((m) => m.id === 'm3')?.isRead).toBe(true);
+  });
+
+  it('says what to do when the message list tool is unavailable', async () => {
+    const tile = await mount({ fail: { [`${cfg.read}.list_emails`]: 'tool-unavailable' } });
+
+    expect(rows(tile)).toEqual([]);
+    expect(textOf(tile.container, 'messagesError')).toBe(
+      `Couldn't load messages. Reload the page. If it keeps happening, check in Connections that ${cfg.readLabel} is connected under your own account.`,
+    );
+  });
+
+  it('still shows other errors as they are', async () => {
+    const tile = await mount({ fail: { [`${cfg.read}.list_emails`]: 'Graph API 503: Service unavailable' } });
+    expect(textOf(tile.container, 'messagesError')).toBe("Couldn't load messages: Graph API 503: Service unavailable");
   });
 });
