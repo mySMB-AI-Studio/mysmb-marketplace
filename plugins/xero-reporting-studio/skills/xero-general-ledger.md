@@ -157,7 +157,11 @@ Find the organisation as the foundation's step 1 says (`get_connected_tenants`),
       },
       "params": {}
     }
-  ]
+  ],
+  "organisation": {
+    "input": "org",
+    "choicesBinding": "connections"
+  }
 }
 ```
 
