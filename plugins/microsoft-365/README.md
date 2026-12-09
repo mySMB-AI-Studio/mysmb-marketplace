@@ -15,6 +15,7 @@ Access Microsoft 365 emails, calendar, files, Teams (chat, channels, meeting tra
 | m365-people | Search people, view profiles and org chart | `People.Read`, `User.Read` | User self-consent OK |
 | m365-presence | Read Teams/M365 presence (availability, activity) for yourself and frequent collaborators | `People.Read`, `Presence.Read.All` | **Admin consent required** (own app registration — see below) |
 | hotmail-mail | Read, search, and inspect emails in a **personal** Hotmail/Outlook.com/Live.com account | `Mail.Read` | **User self-consent OK** (no tenant/admin — personal accounts self-consent individually) |
+| hotmail-mail-send | Compose, reply, forward, delete, move, and mark read emails in a **personal** account | `Mail.Send`, `Mail.ReadWrite` | **User self-consent OK** (personal accounts have no admin-consent gate on these scopes, unlike `m365-mail-send`) |
 | hotmail-calendar | View, create, and manage events in a **personal** calendar | `Calendars.ReadWrite` | **User self-consent OK** |
 | hotmail-people | Read contacts in a **personal** account | `Contacts.Read` | **User self-consent OK** |
 
@@ -171,8 +172,23 @@ below. Granting consent on the main app above does nothing for `m365-presence`.
 
 Read-only, same shape as `m365-mail-read` minus the organizational
 aggregation tools (ready-to-pay notices, bill emails, hand-offs) — those are
-work-account workflows that don't apply to a personal inbox. No send server
-exists yet for Hotmail.
+work-account workflows that don't apply to a personal inbox.
+
+### Hotmail — Mail, send (8 tools, `hotmail-mail-send`, personal accounts only)
+- `send_email` — Compose and send a new email (up to 3 MB of attachments)
+- `reply_to_email` — Reply to an email by its ID
+- `forward_email` — Forward an email to new recipients
+- `create_draft_email` — Save a new email as an unsent draft
+- `create_reply_draft` — Save a threaded, unsent reply draft
+- `delete_email` — Move an email to Deleted Items (not a hard delete)
+- `move_email` — Move an email into a different folder
+- `mark_email_read` — Mark an email read or unread
+
+Same shape as `m365-mail-send`, minus nothing — personal accounts have no
+admin-consent gate on `Mail.Send`/`Mail.ReadWrite`, so there was no reason to
+leave any of these out once a tile needed write access. Still a separate
+server from `hotmail-mail` for the same least-privilege reason `m365-mail-send`
+is split from `m365-mail-read`.
 
 ### Hotmail — Calendar (6 tools, `hotmail-calendar`, personal accounts only)
 - `list_events` — List upcoming events
@@ -290,6 +306,7 @@ happen to be set.
 | Server | Redirect URIs (register both, on the HOTMAIL app, not the main one) |
 |---|---|
 | `hotmail-mail` | `https://myhub-mcp-servers-staging.orangesky-e321d350.westus2.azurecontainerapps.io/hotmail-mail/callback`<br>`https://myhub-mcp-servers.thankfulcliff-9090ceed.westus2.azurecontainerapps.io/hotmail-mail/callback` |
+| `hotmail-mail-send` | `https://myhub-mcp-servers-staging.orangesky-e321d350.westus2.azurecontainerapps.io/hotmail-mail-send/callback`<br>`https://myhub-mcp-servers.thankfulcliff-9090ceed.westus2.azurecontainerapps.io/hotmail-mail-send/callback` |
 | `hotmail-calendar` | `https://myhub-mcp-servers-staging.orangesky-e321d350.westus2.azurecontainerapps.io/hotmail-calendar/callback`<br>`https://myhub-mcp-servers.thankfulcliff-9090ceed.westus2.azurecontainerapps.io/hotmail-calendar/callback` |
 | `hotmail-people` | `https://myhub-mcp-servers-staging.orangesky-e321d350.westus2.azurecontainerapps.io/hotmail-people/callback`<br>`https://myhub-mcp-servers.thankfulcliff-9090ceed.westus2.azurecontainerapps.io/hotmail-people/callback` |
 
