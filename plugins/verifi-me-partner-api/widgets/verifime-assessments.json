@@ -1,0 +1,356 @@
+{
+  "category": "compliance",
+  "connectorsUsed": [],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "records",
+    "params": {
+      "limit": 50
+    },
+    "tool": "list_verifime_assessments"
+  },
+  "description": "Every VerifiMe risk assessment logged from the risk-assessment webhook, with its current risk level and status.",
+  "id": "verifime-assessments",
+  "keywords": [
+    "verifyme",
+    "assessments",
+    "risk",
+    "status",
+    "risk assessment"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 8
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 5
+    }
+  },
+  "spec": {
+    "elements": {
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "tableHeaderRow",
+          "rowList"
+        ],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "cellCurrentRisk": {
+        "props": {
+          "text": {
+            "$item": "data/current_risk"
+          },
+          "tone": {
+            "$cond": {
+              "$item": "data/current_risk",
+              "eq": "low"
+            },
+            "$else": {
+              "$cond": {
+                "$item": "data/current_risk",
+                "eq": "medium"
+              },
+              "$else": {
+                "$cond": {
+                  "$item": "data/current_risk",
+                  "eq": "high"
+                },
+                "$else": {
+                  "$cond": {
+                    "$item": "data/current_risk",
+                    "eq": "extreme"
+                  },
+                  "$else": "muted",
+                  "$then": "destructive"
+                },
+                "$then": "destructive"
+              },
+              "$then": "info"
+            },
+            "$then": "success"
+          }
+        },
+        "type": "Badge"
+      },
+      "cellCustomerName": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "data/customer_name"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "cellDateCreated": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "data/date_created"
+          }
+        },
+        "type": "Text"
+      },
+      "cellLastUpdated": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "data/last_updated"
+          }
+        },
+        "type": "Text"
+      },
+      "cellStatus": {
+        "props": {
+          "text": {
+            "$item": "data/status"
+          },
+          "tone": "muted"
+        },
+        "type": "Badge"
+      },
+      "cellType": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "data/type"
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "empty": {
+        "props": {
+          "message": "No VerifiMe risk assessments logged yet."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/records.list_verifime_assessments",
+              "not": true
+            },
+            {
+              "$state": "/records/list_verifime_assessments/records/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "headerCurrentRisk": {
+        "props": {
+          "align": "center",
+          "text": "Current Risk",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "headerCustomerName": {
+        "props": {
+          "text": "Customer Name",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "headerDateCreated": {
+        "props": {
+          "text": "Date Created",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "headerLastUpdated": {
+        "props": {
+          "text": "Last Updated",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "headerStatus": {
+        "props": {
+          "align": "center",
+          "text": "Status",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "headerType": {
+        "props": {
+          "text": "Type",
+          "weight": "semibold"
+        },
+        "type": "Caption"
+      },
+      "icon": {
+        "props": {
+          "name": "ShieldCheck",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/records.list_verifime_assessments"
+        }
+      },
+      "row": {
+        "children": [
+          "cellDateCreated",
+          "cellCustomerName",
+          "cellType",
+          "cellCurrentRisk",
+          "cellStatus",
+          "cellLastUpdated"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "hover": true,
+          "template": "130px minmax(0, 1fr) 120px 90px 110px 130px"
+        },
+        "type": "Row"
+      },
+      "rowList": {
+        "children": [
+          "row"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "repeat": {
+          "key": "id",
+          "statePath": "/records/list_verifime_assessments/records"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/records.list_verifime_assessments",
+              "not": true
+            },
+            {
+              "$state": "/records/list_verifime_assessments/records/0"
+            }
+          ]
+        }
+      },
+      "sk1": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "tableHeaderRow": {
+        "children": [
+          "headerDateCreated",
+          "headerCustomerName",
+          "headerType",
+          "headerCurrentRisk",
+          "headerStatus",
+          "headerLastUpdated"
+        ],
+        "props": {
+          "gap": "sm",
+          "padded": true,
+          "template": "130px minmax(0, 1fr) 120px 90px 110px 130px"
+        },
+        "type": "Row",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/records.list_verifime_assessments",
+              "not": true
+            },
+            {
+              "$state": "/records/list_verifime_assessments/records/0"
+            }
+          ]
+        }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "VerifiMe Assessments"
+        },
+        "type": "Heading"
+      },
+      "titleRow": {
+        "children": [
+          "icon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "verifime",
+    "identity verification",
+    "kyc",
+    "aml",
+    "compliance",
+    "risk assessment"
+  ],
+  "title": "VerifiMe Assessments"
+}

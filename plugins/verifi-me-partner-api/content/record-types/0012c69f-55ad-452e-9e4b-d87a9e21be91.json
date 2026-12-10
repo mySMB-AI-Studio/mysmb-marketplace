@@ -1,0 +1,157 @@
+{
+  "contentHash": "3b1e087ce2b36c79a8c98c6ca7b16d48ec3f0412b53e84cad25fe740b337be1a",
+  "definition": {
+    "color": null,
+    "description": null,
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "customer_name",
+        "kind": "text",
+        "label": "Customer Name",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "risk_assessment_id",
+        "kind": "text",
+        "label": "Risk Assessment ID",
+        "position": 1,
+        "required": true,
+        "rules": [
+          {
+            "kind": "unique_within_type"
+          }
+        ],
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "type",
+        "kind": "text",
+        "label": "Type",
+        "position": 2,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "date_created",
+        "kind": "datetime",
+        "label": "Date Created",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "color": "#6b7280",
+              "key": "unknown",
+              "label": "Unknown"
+            },
+            {
+              "color": "#16a34a",
+              "key": "low",
+              "label": "Low"
+            },
+            {
+              "color": "#ca8a04",
+              "key": "medium",
+              "label": "Medium"
+            },
+            {
+              "color": "#ea580c",
+              "key": "high",
+              "label": "High"
+            },
+            {
+              "color": "#dc2626",
+              "key": "extreme",
+              "label": "Extreme"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "current_risk",
+        "kind": "select",
+        "label": "Current Risk",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "pending",
+              "label": "Pending"
+            },
+            {
+              "key": "preliminary",
+              "label": "Preliminary"
+            },
+            {
+              "key": "assessed",
+              "label": "Assessed"
+            },
+            {
+              "key": "overridden",
+              "label": "Overridden"
+            },
+            {
+              "key": "override_removed",
+              "label": "Override removed"
+            },
+            {
+              "key": "closed",
+              "label": "Closed"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "status",
+        "kind": "select",
+        "label": "Status",
+        "position": 5,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "last_updated",
+        "kind": "datetime",
+        "label": "Last Updated",
+        "position": 6,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      }
+    ],
+    "icon": null,
+    "labelPlural": "VerifiMe Assessments",
+    "labelSingular": "VerifiMe Assessment",
+    "slug": "verifime_assessments",
+    "titleFieldKey": "customer_name"
+  },
+  "kind": "record_type",
+  "name": "VerifiMe Assessments",
+  "originKey": "0012c69f-55ad-452e-9e4b-d87a9e21be91"
+}

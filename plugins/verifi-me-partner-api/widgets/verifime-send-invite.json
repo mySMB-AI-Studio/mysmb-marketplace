@@ -38,6 +38,8 @@
           "emailInput",
           "codeLabel",
           "codeInput",
+          "typeLabel",
+          "typeInput",
           "sendBtn",
           "errorBanner",
           "resultSection"
@@ -196,8 +198,14 @@
                 "code": {
                   "$state": "/ui/orgCode"
                 },
+                "declaredEntityType": {
+                  "$state": "/ui/declaredEntityType"
+                },
                 "email": {
                   "$state": "/ui/email"
+                },
+                "referenceData": {
+                  "$state": "/ui/declaredEntityType"
                 },
                 "sendInvitationEmail": true
               }
@@ -252,6 +260,60 @@
           }
         },
         "type": "KeyValue"
+      },
+      "typeInput": {
+        "props": {
+          "options": [
+            {
+              "label": "Let customer choose",
+              "value": "ANY_ORGANISATION"
+            },
+            {
+              "label": "Individual",
+              "value": "Individual"
+            },
+            {
+              "label": "Sole trader",
+              "value": "Sole_Trader"
+            },
+            {
+              "label": "Partnership",
+              "value": "Partnership"
+            },
+            {
+              "label": "Private company",
+              "value": "Private_Company"
+            },
+            {
+              "label": "Public company",
+              "value": "Public_Company"
+            },
+            {
+              "label": "SMSF",
+              "value": "SMSF"
+            },
+            {
+              "label": "Trust (unregulated)",
+              "value": "Trust_Unregulated"
+            },
+            {
+              "label": "Trust (regulated)",
+              "value": "Trust_Regulated"
+            }
+          ],
+          "value": {
+            "$bindState": "/ui/declaredEntityType"
+          }
+        },
+        "type": "Select"
+      },
+      "typeLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Customer type",
+          "weight": "medium"
+        },
+        "type": "Text"
       }
     },
     "root": "card"

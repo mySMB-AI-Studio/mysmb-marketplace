@@ -1,0 +1,126 @@
+{
+  "contentHash": "c5cbadf93c8838e26f3973cdc136997ed46912a5b1421234138d6990b274ba8f",
+  "definition": {
+    "capabilities": [
+      "records.read",
+      "records.write"
+    ],
+    "exceptions": [],
+    "inputs": [
+      {
+        "key": "message_id",
+        "required": true,
+        "type": "string"
+      }
+    ],
+    "instructions": "A VerifiMe RISK_ASSESSMENT_UPDATED webhook was accepted at the risk-assessment-updated door. The Logging status's automation reads the message and upserts one VerifiMe Assessments row, keyed by riskAssessmentId. You only ever see a job if that automation couldn't log it. Write one sentence on the job saying what went wrong (e.g. the message had no riskAssessmentId), then move the job to Failed. Never guess a riskAssessmentId or try to log the row yourself.",
+    "key": "log-risk-assessment",
+    "kind": "process",
+    "mode": "prompted",
+    "moves": [
+      {
+        "from": "logging",
+        "to": "logged"
+      },
+      {
+        "from": "logging",
+        "to": "needs_help"
+      },
+      {
+        "from": "needs_help",
+        "to": "failed"
+      }
+    ],
+    "originKey": "db8771ed-3daa-4e76-96c8-ba988153c42b",
+    "outcomes": [
+      {
+        "evidence": [
+          "9a1b11bf-c85a-4c0d-8a89-65bb5d395e2c"
+        ],
+        "key": "logged",
+        "terminal": true
+      },
+      {
+        "evidence": [],
+        "key": "failed",
+        "terminal": true
+      }
+    ],
+    "protectedRules": [],
+    "rework": [],
+    "roles": {},
+    "schemaVersion": 1,
+    "skills": [],
+    "statuses": [
+      {
+        "auto": {
+          "automation": "9a1b11bf-c85a-4c0d-8a89-65bb5d395e2c",
+          "next": {
+            "ok": "logged"
+          },
+          "on": "result",
+          "otherwise": "needs_help",
+          "with": {
+            "message_id": {
+              "input": "message_id"
+            }
+          }
+        },
+        "key": "logging",
+        "kind": "initial",
+        "label": "Logging"
+      },
+      {
+        "instructions": "The automation couldn't log this event. Write what the inbound message looked like and why it couldn't be logged, then move to Failed.",
+        "key": "needs_help",
+        "kind": "working",
+        "label": "Needs help"
+      },
+      {
+        "key": "logged",
+        "kind": "final",
+        "label": "Logged",
+        "outcome": "logged"
+      },
+      {
+        "key": "failed",
+        "kind": "final",
+        "label": "Failed",
+        "outcome": "failed"
+      }
+    ],
+    "steps": [],
+    "subject": {
+      "dedupeBy": [],
+      "kind": "none"
+    },
+    "title": "Log Risk Assessment",
+    "tools": [
+      {
+        "automation": "9a1b11bf-c85a-4c0d-8a89-65bb5d395e2c",
+        "statuses": [
+          "logging"
+        ]
+      }
+    ],
+    "transitions": [],
+    "triggers": [
+      {
+        "event": "inbound.message.accepted",
+        "filter": {
+          "door_key": "risk-assessment-updated"
+        },
+        "inputsFrom": {
+          "message_id": "subject.message_id"
+        },
+        "kind": "event",
+        "title": "Risk assessment · {{subject.from}}"
+      }
+    ],
+    "variationPoints": [],
+    "version": "1.0.0"
+  },
+  "kind": "process",
+  "name": "Log Risk Assessment",
+  "originKey": "db8771ed-3daa-4e76-96c8-ba988153c42b"
+}
