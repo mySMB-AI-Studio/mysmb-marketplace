@@ -15,7 +15,7 @@
           "read:enterprise:trello",
           "write:enterprise:trello"
         ],
-        "tokenEndpoint": "https://auth.atlassian.com/authorize/oauth/token",
+        "tokenEndpoint": "https://auth.atlassian.com/oauth/token",
         "type": "oauth2"
       },
       "baseUrl": "https://api.trello.com/1",
@@ -32,7 +32,11 @@
           "write:member:trello",
           "read:enterprise:trello",
           "write:enterprise:trello"
-        ]
+        ],
+        "serverClientEnv": {
+          "clientId": "TRELLO_REST_API_CLIENT_ID",
+          "clientSecret": "TRELLO_REST_API_CLIENT_SECRET"
+        }
       },
       "displayName": "Trello REST API",
       "operations": {
