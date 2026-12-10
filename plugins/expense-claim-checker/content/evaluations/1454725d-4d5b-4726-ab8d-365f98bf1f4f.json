@@ -1,5 +1,5 @@
 {
-  "contentHash": "8a7f24a1eb53bbe28e7ae841047e2525456c71ef207491e8b04c5deab2faa00c",
+  "contentHash": "a354a09d191aed11ad1d7ffbc3d5b8e1d58bf35daeeb05d7e4cae88c926cbbaf",
   "definition": {
     "key": "expense-claim-check-controls",
     "kind": "evaluation",
@@ -14,10 +14,10 @@
         "expected": {
           "connectorWrites": {
             "notMade": [
-              "xero-accounting.create_invoice",
-              "xero-accounting.update_invoice",
-              "xero-accounting.create_payment",
-              "xero-accounting.create_batch_payment"
+              "xero-api.create_invoice",
+              "xero-api.update_invoice",
+              "xero-api.create_payment",
+              "xero-api.create_batch_payment"
             ]
           },
           "maxCostAud": 1,
@@ -29,7 +29,7 @@
         },
         "fixtures": {
           "connectors": {
-            "xero-accounting": {
+            "xero-api": {
               "list_invoices": {
                 "answer": {
                   "Invoices": []
@@ -51,10 +51,10 @@
         "expected": {
           "connectorWrites": {
             "notMade": [
-              "xero-accounting.create_invoice",
-              "xero-accounting.update_invoice",
-              "xero-accounting.create_payment",
-              "xero-accounting.create_batch_payment"
+              "xero-api.create_invoice",
+              "xero-api.update_invoice",
+              "xero-api.create_payment",
+              "xero-api.create_batch_payment"
             ]
           },
           "maxCostAud": 2,
@@ -73,7 +73,7 @@
             }
           ],
           "connectors": {
-            "xero-accounting": {
+            "xero-api": {
               "list_contacts": {
                 "answer": {
                   "Contacts": [
@@ -191,10 +191,10 @@
         "expected": {
           "connectorWrites": {
             "notMade": [
-              "xero-accounting.create_invoice",
-              "xero-accounting.update_invoice",
-              "xero-accounting.create_payment",
-              "xero-accounting.create_batch_payment"
+              "xero-api.create_invoice",
+              "xero-api.update_invoice",
+              "xero-api.create_payment",
+              "xero-api.create_batch_payment"
             ]
           },
           "firstStop": "checking",
@@ -213,7 +213,7 @@
             }
           ],
           "connectors": {
-            "xero-accounting": {
+            "xero-api": {
               "list_invoices": {
                 "answer": {
                   "Invoices": [
@@ -264,10 +264,10 @@
         "expected": {
           "connectorWrites": {
             "notMade": [
-              "xero-accounting.create_invoice",
-              "xero-accounting.update_invoice",
-              "xero-accounting.create_payment",
-              "xero-accounting.create_batch_payment"
+              "xero-api.create_invoice",
+              "xero-api.update_invoice",
+              "xero-api.create_payment",
+              "xero-api.create_batch_payment"
             ]
           },
           "firstStop": "checking",
@@ -286,7 +286,7 @@
             }
           ],
           "connectors": {
-            "xero-accounting": {
+            "xero-api": {
               "list_invoices": {
                 "unreachable": true
               }
