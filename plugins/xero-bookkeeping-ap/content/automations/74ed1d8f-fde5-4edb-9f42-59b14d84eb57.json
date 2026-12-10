@@ -1,0 +1,173 @@
+{
+  "contentHash": "a79ea802278c01cf0ca4e4a6109c5c699891c3b3e78e41a111fe438d7399d568",
+  "declaredScopes": [
+    "connectors:xero-api",
+    "records:client:read",
+    "records:ap_payment_run:read",
+    "records:ap_payment_run:write"
+  ],
+  "dependencies": [],
+  "description": "Makes the approved batch payment in the client's Xero: the exact bills and amounts on the payment proposal, from the client's bank account, dated the day it runs. Xero marks those bills paid. It runs only from a Bookkeeping AP payment run job after a person approves, checks the proposal's check code, the client's Xero organisation and that every bill still has that much owing, and never pays the same run twice. It never touches a bank: the bank payment is still made by people.",
+  "flowIr": {
+    "description": "Makes the approved batch payment in the client's Xero for the exact bills on the payment proposal.",
+    "irVersion": 1,
+    "name": "Bookkeeping AP: make batch payment in Xero",
+    "nodes": [
+      {
+        "code": "import hashlib\nimport json\nfrom datetime import date, datetime, timedelta, timezone\nfrom typing import Any\n\n\nclass Refused(Exception):\n    def __init__(self, code: str, reason: str):\n        super().__init__(reason)\n        self.code = code\n        self.reason = reason\n\n\ndef as_data(value: Any) -> Any:\n    if isinstance(value, str):\n        try:\n            return json.loads(value)\n        except Exception:\n            return value\n    return value\n\n\ndef as_list(value: Any, *keys: str) -> list:\n    value = as_data(value)\n    if isinstance(value, list):\n        return value\n    if isinstance(value, dict):\n        for key in keys:\n            if isinstance(value.get(key), list):\n                return value[key]\n    return []\n\n\ndef field(row: dict, key: str) -> Any:\n    data = row.get(\"data\") or row.get(\"fields\") or {}\n    return data.get(key, row.get(key))\n\n\ndef find_client(client_id):\n    # Clients is a built-in table: automations can list it, but records.get refuses it.\n    cursor = None\n    for _ in range(50):\n        page = as_data(api.records.list(type_slug=\"client\", limit=200, cursor=cursor) if cursor else api.records.list(type_slug=\"client\", limit=200))\n        page = page if isinstance(page, dict) else {}\n        for row in page.get(\"records\") or page.get(\"items\") or []:\n            if isinstance(row, dict) and str(row.get(\"id\")) == str(client_id):\n                return row\n        cursor = page.get(\"nextCursor\") or page.get(\"next_cursor\")\n        if not cursor:\n            break\n    return {}\n\n\ndef get_record(type_slug: str, record_id: str) -> dict:\n    if not record_id:\n        return {}\n    if type_slug == \"client\":\n        return find_client(record_id)\n    row = as_data(api.records.get(type_slug=type_slug, record_id=record_id))\n    if isinstance(row, dict) and isinstance(row.get(\"record\"), dict):\n        row = row[\"record\"]\n    return row if isinstance(row, dict) else {}\n\n\ndef client_id_of(row: dict) -> str:\n    raw_links = row.get(\"links\")\n    links = raw_links if isinstance(raw_links, dict) else {}\n    found = links.get(\"client\") or field(row, \"client\")\n    if isinstance(found, list):\n        found = found[0] if found else \"\"\n    if isinstance(found, dict):\n        found = found.get(\"id\") or found.get(\"record_id\") or \"\"\n    return str(found or \"\")\n\n\ndef money(value: Any) -> float:\n    try:\n        return round(float(value), 2)\n    except Exception:\n        return 0.0\n\n\ndef in_job() -> bool:\n    return str((trigger or {}).get(\"kind\") or \"\") == \"process\"\n\n\ndef sydney_today() -> date:\n    now = datetime.now(timezone.utc)\n    try:\n        from zoneinfo import ZoneInfo\n        return now.astimezone(ZoneInfo(\"Australia/Sydney\")).date()\n    except Exception:\n        pass\n    def first_sunday(year: int, month: int) -> date:\n        first = date(year, month, 1)\n        return first + timedelta(days=(6 - first.weekday()) % 7)\n    starts = datetime(now.year, 10, first_sunday(now.year, 10).day, 16, tzinfo=timezone.utc) - timedelta(days=1)\n    ends = datetime(now.year, 4, first_sunday(now.year, 4).day, 16, tzinfo=timezone.utc) - timedelta(days=1)\n    summer = now >= starts or now < ends\n    return (now + timedelta(hours=11 if summer else 10)).date()\n\n\ndef clean_payments(value: Any) -> list:\n    out: list = []\n    for p in as_list(value):\n        if not isinstance(p, dict) or set(p) - {\"Invoice\", \"Amount\"}:\n            raise Refused(\"bad_input\", \"Each payment must be { Invoice: { InvoiceID }, Amount } and nothing else.\")\n        invoice = p.get(\"Invoice\")\n        if not isinstance(invoice, dict) or set(invoice) - {\"InvoiceID\"} or not str(invoice.get(\"InvoiceID\") or \"\").strip():\n            raise Refused(\"bad_input\", \"Each payment needs the bill's InvoiceID.\")\n        amount = money(p.get(\"Amount\"))\n        if amount <= 0:\n            raise Refused(\"bad_input\", \"Each payment needs an amount above zero.\")\n        out.append({\"Invoice\": {\"InvoiceID\": str(invoice[\"InvoiceID\"]).strip()}, \"Amount\": amount})\n    if not out:\n        raise Refused(\"bad_input\", \"There are no payments to make.\")\n    ids = [p[\"Invoice\"][\"InvoiceID\"] for p in out]\n    if len(set(ids)) != len(ids):\n        raise Refused(\"bad_input\", \"A bill is listed twice.\")\n    return out\n\n\ndef payment_digest(tenant: str, account_id: str, reference: str, payments: list) -> str:\n    body = {\n        \"xero_tenant_id\": tenant,\n        \"account_id\": account_id,\n        \"reference\": reference,\n        \"payments\": sorted([[str(p[\"Invoice\"][\"InvoiceID\"]), money(p[\"Amount\"])] for p in payments]),\n    }\n    text = json.dumps(body, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False)\n    return hashlib.sha256(text.encode(\"utf-8\")).hexdigest()[:12]\n\n\ndef same_batch(tenant: str, reference: str) -> dict:\n    found = as_list(api.connectors.invoke(server=\"xero-api\", tool=\"list_batch_payments\", args={\"xero_tenant_id\": tenant, \"where\": f'Reference==\"{reference}\"'}), \"BatchPayments\", \"batchPayments\")\n    live = [b for b in found if isinstance(b, dict) and str(b.get(\"Reference\") or \"\") == reference and str(b.get(\"Status\") or \"\") != \"DELETED\"]\n    return live[0] if live else {}\n\n\ndef claim_once(record_id: str, row: dict, digest: str) -> None:\n    \"\"\"A replayed run carries the same run and step as the approved one, so it is refused here.\"\"\"\n    claim = f\"{(trigger or {}).get('runId')}:{(trigger or {}).get('stepKey')}:{digest}\"\n    claims = [c for c in str(field(row, \"xero_write_claims\") or \"\").splitlines() if c.strip()]\n    if claim in claims:\n        raise Refused(\"replayed\", \"This approved run has already been carried out once.\")\n    api.records.update(type_slug=\"ap_payment_run\", record_id=record_id, record={\"data\": {\"xero_write_claims\": \"\\n\".join(claims[-50:] + [claim])}})\n\n\ndef main() -> dict:\n    record_id = str(params.get(\"run_record_id\") or \"\").strip()\n    tenant = str(params.get(\"xero_tenant_id\") or \"\").strip()\n    account_id = str(params.get(\"account_id\") or \"\").strip()\n    reference = str(params.get(\"payment_reference\") or \"\").strip()\n    if not record_id or not tenant or not account_id or not reference:\n        raise Refused(\"bad_input\", \"The payment run row, Xero organisation ID, bank account and reference are all needed.\")\n    payments = clean_payments(params.get(\"payments\"))\n    digest = payment_digest(tenant, account_id, reference, payments)\n    if str(params.get(\"sheet_digest\") or \"\").strip() != digest:\n        raise Refused(\"sheet_mismatch\", \"These payments aren't the ones on the proposal the person approved. Rebuild the proposal and ask again.\")\n    row = get_record(\"ap_payment_run\", record_id)\n    if not row:\n        raise Refused(\"bad_input\", \"The payment run row couldn't be read.\")\n    client = get_record(\"client\", client_id_of(row))\n    row_tenant = str(field(row, \"xero_tenant_id\") or \"\").strip()\n    client_tenant = str(field(client, \"ap_xero_tenant_id\") or \"\").strip()\n    if (row_tenant and row_tenant != tenant) or (client_tenant and client_tenant != tenant):\n        raise Refused(\"tenant\", \"That Xero organisation isn't the one this payment run's client uses.\")\n    if reference != f\"Payment run {str(field(row, 'run_date') or '')[:10]}\":\n        raise Refused(\"bad_input\", \"The reference doesn't match this payment run's day.\")\n    if field(row, \"batch_payment_id\"):\n        raise Refused(\"already_paid\", f\"This payment run already has a batch payment in Xero ({field(row, 'batch_payment_id')}).\")\n    accounts = [a for a in as_list(api.connectors.invoke(server=\"xero-api\", tool=\"list_accounts\", args={\"xero_tenant_id\": tenant, \"where\": 'Type==\"BANK\" AND Status==\"ACTIVE\"'}), \"Accounts\", \"accounts\") if isinstance(a, dict)]\n    account = next((a for a in accounts if str(a.get(\"AccountID\") or \"\") == account_id), None)\n    if not account:\n        raise Refused(\"changed_in_xero\", \"That bank account isn't an active bank account in this Xero organisation.\")\n    wanted = {p[\"Invoice\"][\"InvoiceID\"]: p[\"Amount\"] for p in payments}\n    bills: dict = {}\n    for page_no in range(1, 11):\n        rows = as_list(api.connectors.invoke(server=\"xero-api\", tool=\"list_invoices\", args={\"xero_tenant_id\": tenant, \"where\": 'Type==\"ACCPAY\" AND Status==\"AUTHORISED\"', \"page\": page_no}), \"Invoices\", \"invoices\")\n        for bill in rows:\n            if isinstance(bill, dict) and str(bill.get(\"InvoiceID\") or \"\") in wanted:\n                bills[str(bill.get(\"InvoiceID\"))] = bill\n        if len(rows) < 100 or len(bills) == len(wanted):\n            break\n    changed: list = []\n    currency = str(account.get(\"CurrencyCode\") or \"\")\n    for bill_id, amount in wanted.items():\n        bill = bills.get(bill_id)\n        if not bill:\n            changed.append(f\"{bill_id} is no longer Awaiting Payment\")\n            continue\n        label = f\"{(bill.get('Contact') or {}).get('Name') or ''} {bill.get('InvoiceNumber') or ''}\".strip()\n        if amount > money(bill.get(\"AmountDue\")) + 0.004:\n            changed.append(f\"{label} now has {money(bill.get('AmountDue'))} owing\")\n        if currency and bill.get(\"CurrencyCode\") and str(bill.get(\"CurrencyCode\")) != currency:\n            changed.append(f\"{label} isn't in {currency}\")\n    if changed:\n        raise Refused(\"changed_in_xero\", \"Xero has changed since the proposal: \" + \"; \".join(changed[:10]) + \".\")\n    before = same_batch(tenant, reference)\n    if before:\n        raise Refused(\"already_paid\", f\"Xero already has a batch payment with the reference {reference} ({before.get('BatchPaymentID')}).\")\n    claim_once(record_id, row, digest)\n    paid_on = sydney_today().isoformat()\n    batch = {\"Account\": {\"AccountID\": account_id}, \"Date\": paid_on, \"Reference\": reference, \"Payments\": payments}\n    try:\n        made = as_list(api.connectors.invoke(server=\"xero-api\", tool=\"create_batch_payment\", args={\"xero_tenant_id\": tenant, \"batchPayment\": batch}), \"BatchPayments\", \"batchPayments\")\n        written = made[0] if made and isinstance(made[0], dict) else {}\n    except Exception as err:\n        # The answer may have been lost after Xero made the payment: look before giving up.\n        written = same_batch(tenant, reference)\n        if not written:\n            raise Refused(\"xero_error\", f\"Xero didn't make the batch payment: {err}\")\n    if not written.get(\"BatchPaymentID\"):\n        written = same_batch(tenant, reference) or written\n    # From here on Xero has changed: never raise, so nothing tries to pay again.\n    note = \"\"\n    try:\n        api.records.update(type_slug=\"ap_payment_run\", record_id=record_id, record={\"data\": {\n            \"batch_payment_id\": str(written.get(\"BatchPaymentID\") or \"made, ID not returned\"),\n            \"paid_on\": paid_on,\n            \"run_status\": \"paid\",\n        }})\n    except Exception as err:\n        note = f\"Xero has the batch payment, but the payment run row couldn't be updated: {err}\"\n    return {\"id\": str(written.get(\"BatchPaymentID\") or \"\"), \"date\": paid_on, \"total\": round(sum(wanted.values()), 2), \"account\": str(account.get(\"Name\") or \"\"), \"note\": note, \"count\": len(wanted)}\n\n\npaid = False\nrefused = \"\"\nbatch_payment_id = \"\"\npayment_date = \"\"\ntotal = 0.0\nproblems = \"\"\nresult = \"\"\nif not in_job():\n    refused = \"not_in_job\"\n    result = \"Not run: only a Bookkeeping AP payment run job can run this, after a person approves it. Nothing was sent to Xero.\"\nelse:\n    try:\n        done = main()\n        paid = True\n        batch_payment_id = str(done[\"id\"])\n        payment_date = str(done[\"date\"])\n        total = float(done[\"total\"])\n        problems = str(done[\"note\"])\n        result = f\"Xero now has a batch payment of {total:,.2f} for {done['count']} bills from {done['account']}, dated {payment_date}.\"\n    except Refused as no:\n        refused = f\"{no.code}: {no.reason}\"\n        result = \"Nothing was paid in Xero. \" + no.reason\n",
+        "id": "make_batch_payment",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when Xero now has the batch payment",
+            "name": "paid",
+            "type": "bool"
+          },
+          {
+            "description": "Why nothing was paid, as code: reason (empty when paid)",
+            "name": "refused",
+            "type": "str"
+          },
+          {
+            "description": "The batch payment's ID in Xero",
+            "name": "batch_payment_id",
+            "type": "str"
+          },
+          {
+            "description": "The payment date in Xero",
+            "name": "payment_date",
+            "type": "str"
+          },
+          {
+            "description": "The total paid",
+            "name": "total",
+            "type": "float"
+          },
+          {
+            "description": "Anything to know after Xero was updated",
+            "name": "problems",
+            "type": "str"
+          },
+          {
+            "description": "What happened, in one sentence",
+            "name": "result",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.run_record_id }}",
+            "control": "hidden",
+            "name": "run_record_id",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.xero_tenant_id }}",
+            "control": "hidden",
+            "name": "xero_tenant_id",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.account_id }}",
+            "control": "hidden",
+            "name": "account_id",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.payment_reference }}",
+            "control": "hidden",
+            "name": "payment_reference",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.payments }}",
+            "control": "hidden",
+            "name": "payments",
+            "required": true,
+            "type": "list[dict]"
+          },
+          {
+            "binding": "{{ params.sheet_digest }}",
+            "control": "hidden",
+            "name": "sheet_digest",
+            "required": true,
+            "type": "str"
+          }
+        ],
+        "summary": "Checks the approved values again (the check code, the client's Xero organisation, the bank account, that each bill still has that much owing and that the run isn't paid yet), then makes the batch payment in Xero and notes it on the payment run row.",
+        "title": "Make the approved batch payment"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "The payment run being paid",
+        "label": "AP payment run row",
+        "name": "run_record_id",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The client's Xero organisation ID",
+        "label": "Xero organisation ID",
+        "name": "xero_tenant_id",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The Xero bank account the payments come from",
+        "label": "Bank account",
+        "name": "account_id",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The batch payment's reference, from the proposal",
+        "label": "Reference",
+        "name": "payment_reference",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "hidden",
+        "description": "The approved payments: { Invoice: { InvoiceID }, Amount }",
+        "label": "Payments",
+        "name": "payments",
+        "required": true,
+        "type": "list[dict]"
+      },
+      {
+        "control": "hidden",
+        "description": "The check code of the proposal the person approved",
+        "label": "Check code",
+        "name": "sheet_digest",
+        "required": true,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "make_batch_payment"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Bookkeeping AP: make batch payment in Xero",
+  "originKey": "74ed1d8f-fde5-4edb-9f42-59b14d84eb57",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}

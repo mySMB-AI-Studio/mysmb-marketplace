@@ -1,0 +1,49 @@
+{
+  "contentHash": "be811ec3455cab96bfe98941b44a74497e4d2203f88717b6074d6552435b01be",
+  "definition": {
+    "connections": [
+      {
+        "key": "outlook_mailbox",
+        "label": "Outlook (work or school) mailbox that receives bills, if you use one",
+        "oneOf": [
+          "m365-mail-read"
+        ],
+        "required": false,
+        "scope": "personal"
+      },
+      {
+        "key": "hotmail_mailbox",
+        "label": "Hotmail or Outlook.com mailbox that receives bills, if you use one",
+        "oneOf": [
+          "hotmail-mail"
+        ],
+        "required": false,
+        "scope": "personal"
+      },
+      {
+        "key": "gmail_mailbox",
+        "label": "Gmail mailbox that receives bills, if you use one",
+        "oneOf": [
+          "google-workspace-gmail"
+        ],
+        "required": false,
+        "scope": "personal"
+      }
+    ],
+    "knowledge": [],
+    "lists": [],
+    "people": [
+      {
+        "required": true,
+        "role": "reviewer"
+      }
+    ],
+    "tasks": [],
+    "tenantSettings": [],
+    "version": 2
+  },
+  "description": "What Bookkeeping AP needs before it can start: the mailbox that receives supplier bills (Outlook, Hotmail or Gmail; any one is enough, and none is needed if bills only come through Hubdoc or Dext), and a Xero API account that reaches your clients' organisations. Xero API comes with the Xero Official extension, so install that too; setup asks for the account as the one Bookkeeping AP reads and writes Xero with. The manager and reviewer are chosen on the agent's Basics page, and setup isn't complete until a reviewer is named — nothing runs without someone to approve the bills. It reads the Inbox and picks up bills from the day it's turned on.",
+  "kind": "setup",
+  "name": "Bookkeeping AP setup",
+  "originKey": "58832901-eb4e-4cd3-a917-bce6b205df2b"
+}

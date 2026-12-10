@@ -1,0 +1,70 @@
+{
+  "contentHash": "afa67476c4f41fd4062c83264dd1d96599eb49bb385fef57d7875d45a5812661",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order",
+          "page": "page",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.payments.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_batch_payments"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "where": {
+          "description": "Xero filter, e.g. Reference==\"AP run 2026-12-10\".",
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.batch_payments.read",
+    "kind": "capability",
+    "originKey": "baee6c8f-6821-4395-a9a7-5c162d385e8f",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "BatchPayments": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Find Xero batch payments"
+  },
+  "kind": "capability",
+  "name": "Find Xero batch payments",
+  "originKey": "baee6c8f-6821-4395-a9a7-5c162d385e8f"
+}

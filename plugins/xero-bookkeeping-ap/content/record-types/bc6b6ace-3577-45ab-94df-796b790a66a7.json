@@ -1,0 +1,232 @@
+{
+  "contentHash": "f9ee468f29e894333a5ba7f3d09ad26fc4c93eb99acd6390f97f2dfad981f68b",
+  "definition": {
+    "color": null,
+    "description": "One row per client per payment day. Each new row starts a Bookkeeping AP payment run: the agent builds the payment proposal from the client's Awaiting Payment bills in Xero and, once the client agrees and a person approves, makes the batch payment in Xero.",
+    "fields": [
+      {
+        "config": {
+          "helpText": "Client and payment day, for example Irvine Jackson · 10 Dec 2026."
+        },
+        "groupLabel": null,
+        "key": "run_name",
+        "kind": "text",
+        "label": "Payment run",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "many": false,
+          "onTargetDelete": "unlink",
+          "target": "client"
+        },
+        "groupLabel": null,
+        "key": "client",
+        "kind": "relation",
+        "label": "Client",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "run_date",
+        "kind": "date",
+        "label": "Payment day",
+        "position": 2,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "Bills due on or before this day are proposed, as well as overdue ones. Usually the day before the client's next payment day."
+        },
+        "groupLabel": null,
+        "key": "pay_up_to",
+        "kind": "date",
+        "label": "Pays bills due up to",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "open",
+              "label": "Open"
+            },
+            {
+              "key": "proposed",
+              "label": "Proposal ready"
+            },
+            {
+              "key": "paid",
+              "label": "Batch payment made"
+            },
+            {
+              "key": "nothing_to_pay",
+              "label": "Nothing to pay"
+            },
+            {
+              "key": "not_paid",
+              "label": "Not paid"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "run_status",
+        "kind": "select",
+        "label": "Status",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "decimals": 0
+        },
+        "groupLabel": null,
+        "key": "bill_count",
+        "kind": "number",
+        "label": "Bills",
+        "position": 5,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "total",
+        "kind": "money",
+        "label": "Total",
+        "position": 6,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "xero_org_name",
+        "kind": "text",
+        "label": "Xero organisation",
+        "position": 7,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "xero_tenant_id",
+        "kind": "text",
+        "label": "Xero organisation ID",
+        "position": 8,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "pay_from_account",
+        "kind": "text",
+        "label": "Paid from",
+        "position": 9,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "maxLength": 2000
+        },
+        "groupLabel": null,
+        "key": "approvers",
+        "kind": "long_text",
+        "label": "Client approvers",
+        "position": 10,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The bills on the latest proposal: supplier, invoice number, due date and amount.",
+          "maxLength": 20000
+        },
+        "groupLabel": null,
+        "key": "proposal_text",
+        "kind": "long_text",
+        "label": "Bills proposed",
+        "position": 11,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "batch_payment_id",
+        "kind": "text",
+        "label": "Xero batch payment",
+        "position": 12,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Agent records",
+        "key": "paid_on",
+        "kind": "date",
+        "label": "Payment date",
+        "position": 13,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The agent's record of each approved Xero write, so none is carried out twice. The agent keeps this; don't edit it.",
+          "maxLength": 10000
+        },
+        "groupLabel": "Agent records",
+        "key": "xero_write_claims",
+        "kind": "long_text",
+        "label": "Approved Xero writes",
+        "position": 14,
+        "required": false,
+        "searchable": false,
+        "showInDetail": false,
+        "showInList": false
+      }
+    ],
+    "icon": null,
+    "labelPlural": "AP payment runs",
+    "labelSingular": "AP payment run",
+    "slug": "ap_payment_run",
+    "titleFieldKey": "run_name"
+  },
+  "kind": "record_type",
+  "name": "AP payment runs",
+  "originKey": "bc6b6ace-3577-45ab-94df-796b790a66a7"
+}

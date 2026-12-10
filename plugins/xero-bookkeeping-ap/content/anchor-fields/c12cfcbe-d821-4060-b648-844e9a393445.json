@@ -1,0 +1,169 @@
+{
+  "contentHash": "ae4c35316b869811702cc3ff8287f6bfffbcca20ad0054c359de99c3e881c4af",
+  "fields": [
+    {
+      "config": {
+        "helpText": "Turn on to have the agent pick up this client's bills."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_enabled",
+      "kind": "boolean",
+      "label": "Process bills with Bookkeeping AP",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "The organisation's name as it appears in Xero."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_xero_org_name",
+      "kind": "text",
+      "label": "Xero organisation",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Filled in by the agent when it first matches the organisation. Leave blank if you don't know it."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_xero_tenant_id",
+      "kind": "text",
+      "label": "Xero organisation ID",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Decides the status a bill goes into Xero with.",
+        "options": [
+          {
+            "key": "bookkeeper",
+            "label": "Bookkeeper approves (Awaiting Payment)"
+          },
+          {
+            "key": "hj_reviewer",
+            "label": "Bookkeeper, then internal reviewer (Awaiting Payment)"
+          },
+          {
+            "key": "client_each_bill",
+            "label": "Client approves each bill (Awaiting Approval)"
+          },
+          {
+            "key": "draft_only",
+            "label": "Enter as draft only"
+          },
+          {
+            "key": "approved_upstream",
+            "label": "Approved before Xero (check only)"
+          }
+        ]
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_approval_route",
+      "kind": "select",
+      "label": "How bills are approved",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Trading names and spellings suppliers use for this client, one per line.",
+        "maxLength": 2000
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_other_names",
+      "kind": "long_text",
+      "label": "Other names on bills",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "One email address per line, for the client's people who send bills. A line like @clientdomain.com.au covers everyone at that domain. Used to tell which client an email is from.",
+        "maxLength": 2000
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_contact_emails",
+      "kind": "long_text",
+      "label": "Client contacts who email bills",
+      "showInList": false
+    },
+    {
+      "groupLabel": "Accounts payable",
+      "key": "ap_abn",
+      "kind": "text",
+      "label": "Client ABN",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "If this client's bills are filed in their own mail folder, its path, for example Inbox/Clients/Irvine Jackson."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_mail_folder",
+      "kind": "text",
+      "label": "Mail folder for this client",
+      "showInList": false
+    },
+    {
+      "groupLabel": "Accounts payable",
+      "key": "ap_gst_registered",
+      "kind": "boolean",
+      "label": "Registered for GST",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Leave blank if bills don't need tracking."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_tracking_category",
+      "kind": "text",
+      "label": "Tracking category every bill needs",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "Anything the agent should know when coding this client's bills.",
+        "maxLength": 4000
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_coding_notes",
+      "kind": "long_text",
+      "label": "Coding notes",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "When suppliers are paid: weekdays (Wednesday) or dates of the month (10, 25), separated by commas. 'last' means the month's last day. Leave blank for no payment runs."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_payment_days",
+      "kind": "text",
+      "label": "Payment days",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "The Xero bank account payments come from: its name or code. Leave blank if the client has only one bank account in Xero."
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_pay_from_account",
+      "kind": "text",
+      "label": "Pay suppliers from",
+      "showInList": false
+    },
+    {
+      "config": {
+        "helpText": "The client's people who approve the payment proposal, one email address per line. The proposal email is addressed to them.",
+        "maxLength": 2000
+      },
+      "groupLabel": "Accounts payable",
+      "key": "ap_payment_approvers",
+      "kind": "long_text",
+      "label": "Who approves payments",
+      "showInList": false
+    }
+  ],
+  "kind": "anchor_fields",
+  "name": "Client AP settings",
+  "originKey": "c12cfcbe-d821-4060-b648-844e9a393445",
+  "table": "client"
+}

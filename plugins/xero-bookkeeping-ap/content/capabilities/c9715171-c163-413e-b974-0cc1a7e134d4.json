@@ -1,0 +1,95 @@
+{
+  "contentHash": "425dc3159a08774e7f70f52b45734ae70fb1b202d02da8506b4d4e8e94e7b612",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "contactIDs": "contactIDs",
+          "invoiceNumbers": "invoiceNumbers",
+          "order": "order",
+          "page": "page",
+          "searchTerm": "searchTerm",
+          "statuses": "statuses",
+          "summaryOnly": "summaryOnly",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.transactions.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_invoices"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "contactIDs": {
+          "description": "Text, not a list: one ContactID, or several separated by commas.",
+          "type": "string"
+        },
+        "invoiceNumbers": {
+          "description": "Text, not a list: one invoice number, or several separated by commas, e.g. INV-2041.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Xero order, e.g. Date DESC.",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "searchTerm": {
+          "type": "string"
+        },
+        "statuses": {
+          "description": "Text, not a list: one status, or several separated by commas, e.g. DRAFT,SUBMITTED.",
+          "type": "string"
+        },
+        "summaryOnly": {
+          "type": "boolean"
+        },
+        "where": {
+          "description": "Xero filter, e.g. Type==\"ACCPAY\" AND Contact.ContactID==guid(\"...\").",
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation ID.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.bills.read",
+    "kind": "capability",
+    "originKey": "c9715171-c163-413e-b974-0cc1a7e134d4",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Invoices": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Find Xero bills"
+  },
+  "kind": "capability",
+  "name": "Find Xero bills",
+  "originKey": "c9715171-c163-413e-b974-0cc1a7e134d4"
+}

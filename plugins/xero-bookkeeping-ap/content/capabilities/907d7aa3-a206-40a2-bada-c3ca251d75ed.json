@@ -1,0 +1,64 @@
+{
+  "contentHash": "16d93c1280ffcd285e543e7f1ed385c67c94e2b3f8ffe4989b4784bbac3704cf",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.settings.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_tax_rates"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "where": {
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.tax_rates.read",
+    "kind": "capability",
+    "originKey": "907d7aa3-a206-40a2-bada-c3ca251d75ed",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "TaxRates": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read Xero tax rates"
+  },
+  "kind": "capability",
+  "name": "Read Xero tax rates",
+  "originKey": "907d7aa3-a206-40a2-bada-c3ca251d75ed"
+}
