@@ -7,7 +7,10 @@
 // simulated the way myHubV2 does it: the dataProvider result and every
 // `<mcp>.<tool>` action write one state path per top-level key of the result
 // (widgets-system/call-tool.ts resultToStateWrites), set /_loading and reset
-// /_errors around each call (widgets-system/registry.ts). Synthetic data only.
+// /_errors around each call (widgets-system/registry.ts), and stamp
+// /_fetchedAt after the dataProvider read. The unreconciled count is worked
+// out by the package's own xero_calc_load action from plain Xero API reads,
+// given here through a fake isolated tool session. Synthetic data only.
 //
 // Components are DOM stubs; the host's own components are tested in myHubV2.
 import { readFileSync } from 'node:fs';
@@ -21,7 +24,9 @@ import elements from '../plugins/xero-accounting/widget-elements/dist/index.js';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-const MCP = 'xero-accounting';
+const MCP = 'xero-api';
+const CALC = '/calc/unreconciled_by_account';
+const CALC_ACTION = 'xero-accounting_xero_calc_load';
 const widget = JSON.parse(
   readFileSync(join(process.cwd(), 'plugins/xero-accounting/widgets/xero-action-queue.json'), 'utf8'),
 );
@@ -51,24 +56,38 @@ function Stub({ element, children, emit }: { element: { type: string; props: Rec
 }
 
 // ── synthetic Xero organisation ──────────────────────────────────────
-// get_xero_unreconciled_by_account does the counting server-side
-// (myhub-mcp-servers); the tile shows its summary.
+// The unreconciled count is worked out in the package from these reads:
+// four entries on an account reconciled this month, two on an idle one.
+const xeroDate = (daysAgo: number) => `/Date(${Date.now() - daysAgo * 86_400_000}+0000)/`;
+const bankTx = (account: string, reconciled: boolean, daysAgo: number) => ({
+  BankAccount: { AccountID: account },
+  Date: xeroDate(daysAgo),
+  Status: 'AUTHORISED',
+  IsReconciled: reconciled,
+  Type: 'SPEND',
+  Total: 10,
+});
+const UNRECONCILED = [
+  bankTx('acc-fed', false, 3),
+  bankTx('acc-fed', false, 4),
+  bankTx('acc-fed', false, 5),
+  bankTx('acc-fed', false, 6),
+  bankTx('acc-idle', false, 200),
+  bankTx('acc-idle', false, 210),
+];
 const XERO: Record<string, unknown> = {
   list_invoices: {
     Invoices: [{ Type: 'ACCREC' }, { Type: 'ACCREC' }, { Type: 'ACCPAY' }],
   },
-  get_xero_unreconciled_by_account: {
-    summary: {
-      count: 6,
-      reconciledAccountsCount: 4,
-      idleAccountsCount: 2,
-      reconciledAccounts: 1,
-      idleAccounts: 1,
-      lookbackDays: 90,
-      truncated: false,
-    },
-    accounts: [],
+  list_accounts: {
+    Accounts: [
+      { AccountID: 'acc-fed', Name: 'Business Cheque', Type: 'BANK' },
+      { AccountID: 'acc-idle', Name: 'Old Term Deposit', Type: 'BANK' },
+    ],
   },
+  unreconciled_bank_transactions: UNRECONCILED,
+  reconciled_bank_transactions: [bankTx('acc-fed', true, 2)],
+  list_payments: { Payments: [] },
   get_organisation: { Organisations: [{ Name: 'Demo Company (AU)', ShortCode: '!aB3cD' }] },
 };
 
@@ -78,6 +97,8 @@ const deepLink = (path: string) =>
 // ── harness ──────────────────────────────────────────────────────────
 interface Tile {
   store: StateStore;
+  /** The Xero API reads the package's calculation made. */
+  reads: Array<{ tool: string; params: Record<string, unknown> }>;
   container: HTMLElement;
   calls: Array<{ tool: string; params: Record<string, unknown> }>;
   opened: string[];
@@ -118,6 +139,7 @@ const functions = new Proxy(
 async function mount(opts: { fail?: string[]; skip?: string[] } = {}): Promise<Tile> {
   const store = createStateStore({});
   const calls: Tile['calls'] = [];
+  const reads: Tile['reads'] = [];
   const opened: string[] = [];
   const handlers: Record<string, (params: Record<string, unknown>) => Promise<void>> = {};
   for (const name of specActions()) {
@@ -139,6 +161,26 @@ async function mount(opts: { fail?: string[]; skip?: string[] } = {}): Promise<T
       }
     };
   }
+  // The host's isolated tool session for a package action.
+  const tools = {
+    call: async (mcp: string, tool: string, params: Record<string, unknown>) => {
+      reads.push({ tool, params: JSON.parse(JSON.stringify(params ?? {})) });
+      if (mcp !== MCP) return { ok: false as const, error: `unexpected connector ${mcp}` };
+      if (opts.fail?.includes(tool)) return { ok: false as const, error: 'Xero returned 400' };
+      if (tool === 'list_bank_transactions') {
+        const reconciled = String(params.where ?? '').includes('IsReconciled==true');
+        return { ok: true as const, data: { BankTransactions: XERO[reconciled ? 'reconciled_bank_transactions' : 'unreconciled_bank_transactions'] } };
+      }
+      return { ok: true as const, data: XERO[tool] };
+    },
+  };
+  handlers[CALC_ACTION] = async (params) => {
+    if (opts.skip?.includes('unreconciled')) return;
+    await (elements.actions as Record<string, { handler: (p: Record<string, unknown>, ctx: unknown) => Promise<void> }>).xero_calc_load.handler(
+      params,
+      { store, tools },
+    );
+  };
   handlers.open_url = async (params) => {
     opened.push(String(params.url));
   };
@@ -149,7 +191,7 @@ async function mount(opts: { fail?: string[]; skip?: string[] } = {}): Promise<T
   await act(async () => {
     root.render(h(JSONUIProvider, { registry: {}, store, handlers, functions } as never, h(Renderer, { spec, registry: {}, fallback: Stub } as never)));
   });
-  return { store, container, calls, opened };
+  return { store, reads, container, calls, opened };
 }
 
 /** The host's dataProvider fetch of list_invoices. */
@@ -158,6 +200,7 @@ async function loadInvoices(tile: Tile) {
     tile.store.set(`/_loading/${MCP}.list_invoices`, true);
     writeResult(tile.store, 'list_invoices', XERO.list_invoices);
     tile.store.set(`/_loading/${MCP}.list_invoices`, false);
+    tile.store.set(`/_fetchedAt/${MCP}.list_invoices`, Date.now());
   });
 }
 
@@ -189,9 +232,11 @@ describe('Xero Action Queue in the real widget runtime', () => {
     const tile = await mount();
     await loadInvoices(tile);
     await settle();
-    const params = Object.fromEntries(tile.calls.map((c) => [c.tool, c.params]));
-    expect(Object.keys(params).sort()).toEqual(['get_organisation', 'get_xero_unreconciled_by_account'].sort());
-    expect(params.get_xero_unreconciled_by_account).toEqual({});
+    expect(tile.calls.map((c) => c.tool)).toEqual(['get_organisation']);
+    expect([...new Set(tile.reads.map((r) => r.tool))].sort()).toEqual(['list_accounts', 'list_bank_transactions', 'list_payments']);
+    // Whole pages of 1000, as our Xero server asked for.
+    expect(tile.reads.filter((r) => r.tool !== 'list_accounts').every((r) => r.params.pageSize === 1000)).toBe(true);
+    expect(tile.store.get(`${CALC}/summary/count`)).toBe(6);
   });
 
   it('shows the unreconciled count split by accounts reconciled lately, says it is not Xero\'s number, and names the org', async () => {
@@ -232,20 +277,19 @@ describe('Xero Action Queue in the real widget runtime', () => {
   });
 
   it('shows a dash and says so when the unreconciled entries cannot be read', async () => {
-    const tile = await mount({ fail: ['get_xero_unreconciled_by_account'] });
+    const tile = await mount({ fail: ['list_bank_transactions'] });
     await loadInvoices(tile);
     await settle();
     expect(text(tile, 'recCount')).toBe('—');
     expect(text(tile, 'recSub')).toBe("Couldn't read unreconciled entries from Xero");
     expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 3 items need your attention');
+    // One row's failure is not the tile's: the host's error panel stays away.
+    expect(tile.store.get(`/_errors/${MCP}.get_organisation`)).toBeFalsy();
   });
 
   it('says everything is matched when nothing is unreconciled', async () => {
-    const original = XERO.get_xero_unreconciled_by_account;
-    XERO.get_xero_unreconciled_by_account = {
-      summary: { count: 0, reconciledAccountsCount: 0, idleAccountsCount: 0, reconciledAccounts: 0, idleAccounts: 0, lookbackDays: 90 },
-      accounts: [],
-    };
+    const original = XERO.unreconciled_bank_transactions;
+    XERO.unreconciled_bank_transactions = [];
     try {
       const tile = await mount();
       await loadInvoices(tile);
@@ -254,7 +298,7 @@ describe('Xero Action Queue in the real widget runtime', () => {
       expect(text(tile, 'recSub')).toBe('All matched to the bank');
       expect(text(tile, 'recBadge')).toBe('All Clear');
     } finally {
-      XERO.get_xero_unreconciled_by_account = original;
+      XERO.unreconciled_bank_transactions = original;
     }
   });
 
@@ -304,7 +348,7 @@ describe('Xero Action Queue in the real widget runtime', () => {
   });
 
   it('shows a dash, not 0, for a count Xero has not answered yet', async () => {
-    const tile = await mount({ skip: ['get_xero_unreconciled_by_account'] });
+    const tile = await mount({ skip: ['unreconciled'] });
     await loadInvoices(tile);
     await settle();
     expect(text(tile, 'recCount')).toBe('—');

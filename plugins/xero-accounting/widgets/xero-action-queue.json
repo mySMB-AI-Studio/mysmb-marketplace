@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "DueDate ASC",
       "statuses": "AUTHORISED"
@@ -183,9 +183,26 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_invoices": {
-            "action": "xero-accounting.get_xero_unreconciled_by_account",
-            "params": {}
+          "/_fetchedAt/xero-api.list_invoices": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "unreconciled_by_account",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.list_invoices"
+              },
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_payments"
+                }
+              ]
+            }
           }
         }
       },
@@ -201,7 +218,7 @@
         },
         "type": "Row",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices",
+          "$state": "/_loading/xero-api.list_invoices",
           "not": true
         }
       },
@@ -261,7 +278,7 @@
         },
         "type": "Caption",
         "watch": {
-          "/_errors/xero-accounting.get_xero_unreconciled_by_account": {
+          "/calc/unreconciled_by_account": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -269,22 +286,22 @@
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
+                    "$state": "/xero-api/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                    "$state": "/calc/unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
+                    "$state": "/calc/unreconciled_by_account_status/error"
                   }
                 }
               }
             }
           },
-          "/xero-accounting/get_organisation": {
+          "/calc/unreconciled_by_account_status": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -292,22 +309,22 @@
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
+                    "$state": "/xero-api/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                    "$state": "/calc/unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
+                    "$state": "/calc/unreconciled_by_account_status/error"
                   }
                 }
               }
             }
           },
-          "/xero-accounting/get_xero_unreconciled_by_account": {
+          "/xero-api/get_organisation": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -315,22 +332,22 @@
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
+                    "$state": "/xero-api/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                    "$state": "/calc/unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
+                    "$state": "/calc/unreconciled_by_account_status/error"
                   }
                 }
               }
             }
           },
-          "/xero-accounting/list_invoices": {
+          "/xero-api/list_invoices": {
             "action": "setState",
             "params": {
               "statePath": "/ui/aq",
@@ -338,16 +355,16 @@
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
                   "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   },
                   "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
+                    "$state": "/xero-api/get_organisation/Organisations/0"
                   },
                   "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
+                    "$state": "/calc/unreconciled_by_account/summary"
                   },
                   "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
+                    "$state": "/calc/unreconciled_by_account_status/error"
                   }
                 }
               }
@@ -361,8 +378,8 @@
         ],
         "type": "Header",
         "watch": {
-          "/xero-accounting/list_invoices": {
-            "action": "xero-accounting.get_organisation",
+          "/xero-api/list_invoices": {
+            "action": "xero-api.get_organisation",
             "params": {}
           }
         }
@@ -500,7 +517,7 @@
         },
         "type": "Skeleton",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices"
+          "$state": "/_loading/xero-api.list_invoices"
         }
       },
       "recBadge": {
@@ -679,7 +696,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices",
+          "$state": "/_loading/xero-api.list_invoices",
           "not": true
         }
       },

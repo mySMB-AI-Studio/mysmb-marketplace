@@ -591,13 +591,54 @@ describe("xero_calc_load action", () => {
             ? { HistoryRecords: [] }
             : {};
 
+  it("reads each bill through get_invoice, at most three reads at a time, and passes the tile's args", async () => {
+    const store = makeStore();
+    let inFlight = 0;
+    let most = 0;
+    const calls: Array<{ tool: string; params: Record<string, unknown> }> = [];
+    const tools = {
+      signal: new AbortController().signal,
+      call: async (_mcp: string, tool: string, params: Record<string, unknown> = {}) => {
+        calls.push({ tool, params });
+        inFlight++;
+        most = Math.max(most, inFlight);
+        await new Promise((r) => setTimeout(r, 1));
+        inFlight--;
+        const data =
+          tool === "list_invoices"
+            ? { Invoices: Array.from({ length: 8 }, (_, i) => ({ InvoiceID: `i${i}` })) }
+            : { Invoices: [{ InvoiceID: params.invoiceId, Contact: { ContactID: "c1", Name: "Sam" }, LineItems: [{ AccountCode: "463", LineAmount: 10 }], AmountDue: 11 }] };
+        return { ok: true as const, data, provenance: { source: "personal" as const, accountId: "a" } };
+      },
+    };
+    await action.handler({ calc: "expense_reimbursement_batches", args: { accountCode: "463" }, hostError: false }, { store, tools });
+    expect(calls.filter((c) => c.tool === "get_invoice").map((c) => c.params.invoiceId).sort()).toEqual(["i0", "i1", "i2", "i3", "i4", "i5", "i6", "i7"]);
+    expect(most).toBe(3);
+    expect(store.get("/calc/expense_reimbursement_batches")).toMatchObject({ accountCode: "463", employeeCount: 1, grandTotal: 80, grandAmountDueTotal: 88 });
+  });
+
+  it("shows loading during every run and keeps a failure away from the host's panel when the tile asks", async () => {
+    const store = makeStore();
+    const seen: unknown[] = [];
+    const watching = { get: store.get, set: (p: string, v: unknown) => (p.endsWith("_status") && seen.push(v), store.set(p, v)) };
+    const s = session(() => {
+      throw new Error("Xero said no");
+    });
+    await action.handler({ calc: "account_movement", args: { accountCode: "825" }, hostError: false }, { store: watching, tools: s.tools });
+    expect(seen).toEqual([
+      { ready: false, error: "", loading: true },
+      { ready: true, error: "Xero said no", loading: false },
+    ]);
+    expect(store.get("/_errors/xero-api.get_organisation")).toBeUndefined();
+  });
+
   it("runs a calculation on Xero API reads and writes the result and a ready status", async () => {
     const store = makeStore();
     const s = session(xero);
     await action.handler({ calc: "bank_detail_check", fetchedAt: 1 }, { store, tools: s.tools });
     expect(new Set(s.calls.map((c) => c.mcp))).toEqual(new Set(["xero-api"]));
     expect(s.calls.find((c) => c.tool === "list_contacts")!.params).toEqual({ ids: "c1", summaryOnly: false });
-    expect(store.get("/calc/bank_detail_check_status")).toEqual({ ready: true, error: "" });
+    expect(store.get("/calc/bank_detail_check_status")).toEqual({ ready: true, error: "", loading: false });
     expect(store.get("/calc/bank_detail_check")).toBeTruthy();
     expect(store.get("/_errors/xero-api.get_organisation")).toBeUndefined();
   });
@@ -607,7 +648,7 @@ describe("xero_calc_load action", () => {
     const s = session(xero);
     await action.handler({ calc: "hubdoc_captured_bills", fetchedAt: 1 }, { store, tools: s.tools });
     expect(s.calls.find((c) => c.tool === "list_history")!.params).toEqual({ hostType: "Invoices", hostId: "i1" });
-    expect(store.get("/calc/hubdoc_captured_bills_status")).toEqual({ ready: true, error: "" });
+    expect(store.get("/calc/hubdoc_captured_bills_status")).toEqual({ ready: true, error: "", loading: false });
   });
 
   it("does nothing on an empty stamp or an unknown calculation", async () => {
@@ -627,7 +668,7 @@ describe("xero_calc_load action", () => {
     });
     await action.handler({ calc: "batch_payment", fetchedAt: 2 }, { store, tools: s.tools });
     expect(store.get("/_errors/xero-api.get_organisation")).toBe("Xero said no");
-    expect(store.get("/calc/batch_payment_status")).toEqual({ ready: true, error: "Xero said no" });
+    expect(store.get("/calc/batch_payment_status")).toEqual({ ready: true, error: "Xero said no", loading: false });
     expect(store.get("/calc/batch_payment")).toEqual({ earlier: true });
   });
 
@@ -635,7 +676,7 @@ describe("xero_calc_load action", () => {
     for (const calc of ["rate_variance", "bank_detail_check", "ready_to_pay", "bill_validation", "hubdoc_captured_bills", "batch_payment"]) {
       const store = makeStore();
       await action.handler({ calc, fetchedAt: 1 }, { store, tools: session((tool) => (tool === "get_organisation" ? { Organisations: [] } : {})).tools });
-      expect(store.get(`/calc/${calc}_status`), calc).toEqual({ ready: true, error: "" });
+      expect(store.get(`/calc/${calc}_status`), calc).toEqual({ ready: true, error: "", loading: false });
     }
   });
 });
