@@ -280,7 +280,7 @@ function app(){
     });
   }
 
-  if (MH) { MH.onData(function(b){ controls(); boot(b); }); if (MH.onRefresh) MH.onRefresh(function(){ status("Refreshing…"); }); if (MH.onThemeChange) MH.onThemeChange(function(){ /* colours are CSS vars, no JS needed */ }); }
+  if (MH) { MyHubReport.onData(function(b){ controls(); boot(b); }); if (MH.onRefresh) MH.onRefresh(function(){ status("Refreshing…"); }); if (MH.onThemeChange) MH.onThemeChange(function(){ /* colours are CSS vars, no JS needed */ }); }
   else { controls(); status("Open this report in mySMB to load Xero data."); }
 }
 app();
