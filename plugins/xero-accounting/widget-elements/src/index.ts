@@ -10,7 +10,7 @@
  * Xero status enums, Xero report-tree shape).
  */
 
-import type { ComputedFunction, PluginElementsModule } from './types';
+import type { ComputedFunction, PluginElementsModule, PluginWidgetAction } from './types';
 
 // Internal: parse any value Xero might give us as a "date-ish" into epoch ms.
 function toEpochMs(raw: unknown): number | null {
@@ -3275,6 +3275,710 @@ const bank_balance_range: ComputedFunction = (args) => {
   if (preset === 'month') return iso(Date.UTC(now.getFullYear(), now.getMonth(), 1));
   return '';
 };
+
+// ── bank_balance_load ────────────────────────────────────────────────
+// The Bank Balance Change tile's figures, worked out here from plain Xero
+// API reads. This is our Xero server's `get_xero_bank_balance_difference`
+// (myhub-mcp-servers, xero-accounting/api/bank-balance-difference.ts) moved
+// into the package line for line, so the tile no longer needs that server:
+// only the reads changed, from the server's own Xero client to the host's
+// isolated tool calls on the Xero API connector (`ctx.tools`). Kept inside
+// one function scope so its helpers can't collide with the rest of this file.
+//
+// Action params: { fromDate?, toDate?, reads } — `reads` only declares, in
+// the tile's spec, the Xero API operations this action makes (the host lets
+// an action call only operations the spec names).
+// Writes the result ({ accounts, summary, … }) to /calc/bank_balance_difference,
+// and /calc/bbd_status: { ready, error } (ready is false while a run is loading).
+const bbd = (() => {
+  /** The two reads the calculation needs, as our server's Xero client offered them. */
+  interface BbdClient {
+    get<T>(path: string, params?: Record<string, unknown>): Promise<T>;
+    getReport<T>(name: string, params?: Record<string, unknown>): Promise<T>;
+  }
+
+  function parseXeroDate(raw: unknown): Date | null {
+    if (typeof raw !== "string") return null;
+    const m = raw.match(/\/Date\((\d+)/);
+    return m ? new Date(Number(m[1])) : null;
+  }
+
+  // -- Config -------------------------------------------------------------------
+
+  /** Calendar used for "today" and the previous business day. */
+  const TIME_ZONE = "Australia/Sydney";
+  const MAX_PAGES = 10;
+  /** Invoice IDs per /Invoices?IDs= request (keeps the URL short). */
+  const INVOICE_BATCH = 40;
+  const DAY_MS = 86_400_000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // -- Helpers ------------------------------------------------------------------
+
+  type Rec = Record<string, unknown>;
+
+  /** UTC-midnight timestamp of the calendar date `d` falls on in TIME_ZONE. */
+  function localDay(d: Date): number {
+    const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(d).split("-").map(Number);
+    return Date.UTC(y, m - 1, day);
+  }
+
+  /** Xero dates are calendar dates at UTC midnight — normalise to that day. */
+  function xeroDay(raw: unknown): number | null {
+    const d = parseXeroDate(raw);
+    return d ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : null;
+  }
+
+  /** dd-Mmm-yy */
+  function formatDay(ts: number): string {
+    const d = new Date(ts);
+    return `${String(d.getUTCDate()).padStart(2, "0")}-${MONTHS[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(2)}`;
+  }
+
+  /** "Mon 26-Oct-26" */
+  const weekdayDay = (ts: number) => `${WEEKDAYS[new Date(ts).getUTCDay()]} ${formatDay(ts)}`;
+
+  /** "9:05 AM" in TIME_ZONE */
+  const clockTime = (d: Date) =>
+    new Intl.DateTimeFormat("en-AU", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true })
+      .format(d)
+      .toUpperCase();
+
+  /** YYYY-MM-DD for Xero report params */
+  const isoDay = (ts: number) => new Date(ts).toISOString().slice(0, 10);
+
+  /** DateTime(2026,10,24) for Xero `where` filters */
+  function xeroDateTime(ts: number): string {
+    const d = new Date(ts);
+    return `DateTime(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`;
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  /** A$1,234.50 */
+  function currency(n: number): string {
+    return `A$${Math.abs(round2(n)).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  /** +A$1,234.50 / -A$1,234.50 / A$0.00 */
+  function signedCurrency(n: number): string {
+    const r = round2(n);
+    return r > 0 ? `+${currency(r)}` : r < 0 ? `-${currency(r)}` : currency(0);
+  }
+
+  /** ▲ +A$18.13 / ▼ -A$2,606.45 / A$0.00 */
+  const badgeText = (n: number) => (round2(n) > 0 ? "▲ " : round2(n) < 0 ? "▼ " : "") + signedCurrency(n);
+
+  /** Signed balance: -A$12,023.26 */
+  const balanceText = (n: number) => (round2(n) < 0 ? `-${currency(n)}` : currency(n));
+
+  const direction = (n: number): "up" | "down" | "flat" => (round2(n) > 0 ? "up" : round2(n) < 0 ? "down" : "flat");
+  const toneFor = (n: number) => (round2(n) > 0 ? "success" : round2(n) < 0 ? "destructive" : "muted");
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const num = (v: unknown) => {
+    const n = Number(String(v ?? "").replace(/,/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  /**
+   * The business day before `today` (UTC-midnight timestamp). Monday, Saturday
+   * and Sunday all compare against Friday. Public holidays are not skipped.
+   */
+  function previousBusinessDay(today: number): number {
+    let day = today - DAY_MS;
+    while ([0, 6].includes(new Date(day).getUTCDay())) day -= DAY_MS;
+    return day;
+  }
+
+  /**
+   * A calendar date as YYYY-MM-DD → its UTC-midnight timestamp. Rejects anything
+   * else, including dates that roll over ("2026-02-31"), so a typo can't quietly
+   * shift the window a report is built from.
+   */
+  function parseIsoDay(raw: string | undefined, label: string): number | null {
+    if (raw === undefined || raw.trim() === "") return null;
+    const text = raw.trim();
+    const ts = Date.parse(`${text}T00:00:00Z`);
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text) || !Number.isFinite(ts) || isoDay(ts) !== text) {
+      throw new Error(`${label} must be a calendar date as YYYY-MM-DD, got "${raw}".`);
+    }
+    return ts;
+  }
+
+  /** Signed effect of a bank transaction on its account: money received is +, money spent is -. */
+  const bankTxAmount = (t: Rec) => round2((String(t.Type ?? "").startsWith("RECEIVE") ? 1 : -1) * num(t.Total));
+
+  const BANK_TX_KIND: Record<string, string> = {
+    RECEIVE: "Money received",
+    SPEND: "Money spent",
+    "RECEIVE-TRANSFER": "Transfer in",
+    "SPEND-TRANSFER": "Transfer out",
+    "RECEIVE-OVERPAYMENT": "Overpayment",
+    "SPEND-OVERPAYMENT": "Overpayment",
+    "RECEIVE-PREPAYMENT": "Prepayment",
+    "SPEND-PREPAYMENT": "Prepayment",
+  };
+
+  /** Payment types that put money into the bank account; the rest take it out. */
+  const PAYMENT_IN = new Set(["ACCRECPAYMENT", "APCREDITPAYMENT", "APOVERPAYMENTPAYMENT", "APPREPAYMENTPAYMENT"]);
+  /** Signed effect of a payment on the bank account it was made from or into. */
+  const paymentAmount = (p: Rec) => round2((PAYMENT_IN.has(String(p.PaymentType ?? "")) ? 1 : -1) * num(p.Amount));
+  const PAYMENT_KIND: Record<string, string> = {
+    ACCRECPAYMENT: "Customer payment",
+    ACCPAYPAYMENT: "Bill payment",
+    ARCREDITPAYMENT: "Credit note refund",
+    APCREDITPAYMENT: "Credit note refund",
+    AROVERPAYMENTPAYMENT: "Overpayment refund",
+    APOVERPAYMENTPAYMENT: "Overpayment refund",
+    ARPREPAYMENTPAYMENT: "Prepayment refund",
+    APPREPAYMENTPAYMENT: "Prepayment refund",
+  };
+
+  // -- Core ---------------------------------------------------------------------
+
+  interface BalanceDifferenceTransaction {
+    id: string;
+    /** Account the money was coded to: "200", "Split" (several accounts) or "" when Xero doesn't say */
+    accountCode: string;
+    /** "Sales", "3 accounts" or the transaction type when there's no code */
+    accountName: string;
+    /** Contact name ("" when none) */
+    contact: string;
+    /** "INV-2041 · Customer payment · Mon 26-Oct-26" */
+    detail: string;
+    /** Signed, no plus: "A$1,000.00" / "-A$500.00" */
+    amountDisplay: string;
+    /** "destructive" when money went out, else "default" */
+    amountTone: string;
+    /** "2026-10-26" — the day the transaction is dated, for sorting and filtering */
+    date: string;
+    /** "Mon 26-Oct-26" */
+    dateText: string;
+    /** Contact, reference or description */
+    title: string;
+    /** "Mon 26-Oct-26 · Bill payment · INV-0042" */
+    subtitle: string;
+    amount: number;
+    /** "+A$1,234.50" / "-A$1,234.50" */
+    amountText: string;
+    tone: string;
+    url: string;
+  }
+
+  /**
+   * What is in Xero for a bank account but not yet matched to a bank statement
+   * line. Xero's API doesn't expose the bank's own balance, so this is the part
+   * of the gap between the two that can be seen: money recorded in Xero (a
+   * payment run, a cheque, a manual entry) that hasn't come through the bank feed
+   * and been reconciled.
+   */
+  interface UnreconciledSummary {
+    /** Entries not yet reconciled, dated on or before the end of the window */
+    count: number;
+    /** Money in, as a positive number */
+    moneyIn: number;
+    /** Money out, as a negative number */
+    moneyOut: number;
+    /** moneyIn + moneyOut */
+    net: number;
+    /** Date of the oldest entry, "2026-09-14", or "" when there are none */
+    oldest: string;
+    /** "Mon 14-Sep-26" */
+    oldestText: string;
+    /** "3 not yet matched to the bank" / "All matched to the bank" */
+    text: string;
+  }
+
+  interface BalanceDifferenceAccount {
+    accountId: string;
+    name: string;
+    balance: number;
+    balanceText: string;
+    previousBalance: number;
+    /** "-A$9,416.81" */
+    previousBalanceText: string;
+    /** "was -A$9,416.81 on Fri 23-Oct-26" */
+    wasText: string;
+    difference: number;
+    /** "+A$1,234.50" */
+    differenceText: string;
+    /** "▲ +A$1,234.50" */
+    badgeText: string;
+    direction: "up" | "down" | "flat";
+    tone: string;
+    /** "Why it changed · Business Bank Account" */
+    whyTitle: string;
+    /** "WHY IT CHANGED · BUSINESS BANK ACCOUNT" (tile section heading) */
+    whyHeading: string;
+    /** "3 transactions" */
+    transactionCountText: string;
+    /** "Closing balance Fri 23-Oct-26" */
+    closingLabel: string;
+    /** "Fri 23-Oct-26" */
+    previousDayText: string;
+    /** "Mon 26-Oct-26" */
+    todayText: string;
+    /** "Total of the transactions" — always equals the difference: "A$3,000.00" / "-A$2,523.26" */
+    totalText: string;
+    /** "Transactions add up to the difference (A$24,000.00 → A$27,000.00)" */
+    checkText: string;
+    moneyIn: number;
+    moneyInText: string;
+    moneyOut: number;
+    moneyOutText: string;
+    transactions: BalanceDifferenceTransaction[];
+    /** Entries in Xero not yet reconciled to the bank; absent when they couldn't be fetched */
+    unreconciled?: UnreconciledSummary;
+  }
+
+  /**
+   * Per bank account: today's balance vs the closing balance of the previous
+   * business day, plus the transactions dated in between. Pure — exported for
+   * tests.
+   *
+   * `summary`: Xero BankSummary report for (previous business day + 1) → today,
+   *   so each account's opening balance is the previous business day's close.
+   * `bankAccounts`: Accounts with Type BANK (AccountID ↔ Name).
+   * `bankTransactions`: AUTHORISED BankTransactions dated in the window.
+   * `payments`: AUTHORISED Payments dated in the window.
+   */
+  function computeBankBalanceDifference(
+    summary: Rec | undefined,
+    bankAccounts: Rec[],
+    bankTransactions: Rec[],
+    payments: Rec[],
+    now: Date,
+    invoices: Rec[] = [],
+    opts: {
+      /** UTC-midnight timestamp of the first day in the window. */
+      from?: number;
+      /** UTC-midnight timestamp of the last day in the window. */
+      to?: number;
+      /** The transaction fetch hit its page cap, so some rows are missing. */
+      truncated?: boolean;
+      /**
+       * Every AUTHORISED bank transaction and payment not yet reconciled and dated
+       * on or before the end of the window. Leave out when they couldn't be fetched.
+       */
+      unreconciled?: { bankTransactions: Rec[]; payments: Rec[]; truncated: boolean };
+    } = {},
+  ) {
+    const toDay = opts.to ?? localDay(now);
+    const fromDay = opts.from ?? previousBusinessDay(toDay) + DAY_MS;
+    // The opening balance is the close of the day before the window starts.
+    const compareDay = fromDay - DAY_MS;
+    const compareLabel = weekdayDay(compareDay);
+    // True only when the window really is "today vs the previous business day",
+    // so the wording never claims a comparison the figures aren't making.
+    const isDefaultRange = toDay === localDay(now) && compareDay === previousBusinessDay(toDay);
+    const rangeText = isDefaultRange
+      ? `today (${weekdayDay(toDay)}) vs ${compareLabel}, last business day`
+      : `${weekdayDay(fromDay)} to ${weekdayDay(toDay)}`;
+
+    const idByName = new Map<string, string>();
+    const nameByCode = new Map<string, string>();
+    for (const a of bankAccounts) {
+      if (a.Code) nameByCode.set(String(a.Code), String(a.Name ?? ""));
+      if (a.AccountID && (a.Type === undefined || a.Type === "BANK")) idByName.set(String(a.Name ?? ""), String(a.AccountID));
+    }
+    const linesByInvoice = new Map<string, Rec[]>(
+      invoices.map(i => [String(i.InvoiceID ?? ""), (i.LineItems as Rec[] | undefined) ?? []]),
+    );
+
+    /** The account the lines were coded to — one code, or "Split" when they differ. */
+    const coding = (lines: Rec[], fallback: string): { accountCode: string; accountName: string } => {
+      const codes = [...new Set(lines.map(l => String(l.AccountCode ?? "")).filter(Boolean))];
+      if (codes.length === 1) return { accountCode: codes[0], accountName: nameByCode.get(codes[0]) ?? "" };
+      if (codes.length > 1) return { accountCode: "Split", accountName: `${codes.length} accounts` };
+      return { accountCode: "", accountName: fallback };
+    };
+    const shown = (amount: number) => ({ amountDisplay: balanceText(amount), amountTone: amount < 0 ? "destructive" : "default" });
+
+    // BankSummary rows: [name, opening, cash received, cash spent, closing]
+    const rows: Rec[] = [];
+    const walk = (list: unknown) => {
+      for (const r of (list as Rec[] | undefined) ?? []) {
+        if (r.RowType === "Row") rows.push(r);
+        if (r.Rows) walk(r.Rows);
+      }
+    };
+    walk(summary?.Rows);
+
+    const balances = rows.map(r => {
+      const cells = (r.Cells as Rec[] | undefined) ?? [];
+      const name = String(cells[0]?.Value ?? "");
+      const attrId = ((cells[0]?.Attributes as Rec[] | undefined) ?? []).find(a => /account/i.test(String(a.Id)))?.Value;
+      const previousBalance = round2(num(cells[1]?.Value));
+      const balance = round2(num(cells[4]?.Value));
+      return {
+        accountId: String(attrId ?? idByName.get(name) ?? name),
+        name,
+        balance,
+        previousBalance,
+        difference: round2(balance - previousBalance),
+      };
+    });
+
+    type Row = Omit<BalanceDifferenceTransaction, "date" | "dateText"> & { day: number };
+    const byAccount = new Map<string, Row[]>(balances.map(a => [a.accountId, []]));
+
+    for (const t of bankTransactions) {
+      const list = byAccount.get(String((t.BankAccount as Rec | undefined)?.AccountID ?? ""));
+      const day = xeroDay(t.Date);
+      if (!list || day === null) continue;
+      const type = String(t.Type ?? "");
+      const amount = bankTxAmount(t);
+      const line = ((t.LineItems as Rec[] | undefined) ?? [])[0];
+      const kind = BANK_TX_KIND[type] ?? "Bank transaction";
+      const title = String((t.Contact as Rec | undefined)?.Name || t.Reference || line?.Description || kind);
+      const id = String(t.BankTransactionID ?? "");
+      const contact = String((t.Contact as Rec | undefined)?.Name ?? "");
+      list.push({
+        id,
+        day,
+        ...coding((t.LineItems as Rec[] | undefined) ?? [], kind),
+        contact,
+        detail: [t.Reference ? String(t.Reference) : String(line?.Description ?? ""), kind, weekdayDay(day)]
+          .filter(Boolean)
+          .join(" · "),
+        ...shown(amount),
+        title,
+        subtitle: [weekdayDay(day), kind, t.Reference && t.Reference !== title ? String(t.Reference) : ""]
+          .filter(Boolean)
+          .join(" · "),
+        amount,
+        amountText: signedCurrency(amount),
+        tone: toneFor(amount),
+        url: id ? `https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=${id}` : "https://go.xero.com",
+      });
+    }
+
+    for (const p of payments) {
+      const list = byAccount.get(String((p.Account as Rec | undefined)?.AccountID ?? ""));
+      const day = xeroDay(p.Date);
+      if (!list || day === null) continue;
+      const type = String(p.PaymentType ?? "");
+      const amount = paymentAmount(p);
+      const doc = (p.Invoice ?? p.CreditNote ?? p.Prepayment ?? p.Overpayment) as Rec | undefined;
+      const docNumber = String(doc?.InvoiceNumber ?? doc?.CreditNoteNumber ?? "");
+      const kind = PAYMENT_KIND[type] ?? "Payment";
+      const title = String((doc?.Contact as Rec | undefined)?.Name || p.Reference || docNumber || kind);
+      const invoiceId = String((p.Invoice as Rec | undefined)?.InvoiceID ?? "");
+      const invoiceType = String((p.Invoice as Rec | undefined)?.Type ?? "");
+      list.push({
+        id: String(p.PaymentID ?? ""),
+        day,
+        ...coding(linesByInvoice.get(invoiceId) ?? [], kind),
+        contact: String((doc?.Contact as Rec | undefined)?.Name ?? ""),
+        detail: [docNumber, kind, weekdayDay(day)].filter(Boolean).join(" · "),
+        ...shown(amount),
+        title,
+        subtitle: [weekdayDay(day), kind, docNumber].filter(Boolean).join(" · "),
+        amount,
+        amountText: signedCurrency(amount),
+        tone: toneFor(amount),
+        url: invoiceId
+          ? `https://go.xero.com/${invoiceType === "ACCPAY" ? "AccountsPayable" : "AccountsReceivable"}/View.aspx?InvoiceID=${invoiceId}`
+          : "https://go.xero.com",
+      });
+    }
+
+    // Not yet matched to the bank, per account. Counted over all time up to the
+    // end of the window, not just inside it: an old unmatched cheque is the very
+    // thing that keeps the Xero balance away from the bank's.
+    const unmatched = new Map<string, { amount: number; day: number }[]>(balances.map(a => [a.accountId, []]));
+    for (const t of opts.unreconciled?.bankTransactions ?? []) {
+      const day = xeroDay(t.Date);
+      if (t.IsReconciled !== false || day === null) continue;
+      unmatched.get(String((t.BankAccount as Rec | undefined)?.AccountID ?? ""))?.push({ amount: bankTxAmount(t), day });
+    }
+    for (const p of opts.unreconciled?.payments ?? []) {
+      const day = xeroDay(p.Date);
+      if (p.IsReconciled !== false || day === null) continue;
+      unmatched.get(String((p.Account as Rec | undefined)?.AccountID ?? ""))?.push({ amount: paymentAmount(p), day });
+    }
+    const unreconciledFor = (accountId: string): UnreconciledSummary | undefined => {
+      if (!opts.unreconciled) return undefined;
+      const list = unmatched.get(accountId) ?? [];
+      const moneyIn = round2(list.filter(u => u.amount > 0).reduce((n, u) => n + u.amount, 0));
+      const moneyOut = round2(list.filter(u => u.amount < 0).reduce((n, u) => n + u.amount, 0));
+      const oldest = list.length ? Math.min(...list.map(u => u.day)) : null;
+      return {
+        count: list.length,
+        moneyIn,
+        moneyOut,
+        net: round2(moneyIn + moneyOut),
+        oldest: oldest === null ? "" : isoDay(oldest),
+        oldestText: oldest === null ? "" : weekdayDay(oldest),
+        text: list.length === 0 ? "All matched to the bank" : `${list.length} not yet matched to the bank`,
+      };
+    };
+
+    const accounts = balances.map((a): BalanceDifferenceAccount => {
+      const txns = byAccount.get(a.accountId) ?? [];
+      txns.sort((x, y) => y.day - x.day || Math.abs(y.amount) - Math.abs(x.amount));
+
+      // Anything the Bank Summary moved that the listed transactions don't
+      // explain (e.g. a manual journal) shows as one "Other movements" row, so
+      // closing + money in + money out always equals the balance now.
+      const other = round2(a.difference - txns.reduce((s, t) => s + t.amount, 0));
+      if (other !== 0) {
+        txns.push({
+          id: `other-${a.accountId}`,
+          day: toDay,
+          accountCode: "",
+          accountName: opts.truncated ? "Not listed" : "Not itemised",
+          contact: "Other movements",
+          detail: opts.truncated ? "more transactions than this report lists" : "e.g. manual journals",
+          ...shown(other),
+          title: "Other movements",
+          subtitle: opts.truncated
+            ? "Not listed — this window has more transactions than the report lists"
+            : "Not itemised (e.g. manual journals)",
+          amount: other,
+          amountText: signedCurrency(other),
+          tone: toneFor(other),
+          url: "https://go.xero.com/Bank/BankAccounts.aspx",
+        });
+      }
+
+      const moneyIn = round2(txns.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0));
+      const moneyOut = round2(txns.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0));
+      return {
+        ...a,
+        balanceText: balanceText(a.balance),
+        previousBalanceText: balanceText(a.previousBalance),
+        wasText: `was ${balanceText(a.previousBalance)} on ${compareLabel}`,
+        differenceText: signedCurrency(a.difference),
+        badgeText: badgeText(a.difference),
+        direction: direction(a.difference),
+        tone: toneFor(a.difference),
+        whyTitle: `Why it changed · ${a.name}`,
+        whyHeading: `WHY IT CHANGED · ${a.name.toUpperCase()}`,
+        transactionCountText: plural(txns.length, "transaction"),
+        closingLabel: `Closing balance ${compareLabel}`,
+        previousDayText: compareLabel,
+        todayText: weekdayDay(toDay),
+        totalText: balanceText(a.difference),
+        checkText: `Transactions add up to the difference (${balanceText(a.previousBalance)} → ${balanceText(a.balance)})`,
+        moneyIn,
+        moneyInText: signedCurrency(moneyIn),
+        moneyOut,
+        moneyOutText: signedCurrency(moneyOut),
+        transactions: txns.map(({ day, ...t }) => ({ ...t, date: isoDay(day), dateText: weekdayDay(day) })),
+        ...(opts.unreconciled ? { unreconciled: unreconciledFor(a.accountId) } : {}),
+      };
+    });
+
+    const totalDifference = round2(accounts.reduce((s, a) => s + a.difference, 0));
+    // The tile opens on the account that moved most
+    const defaultAccount = [...accounts].sort((x, y) => Math.abs(y.difference) - Math.abs(x.difference))[0];
+
+    return {
+      summary: {
+        todayText: formatDay(toDay),
+        compareDate: isoDay(compareDay),
+        compareText: compareLabel,
+        /** First day counted, "2026-10-26" */
+        fromDate: isoDay(fromDay),
+        /** Last day counted, "2026-10-26" */
+        toDate: isoDay(toDay),
+        /** The window is today vs the previous business day — no dates were asked for */
+        isDefaultRange,
+        /** "today (Mon 26-Oct-26) vs Fri 23-Oct-26, last business day" / "Thu 01-Oct-26 to Sat 31-Oct-26" */
+        rangeText,
+        /** Some transactions were left out because the fetch hit its page cap */
+        transactionsTruncated: opts.truncated === true,
+        /** The unreconciled counts were fetched (false: leave that part of the tile out) */
+        unreconciledAvailable: opts.unreconciled !== undefined,
+        /** There were more unreconciled entries than the report fetches, so the counts are a floor */
+        unreconciledTruncated: opts.unreconciled?.truncated === true,
+        /** "2 Accounts · today vs Fri 23-Oct-26 (last business day)" */
+        eyebrow: isDefaultRange
+          ? `${plural(accounts.length, "Account")} · today vs ${compareLabel} (last business day)`
+          : `${plural(accounts.length, "Account")} · ${rangeText}`,
+        /** "2 accounts · today (Mon 26-Oct-26) vs Fri 23-Oct-26, last business day" */
+        subtitle: `${plural(accounts.length, "account")} · ${rangeText}`,
+        accountCount: accounts.length,
+        /** "· change since Fri 23-Oct-26" */
+        allAccountsCaption: `· change since ${compareLabel}`,
+        totalDifference,
+        totalDifferenceText: signedCurrency(totalDifference),
+        totalBadgeText: badgeText(totalDifference),
+        totalDirection: direction(totalDifference),
+        totalTone: toneFor(totalDifference),
+        /** "From Xero bank transactions · updated 9:05 AM" */
+        updatedText: `From Xero bank transactions · updated ${clockTime(now)}`,
+        xeroUrl: "https://go.xero.com/Bank/BankAccounts.aspx",
+      },
+      defaultAccountId: defaultAccount?.accountId ?? "",
+      accounts,
+    };
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  async function paged(
+    client: BbdClient,
+    path: string,
+    key: string,
+    where: string,
+  ): Promise<{ rows: Rec[]; truncated: boolean }> {
+    const all: Rec[] = [];
+    let truncated = false;
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await client.get<Record<string, Rec[] | undefined>>(path, { where, page });
+      const batch = res[key] ?? [];
+      all.push(...batch);
+      if (batch.length < 100) break;
+      // A full last page means Xero has more to give and we stopped asking.
+      if (page === MAX_PAGES) truncated = true;
+    }
+    return { rows: all, truncated };
+  }
+
+  /** The longest window the report will build, in days. */
+  const MAX_RANGE_DAYS = 366;
+
+  /**
+   * Bank Account Balance Difference: each bank account's balance at the end of
+   * the window against its balance at the close of the day before it, with the
+   * bank transactions and payments that explain the change.
+   *
+   * With no dates that window is today vs the previous business day (Friday on
+   * a Monday), which is what the daily tile and the daily report both ask for.
+   */
+  async function getXeroBankBalanceDifference(
+    client: BbdClient,
+    now = new Date(),
+    args: { fromDate?: string; toDate?: string } = {},
+  ): Promise<unknown> {
+    const to = parseIsoDay(args.toDate, "toDate") ?? localDay(now);
+    const from = parseIsoDay(args.fromDate, "fromDate") ?? previousBusinessDay(to) + DAY_MS;
+    if (from > to) throw new Error(`fromDate (${isoDay(from)}) must be on or before toDate (${isoDay(to)}).`);
+    if ((to - from) / DAY_MS + 1 > MAX_RANGE_DAYS) {
+      throw new Error(`The window must be ${MAX_RANGE_DAYS} days or fewer; ${isoDay(from)} to ${isoDay(to)} is longer.`);
+    }
+    const dateWhere = `Date>=${xeroDateTime(from)}&&Date<=${xeroDateTime(to)}`;
+
+    // Entries recorded in Xero that haven't been matched to a bank statement line,
+    // up to the end of the window. An extra read, so a failure here must not take
+    // the balances down with it: the tile just leaves that part out.
+    const unreconciledWhere = `IsReconciled==false&&Status=="AUTHORISED"&&Date<=${xeroDateTime(to)}`;
+    const unreconciledFetch = Promise.all([
+      paged(client, "/BankTransactions", "BankTransactions", unreconciledWhere),
+      paged(client, "/Payments", "Payments", unreconciledWhere),
+    ]).then(
+      ([bt, pay]) => ({ bankTransactions: bt.rows, payments: pay.rows, truncated: bt.truncated || pay.truncated }),
+      () => undefined,
+    );
+
+    const [report, accountsRes, bankTransactions, payments, unreconciled] = await Promise.all([
+      client.getReport<{ Reports?: Rec[] }>("BankSummary", { fromDate: isoDay(from), toDate: isoDay(to) }),
+      // All accounts: BANK ones for the balances, the rest to name each transaction's account code
+      client.get<{ Accounts?: Rec[] }>("/Accounts"),
+      paged(client, "/BankTransactions", "BankTransactions", `Status=="AUTHORISED"&&${dateWhere}`),
+      paged(client, "/Payments", "Payments", `Status=="AUTHORISED"&&${dateWhere}`),
+      unreconciledFetch,
+    ]);
+
+    // A payment doesn't carry its invoice's lines, so fetch those invoices (with
+    // page=1, Xero includes LineItems) to show which account each payment hit.
+    const invoiceIds = [
+      ...new Set(payments.rows.map(p => String((p.Invoice as Rec | undefined)?.InvoiceID ?? "")).filter(Boolean)),
+    ];
+    const invoices: Rec[] = [];
+    for (let i = 0; i < invoiceIds.length; i += INVOICE_BATCH) {
+      const res = await client.get<{ Invoices?: Rec[] }>("/Invoices", { IDs: invoiceIds.slice(i, i + INVOICE_BATCH).join(","), page: 1 });
+      invoices.push(...(res.Invoices ?? []));
+    }
+
+    return computeBankBalanceDifference(
+      report.Reports?.[0],
+      accountsRes.Accounts ?? [],
+      bankTransactions.rows,
+      payments.rows,
+      now,
+      invoices,
+      { from, to, truncated: bankTransactions.truncated || payments.truncated, unreconciled },
+    );
+  }
+
+
+  return { computeBankBalanceDifference, getXeroBankBalanceDifference, parseIsoDay, previousBusinessDay };
+})();
+
+export const bankBalanceDifference = bbd;
+
+const BBD_STATE = '/calc/bank_balance_difference';
+const BBD_STATUS = '/calc/bbd_status';
+/** Our server's Xero paths, as operations of the Xero API connector. */
+const BBD_OPERATIONS: Record<string, string> = {
+  '/Accounts': 'list_accounts',
+  '/BankTransactions': 'list_bank_transactions',
+  '/Payments': 'list_payments',
+  '/Invoices': 'list_invoices',
+};
+/** Latest run per store: a newer date range supersedes one still loading. */
+const bbdRuns = new WeakMap<object, number>();
+
+const bank_balance_load: PluginWidgetAction = {
+  description:
+    'Work out the Bank Balance Change figures from Xero API reads (bank summary, accounts, bank transactions, payments, invoices) and write them to /calc/bank_balance_difference.',
+  schema: {
+    type: 'object',
+    properties: {
+      fromDate: { type: 'string' },
+      toDate: { type: 'string' },
+      reads: { type: 'array' },
+    },
+  },
+  handler: async (params, ctx) => {
+    const store = ctx.store;
+    if (!store) return;
+    const run = (bbdRuns.get(store) ?? 0) + 1;
+    bbdRuns.set(store, run);
+    const current = () => bbdRuns.get(store) === run;
+    store.set(BBD_STATUS, { ready: false, error: '' });
+    const fail = (error: string) => {
+      if (current()) store.set(BBD_STATUS, { ready: true, error });
+    };
+    const tools = ctx.tools;
+    if (!tools) return fail('This tile needs a newer version of Workspace.');
+
+    const read = async <T,>(operation: string, args: Record<string, unknown>): Promise<T> => {
+      const reply = await tools.call('xero-api', operation, args);
+      if (!reply.ok) throw new Error(reply.error);
+      return reply.data as T;
+    };
+    const client = {
+      get: <T,>(path: string, query: Record<string, unknown> = {}) => {
+        const operation = BBD_OPERATIONS[path];
+        if (!operation) throw new Error(`No Xero API operation for ${path}`);
+        const { IDs, ...rest } = query;
+        return read<T>(operation, IDs === undefined ? rest : { ...rest, ids: IDs });
+      },
+      getReport: <T,>(name: string, query: Record<string, unknown> = {}) => {
+        if (name !== 'BankSummary') throw new Error(`No Xero API operation for the ${name} report`);
+        return read<T>('get_bank_summary', query);
+      },
+    };
+    const day = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+    try {
+      const result = (await bbd.getXeroBankBalanceDifference(client, new Date(), {
+        fromDate: day(params.fromDate),
+        toDate: day(params.toDate),
+      })) as Record<string, unknown>;
+      if (!current()) return;
+      store.set(BBD_STATE, result);
+      store.set(BBD_STATUS, { ready: true, error: '' });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+  },
+};
+
 const elements: PluginElementsModule = {
   slug: 'xero-accounting',
   functions: {
@@ -3345,6 +4049,9 @@ const elements: PluginElementsModule = {
     bank_balance_view,
     bank_balance_range,
     bank_balance_set_override,
+  },
+  actions: {
+    bank_balance_load,
   },
 };
 
