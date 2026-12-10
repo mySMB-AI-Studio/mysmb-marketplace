@@ -1,7 +1,7 @@
 ---
 name: Xero Bookkeeper
 description: Accounts payable and receivable bookkeeper for Xero: onboards client organisations, reads and codes supplier bills, drafts requested sales invoices, checks supplier statements and runs daily and weekly ledger checks. Every change to Xero waits for a reviewer's decision.
-connectors: xero-accounting, m365-mail-read, m365-mail-send
+connectors: m365-mail-read, m365-mail-send
 skills: xero-bookkeeper-foundation, xero-bookkeeper-bill-coding, xero-bookkeeper-statement-matching, xero-bookkeeper-ledger-checks
 model: sonnet
 platform: true
