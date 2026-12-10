@@ -57,6 +57,10 @@ describe('tiles backed by Xero Official', () => {
     .map((spec) => [spec.id, spec] as const))('%s uses operations and parameters the API declares', (_id, spec) => {
     const dataOperation = connector.operations[spec.dataProvider.tool];
     expect(dataOperation).toMatchObject({ effect: 'read', method: 'GET' });
+    // A calculated tile's loader (a package action) lists the operations it reads
+    // under `reads`. Those entries declare an operation; they are not calls, so
+    // they carry no inputs. The operation must still exist.
+    const declared = new Set<unknown>([...objects(spec)].flatMap((object) => (Array.isArray(object.reads) ? object.reads : [])));
     for (const object of objects(spec)) {
       const operationName = object.mcp === 'xero-api' ? object.tool :
         typeof object.action === 'string' && object.action.startsWith('xero-api.') ?
@@ -70,7 +74,7 @@ describe('tiles backed by Xero Official', () => {
         if (name === 'xero_tenant_id') expect(params[name]).not.toBeTypeOf('string');
       }
       for (const [name, input] of Object.entries(operation.input ?? {})) {
-        if ((input as Json).required) {
+        if ((input as Json).required && !declared.has(object)) {
           expect(params, `${operationName}.${name}`).toHaveProperty(name);
         }
       }

@@ -773,6 +773,37 @@
               }
             }
           ],
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_bank_balance_load",
+            "params": {
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "fromDate": {
+                "$state": "/ui/bbc/from"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_bank_summary"
+                },
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_payments"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                }
+              ],
+              "toDate": {
+                "$state": "/ui/bbc/to"
+              }
+            }
+          },
           "/calc/bank_balance_difference/accounts": {
             "action": "setState",
             "params": {
@@ -1371,28 +1402,6 @@
                   }
                 }
               }
-            }
-          },
-          "/xero-api/get_organisation/Organisations/0/OrganisationID": {
-            "action": "xero-accounting_bank_balance_load",
-            "params": {
-              "reads": [
-                {
-                  "action": "xero-api.get_bank_summary"
-                },
-                {
-                  "action": "xero-api.list_accounts"
-                },
-                {
-                  "action": "xero-api.list_bank_transactions"
-                },
-                {
-                  "action": "xero-api.list_payments"
-                },
-                {
-                  "action": "xero-api.list_invoices"
-                }
-              ]
             }
           }
         }

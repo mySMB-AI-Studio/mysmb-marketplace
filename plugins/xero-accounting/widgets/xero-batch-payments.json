@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_batch_payment_bills"
+    "tool": "get_organisation"
   },
   "description": "Lists outstanding Xero supplier bills pre-classified for a batch payment run — ready (valid BSB + account on file) vs excluded (missing or invalid bank details).",
   "id": "xero-batch-payments",
@@ -88,7 +88,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-accounting/list_xero_batch_payment_bills/bills"
+          "statePath": "/calc/batch_payment/bills"
         },
         "type": "Stack"
       },
@@ -143,32 +143,32 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/excludedCount"
+          "$state": "/calc/batch_payment/summary/excludedCount"
         }
       },
       "blockedReasonRow": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/blockedReason"
+            "$state": "/calc/batch_payment/summary/blockedReason"
           },
           "tone": "warning"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/blockedReason"
+          "$state": "/calc/batch_payment/summary/blockedReason"
         }
       },
       "blockedValue": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/excludedCount"
+            "$state": "/calc/batch_payment/summary/excludedCount"
           },
           "tone": "warning",
           "weight": "semibold"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/excludedCount"
+          "$state": "/calc/batch_payment/summary/excludedCount"
         }
       },
       "body": {
@@ -186,7 +186,29 @@
           "body"
         ],
         "props": {},
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "batch_payment",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_contacts"
+                }
+              ]
+            }
+          }
+        }
       },
       "content": {
         "children": [
@@ -202,11 +224,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_batch_payment_bills",
-              "not": true
+              "$state": "/calc/batch_payment_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_batch_payment_bills/bills/0"
+              "$state": "/calc/batch_payment/bills/0"
             }
           ]
         }
@@ -223,11 +244,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_batch_payment_bills",
-              "not": true
+              "$state": "/calc/batch_payment_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_batch_payment_bills/bills/0",
+              "$state": "/calc/batch_payment/bills/0",
               "not": true
             }
           ]
@@ -239,7 +259,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/total"
+                "$state": "/calc/batch_payment/summary/total"
               },
               "pattern": "Bills Due This Week · {n}"
             }
@@ -254,7 +274,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/readyAmount"
+                "$state": "/calc/batch_payment/summary/readyAmount"
               }
             }
           },
@@ -265,7 +285,7 @@
       "footerCount": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/readyOfTotalText"
+            "$state": "/calc/batch_payment/summary/readyOfTotalText"
           },
           "weight": "semibold"
         },
@@ -289,7 +309,7 @@
             "action": "open_url",
             "params": {
               "url": {
-                "$state": "/xero-accounting/list_xero_batch_payment_bills/billsUrl"
+                "$state": "/calc/batch_payment/billsUrl"
               }
             }
           }
@@ -341,7 +361,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_batch_payment_bills"
+          "$state": "/calc/batch_payment_status/ready",
+          "not": true
         }
       },
       "metaRow": {
@@ -367,7 +388,7 @@
       "nextDueValue": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/nextDueDate"
+            "$state": "/calc/batch_payment/summary/nextDueDate"
           },
           "weight": "semibold"
         },
@@ -469,7 +490,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/list_xero_batch_payment_bills/summary/totalAmount"
+                "$state": "/calc/batch_payment/summary/totalAmount"
               }
             }
           }
