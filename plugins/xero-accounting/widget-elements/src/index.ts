@@ -2227,6 +2227,8 @@ const leave_provision_build_journal: ComputedFunction = (args) => {
   const adjustment = Math.round((Number(args.adjustment) || 0) * 100) / 100;
   return {
     Narration: 'Leave & RDO provision adjustment',
+    // Always a draft: the Xero API connector sends this body as it is.
+    Status: 'DRAFT',
     ...(date ? { Date: date } : {}),
     JournalLines: [
       {
@@ -3304,15 +3306,17 @@ const CALC_REPORTS: Record<string, string> = { BankSummary: 'get_bank_summary', 
 /** Reads in flight at once for one calculation. Xero allows 5 per organisation, shared with other tiles. */
 const CALC_MAX_IN_FLIGHT = 3;
 
-/** A `CalcClient` over one isolated tool session. A refused or failed read throws. */
-function calcClient(tools: PluginToolSession): CalcClient {
+type CalcRead = <T>(connector: string, operation: string, args: Record<string, unknown>) => Promise<T>;
+
+/** One calculation's reads over one isolated tool session. A refused or failed read throws. */
+function calcReader(tools: PluginToolSession): CalcRead {
   let inFlight = 0;
   const waiting: Array<() => void> = [];
-  const read = async <T,>(operation: string, args: Record<string, unknown>): Promise<T> => {
+  return async <T,>(connector: string, operation: string, args: Record<string, unknown>): Promise<T> => {
     if (inFlight >= CALC_MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
     else inFlight++;
     try {
-      const reply = await tools.call('xero-api', operation, args);
+      const reply = await tools.call(connector, operation, args);
       if (!reply.ok) throw new Error(reply.error);
       return reply.data as T;
     } finally {
@@ -3322,6 +3326,11 @@ function calcClient(tools: PluginToolSession): CalcClient {
       else inFlight--;
     }
   };
+}
+
+/** Our accounting server's Xero client, on the Xero API connector. */
+function calcClient(reader: CalcRead): CalcClient {
+  const read = <T,>(operation: string, args: Record<string, unknown>) => reader<T>('xero-api', operation, args);
   return {
     get: <T,>(path: string, query: Record<string, unknown> = {}) => {
       const history = path.match(/^\/([A-Za-z]+)\/([^/]+)\/History$/);
@@ -3342,11 +3351,51 @@ function calcClient(tools: PluginToolSession): CalcClient {
   };
 }
 
+/** The reads a payroll calculation makes, as our payroll server's Xero client offered them. */
+interface PayrollCalcClient {
+  get<T>(path: string, params?: Record<string, unknown>): Promise<T>;
+}
+
+/** Our payroll server's Xero paths as Xero Payroll AU API connector operations. */
+const PAYROLL_OPERATIONS: Record<string, string> = {
+  '/Employees': 'list_employees',
+  '/LeaveApplications': 'list_leave_applications',
+  '/PayItems': 'list_pay_items',
+  '/PayRuns': 'list_pay_runs',
+  '/Timesheets': 'list_timesheets',
+};
+/** One record by id: first path part → [operation, the input that takes the id]. */
+const PAYROLL_SINGLE: Record<string, [string, string]> = {
+  Employees: ['get_employee', 'employeeId'],
+  PayRuns: ['get_pay_run', 'payRunId'],
+  Payslip: ['get_payslip', 'payslipId'],
+};
+
+/** Our payroll server's Xero client, on the Xero Payroll AU API connector. */
+function payrollCalcClient(reader: CalcRead): PayrollCalcClient {
+  const read = <T,>(operation: string, args: Record<string, unknown>) => reader<T>('xero-payroll-au-api', operation, args);
+  return {
+    get: <T,>(path: string, query: Record<string, unknown> = {}) => {
+      const single = path.match(/^\/([A-Za-z]+)\/([^/]+)$/);
+      if (single && PAYROLL_SINGLE[single[1]]) {
+        const [operation, input] = PAYROLL_SINGLE[single[1]];
+        return read<T>(operation, { [input]: single[2] });
+      }
+      const operation = PAYROLL_OPERATIONS[path];
+      if (!operation) return Promise.reject(new Error(`No Xero Payroll AU API operation for ${path}`));
+      return read<T>(operation, query);
+    },
+  };
+}
+
 /** The moved modules by name, for their tests. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const xeroCalc: Record<string, any> = {};
 /** What `xero_calc_load` can work out: calc name → run it on a client. */
-const XERO_CALCS: Record<string, (client: CalcClient, args: Record<string, unknown>) => Promise<unknown>> = {};
+const XERO_CALCS: Record<
+  string,
+  (client: CalcClient, args: Record<string, unknown>, payroll: PayrollCalcClient) => Promise<unknown>
+> = {};
 
 // rate-variance.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
 const rateVariance = (() => {
@@ -5055,6 +5104,243 @@ const expenseReimbursementBatches = (() => {
 xeroCalc.expenseReimbursementBatches = expenseReimbursementBatches;
 XERO_CALCS['expense_reimbursement_batches'] = (client, args) => expenseReimbursementBatches.getExpenseReimbursementBatches(client, args as { accountCode: string });
 
+// The plain reads of payroll.ts that the calculations use, as on our Xero payroll server.
+const payrollApi = (() => {
+  type Paged = { where?: string; order?: string; page?: number };
+  async function listEmployees(c: PayrollCalcClient, a: Paged = {}) {
+    return c.get("/Employees", a);
+  }
+  async function getEmployee(c: PayrollCalcClient, id: string) {
+    return c.get(`/Employees/${id}`);
+  }
+  async function listLeaveApplications(c: PayrollCalcClient, a: Paged = {}) {
+    return c.get("/LeaveApplications", a);
+  }
+  async function listPayItems(c: PayrollCalcClient) {
+    return c.get("/PayItems");
+  }
+  async function listPayRuns(c: PayrollCalcClient, a: Paged = {}) {
+    return c.get("/PayRuns", a);
+  }
+  async function getPayRun(c: PayrollCalcClient, id: string) {
+    return c.get(`/PayRuns/${id}`);
+  }
+  async function getPayslip(c: PayrollCalcClient, id: string) {
+    return c.get(`/Payslip/${id}`);
+  }
+
+  return { listEmployees, getEmployee, listLeaveApplications, listPayItems, listPayRuns, getPayRun, getPayslip };
+})();
+
+// leave-provision.ts, as on our Xero payroll server (myhub-mcp-servers xero-payroll-au/api).
+const leaveProvision = (() => {
+  const { getEmployee, getPayRun, getPayslip, listEmployees, listPayRuns } = payrollApi;
+  // -- Helpers (duplicated from hours-reconciliation.ts rather than shared:
+  // each of this plugin's dashboard aggregates intentionally stays
+  // independent of the others' evolution) ------------------------------------
+
+  function parseXeroDate(raw: unknown): Date | null {
+    if (typeof raw !== "string") return null;
+    const m = raw.match(/\/Date\((\d+)/);
+    return m ? new Date(Number(m[1])) : null;
+  }
+
+  function formatPeriodRange(start: Date, end: Date): string {
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const sMon = months[start.getUTCMonth()];
+    const eMon = months[end.getUTCMonth()];
+    const sD = start.getUTCDate();
+    const eD = end.getUTCDate();
+    return start.getUTCMonth() === end.getUTCMonth() ? `${sD}-${eD} ${sMon}` : `${sD} ${sMon} - ${eD} ${eMon}`;
+  }
+
+  interface PayRunSummary {
+    PayRunID?: string;
+    PayRunStatus?: string;
+    PaymentDate?: string;
+    PayRunPeriodStartDate?: string;
+    PayRunPeriodEndDate?: string;
+  }
+
+  interface PayRunDetail extends PayRunSummary {
+    Payslips?: Array<{ EmployeeID?: string; PayslipID?: string }>;
+  }
+
+  interface LeaveBalance {
+    LeaveName?: string;
+    LeaveTypeID?: string;
+    NumberOfUnits?: number;
+    TypeOfUnits?: string;
+  }
+
+  interface Employee {
+    EmployeeID?: string;
+    FirstName?: string;
+    LastName?: string;
+    Status?: string;
+    LeaveBalances?: LeaveBalance[];
+  }
+
+  interface PayslipEarningsLine {
+    EarningsRateID?: string;
+    RatePerUnit?: number;
+    Amount?: number;
+    NumberOfUnits?: number;
+    FixedAmount?: number;
+  }
+
+  interface PayslipDetail {
+    EarningsLines?: PayslipEarningsLine[];
+  }
+
+  /**
+   * Picks an hourly rate off one payslip's EarningsLines. Prefers Xero's own
+   * RatePerUnit field (present on RATEPERUNIT-calculated lines -- the normal
+   * ordinary-hours case) and falls back to Amount / NumberOfUnits for any
+   * other per-unit line, since not every line is guaranteed to carry
+   * RatePerUnit even when it's a real per-unit rate. A line with only
+   * FixedAmount (a salaried earnings line with no unit rate at all) is
+   * skipped -- there's no hourly rate to derive from it, and guessing one
+   * from an annual salary would need an assumed hours-per-year figure this
+   * tool has no basis for.
+   */
+  function pickHourlyRate(lines: PayslipEarningsLine[] | undefined): number | null {
+    for (const line of lines ?? []) {
+      if (typeof line.RatePerUnit === "number" && line.RatePerUnit > 0) return line.RatePerUnit;
+    }
+    for (const line of lines ?? []) {
+      if (typeof line.Amount === "number" && typeof line.NumberOfUnits === "number" && line.NumberOfUnits > 0) {
+        return line.Amount / line.NumberOfUnits;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * "Leave Provision Summary" — the payroll side of a monthly leave/RDO
+   * provision journal. For every active employee, reads their current leave
+   * balances (every LeaveBalances entry Xero returns -- RDO has no special
+   * API treatment, it's just another tenant-configured leave type that shows
+   * up here like Annual/Personal Leave) and approximates a dollar value per
+   * balance using the employee's own hourly rate from their most recent
+   * POSTED payslip.
+   *
+   * This is explicitly an APPROXIMATION, not an actuarially precise figure:
+   * Xero's LeaveBalances only ever returns hours/days, never a dollar value,
+   * and the only accurate dollar rate source (PayTemplates) branches by
+   * CalculationType (rate-per-unit vs annual-salary vs others) in ways that
+   * add real risk to a number destined for the balance sheet. Approximating
+   * from the latest payslip is the same shortcut a bookkeeper commonly takes,
+   * and reuses data this integration already fetches elsewhere -- confirmed
+   * acceptable with the requester before building rather than assumed.
+   *
+   * Only ONE pay run (the most recent POSTED one) is used as the rate
+   * reference, same bounded-cost reasoning as get_hours_reconciliation's
+   * single "current" pay run: looping through historical pay runs to find
+   * every employee a payslip would be unbounded in both call count and cost.
+   * An active employee missing from that one pay run (different payroll
+   * calendar, newly hired, etc.) is reported with `rateAvailable: false`
+   * rather than silently dropped or guessed at.
+   */
+  async function getLeaveProvisionSummary(client: PayrollCalcClient): Promise<unknown> {
+    const employeesResult = (await listEmployees(client, { where: 'Status=="ACTIVE"' })) as { Employees?: Employee[] };
+    const employees = employeesResult.Employees ?? [];
+
+    const payRunsResult = (await listPayRuns(client, { order: "PaymentDate DESC" })) as { PayRuns?: PayRunSummary[] };
+    const mostRecentPosted = (payRunsResult.PayRuns ?? []).find((r) => (r.PayRunStatus ?? "").toUpperCase() === "POSTED") ?? null;
+
+    let payslipByEmployee = new Map<string, string>();
+    let periodLabel: string | null = null;
+    if (mostRecentPosted?.PayRunID) {
+      const detail = ((await getPayRun(client, mostRecentPosted.PayRunID)) as { PayRuns?: PayRunDetail[] }).PayRuns?.[0];
+      for (const slip of detail?.Payslips ?? []) {
+        if (slip.EmployeeID && slip.PayslipID) payslipByEmployee.set(slip.EmployeeID, slip.PayslipID);
+      }
+      const start = parseXeroDate(detail?.PayRunPeriodStartDate ?? mostRecentPosted.PayRunPeriodStartDate);
+      const end = parseXeroDate(detail?.PayRunPeriodEndDate ?? mostRecentPosted.PayRunPeriodEndDate);
+      if (start && end) periodLabel = formatPeriodRange(start, end);
+    }
+
+    const leaveTypeTotals = new Map<string, { totalUnits: number; totalValue: number }>();
+    let totalValue = 0;
+    let employeesWithoutRate = 0;
+
+    const employeeRows = await Promise.all(
+      employees.map(async (emp) => {
+        const employeeId = emp.EmployeeID;
+        const name = [emp.FirstName, emp.LastName].filter(Boolean).join(" ").trim() || "Unknown employee";
+        if (!employeeId) return null;
+
+        const empDetail = ((await getEmployee(client, employeeId)) as { Employees?: Employee[] }).Employees?.[0];
+        const leaveBalances = empDetail?.LeaveBalances ?? [];
+
+        let hourlyRate: number | null = null;
+        const payslipId = payslipByEmployee.get(employeeId);
+        if (payslipId) {
+          try {
+            const slipResult = (await getPayslip(client, payslipId)) as { Payslip?: PayslipDetail };
+            hourlyRate = pickHourlyRate(slipResult.Payslip?.EarningsLines);
+          } catch {
+            hourlyRate = null;
+          }
+        }
+        const rateAvailable = hourlyRate !== null;
+        if (!rateAvailable) employeesWithoutRate += 1;
+
+        const leaveTypes = leaveBalances.map((lb) => {
+          const units = Number(lb.NumberOfUnits) || 0;
+          const value = rateAvailable ? Math.round(units * (hourlyRate as number) * 100) / 100 : 0;
+          const leaveName = lb.LeaveName || "Unnamed leave";
+          const entry = leaveTypeTotals.get(leaveName) ?? { totalUnits: 0, totalValue: 0 };
+          entry.totalUnits += units;
+          entry.totalValue += value;
+          leaveTypeTotals.set(leaveName, entry);
+          totalValue += value;
+          return { leaveName, leaveTypeId: lb.LeaveTypeID ?? null, units, typeOfUnits: lb.TypeOfUnits ?? "Hours", value };
+        });
+
+        const employeeTotalUnits = leaveTypes.reduce((s, lt) => s + lt.units, 0);
+        const employeeTotalValue = leaveTypes.reduce((s, lt) => s + lt.value, 0);
+
+        return {
+          employeeId,
+          name,
+          rateAvailable,
+          hourlyRate: hourlyRate !== null ? Math.round(hourlyRate * 100) / 100 : null,
+          totalUnits: Math.round(employeeTotalUnits * 100) / 100,
+          totalValue: Math.round(employeeTotalValue * 100) / 100,
+          leaveTypes,
+        };
+      }),
+    );
+
+    const employeesOut = employeeRows.filter((e): e is NonNullable<typeof e> => e !== null)
+      .sort((a, b) => (a.rateAvailable === b.rateAvailable ? a.name.localeCompare(b.name) : a.rateAvailable ? 1 : -1));
+
+    const byLeaveType = Array.from(leaveTypeTotals.entries())
+      .map(([leaveName, t]) => ({
+        leaveName,
+        totalUnits: Math.round(t.totalUnits * 100) / 100,
+        totalValue: Math.round(t.totalValue * 100) / 100,
+      }))
+      .sort((a, b) => b.totalValue - a.totalValue);
+
+    return {
+      hasRateReference: mostRecentPosted !== null,
+      payRunPeriodLabel: periodLabel,
+      employeeCount: employeesOut.length,
+      employeesWithoutRate,
+      totalValue: Math.round(totalValue * 100) / 100,
+      byLeaveType,
+      employees: employeesOut,
+    };
+  }
+
+  return { getLeaveProvisionSummary };
+})();
+xeroCalc.leaveProvision = leaveProvision;
+XERO_CALCS['leave_provision'] = (_client, args, payroll) => leaveProvision.getLeaveProvisionSummary(payroll);
+
 // ── end of calculations moved from our Xero server ──
 
 /** Latest run per store and calculation: a newer run supersedes one still loading. */
@@ -5116,7 +5402,8 @@ const xero_calc_load: PluginWidgetAction = {
     if (!ctx.tools) return fail('This tile needs a newer version of Workspace.');
     const args = params.args && typeof params.args === 'object' ? (params.args as Record<string, unknown>) : {};
     try {
-      const result = await run(calcClient(ctx.tools), args);
+      const reader = calcReader(ctx.tools);
+      const result = await run(calcClient(reader), args, payrollCalcClient(reader));
       if (!current()) return;
       store.set(statePath, result);
       store.set(statusPath, { ready: true, error: '', loading: false });
