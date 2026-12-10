@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_bill_validation"
+    "tool": "get_organisation"
   },
   "description": "Checks every unpaid Xero bill for duplicates, supplier ABN, GST, line totals, bill date and a missing source document — one row per bill, one column per check, so problems stand out before payment.",
   "id": "xero-bill-validation",
@@ -184,7 +184,27 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_xero_bill_validation/bills": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "bill_validation",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_contacts"
+                }
+              ]
+            }
+          },
+          "/calc/bill_validation/bills": {
             "action": "setState",
             "params": {
               "statePath": "/ui/bval",
@@ -195,7 +215,7 @@
                   "page": 0,
                   "size": 10,
                   "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                    "$state": "/calc/bill_validation/bills"
                   }
                 }
               }
@@ -508,11 +528,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
-              "not": true
+              "$state": "/calc/bill_validation_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_bill_validation/summary/total"
+              "$state": "/calc/bill_validation/summary/total"
             }
           ]
         }
@@ -546,11 +565,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_bill_validation",
-              "not": true
+              "$state": "/calc/bill_validation_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_bill_validation/summary/total",
+              "$state": "/calc/bill_validation/summary/total",
               "not": true
             }
           ]
@@ -565,7 +583,7 @@
       "footerChecked": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/checkedText"
+            "$state": "/calc/bill_validation/summary/checkedText"
           },
           "tone": "muted"
         },
@@ -582,7 +600,7 @@
             "params": {
               "target": "_blank",
               "url": {
-                "$state": "/xero-accounting/list_xero_bill_validation/billsUrl"
+                "$state": "/calc/bill_validation/billsUrl"
               }
             }
           }
@@ -875,7 +893,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_bill_validation"
+          "$state": "/calc/bill_validation_status/ready",
+          "not": true
         }
       },
       "matrix": {
@@ -941,7 +960,7 @@
                   },
                   "size": 10,
                   "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                    "$state": "/calc/bill_validation/bills"
                   }
                 }
               }
@@ -974,7 +993,7 @@
                   },
                   "size": 10,
                   "value": {
-                    "$state": "/xero-accounting/list_xero_bill_validation/bills"
+                    "$state": "/calc/bill_validation/bills"
                   }
                 }
               }
@@ -1168,7 +1187,7 @@
       "valFail": {
         "props": {
           "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/failed"
+            "$state": "/calc/bill_validation/summary/failed"
           }
         },
         "type": "Stat"
@@ -1176,7 +1195,7 @@
       "valPassed": {
         "props": {
           "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/passed"
+            "$state": "/calc/bill_validation/summary/passed"
           }
         },
         "type": "Stat"
@@ -1184,7 +1203,7 @@
       "valWarn": {
         "props": {
           "value": {
-            "$state": "/xero-accounting/list_xero_bill_validation/summary/warnings"
+            "$state": "/calc/bill_validation/summary/warnings"
           }
         },
         "type": "Stat"

@@ -4,13 +4,13 @@
   },
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_hubdoc_captured_bills"
+    "tool": "get_organisation"
   },
   "description": "Bills Hubdoc captured into Xero in the last 30 days, with supplier, invoice number, date and total, flagged when the total is missing or the bill looks like a duplicate.",
   "id": "xero-hubdoc-captured-bills",
@@ -83,7 +83,29 @@
           "header",
           "body"
         ],
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "hubdoc_captured_bills",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_history"
+                }
+              ]
+            }
+          }
+        }
       },
       "cardBody": {
         "children": [
@@ -105,7 +127,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-accounting/list_xero_hubdoc_captured_bills/bills"
+          "statePath": "/calc/hubdoc_captured_bills/bills"
         },
         "type": "Grid"
       },
@@ -123,11 +145,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_hubdoc_captured_bills",
-              "not": true
+              "$state": "/calc/hubdoc_captured_bills_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_hubdoc_captured_bills/bills/0"
+              "$state": "/calc/hubdoc_captured_bills/bills/0"
             }
           ]
         }
@@ -140,11 +161,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_hubdoc_captured_bills",
-              "not": true
+              "$state": "/calc/hubdoc_captured_bills_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_hubdoc_captured_bills/bills/0",
+              "$state": "/calc/hubdoc_captured_bills/bills/0",
               "not": true
             }
           ]
@@ -207,7 +227,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_hubdoc_captured_bills"
+          "$state": "/calc/hubdoc_captured_bills_status/ready",
+          "not": true
         }
       },
       "meta": {
@@ -324,7 +345,7 @@
         "props": {
           "size": "sm",
           "value": {
-            "$state": "/xero-accounting/list_xero_hubdoc_captured_bills/summary/needReview"
+            "$state": "/calc/hubdoc_captured_bills/summary/needReview"
           }
         },
         "type": "Stat"
@@ -351,7 +372,7 @@
         "props": {
           "size": "sm",
           "value": {
-            "$state": "/xero-accounting/list_xero_hubdoc_captured_bills/summary/capturedThisWeek"
+            "$state": "/calc/hubdoc_captured_bills/summary/capturedThisWeek"
           }
         },
         "type": "Stat"

@@ -10,7 +10,7 @@
  * Xero status enums, Xero report-tree shape).
  */
 
-import type { ComputedFunction, PluginElementsModule, PluginWidgetAction } from './types';
+import type { ComputedFunction, PluginElementsModule, PluginToolSession, PluginWidgetAction } from './types';
 
 // Internal: parse any value Xero might give us as a "date-ish" into epoch ms.
 function toEpochMs(raw: unknown): number | null {
@@ -3276,6 +3276,1584 @@ const bank_balance_range: ComputedFunction = (args) => {
   return '';
 };
 
+// ── Calculations moved from our Xero server ──────────────────────────
+// Each block below is one module of our Xero server (myhub-mcp-servers,
+// xero-accounting/api/*.ts) moved here line for line, in its own function
+// scope, so these tiles no longer need that server. Only the reads changed:
+// `client.get(path, query)` now goes through the host's isolated tool calls
+// (`ctx.tools`) on the Xero API connector. The server's tests moved with the
+// code (scripts/xero-*.test.ts).
+
+/** The reads a calculation makes, as our server's Xero client offered them. */
+interface CalcClient {
+  get<T>(path: string, params?: Record<string, unknown>): Promise<T>;
+  getReport<T>(name: string, params?: Record<string, unknown>): Promise<T>;
+}
+
+/** Our server's Xero paths as Xero API connector operations. */
+const CALC_OPERATIONS: Record<string, string> = {
+  '/Organisation': 'get_organisation',
+  '/Accounts': 'list_accounts',
+  '/BankTransactions': 'list_bank_transactions',
+  '/Payments': 'list_payments',
+  '/Invoices': 'list_invoices',
+  '/Contacts': 'list_contacts',
+};
+const CALC_REPORTS: Record<string, string> = { BankSummary: 'get_bank_summary', TrialBalance: 'get_trial_balance' };
+
+/** A `CalcClient` over one isolated tool session. A refused or failed read throws. */
+function calcClient(tools: PluginToolSession): CalcClient {
+  const read = async <T,>(operation: string, args: Record<string, unknown>): Promise<T> => {
+    const reply = await tools.call('xero-api', operation, args);
+    if (!reply.ok) throw new Error(reply.error);
+    return reply.data as T;
+  };
+  return {
+    get: <T,>(path: string, query: Record<string, unknown> = {}) => {
+      const history = path.match(/^\/([A-Za-z]+)\/([^/]+)\/History$/);
+      if (history) return read<T>('list_history', { hostType: history[1], hostId: history[2] });
+      const operation = CALC_OPERATIONS[path];
+      if (!operation) return Promise.reject(new Error(`No Xero API operation for ${path}`));
+      // The connector spells Xero's `IDs` filter `ids`.
+      const { IDs, ...rest } = query;
+      return read<T>(operation, IDs === undefined ? rest : { ...rest, ids: IDs });
+    },
+    getReport: <T,>(name: string, query: Record<string, unknown> = {}) => {
+      const operation = CALC_REPORTS[name];
+      if (!operation) return Promise.reject(new Error(`No Xero API operation for the ${name} report`));
+      return read<T>(operation, query);
+    },
+  };
+}
+
+/** The moved modules by name, for their tests. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const xeroCalc: Record<string, any> = {};
+/** What `xero_calc_load` can work out: calc name → run it on a client. */
+const XERO_CALCS: Record<string, (client: CalcClient, args: Record<string, unknown>) => Promise<unknown>> = {};
+
+// rate-variance.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const rateVariance = (() => {
+  // -- Config -------------------------------------------------------------------
+
+  /** Lines within ±TOLERANCE_PCT of the usual rate count as "within". */
+  const TOLERANCE_PCT = 5;
+  /** Bills dated in the last RECENT_DAYS are checked against the baseline. */
+  const RECENT_DAYS = 30;
+  /** Baseline = median unit price over the BASELINE_MONTHS before the recent window. */
+  const BASELINE_MONTHS = 6;
+  /** A supplier + item needs at least this many baseline lines to be compared. */
+  const MIN_BASELINE_LINES = 2;
+  const MAX_PAGES = 10;
+  const DAY_MS = 86_400_000;
+
+  // -- Helpers ------------------------------------------------------------------
+
+  function parseXeroDate(raw: unknown): Date | null {
+    if (typeof raw !== "string") return null;
+    const m = raw.match(/\/Date\((\d+)/);
+    return m ? new Date(Number(m[1])) : null;
+  }
+
+  function formatTime(d: Date): string {
+    const h = d.getHours() % 12 || 12;
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const ampm = d.getHours() >= 12 ? "PM" : "AM";
+    return `${h}:${m} ${ampm}`;
+  }
+
+  function median(values: number[]): number {
+    const s = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  /** "+18.0%" / "−4.0%" (true minus sign) / "0.0%" */
+  function signedPct(n: number): string {
+    const v = round2(n);
+    const abs = Math.abs(v).toFixed(1);
+    return v > 0 ? `+${abs}%` : v < 0 ? `−${abs}%` : `${abs}%`;
+  }
+
+  /** "+A$432.00" / "−A$24.00" */
+  function signedCurrency(n: number): string {
+    const v = round2(n);
+    const abs = Math.abs(v).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return v > 0 ? `+A$${abs}` : v < 0 ? `−A$${abs}` : `A$${abs}`;
+  }
+
+  function lineKey(contactId: string, line: Record<string, unknown>): string | null {
+    const code = String(line.ItemCode ?? "").trim().toLowerCase();
+    const desc = String(line.Description ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    const item = code || desc;
+    return contactId && item ? `${contactId}|${item}` : null;
+  }
+
+  function lineLabel(line: Record<string, unknown>): string {
+    const desc = String(line.Description ?? "").split("\n")[0].trim();
+    return desc || String(line.ItemCode ?? "").trim();
+  }
+
+  // -- Core ---------------------------------------------------------------------
+
+  interface RateVarianceLine {
+    id: string;
+    contactName: string;
+    itemLabel: string;
+    invoiceNumber: string;
+    quantity: number;
+    billedUnit: number;
+    usualUnit: number;
+    variancePct: number;
+    variancePctText: string;
+    impact: number;
+    impactText: string;
+    status: "above" | "below" | "within";
+    reviewUrl: string;
+  }
+
+  /**
+   * Compare each supplier + item billed in the recent window against its
+   * baseline median unit price. Pure — exported for tests.
+   *
+   * `invoices` are Xero ACCPAY invoices with LineItems (any status except
+   * DRAFT / DELETED / VOIDED). Multiple recent lines for the same supplier +
+   * item are combined into one quantity-weighted billed rate.
+   */
+  function computeRateVariance(
+    invoices: Array<Record<string, unknown>>,
+    now: Date,
+  ): {
+    lines: RateVarianceLine[];
+    summary: {
+      overAmount: number;
+      aboveCount: number;
+      belowCount: number;
+      withinCount: number;
+      compared: number;
+      tolerancePct: number;
+      summaryText: string;
+    };
+  } {
+    const recentStart = now.getTime() - RECENT_DAYS * DAY_MS;
+    const baselineStart = new Date(recentStart);
+    baselineStart.setUTCMonth(baselineStart.getUTCMonth() - BASELINE_MONTHS);
+
+    const baseline = new Map<string, number[]>();
+    const recent = new Map<string, {
+      contactName: string; itemLabel: string; qty: number; amount: number;
+      invoiceNumber: string; invoiceId: string; date: number;
+    }>();
+
+    for (const inv of invoices) {
+      const date = parseXeroDate(inv.Date)?.getTime();
+      if (date === undefined || date > now.getTime() || date < baselineStart.getTime()) continue;
+      const contact = inv.Contact as Record<string, unknown> | undefined;
+      const contactId = String(contact?.ContactID ?? "");
+      const lines = (inv.LineItems as Array<Record<string, unknown>> | undefined) ?? [];
+      for (const line of lines) {
+        const key = lineKey(contactId, line);
+        const unit = Number(line.UnitAmount);
+        const qty = Number(line.Quantity ?? 1) || 1;
+        if (!key || !Number.isFinite(unit) || unit <= 0 || qty <= 0) continue;
+
+        if (date < recentStart) {
+          const arr = baseline.get(key) ?? [];
+          arr.push(unit);
+          baseline.set(key, arr);
+        } else {
+          const r = recent.get(key) ?? {
+            contactName: String(contact?.Name ?? "Unknown"), itemLabel: lineLabel(line),
+            qty: 0, amount: 0, invoiceNumber: "", invoiceId: "", date: 0,
+          };
+          r.qty += qty;
+          r.amount += unit * qty;
+          if (date >= r.date) {
+            r.date = date;
+            r.invoiceNumber = String(inv.InvoiceNumber ?? inv.Reference ?? "");
+            r.invoiceId = String(inv.InvoiceID ?? "");
+          }
+          recent.set(key, r);
+        }
+      }
+    }
+
+    const lines: RateVarianceLine[] = [];
+    for (const [key, r] of recent) {
+      const history = baseline.get(key);
+      if (!history || history.length < MIN_BASELINE_LINES) continue;
+      const usual = median(history);
+      const billedUnit = r.amount / r.qty;
+      const variancePct = ((billedUnit - usual) / usual) * 100;
+      const impact = (billedUnit - usual) * r.qty;
+      const status = variancePct > TOLERANCE_PCT ? "above" : variancePct < -TOLERANCE_PCT ? "below" : "within";
+      lines.push({
+        id: key,
+        contactName: r.contactName,
+        itemLabel: r.itemLabel,
+        invoiceNumber: r.invoiceNumber,
+        quantity: round2(r.qty),
+        billedUnit: round2(billedUnit),
+        usualUnit: round2(usual),
+        variancePct: round2(variancePct),
+        variancePctText: signedPct(variancePct),
+        impact: round2(impact),
+        impactText: signedCurrency(impact),
+        status,
+        reviewUrl: r.invoiceId
+          ? `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${r.invoiceId}`
+          : "https://go.xero.com",
+      });
+    }
+
+    // Biggest $ impact first, over or under
+    lines.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
+
+    const above = lines.filter(l => l.status === "above");
+    const aboveCount = above.length;
+    const belowCount = lines.filter(l => l.status === "below").length;
+    const withinCount = lines.filter(l => l.status === "within").length;
+    const overAmount = round2(above.reduce((s, l) => s + l.impact, 0));
+
+    return {
+      lines,
+      summary: {
+        overAmount,
+        aboveCount,
+        belowCount,
+        withinCount,
+        compared: lines.length,
+        tolerancePct: TOLERANCE_PCT,
+        summaryText:
+          `${aboveCount} ${aboveCount === 1 ? "line" : "lines"} above · ` +
+          `${withinCount} within ±${TOLERANCE_PCT}%`,
+      },
+    };
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  /**
+   * Rate-Variance Check: flag supplier bill lines billed above (or below) the
+   * supplier's usual rate for the same item.
+   *
+   * Fetches ACCPAY invoices (not DRAFT / DELETED / VOIDED) dated within the
+   * baseline + recent window. Paged requests return full LineItems.
+   */
+  async function listXeroRateVariance(client: CalcClient, now = new Date()): Promise<unknown> {
+    const from = new Date(now.getTime() - RECENT_DAYS * DAY_MS);
+    from.setUTCMonth(from.getUTCMonth() - BASELINE_MONTHS);
+    const where =
+      'Type=="ACCPAY"&&Status!="DRAFT"&&Status!="DELETED"&&Status!="VOIDED"' +
+      `&&Date>=DateTime(${from.getUTCFullYear()},${from.getUTCMonth() + 1},${from.getUTCDate()})`;
+
+    const [orgResult, invoices] = await Promise.all([
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+      (async () => {
+        const all: Array<Record<string, unknown>> = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+          const res = await client.get<{ Invoices?: Array<Record<string, unknown>> }>(
+            "/Invoices", { where, page },
+          );
+          const batch = res.Invoices ?? [];
+          all.push(...batch);
+          if (batch.length < 100) break;
+        }
+        return all;
+      })(),
+    ]);
+
+    const shortCode = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl = shortCode
+      ? `https://go.xero.com/app/${shortCode}/bills/list/all`
+      : "https://go.xero.com";
+
+    return {
+      billsUrl,
+      ...computeRateVariance(invoices, now),
+      baselineText: `Baseline: ${BASELINE_MONTHS}-month median per supplier + item`,
+      updatedTime: formatTime(now),
+    };
+  }
+
+  return { TOLERANCE_PCT, RECENT_DAYS, BASELINE_MONTHS, MIN_BASELINE_LINES, parseXeroDate, median, lineKey, computeRateVariance, listXeroRateVariance };
+})();
+xeroCalc.rateVariance = rateVariance;
+XERO_CALCS['rate_variance'] = (client) => rateVariance.listXeroRateVariance(client, new Date());
+
+// bank-detail-check.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const bankDetailCheck = (() => {
+  // -- Helpers ------------------------------------------------------------------
+
+  /** Extract BSB (6 digits) and account number from Xero's free-text BankAccountDetails. */
+  function parseBankDetails(raw: string | undefined | null): { bsb: string; account: string } | null {
+    if (!raw?.trim()) return null;
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length < 10) return null;
+    const bsb     = digits.slice(0, 6);
+    const account = digits.slice(6, 15);
+    if (account.length < 4) return null;
+    return { bsb, account };
+  }
+
+  /** Bills checked for a capture source (one History call each — Xero allows 60/min). */
+  const MAX_SOURCE_LOOKUPS = 50;
+  const SOURCE_LOOKUP_CONCURRENCY = 4;
+
+  /**
+   * Which app put a bill into Xero, from its History records — e.g. "Dext",
+   * "Hubdoc", "Workspace". Xero writes "Received through the Xero API from
+   * <App>" on create, and "Attached the file … using <App>" for the source
+   * document. Returns null for bills keyed in by hand.
+   */
+  function sourceFromHistory(records: Array<Record<string, unknown>> | undefined): string | null {
+    for (const r of records ?? []) {
+      const m = String(r.Details ?? "").match(/Received through the Xero API from\s+(.+?)\.?\s*$/i);
+      if (m) return m[1].trim();
+    }
+    for (const r of records ?? []) {
+      const m = String(r.Details ?? "").match(/through the Xero API using\s+(.+?)\.?\s*$/i);
+      if (m) return m[1].trim();
+    }
+    return null;
+  }
+
+  /**
+   * Capture source per InvoiceID. Only bills with attachments are looked up:
+   * Dext and Hubdoc always attach the source document. Best-effort — a failed
+   * lookup leaves the bill without a source rather than failing the tile.
+   */
+  async function lookupSources(
+    client: CalcClient,
+    invoices: Array<Record<string, unknown>>,
+  ): Promise<Map<string, string>> {
+    const ids = invoices
+      .filter(inv => inv.HasAttachments === true && inv.InvoiceID)
+      .map(inv => String(inv.InvoiceID))
+      .slice(0, MAX_SOURCE_LOOKUPS);
+    const sources = new Map<string, string>();
+    let next = 0;
+    const worker = async () => {
+      while (next < ids.length) {
+        const id = ids[next++];
+        try {
+          const res = await client.get<{ HistoryRecords?: Array<Record<string, unknown>> }>(`/Invoices/${id}/History`);
+          const source = sourceFromHistory(res.HistoryRecords);
+          if (source) sources.set(id, source);
+        } catch (err) {
+          console.warn(`[xero bank-detail-check] history lookup failed for ${id}:`, err instanceof Error ? err.message : err);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(SOURCE_LOOKUP_CONCURRENCY, ids.length) }, worker));
+    return sources;
+  }
+
+  function formatTime(d: Date): string {
+    const h = d.getHours() % 12 || 12;
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const ampm = d.getHours() >= 12 ? "PM" : "AM";
+    return `${h}:${m} ${ampm}`;
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  /**
+   * Fetch AUTHORISED ACCPAY invoices and cross-reference each supplier's
+   * BankAccountDetails from the Xero contact record.
+   *
+   * Returns bills classified as:
+   *   mismatch    - contact has bank details but they can't be parsed as BSB + account
+   *   cant_verify - contact has NO bank details on file
+   *   verified    - contact has valid BSB + account on file
+   *
+   * Sorted: mismatch first (danger), then cant_verify (warning), then verified.
+   * Each bill includes a reviewUrl deep link to the bill in Xero.
+   */
+  async function listXeroBankDetailCheck(client: CalcClient): Promise<unknown> {
+    const [invResult, orgResult] = await Promise.all([
+      client.get<{ Invoices?: Array<Record<string, unknown>> }>(
+        "/Invoices",
+        { where: 'Type=="ACCPAY"&&Status=="AUTHORISED"', page: 1 },
+      ),
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+    ]);
+
+    const rawInvoices = invResult.Invoices ?? [];
+    const shortCode   = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl    = shortCode
+      ? `https://go.xero.com/app/${shortCode}/bills/list/all`
+      : "https://go.xero.com";
+
+    if (rawInvoices.length === 0) {
+      return {
+        billsUrl,
+        bills: [],
+        summary: { total: 0, verified: 0, cantVerify: 0, mismatch: 0 },
+        updatedTime: formatTime(new Date()),
+      };
+    }
+
+    const contactIds = [
+      ...new Set(
+        rawInvoices
+          .map(inv => (inv.Contact as Record<string, string> | undefined)?.ContactID)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    const bankRawMap = new Map<string, string | null>();
+    for (let i = 0; i < contactIds.length; i += 200) {
+      const batch = contactIds.slice(i, i + 200);
+      const contactResult = await client.get<{ Contacts?: Array<Record<string, unknown>> }>(
+        "/Contacts",
+        { ids: batch.join(","), summaryOnly: false },
+      );
+      for (const c of contactResult.Contacts ?? []) {
+        bankRawMap.set(
+          c.ContactID as string,
+          (c.BankAccountDetails as string | undefined) ?? null,
+        );
+      }
+    }
+
+    const sources = await lookupSources(client, rawInvoices);
+
+    let verified   = 0;
+    let cantVerify = 0;
+    let mismatch   = 0;
+
+    const bills = rawInvoices.map(inv => {
+      const contact       = inv.Contact as Record<string, string> | undefined;
+      const contactId     = contact?.ContactID ?? "";
+      const contactName   = contact?.Name       ?? "Unknown";
+      const invoiceNumber = (inv.InvoiceNumber as string) || "";
+      const invoiceId     = (inv.InvoiceID     as string) || "";
+      const amountDue     = (inv.AmountDue     as number)  ?? 0;
+      const currencyCode  = (inv.CurrencyCode  as string)  || "AUD";
+      const rawBankStr    = bankRawMap.get(contactId) ?? null;
+      const parsed        = parseBankDetails(rawBankStr);
+
+      let status: string;
+      let tone: string;
+      let badgeTone: string;
+      let bankBadge: string;
+      let metaLine: string;
+
+      if (!rawBankStr) {
+        status    = "cant_verify";
+        tone      = "warning";
+        badgeTone = "warning";
+        bankBadge = "Missing on contact";
+        metaLine  = `${invoiceNumber} | No bank details on Xero contact`;
+        cantVerify++;
+      } else if (!parsed) {
+        status    = "mismatch";
+        tone      = "danger";
+        badgeTone = "danger";
+        bankBadge = "Mismatch";
+        metaLine  = `${invoiceNumber} | Bank details on contact are unparseable`;
+        mismatch++;
+      } else {
+        status    = "verified";
+        tone      = "success";
+        badgeTone = "success";
+        bankBadge = "Verified";
+        metaLine  = `${invoiceNumber} | **${parsed.account.slice(-4)} on file in Xero`;
+        verified++;
+      }
+
+      const reviewUrl = shortCode && contactId
+        ? `https://go.xero.com/app/${shortCode}/contacts/${contactId}`
+        : billsUrl;
+
+      const source = sources.get(invoiceId) ?? null;
+
+      return {
+        id: invoiceId || contactId,
+        invoiceNumber,
+        contactName,
+        amountDue,
+        currencyCode,
+        status,
+        tone,
+        badgeTone,
+        bankBadge,
+        metaLine,
+        reviewUrl,
+        needsReview: status !== "verified",
+        /** App that put the bill into Xero ("Dext", "Hubdoc", …), null if keyed in */
+        source,
+        sourceLabel: source ? `via ${source}` : null,
+      };
+    });
+
+    // Sort: mismatch first (most urgent), then cant_verify, then verified
+    const statusOrder: Record<string, number> = { mismatch: 0, cant_verify: 1, verified: 2 };
+    bills.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+
+    return {
+      billsUrl,
+      bills,
+      summary: { total: bills.length, verified, cantVerify, mismatch },
+      updatedTime: formatTime(new Date()),
+    };
+  }
+
+  return { parseBankDetails, sourceFromHistory, listXeroBankDetailCheck };
+})();
+xeroCalc.bankDetailCheck = bankDetailCheck;
+XERO_CALCS['bank_detail_check'] = (client) => bankDetailCheck.listXeroBankDetailCheck(client);
+
+// ready-to-pay.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const readyToPay = (() => {
+  const { parseBankDetails } = bankDetailCheck;
+  const { BASELINE_MONTHS, MIN_BASELINE_LINES, TOLERANCE_PCT, lineKey, median, parseXeroDate } = rateVariance;
+  // -- Config -------------------------------------------------------------------
+
+  /** Bills due today (incl. overdue) through today + WINDOW_DAYS - 1 are in scope. */
+  const WINDOW_DAYS = 7;
+  /** Calendar used for "today" and the day strip. */
+  const TIME_ZONE = "Australia/Sydney";
+  const MAX_PAGES = 10;
+  const DAY_MS = 86_400_000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // -- Helpers ------------------------------------------------------------------
+
+  /** UTC-midnight timestamp of the calendar date `d` falls on in TIME_ZONE. */
+  function localDay(d: Date): number {
+    const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(d).split("-").map(Number);
+    return Date.UTC(y, m - 1, day);
+  }
+
+  /** Xero dates are calendar dates at UTC midnight — normalise to that day. */
+  function xeroDay(raw: unknown): number | null {
+    const d = parseXeroDate(raw);
+    return d ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : null;
+  }
+
+  /** dd-Mmm-yy */
+  function formatDay(ts: number): string {
+    const d = new Date(ts);
+    return `${String(d.getUTCDate()).padStart(2, "0")}-${MONTHS[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(2)}`;
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  /** A$1,234.50 */
+  function currency(n: number): string {
+    return `A$${round2(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  /** A$2.5k — compact label for the day strip */
+  function compactCurrency(n: number): string {
+    return `A$${(n / 1000).toFixed(1)}k`;
+  }
+
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  // -- Core ---------------------------------------------------------------------
+
+  type HeldReason = "not_approved" | "bank" | "rate";
+  const REASON_LABEL: Record<HeldReason, string> = {
+    not_approved: "not approved",
+    bank: "bank",
+    rate: "rate",
+  };
+
+  interface ReadyToPayBill {
+    id: string;
+    contactName: string;
+    invoiceNumber: string;
+    amountDue: number;
+    amountText: string;
+    dueDate: string;
+    ready: boolean;
+    reasons: HeldReason[];
+    /** "✕ bank · ✕ rate" */
+    reasonText: string;
+    reviewUrl: string;
+  }
+
+  /**
+   * Classify bills awaiting payment and lay out the week strip. Pure —
+   * exported for tests.
+   *
+   * `unpaid`: ACCPAY bills that are AUTHORISED or SUBMITTED with LineItems.
+   * `history`: ACCPAY bills (not DRAFT / DELETED / VOIDED) for the rate baseline.
+   * `bankDetails`: ContactID → raw BankAccountDetails.
+   *
+   * A bill is ready when it passes every check:
+   *   approved — Status is AUTHORISED (SUBMITTED = awaiting approval)
+   *   bank     — the supplier contact has a parseable BSB + account
+   *   rate     — no line is billed more than TOLERANCE_PCT above the median unit
+   *              price of that supplier + item over the BASELINE_MONTHS before
+   *              the bill's date (needs MIN_BASELINE_LINES earlier lines)
+   */
+  function computeReadyToPay(
+    unpaid: Array<Record<string, unknown>>,
+    history: Array<Record<string, unknown>>,
+    bankDetails: Map<string, string | null>,
+    now: Date,
+  ) {
+    const today = localDay(now);
+    const lastDay = today + (WINDOW_DAYS - 1) * DAY_MS;
+
+    // Per supplier + item: every priced line with its bill date
+    const priced = new Map<string, Array<{ day: number; unit: number; invoiceId: string }>>();
+    for (const inv of history) {
+      const day = xeroDay(inv.Date);
+      const contactId = String((inv.Contact as Record<string, unknown> | undefined)?.ContactID ?? "");
+      if (day === null) continue;
+      for (const line of (inv.LineItems as Array<Record<string, unknown>> | undefined) ?? []) {
+        const key = lineKey(contactId, line);
+        const unit = Number(line.UnitAmount);
+        if (!key || !Number.isFinite(unit) || unit <= 0) continue;
+        const arr = priced.get(key) ?? [];
+        arr.push({ day, unit, invoiceId: String(inv.InvoiceID ?? "") });
+        priced.set(key, arr);
+      }
+    }
+
+    const rateFlagged = (inv: Record<string, unknown>, contactId: string): boolean => {
+      const day = xeroDay(inv.Date);
+      if (day === null) return false;
+      const from = new Date(day);
+      from.setUTCMonth(from.getUTCMonth() - BASELINE_MONTHS);
+      for (const line of (inv.LineItems as Array<Record<string, unknown>> | undefined) ?? []) {
+        const key = lineKey(contactId, line);
+        const unit = Number(line.UnitAmount);
+        if (!key || !Number.isFinite(unit) || unit <= 0) continue;
+        const base = (priced.get(key) ?? [])
+          .filter(p => p.invoiceId !== inv.InvoiceID && p.day < day && p.day >= from.getTime())
+          .map(p => p.unit);
+        if (base.length < MIN_BASELINE_LINES) continue;
+        if (unit > median(base) * (1 + TOLERANCE_PCT / 100)) return true;
+      }
+      return false;
+    };
+
+    const bills: Array<ReadyToPayBill & { dueDay: number }> = [];
+    for (const inv of unpaid) {
+      const amountDue = Number(inv.AmountDue ?? 0);
+      const dueDay = xeroDay(inv.DueDate) ?? xeroDay(inv.Date);
+      if (!(amountDue > 0) || dueDay === null || dueDay > lastDay) continue;
+      const contact = inv.Contact as Record<string, unknown> | undefined;
+      const contactId = String(contact?.ContactID ?? "");
+
+      const reasons: HeldReason[] = [];
+      if (inv.Status !== "AUTHORISED") reasons.push("not_approved");
+      if (!parseBankDetails(bankDetails.get(contactId) ?? null)) reasons.push("bank");
+      if (rateFlagged(inv, contactId)) reasons.push("rate");
+
+      const invoiceId = String(inv.InvoiceID ?? "");
+      bills.push({
+        id: invoiceId,
+        contactName: String(contact?.Name ?? "Unknown"),
+        invoiceNumber: String(inv.InvoiceNumber ?? ""),
+        amountDue: round2(amountDue),
+        amountText: currency(amountDue),
+        dueDate: formatDay(dueDay),
+        dueDay,
+        ready: reasons.length === 0,
+        reasons,
+        reasonText: reasons.map(r => `✕ ${REASON_LABEL[r]}`).join(" · "),
+        reviewUrl: invoiceId ? `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${invoiceId}` : "https://go.xero.com",
+      });
+    }
+    bills.sort((a, b) => a.dueDay - b.dueDay || b.amountDue - a.amountDue);
+
+    const ready = bills.filter(b => b.ready);
+    const held = bills.filter(b => !b.ready).sort((a, b) => b.amountDue - a.amountDue);
+    const readyAmount = round2(ready.reduce((s, b) => s + b.amountDue, 0));
+    const heldAmount = round2(held.reduce((s, b) => s + b.amountDue, 0));
+
+    // Week strip — ready bills only. Columns are today plus the business days in
+    // the window. Overdue bills count today; a bill due on a weekend counts on
+    // the business day before it (never before today), so it isn't paid late.
+    const isWeekend = (ts: number) => [0, 6].includes(new Date(ts).getUTCDay());
+    const columns = Array.from({ length: WINDOW_DAYS }, (_, i) => today + i * DAY_MS)
+      .filter((day, i) => i === 0 || !isWeekend(day));
+    const columnFor = (dueDay: number) => {
+      let col = 0;
+      for (let i = 0; i < columns.length; i++) if (columns[i] <= dueDay) col = i;
+      return col;
+    };
+    const days = columns.map((day, i) => {
+      const dayBills = ready.filter(b => columnFor(b.dueDay) === i);
+      const amount = round2(dayBills.reduce((s, b) => s + b.amountDue, 0));
+      return {
+        key: formatDay(day),
+        dayLabel: WEEKDAYS[new Date(day).getUTCDay()],
+        subLabel: i === 0 ? "Today" : dayBills.length ? plural(dayBills.length, "bill") : "–",
+        count: dayBills.length,
+        amount,
+        amountText: dayBills.length ? compactCurrency(amount) : "–",
+        isToday: i === 0,
+        pct: 0,
+      };
+    });
+    const maxDay = Math.max(0, ...days.map(d => d.amount));
+    for (const d of days) d.pct = maxDay > 0 ? Math.round((d.amount / maxDay) * 100) : 0;
+
+    const strip = (b: ReadyToPayBill & { dueDay: number }): ReadyToPayBill => {
+      const { dueDay: _dueDay, ...rest } = b;
+      return rest;
+    };
+
+    return {
+      summary: {
+        readyCount: ready.length,
+        totalCount: bills.length,
+        readyAmount,
+        heldCount: held.length,
+        heldAmount,
+        readyOfTotalText: `${ready.length}/${bills.length}`,
+        readySubtitle: `${plural(ready.length, "bill")} cleared all checks`,
+        heldTitle: `Held back · ${plural(held.length, "bill")} · ${currency(heldAmount)}`,
+        rangeText: `${formatDay(today)} – ${formatDay(lastDay)}`,
+        /** Number of day-strip columns (today + business days) */
+        dayCount: days.length,
+        checksText: "Checks: approved · bank details · rate",
+        /** Donut segments for the tile's ready ring */
+        ringSegments: [
+          { label: "Ready", value: ready.length, tone: "success" },
+          { label: "Held back", value: held.length, tone: "destructive" },
+        ],
+      },
+      days,
+      readyBills: ready.map(strip),
+      heldBills: held.map(strip),
+    };
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  async function pagedInvoices(client: CalcClient, where: string): Promise<Array<Record<string, unknown>>> {
+    const all: Array<Record<string, unknown>> = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await client.get<{ Invoices?: Array<Record<string, unknown>> }>("/Invoices", { where, page });
+      const batch = res.Invoices ?? [];
+      all.push(...batch);
+      if (batch.length < 100) break;
+    }
+    return all;
+  }
+
+  /**
+   * Ready to Pay: bills due in the next 7 days (incl. overdue) split into
+   * ready (approved + bank details + rate within tolerance) and held back.
+   */
+  async function listXeroReadyToPay(client: CalcClient, now = new Date()): Promise<unknown> {
+    const from = new Date(now.getTime() - 30 * DAY_MS);
+    from.setUTCMonth(from.getUTCMonth() - BASELINE_MONTHS);
+
+    const [orgResult, unpaid, history] = await Promise.all([
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+      pagedInvoices(client, 'Type=="ACCPAY"&&(Status=="AUTHORISED"||Status=="SUBMITTED")'),
+      pagedInvoices(
+        client,
+        'Type=="ACCPAY"&&Status!="DRAFT"&&Status!="DELETED"&&Status!="VOIDED"' +
+          `&&Date>=DateTime(${from.getUTCFullYear()},${from.getUTCMonth() + 1},${from.getUTCDate()})`,
+      ),
+    ]);
+
+    const contactIds = [
+      ...new Set(
+        unpaid
+          .map(inv => (inv.Contact as Record<string, string> | undefined)?.ContactID)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const bankDetails = new Map<string, string | null>();
+    for (let i = 0; i < contactIds.length; i += 200) {
+      const res = await client.get<{ Contacts?: Array<Record<string, unknown>> }>(
+        "/Contacts",
+        { ids: contactIds.slice(i, i + 200).join(","), summaryOnly: false },
+      );
+      for (const c of res.Contacts ?? []) {
+        bankDetails.set(c.ContactID as string, (c.BankAccountDetails as string | undefined) ?? null);
+      }
+    }
+
+    const shortCode = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl = shortCode
+      ? `https://go.xero.com/app/${shortCode}/bills/list/all`
+      : "https://go.xero.com";
+
+    return { billsUrl, ...computeReadyToPay(unpaid, history, bankDetails, now) };
+  }
+
+  return { WINDOW_DAYS, TIME_ZONE, computeReadyToPay, listXeroReadyToPay };
+})();
+xeroCalc.readyToPay = readyToPay;
+XERO_CALCS['ready_to_pay'] = (client) => readyToPay.listXeroReadyToPay(client, new Date());
+
+// bill-validation.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const billValidation = (() => {
+  const { parseXeroDate } = rateVariance;
+  // -- Config -------------------------------------------------------------------
+
+  /** Two bills for the same supplier and amount this many days apart look like a duplicate. */
+  const DUPLICATE_WINDOW_DAYS = 7;
+  /** A bill dated more than this far in the past is flagged for review. */
+  const STALE_DAYS = 365;
+  /** Tolerance for money comparisons. */
+  const CENTS = 0.02;
+  const DAY_MS = 86_400_000;
+  const MAX_PAGES = 10;
+
+  // -- ABN ----------------------------------------------------------------------
+
+  /**
+   * Validate an Australian Business Number using the ATO's checksum:
+   * subtract 1 from the first digit, multiply each digit by its weight,
+   * sum, and the total must divide by 89. Catches typos and made-up numbers.
+   * It does NOT prove the ABN is registered or active — that needs the ABR
+   * Lookup web service.
+   */
+  function isValidAbn(raw: string | null | undefined): boolean {
+    const digits = (raw ?? "").replace(/\s/g, "");
+    if (!/^\d{11}$/.test(digits)) return false;
+    const weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+    let sum = 0;
+    for (let i = 0; i < 11; i++) {
+      sum += (Number(digits[i]) - (i === 0 ? 1 : 0)) * weights[i];
+    }
+    return sum % 89 === 0;
+  }
+
+  // -- Helpers ------------------------------------------------------------------
+
+  /** Xero calendar date as a UTC-midnight timestamp. */
+  function billDay(raw: unknown): number | null {
+    const d = parseXeroDate(raw);
+    return d ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : null;
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  function currency(n: number): string {
+    return `A$${round2(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  // -- Types --------------------------------------------------------------------
+
+  type CellState = "pass" | "warn" | "fail";
+  const RULES = ["DUP", "ABN", "GST", "TOTAL", "DATE", "FILE"] as const;
+  type Rule = (typeof RULES)[number];
+
+  interface ValidatedBill {
+    id: string;
+    contactName: string;
+    invoiceNumber: string;
+    amountDue: number;
+    amountText: string;
+    /** Worst cell state on the row. */
+    status: CellState;
+    /** Per-rule state, e.g. dupState: "fail" — flat so the tile can bind $item. */
+    [key: string]: unknown;
+    /** "Possible duplicate · No ABN on supplier" — the failing rules, for display. */
+    reasonText: string;
+    reviewUrl: string;
+  }
+
+  // -- Core ---------------------------------------------------------------------
+
+  /**
+   * Run the six bill checks. Pure — exported for tests.
+   *
+   * DUP   — another unpaid bill, same supplier and total, within
+   *         DUPLICATE_WINDOW_DAYS, or the same invoice number twice (fail)
+   * ABN   — supplier's Xero TaxNumber: valid checksum (pass), present but
+   *         invalid (fail), absent (warn)
+   * GST   — the line tax amounts must add up to TotalTax (fail), and a bill
+   *         with no tax at all is flagged (warn)
+   * TOTAL — line amounts must add up: to Total on tax-inclusive bills, to
+   *         SubTotal otherwise (fail)
+   * DATE  — dated in the future (warn) or older than STALE_DAYS (warn)
+   * FILE  — no attached source document (warn)
+   */
+  function validateBills(
+    invoices: Array<Record<string, unknown>>,
+    abnByContactId: Map<string, string | null>,
+    now: Date,
+    shortCode?: string,
+  ) {
+    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+
+    // Group by supplier + total so duplicates can look at their neighbours
+    const groups = new Map<string, Array<Record<string, unknown>>>();
+    for (const inv of invoices) {
+      const contactId = String((inv.Contact as Record<string, unknown> | undefined)?.ContactID ?? "");
+      const key = `${contactId}|${round2(Number(inv.Total) || 0).toFixed(2)}`;
+      const arr = groups.get(key) ?? [];
+      arr.push(inv);
+      groups.set(key, arr);
+    }
+    const numberSeen = new Map<string, number>();
+    for (const inv of invoices) {
+      const contactId = String((inv.Contact as Record<string, unknown> | undefined)?.ContactID ?? "");
+      const num = String(inv.InvoiceNumber ?? "").trim().toLowerCase();
+      if (!num) continue;
+      const key = `${contactId}|${num}`;
+      numberSeen.set(key, (numberSeen.get(key) ?? 0) + 1);
+    }
+
+    let passed = 0, warnings = 0, failed = 0;
+
+    const bills = invoices.map(inv => {
+      const contact = inv.Contact as Record<string, unknown> | undefined;
+      const contactId = String(contact?.ContactID ?? "");
+      const invoiceId = String(inv.InvoiceID ?? "");
+      const invoiceNumber = String(inv.InvoiceNumber ?? "");
+      const total = round2(Number(inv.Total) || 0);
+      const subTotal = Number(inv.SubTotal) || 0;
+      const totalTax = Number(inv.TotalTax) || 0;
+      const inclusive = inv.LineAmountTypes === "Inclusive";
+      const lines = (inv.LineItems as Array<Record<string, unknown>> | undefined) ?? [];
+      const day = billDay(inv.Date);
+
+      const cells: Record<Rule, { state: CellState; reason: string }> = {
+        DUP: { state: "pass", reason: "No other bill like this one" },
+        ABN: { state: "pass", reason: "Supplier ABN looks valid" },
+        GST: { state: "pass", reason: "GST adds up" },
+        TOTAL: { state: "pass", reason: "Line amounts add up" },
+        DATE: { state: "pass", reason: "Bill date looks normal" },
+        FILE: { state: "pass", reason: "Source document attached" },
+      };
+
+      // DUP
+      const sameNumber = invoiceNumber
+        ? (numberSeen.get(`${contactId}|${invoiceNumber.trim().toLowerCase()}`) ?? 0) > 1
+        : false;
+      const siblings = (groups.get(`${contactId}|${total.toFixed(2)}`) ?? []).filter(
+        o => String(o.InvoiceID ?? "") !== invoiceId,
+      );
+      const nearby = day === null ? [] : siblings.filter(o => {
+        const d = billDay(o.Date);
+        return d !== null && Math.abs(d - day) <= DUPLICATE_WINDOW_DAYS * DAY_MS;
+      });
+      if (sameNumber) {
+        cells.DUP = { state: "fail", reason: `Invoice number ${invoiceNumber} is on more than one bill` };
+      } else if (nearby.length > 0) {
+        cells.DUP = {
+          state: "fail",
+          reason: `Same supplier and amount as ${plural(nearby.length, "other bill")} within ${DUPLICATE_WINDOW_DAYS} days`,
+        };
+      }
+
+      // ABN
+      const abn = abnByContactId.get(contactId) ?? null;
+      if (!abn?.trim()) {
+        cells.ABN = { state: "warn", reason: "No ABN recorded on the supplier contact" };
+      } else if (!isValidAbn(abn)) {
+        cells.ABN = { state: "fail", reason: `ABN ${abn} fails the ATO checksum` };
+      }
+
+      // GST
+      const lineTax = round2(lines.reduce((s, l) => s + (Number(l.TaxAmount) || 0), 0));
+      if (Math.abs(lineTax - round2(totalTax)) > 0.05) {
+        cells.GST = {
+          state: "fail",
+          reason: `Line GST ${currency(lineTax)} does not match the bill's ${currency(totalTax)}`,
+        };
+      } else if (totalTax === 0 && total > 0) {
+        cells.GST = { state: "warn", reason: "No GST on this bill — check if it should have some" };
+      }
+
+      // TOTAL
+      const lineSum = round2(lines.reduce((s, l) => s + (Number(l.LineAmount) || 0), 0));
+      const expected = round2(inclusive ? total : subTotal);
+      if (lines.length === 0) {
+        cells.TOTAL = { state: "warn", reason: "Bill has no line items" };
+      } else if (Math.abs(lineSum - expected) > CENTS) {
+        cells.TOTAL = {
+          state: "fail",
+          reason: `Lines add to ${currency(lineSum)} but the bill ${inclusive ? "total" : "subtotal"} is ${currency(expected)}`,
+        };
+      }
+
+      // DATE
+      if (day === null) {
+        cells.DATE = { state: "warn", reason: "Bill has no date" };
+      } else if (day > today) {
+        cells.DATE = { state: "warn", reason: "Bill is dated in the future" };
+      } else if (today - day > STALE_DAYS * DAY_MS) {
+        cells.DATE = { state: "warn", reason: `Bill is over ${Math.floor(STALE_DAYS / 365)} year old and still unpaid` };
+      }
+
+      // FILE
+      if (inv.HasAttachments !== true) {
+        cells.FILE = { state: "warn", reason: "No source document attached" };
+      }
+
+      const states = RULES.map(r => cells[r].state);
+      const status: CellState = states.includes("fail") ? "fail" : states.includes("warn") ? "warn" : "pass";
+      status === "fail" ? failed++ : status === "warn" ? warnings++ : passed++;
+
+      const flat: Record<string, unknown> = {};
+      for (const r of RULES) {
+        flat[`${r.toLowerCase()}State`] = cells[r].state;
+        flat[`${r.toLowerCase()}Reason`] = cells[r].reason;
+      }
+
+      return {
+        id: invoiceId,
+        contactName: String(contact?.Name ?? "Unknown"),
+        invoiceNumber,
+        amountDue: total,
+        amountText: currency(total),
+        status,
+        ...flat,
+        reasonText: RULES.filter(r => cells[r].state !== "pass").map(r => cells[r].reason).join(" · "),
+        reviewUrl: invoiceId
+          ? `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${invoiceId}`
+          : "https://go.xero.com",
+      } as ValidatedBill;
+    });
+
+    // Problems first, then biggest amount
+    const order: Record<CellState, number> = { fail: 0, warn: 1, pass: 2 };
+    bills.sort((a, b) => order[a.status] - order[b.status] || b.amountDue - a.amountDue);
+
+    return {
+      summary: {
+        total: bills.length,
+        passed,
+        warnings,
+        failed,
+        checkedText: `${plural(bills.length, "bill")} checked`,
+        rules: [...RULES],
+      },
+      bills,
+    };
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  /**
+   * Bill Validation: run six checks over unpaid Xero bills so problems are
+   * visible before they are paid.
+   */
+  async function listXeroBillValidation(client: CalcClient, now = new Date()): Promise<unknown> {
+    const [orgResult, invoices] = await Promise.all([
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+      (async () => {
+        const all: Array<Record<string, unknown>> = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+          const res = await client.get<{ Invoices?: Array<Record<string, unknown>> }>("/Invoices", {
+            where: 'Type=="ACCPAY"&&(Status=="AUTHORISED"||Status=="SUBMITTED")',
+            page,
+          });
+          const batch = res.Invoices ?? [];
+          all.push(...batch);
+          if (batch.length < 100) break;
+        }
+        return all.filter(i => (Number(i.AmountDue) || 0) > 0);
+      })(),
+    ]);
+
+    const contactIds = [
+      ...new Set(
+        invoices
+          .map(i => (i.Contact as Record<string, string> | undefined)?.ContactID)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const abnByContactId = new Map<string, string | null>();
+    for (let i = 0; i < contactIds.length; i += 200) {
+      const res = await client.get<{ Contacts?: Array<Record<string, unknown>> }>("/Contacts", {
+        ids: contactIds.slice(i, i + 200).join(","),
+        summaryOnly: false,
+      });
+      for (const c of res.Contacts ?? []) {
+        abnByContactId.set(c.ContactID as string, (c.TaxNumber as string | undefined) ?? null);
+      }
+    }
+
+    const shortCode = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl = shortCode
+      ? `https://go.xero.com/app/${shortCode}/bills/list/all`
+      : "https://go.xero.com";
+
+    return { billsUrl, ...validateBills(invoices, abnByContactId, now, shortCode) };
+  }
+
+  return { DUPLICATE_WINDOW_DAYS, STALE_DAYS, isValidAbn, RULES, validateBills, listXeroBillValidation };
+})();
+xeroCalc.billValidation = billValidation;
+XERO_CALCS['bill_validation'] = (client) => billValidation.listXeroBillValidation(client, new Date());
+
+// hubdoc-captured-bills.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const hubdocCapturedBills = (() => {
+  const { sourceFromHistory } = bankDetailCheck;
+  const { parseXeroDate } = rateVariance;
+  // -- Config -------------------------------------------------------------------
+
+  /** Bills updated in the last WINDOW_DAYS are checked for a Hubdoc capture. */
+  const WINDOW_DAYS = 30;
+  /** "This week" = captured in the last 7 days. */
+  const WEEK_DAYS = 7;
+  /** One History call per bill with an attachment — Xero allows 60 calls/min. */
+  const MAX_HISTORY_LOOKUPS = 50;
+  const HISTORY_CONCURRENCY = 4;
+  const DEFAULT_LIMIT = 6;
+  const DAY_MS = 86_400_000;
+  const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  // -- Helpers ------------------------------------------------------------------
+
+  /** 30-Sep-26 — built from UTC parts; Xero dates are calendar dates at UTC midnight. */
+  function formatDisplayDate(d: Date): string {
+    return `${String(d.getUTCDate()).padStart(2, "0")}-${SHORT_MONTHS[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(2)}`;
+  }
+
+  /** Xero's `where` takes DateTime(y,m,d). */
+  function xeroDateTime(d: Date): string {
+    return `DateTime(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`;
+  }
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  interface Capture {
+    source: string;
+    capturedAt: Date | null;
+  }
+
+  /**
+   * Capture source and time for each bill with an attachment, from its History
+   * ("Received through the Xero API from Hubdoc."). Best-effort: a failed
+   * lookup just leaves that bill out.
+   */
+  async function lookupCaptures(client: CalcClient, invoices: Array<Record<string, unknown>>): Promise<Map<string, Capture>> {
+    const ids = invoices
+      .filter(inv => inv.HasAttachments === true && inv.InvoiceID)
+      .map(inv => String(inv.InvoiceID))
+      .slice(0, MAX_HISTORY_LOOKUPS);
+    const out = new Map<string, Capture>();
+    let next = 0;
+    const worker = async () => {
+      while (next < ids.length) {
+        const id = ids[next++];
+        try {
+          const res = await client.get<{ HistoryRecords?: Array<Record<string, unknown>> }>(`/Invoices/${id}/History`);
+          const records = res.HistoryRecords ?? [];
+          const source = sourceFromHistory(records);
+          if (!source) continue;
+          // Same precedence as sourceFromHistory: the create record, else the
+          // "Attached the file … using Hubdoc" record (what Hubdoc writes when it
+          // publishes onto an existing bill).
+          const capture =
+            records.find(r => /Received through the Xero API from/i.test(String(r.Details ?? ""))) ??
+            records.find(r => /through the Xero API using/i.test(String(r.Details ?? "")));
+          out.set(id, { source, capturedAt: parseXeroDate(capture?.DateUTC) });
+        } catch (err) {
+          console.warn(`[xero hubdoc] history lookup failed for ${id}:`, err instanceof Error ? err.message : err);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(HISTORY_CONCURRENCY, ids.length) }, worker));
+    return out;
+  }
+
+  /**
+   * Another live bill from the same supplier with the same invoice number, or
+   * the same non-zero total — the usual sign a document was captured twice.
+   */
+  function findDuplicate(inv: Record<string, unknown>, all: Array<Record<string, unknown>>): boolean {
+    const contactId = (inv.Contact as Record<string, string> | undefined)?.ContactID;
+    if (!contactId) return false;
+    const number = String(inv.InvoiceNumber ?? "").trim().toLowerCase();
+    const total = Number(inv.Total ?? 0);
+    return all.some(other => {
+      if (other.InvoiceID === inv.InvoiceID) return false;
+      if ((other.Contact as Record<string, string> | undefined)?.ContactID !== contactId) return false;
+      const otherNumber = String(other.InvoiceNumber ?? "").trim().toLowerCase();
+      if (number && number === otherNumber) return true;
+      return total > 0 && Math.abs(Number(other.Total ?? 0) - total) < 0.005;
+    });
+  }
+
+  // -- Main ---------------------------------------------------------------------
+
+  type CapturedStatus = "ready" | "no_total" | "possible_duplicate";
+  const STATUS_LABEL: Record<CapturedStatus, string> = {
+    ready: "Ready",
+    no_total: "No total",
+    possible_duplicate: "Possible dup",
+  };
+  const STATUS_TONE: Record<CapturedStatus, string> = {
+    ready: "success",
+    no_total: "warning",
+    possible_duplicate: "warning",
+  };
+
+  /**
+   * Hubdoc captured bills: Xero bills (ACCPAY) updated in the last 30 days whose
+   * History shows they were created by Hubdoc. Hubdoc has no public API, so
+   * everything here is what Xero knows — not Hubdoc's own source (email, fetch,
+   * upload) or supplier auto-fetch status.
+   */
+  async function listXeroHubdocCapturedBills(
+    client: CalcClient,
+    opts: { limit?: number } = {},
+    now = new Date(),
+  ): Promise<unknown> {
+    const since = new Date(now.getTime() - WINDOW_DAYS * DAY_MS);
+    const [invResult, orgResult] = await Promise.all([
+      client.get<{ Invoices?: Array<Record<string, unknown>> }>("/Invoices", {
+        where: `Type=="ACCPAY"&&Status!="DELETED"&&Status!="VOIDED"&&UpdatedDateUTC>=${xeroDateTime(since)}`,
+        order: "UpdatedDateUTC DESC",
+        page: 1,
+      }),
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+    ]);
+
+    const invoices = invResult.Invoices ?? [];
+    const shortCode = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl = shortCode ? `https://go.xero.com/app/${shortCode}/bills/list/all` : "https://go.xero.com";
+    const captures = await lookupCaptures(client, invoices);
+
+    const bills = invoices
+      .filter(inv => /hubdoc/i.test(captures.get(String(inv.InvoiceID))?.source ?? ""))
+      .map(inv => {
+        const id = String(inv.InvoiceID);
+        const capture = captures.get(id)!;
+        const total = round2(Number(inv.Total ?? 0));
+        const status: CapturedStatus = !(total > 0) ? "no_total" : findDuplicate(inv, invoices) ? "possible_duplicate" : "ready";
+        const date = parseXeroDate(inv.Date);
+        const invoiceNumber = String(inv.InvoiceNumber ?? "").trim();
+        const dateDisplay = date ? formatDisplayDate(date) : null;
+        return {
+          id,
+          supplierName: (inv.Contact as Record<string, string> | undefined)?.Name ?? "Unknown supplier",
+          invoiceNumber: invoiceNumber || null,
+          dateDisplay,
+          metaLine: [invoiceNumber || "No invoice #", dateDisplay].filter(Boolean).join(" · "),
+          amount: total > 0 ? total : null,
+          currencyCode: String(inv.CurrencyCode ?? "AUD"),
+          xeroStatus: String(inv.Status ?? ""),
+          capturedAt: capture.capturedAt?.toISOString() ?? null,
+          status,
+          statusLabel: STATUS_LABEL[status],
+          statusTone: STATUS_TONE[status],
+          reviewUrl: `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${id}`,
+        };
+      })
+      .sort((a, b) => (b.capturedAt ?? "").localeCompare(a.capturedAt ?? ""));
+
+    const weekAgo = now.getTime() - WEEK_DAYS * DAY_MS;
+    const capturedThisWeek = bills.filter(b => b.capturedAt && Date.parse(b.capturedAt) >= weekAgo).length;
+    const needReview = bills.filter(b => b.status !== "ready").length;
+
+    return {
+      bills: bills.slice(0, opts.limit ?? DEFAULT_LIMIT),
+      summary: {
+        captured: bills.length,
+        capturedThisWeek,
+        needReview,
+        windowDays: WINDOW_DAYS,
+      },
+      billsUrl,
+    };
+  }
+
+  return { WINDOW_DAYS, formatDisplayDate, listXeroHubdocCapturedBills };
+})();
+xeroCalc.hubdocCapturedBills = hubdocCapturedBills;
+XERO_CALCS['hubdoc_captured_bills'] = (client) => hubdocCapturedBills.listXeroHubdocCapturedBills(client, {}, new Date());
+
+// batch-payment.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const batchPayment = (() => {
+  // -- Helpers ------------------------------------------------------------------
+
+  function parseXeroDate(raw: unknown): Date | null {
+    if (typeof raw !== "string") return null;
+    const m = raw.match(/\/Date\((\d+)/);
+    return m ? new Date(Number(m[1])) : null;
+  }
+
+  function formatDateAu(d: Date): string {
+    const dd  = String(d.getUTCDate()).padStart(2, "0");
+    const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()];
+    const yy  = String(d.getUTCFullYear()).slice(2);
+    return `${dd}-${mon}-${yy}`;
+  }
+
+  function formatTime(d: Date): string {
+    const h    = d.getHours() % 12 || 12;
+    const m    = String(d.getMinutes()).padStart(2, "0");
+    const ampm = d.getHours() >= 12 ? "PM" : "AM";
+    return `${h}:${m} ${ampm}`;
+  }
+
+  /** Extract BSB (6 digits) and account number from Xero's free-text BankAccountDetails. */
+  function parseBankDetails(raw: string | undefined | null): { bsb: string; account: string } | null {
+    if (!raw?.trim()) return null;
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length < 10) return null; // BSB (6) + account (>= 4)
+    const bsb     = digits.slice(0, 6);
+    const account = digits.slice(6, 15);
+    if (account.length < 4) return null;
+    return { bsb, account };
+  }
+
+  // Parse a dd-Mmm-yy string to a timestamp for comparison.
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function parseDdMmmYy(s: string): number {
+    const [dd, mmm, yy] = s.split("-");
+    const month = MONTHS.indexOf(mmm);
+    if (month === -1) return Infinity;
+    return Date.UTC(2000 + parseInt(yy, 10), month, parseInt(dd, 10));
+  }
+
+  // -- Shared fetch + classify --------------------------------------------------
+
+  interface ClassifiedBill {
+    id: string;
+    invoiceNumber: string;
+    contactName: string;
+    amountDue: number;
+    currencyCode: string;
+    dueDate: string;
+    bankStatus: "ready" | "missing" | "mismatch";
+    tone: "success" | "warning" | "danger";
+    badgeTone: "success" | "warning" | "danger";
+    bankBadge: string;
+    selected: boolean;
+    metaLine: string;
+  }
+
+  async function fetchAndClassifyBills(client: CalcClient): Promise<ClassifiedBill[]> {
+    const invResult = await client.get<{ Invoices?: Array<Record<string, unknown>> }>(
+      "/Invoices",
+      { where: 'Type=="ACCPAY"&&Status=="AUTHORISED"', page: 1 },
+    );
+    const rawInvoices = invResult.Invoices ?? [];
+
+    if (rawInvoices.length === 0) return [];
+
+    const contactIds = [
+      ...new Set(
+        rawInvoices
+          .map(inv => (inv.Contact as Record<string, string> | undefined)?.ContactID)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    const contactBankRaw = new Map<string, string | null>();
+    for (let i = 0; i < contactIds.length; i += 200) {
+      const batch = contactIds.slice(i, i + 200);
+      const res = await client.get<{ Contacts?: Array<Record<string, unknown>> }>(
+        "/Contacts",
+        { ids: batch.join(","), summaryOnly: false },
+      );
+      for (const c of res.Contacts ?? []) {
+        contactBankRaw.set(c.ContactID as string, (c.BankAccountDetails as string | undefined) ?? null);
+      }
+    }
+
+    const bills: ClassifiedBill[] = rawInvoices.map(inv => {
+      const contact       = inv.Contact as Record<string, string> | undefined;
+      const contactId     = contact?.ContactID ?? "";
+      const contactName   = contact?.Name ?? "Unknown";
+      const invoiceNumber = (inv.InvoiceNumber as string) || "";
+      const amountDue     = (inv.AmountDue as number) ?? 0;
+      const currencyCode  = (inv.CurrencyCode as string) || "AUD";
+      const rawBankStr    = contactBankRaw.get(contactId) ?? null;
+      const parsed        = parseBankDetails(rawBankStr);
+      const dueRaw        = parseXeroDate(inv.DueDate);
+      const dueDate       = dueRaw ? formatDateAu(dueRaw) : "N/A";
+
+      let bankStatus: ClassifiedBill["bankStatus"];
+      let tone: ClassifiedBill["tone"];
+      let badgeTone: ClassifiedBill["badgeTone"];
+      let bankBadge: string;
+      let selected: boolean;
+
+      if (!rawBankStr) {
+        bankStatus = "missing";
+        tone       = "warning";
+        badgeTone  = "warning";
+        bankBadge  = "No bank details";
+        selected   = false;
+      } else if (!parsed) {
+        bankStatus = "mismatch";
+        tone       = "danger";
+        badgeTone  = "danger";
+        bankBadge  = "Bank detail mismatch";
+        selected   = false;
+      } else {
+        bankStatus = "ready";
+        tone       = "success";
+        badgeTone  = "success";
+        bankBadge  = "Ready";
+        selected   = true;
+      }
+
+      const metaLine = selected
+        ? `Due ${dueDate} | ${invoiceNumber}`
+        : `Due ${dueDate} | ${invoiceNumber} | ${bankBadge}`;
+
+      return {
+        id: (inv.InvoiceID as string) || contactId,
+        invoiceNumber,
+        contactName,
+        amountDue,
+        currencyCode,
+        dueDate,
+        bankStatus,
+        tone,
+        badgeTone,
+        bankBadge,
+        selected,
+        metaLine,
+      };
+    });
+
+    // Excluded first, then ready — within each group sort by due date ascending
+    bills.sort((a, b) => {
+      if (a.selected !== b.selected) return a.selected ? 1 : -1;
+      return parseDdMmmYy(a.dueDate) - parseDdMmmYy(b.dueDate);
+    });
+
+    return bills;
+  }
+
+  // -- Exported tool ------------------------------------------------------------
+
+  /**
+   * List AUTHORISED ACCPAY bills pre-classified for a batch payment run:
+   * ready (valid BSB + account on Xero contact) vs excluded (missing or
+   * invalid bank details). Returns all bills sorted excluded-first (so the
+   * ones needing attention surface at the top) — the tile scrolls the list.
+   */
+  async function listXeroBatchPaymentBills(client: CalcClient): Promise<unknown> {
+    const [allBills, orgResult] = await Promise.all([
+      fetchAndClassifyBills(client),
+      client.get<{ Organisations?: Array<Record<string, unknown>> }>("/Organisation"),
+    ]);
+
+    const shortCode = orgResult.Organisations?.[0]?.ShortCode as string | undefined;
+    const billsUrl  = shortCode
+      ? `https://go.xero.com/app/${shortCode}/bills/list/all`
+      : "https://go.xero.com";
+
+    const excludedBills = allBills.filter(b => !b.selected);
+    const readyBills    = allBills.filter(b => b.selected);
+
+    const readyAmount = readyBills.reduce((s, b) => s + b.amountDue, 0);
+    const totalAmount = allBills.reduce((s, b) => s + b.amountDue, 0);
+
+    // Earliest bill due date across all bills
+    const dueDates    = allBills.map(b => b.dueDate).filter(d => d !== "N/A");
+    const nextDueDate = dueDates.length > 0
+      ? dueDates.reduce((min, d) => parseDdMmmYy(d) < parseDdMmmYy(min) ? d : min)
+      : null;
+
+    // Breakdown of why bills are blocked, for the summary "Blocked: N (reason)" text
+    const missingCount  = excludedBills.filter(b => b.bankStatus === "missing").length;
+    const mismatchCount = excludedBills.filter(b => b.bankStatus === "mismatch").length;
+    const reasonParts: string[] = [];
+    if (missingCount  > 0) reasonParts.push(`${missingCount} no bank details`);
+    if (mismatchCount > 0) reasonParts.push(`${mismatchCount} mismatched`);
+    const blockedReason = reasonParts.length > 0 ? reasonParts.join(", ") : null;
+
+    return {
+      billsUrl,
+      bills: allBills,
+      summary: {
+        total:            allBills.length,
+        totalAmount:      Math.round(totalAmount * 100) / 100,
+        readyCount:       readyBills.length,
+        readyAmount:      Math.round(readyAmount * 100) / 100,
+        excludedCount:    excludedBills.length,
+        nextDueDate,
+        readyOfTotalText: `${readyBills.length} of ${allBills.length} bills`,
+        blockedReason,
+      },
+      updatedTime: formatTime(new Date()),
+    };
+  }
+
+  return { listXeroBatchPaymentBills };
+})();
+xeroCalc.batchPayment = batchPayment;
+XERO_CALCS['batch_payment'] = (client) => batchPayment.listXeroBatchPaymentBills(client);
+
+// ── end of calculations moved from our Xero server ──
+
+/** Latest run per store and calculation: a newer run supersedes one still loading. */
+const calcRuns = new WeakMap<object, Map<string, number>>();
+/** Where the host shows a tile's data error; these tiles open on this read. */
+const CALC_HOST_ERROR = '/_errors/xero-api.get_organisation';
+
+// ── xero_calc_load ───────────────────────────────────────────────────
+// Runs one of the calculations above and writes the result to
+// /calc/<calc>, with /calc/<calc>_status: { ready, error }.
+//
+// Params: { calc, args?, reads, fetchedAt? }
+//   reads      only declares, in the tile's spec, the Xero API operations
+//              the calculation makes: the host lets an action call only
+//              operations the spec names.
+//   fetchedAt  the host's stamp of the tile's own first read. Tiles fire
+//              this action from a watch on it, so first load, refresh and
+//              Retry all recalculate; an empty stamp (Retry clears it
+//              first) does nothing.
+// A failure goes to the host's own error panel for the tile.
+const xero_calc_load: PluginWidgetAction = {
+  description:
+    'Work out one calculated Xero view (ready to pay, rate variance, bill validation, …) from Xero API reads and write it to /calc/<calc>.',
+  schema: {
+    type: 'object',
+    properties: {
+      calc: { type: 'string' },
+      args: { type: 'object' },
+      reads: { type: 'array' },
+      fetchedAt: {},
+    },
+    required: ['calc'],
+  },
+  handler: async (params, ctx) => {
+    const store = ctx.store;
+    const calc = typeof params.calc === 'string' ? params.calc : '';
+    const run = XERO_CALCS[calc];
+    if (!store || !run) return;
+    if ('fetchedAt' in params && !params.fetchedAt) return;
+    const statePath = `/calc/${calc}`;
+    const statusPath = `${statePath}_status`;
+    const runs = calcRuns.get(store) ?? new Map<string, number>();
+    calcRuns.set(store, runs);
+    const id = (runs.get(calc) ?? 0) + 1;
+    runs.set(calc, id);
+    const current = () => runs.get(calc) === id;
+    // A recalculation keeps the figures on screen; only the first shows loading.
+    if (store.get(statePath) == null) store.set(statusPath, { ready: false, error: '' });
+    const fail = (error: string) => {
+      if (!current()) return;
+      store.set(statusPath, { ready: true, error });
+      store.set(CALC_HOST_ERROR, error);
+    };
+    if (!ctx.tools) return fail('This tile needs a newer version of Workspace.');
+    const args = params.args && typeof params.args === 'object' ? (params.args as Record<string, unknown>) : {};
+    try {
+      const result = await run(calcClient(ctx.tools), args);
+      if (!current()) return;
+      store.set(statePath, result);
+      store.set(statusPath, { ready: true, error: '' });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+  },
+};
+
 // ── bank_balance_load ────────────────────────────────────────────────
 // The Bank Balance Change tile's figures, worked out here from plain Xero
 // API reads. This is our Xero server's `get_xero_bank_balance_difference`
@@ -3285,7 +4863,7 @@ const bank_balance_range: ComputedFunction = (args) => {
 // isolated tool calls on the Xero API connector (`ctx.tools`). Kept inside
 // one function scope so its helpers can't collide with the rest of this file.
 //
-// Action params: { fromDate?, toDate?, reads } — `reads` only declares, in
+// Action params: { fromDate?, toDate?, reads, fetchedAt? } — `reads` only declares, in
 // the tile's spec, the Xero API operations this action makes (the host lets
 // an action call only operations the spec names).
 // Writes the result ({ accounts, summary, … }) to /calc/bank_balance_difference,
@@ -3932,15 +5510,20 @@ const bank_balance_load: PluginWidgetAction = {
       fromDate: { type: 'string' },
       toDate: { type: 'string' },
       reads: { type: 'array' },
+      fetchedAt: {},
     },
   },
   handler: async (params, ctx) => {
     const store = ctx.store;
     if (!store) return;
+    // Fired from the host's stamp of the tile's first read (see xero_calc_load):
+    // an empty stamp does nothing, and a refresh keeps the figures on screen.
+    const refresh = 'fetchedAt' in params;
+    if (refresh && !params.fetchedAt) return;
     const run = (bbdRuns.get(store) ?? 0) + 1;
     bbdRuns.set(store, run);
     const current = () => bbdRuns.get(store) === run;
-    store.set(BBD_STATUS, { ready: false, error: '' });
+    if (!refresh || store.get(BBD_STATE) == null) store.set(BBD_STATUS, { ready: false, error: '' });
     const fail = (error: string) => {
       if (current()) store.set(BBD_STATUS, { ready: true, error });
     };
@@ -4052,6 +5635,7 @@ const elements: PluginElementsModule = {
   },
   actions: {
     bank_balance_load,
+    xero_calc_load,
   },
 };
 

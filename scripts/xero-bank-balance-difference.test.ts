@@ -555,3 +555,87 @@ describe("bank_balance_load action", () => {
     expect(store.get("/calc/bbd_status")).toEqual({ ready: true, error: "" });
   });
 });
+
+// The shared loader the other calculated tiles use.
+describe("xero_calc_load action", () => {
+  const action = elements.actions!.xero_calc_load;
+  const makeStore = () => {
+    const state = new Map<string, unknown>();
+    return { get: (p: string) => state.get(p), set: (p: string, v: unknown) => void state.set(p, v) };
+  };
+  const session = (reply: (tool: string, params: Record<string, unknown>) => unknown) => {
+    const calls: Array<{ mcp: string; tool: string; params: Record<string, unknown> }> = [];
+    return {
+      calls,
+      tools: {
+        signal: new AbortController().signal,
+        call: async (mcp: string, tool: string, params: Record<string, unknown> = {}) => {
+          calls.push({ mcp, tool, params });
+          try {
+            return { ok: true as const, data: reply(tool, params), provenance: { source: "personal" as const, accountId: "a" } };
+          } catch (err) {
+            return { ok: false as const, code: "tool-error", error: (err as Error).message };
+          }
+        },
+      },
+    };
+  };
+  const xero = (tool: string) =>
+    tool === "get_organisation"
+      ? { Organisations: [{ ShortCode: "!abc" }] }
+      : tool === "list_invoices"
+        ? { Invoices: [{ InvoiceID: "i1", HasAttachments: true, Type: "ACCPAY", Status: "AUTHORISED", Contact: { ContactID: "c1", Name: "Acme" }, AmountDue: 10, Total: 10 }] }
+        : tool === "list_contacts"
+          ? { Contacts: [{ ContactID: "c1", BankAccountDetails: "062-000 12345678" }] }
+          : tool === "list_history"
+            ? { HistoryRecords: [] }
+            : {};
+
+  it("runs a calculation on Xero API reads and writes the result and a ready status", async () => {
+    const store = makeStore();
+    const s = session(xero);
+    await action.handler({ calc: "bank_detail_check", fetchedAt: 1 }, { store, tools: s.tools });
+    expect(new Set(s.calls.map((c) => c.mcp))).toEqual(new Set(["xero-api"]));
+    expect(s.calls.find((c) => c.tool === "list_contacts")!.params).toEqual({ ids: "c1", summaryOnly: false });
+    expect(store.get("/calc/bank_detail_check_status")).toEqual({ ready: true, error: "" });
+    expect(store.get("/calc/bank_detail_check")).toBeTruthy();
+    expect(store.get("/_errors/xero-api.get_organisation")).toBeUndefined();
+  });
+
+  it("asks for a bill's history through list_history", async () => {
+    const store = makeStore();
+    const s = session(xero);
+    await action.handler({ calc: "hubdoc_captured_bills", fetchedAt: 1 }, { store, tools: s.tools });
+    expect(s.calls.find((c) => c.tool === "list_history")!.params).toEqual({ hostType: "Invoices", hostId: "i1" });
+    expect(store.get("/calc/hubdoc_captured_bills_status")).toEqual({ ready: true, error: "" });
+  });
+
+  it("does nothing on an empty stamp or an unknown calculation", async () => {
+    const store = makeStore();
+    const s = session(xero);
+    await action.handler({ calc: "bank_detail_check", fetchedAt: 0 }, { store, tools: s.tools });
+    await action.handler({ calc: "nope", fetchedAt: 1 }, { store, tools: s.tools });
+    expect(s.calls).toHaveLength(0);
+    expect(store.get("/calc/bank_detail_check_status")).toBeUndefined();
+  });
+
+  it("sends a failure to the host's error panel and keeps earlier figures", async () => {
+    const store = makeStore();
+    store.set("/calc/batch_payment", { earlier: true });
+    const s = session(() => {
+      throw new Error("Xero said no");
+    });
+    await action.handler({ calc: "batch_payment", fetchedAt: 2 }, { store, tools: s.tools });
+    expect(store.get("/_errors/xero-api.get_organisation")).toBe("Xero said no");
+    expect(store.get("/calc/batch_payment_status")).toEqual({ ready: true, error: "Xero said no" });
+    expect(store.get("/calc/batch_payment")).toEqual({ earlier: true });
+  });
+
+  it("every moved calculation is registered and runs on an empty organisation", async () => {
+    for (const calc of ["rate_variance", "bank_detail_check", "ready_to_pay", "bill_validation", "hubdoc_captured_bills", "batch_payment"]) {
+      const store = makeStore();
+      await action.handler({ calc, fetchedAt: 1 }, { store, tools: session((tool) => (tool === "get_organisation" ? { Organisations: [] } : {})).tools });
+      expect(store.get(`/calc/${calc}_status`), calc).toEqual({ ready: true, error: "" });
+    }
+  });
+});
