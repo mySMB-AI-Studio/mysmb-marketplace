@@ -16,7 +16,7 @@
     <ws-badge id="demo-badge" slot="action" variant="success" hidden>Demo company</ws-badge>
     <ws-stack gap="3">
       <ws-alert id="not-demo" variant="warning" heading="This does not look like a demo company" hidden>
-        Use a Xero demo or trial company while this agent is in testing. Choose another connection on the previous page if you can.
+        Use a Xero demo or trial company while this agent is in testing. Choose another Xero connection if you can.
       </ws-alert>
       <ws-stack gap="1">
         <span class="ws-text-sm ws-text-muted">Start a review with</span>
@@ -95,8 +95,8 @@
   function failed(error) {
     show('loading', false);
     el('read-error-text').textContent = error && error.message
-      ? `${error.message}. Check the connection on the previous page, then try again.`
-      : 'Xero did not answer. Check the connection on the previous page, then try again.';
+      ? `${error.message}. Check the Xero connection, then try again.`
+      : 'Xero did not answer. Check the Xero connection, then try again.';
     show('read-error', true);
   }
 
