@@ -7,7 +7,8 @@
     "kind": "tool",
     "mcp": "xero-api",
     "params": {
-      "includeArchived": false
+      "includeArchived": false,
+      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
     },
     "tool": "list_tracking_categories"
   },
@@ -182,11 +183,15 @@
           "/xero-api/list_tracking_categories/TrackingCategories": [
             {
               "action": "xero-api.list_budgets",
-              "params": {}
+              "params": {
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
             },
             {
               "action": "xero-api.get_organisation",
-              "params": {}
+              "params": {
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+              }
             }
           ]
         }
@@ -232,7 +237,8 @@
             {
               "action": "xero-api.list_purchase_orders",
               "params": {
-                "order": "Date DESC"
+                "order": "Date DESC",
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
               }
             },
             {
@@ -572,7 +578,8 @@
             "action": "xero-api.list_invoices",
             "params": {
               "order": "Date DESC",
-              "where": "Type==\"ACCPAY\""
+              "where": "Type==\"ACCPAY\"",
+              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
             }
           }
         }

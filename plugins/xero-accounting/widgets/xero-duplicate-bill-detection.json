@@ -7,7 +7,8 @@
     "kind": "tool",
     "mcp": "xero-api",
     "params": {
-      "order": "Date DESC"
+      "order": "Date DESC",
+      "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
     },
     "tool": "list_invoices"
   },
@@ -108,7 +109,8 @@
             {
               "action": "xero-api.list_contacts",
               "params": {
-                "order": "Name ASC"
+                "order": "Name ASC",
+                "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
               }
             },
             {
@@ -207,7 +209,9 @@
         "watch": {
           "/xero-api/list_invoices/Invoices": {
             "action": "xero-api.get_organisation",
-            "params": {}
+            "params": {
+              "xero_tenant_id": "fb48e700-fb7b-4bec-b82c-4a84d3daf864"
+            }
           }
         }
       },
