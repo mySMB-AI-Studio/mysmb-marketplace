@@ -3301,17 +3301,33 @@ const CALC_OPERATIONS: Record<string, string> = {
 };
 const CALC_REPORTS: Record<string, string> = { BankSummary: 'get_bank_summary', TrialBalance: 'get_trial_balance' };
 
+/** Reads in flight at once for one calculation. Xero allows 5 per organisation, shared with other tiles. */
+const CALC_MAX_IN_FLIGHT = 3;
+
 /** A `CalcClient` over one isolated tool session. A refused or failed read throws. */
 function calcClient(tools: PluginToolSession): CalcClient {
+  let inFlight = 0;
+  const waiting: Array<() => void> = [];
   const read = async <T,>(operation: string, args: Record<string, unknown>): Promise<T> => {
-    const reply = await tools.call('xero-api', operation, args);
-    if (!reply.ok) throw new Error(reply.error);
-    return reply.data as T;
+    if (inFlight >= CALC_MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
+    else inFlight++;
+    try {
+      const reply = await tools.call('xero-api', operation, args);
+      if (!reply.ok) throw new Error(reply.error);
+      return reply.data as T;
+    } finally {
+      // Hand the place straight to the next read in line, if there is one.
+      const next = waiting.shift();
+      if (next) next();
+      else inFlight--;
+    }
   };
   return {
     get: <T,>(path: string, query: Record<string, unknown> = {}) => {
       const history = path.match(/^\/([A-Za-z]+)\/([^/]+)\/History$/);
       if (history) return read<T>('list_history', { hostType: history[1], hostId: history[2] });
+      const invoice = path.match(/^\/Invoices\/([^/]+)$/);
+      if (invoice) return read<T>('get_invoice', { invoiceId: invoice[1] });
       const operation = CALC_OPERATIONS[path];
       if (!operation) return Promise.reject(new Error(`No Xero API operation for ${path}`));
       // The connector spells Xero's `IDs` filter `ids`.
@@ -4788,6 +4804,257 @@ const batchPayment = (() => {
 xeroCalc.batchPayment = batchPayment;
 XERO_CALCS['batch_payment'] = (client) => batchPayment.listXeroBatchPaymentBills(client);
 
+// account-movement.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const accountMovement = (() => {
+  // reports.ts getTrialBalance, as on our Xero server.
+  const getTrialBalance = (client: CalcClient, args: { date?: string } = {}): Promise<unknown> => client.getReport("TrialBalance", args);
+  type Args = { accountCode: string; asOfDate?: string };
+
+  interface TrialBalanceCell {
+    Value?: string;
+  }
+  interface TrialBalanceRow {
+    RowType?: string;
+    Rows?: TrialBalanceRow[];
+    Cells?: TrialBalanceCell[];
+  }
+  interface TrialBalanceReport {
+    Reports?: Array<{ Rows?: TrialBalanceRow[] }>;
+  }
+
+  /**
+   * Trial Balance row titles are "<Account Name> (<Code>)" -- confirmed live,
+   * e.g. "Sales (200)". Matching on the trailing "(code)" rather than a name
+   * substring avoids ambiguity between similarly-named accounts.
+   */
+  function findAccountRow(rows: TrialBalanceRow[] | undefined, accountCode: string): { name: string; debit: number; credit: number } | null {
+    for (const row of rows ?? []) {
+      if (row.RowType === "Row" && row.Cells?.length) {
+        const title = row.Cells[0]?.Value ?? "";
+        const match = title.match(/\(([^()]+)\)\s*$/);
+        if (match && match[1] === accountCode) {
+          const debit = Number(row.Cells[1]?.Value) || 0;
+          const credit = Number(row.Cells[2]?.Value) || 0;
+          return { name: title.replace(/\s*\([^()]+\)\s*$/, "").trim(), debit, credit };
+        }
+      }
+      if (row.Rows) {
+        const found = findAccountRow(row.Rows, accountCode);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function lastDayOfPreviousMonth(d: Date): Date {
+    return new Date(d.getFullYear(), d.getMonth(), 0);
+  }
+
+  function toLocalIso(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  /**
+   * Reads one account's Trial Balance position at two points in time (today,
+   * or a given asOfDate, vs the end of the prior calendar month) and returns
+   * the movement between them. Exists so a tile can compare a GL account's
+   * actual balance movement against a payroll-side target (e.g. a leave
+   * provision) WITHOUT two widget-level calls to the same get_trial_balance
+   * tool -- the dashboard's state model keys a tool's result by <mcp>.<tool>
+   * only, so two calls with different dates would silently overwrite each
+   * other. Wrapping both calls in one tool sidesteps that entirely.
+   *
+   * Debit/Credit come back in separate columns on the report; `balance` is
+   * reported as Credit - Debit (the standard sign convention for a
+   * liability/equity/revenue account's normal balance), with the raw
+   * debit/credit also included so nothing is hidden behind that assumption.
+   */
+  async function getAccountMovement(
+    client: CalcClient,
+    args: Args,
+  ): Promise<unknown> {
+    const asOf = args.asOfDate ? new Date(args.asOfDate) : new Date();
+    const prior = lastDayOfPreviousMonth(asOf);
+    const asOfIso = toLocalIso(asOf);
+    const priorIso = toLocalIso(prior);
+
+    const [currentReport, priorReport] = await Promise.all([
+      getTrialBalance(client, { date: asOfIso }) as Promise<TrialBalanceReport>,
+      getTrialBalance(client, { date: priorIso }) as Promise<TrialBalanceReport>,
+    ]);
+
+    const current = findAccountRow(currentReport.Reports?.[0]?.Rows, args.accountCode);
+    const prior_ = findAccountRow(priorReport.Reports?.[0]?.Rows, args.accountCode);
+
+    const currentBalance = current ? current.credit - current.debit : 0;
+    const priorBalance = prior_ ? prior_.credit - prior_.debit : 0;
+
+    return {
+      accountCode: args.accountCode,
+      accountName: current?.name ?? prior_?.name ?? null,
+      accountFound: Boolean(current || prior_),
+      asOfDate: asOfIso,
+      priorDate: priorIso,
+      current: { debit: current?.debit ?? 0, credit: current?.credit ?? 0, balance: Math.round(currentBalance * 100) / 100 },
+      prior: { debit: prior_?.debit ?? 0, credit: prior_?.credit ?? 0, balance: Math.round(priorBalance * 100) / 100 },
+      movement: Math.round((currentBalance - priorBalance) * 100) / 100,
+    };
+  }
+
+  return { getAccountMovement };
+})();
+xeroCalc.accountMovement = accountMovement;
+XERO_CALCS['account_movement'] = (client, args) => accountMovement.getAccountMovement(client, args as { accountCode: string; asOfDate?: string });
+
+// expense-reimbursement-batches.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const expenseReimbursementBatches = (() => {
+  // invoices.ts listInvoices and getInvoice, as on our Xero server.
+  const listInvoices = (client: CalcClient, args: Record<string, unknown> = {}): Promise<unknown> => client.get("/Invoices", args);
+  const getInvoice = (client: CalcClient, invoiceId: string): Promise<unknown> => client.get(`/Invoices/${invoiceId}`);
+  type Args = { accountCode: string };
+
+  interface LineItem {
+    AccountCode?: string;
+    LineAmount?: number;
+  }
+  interface Contact {
+    ContactID?: string;
+    Name?: string;
+  }
+  interface InvoiceSummary {
+    InvoiceID?: string;
+  }
+  interface InvoiceDetail {
+    InvoiceID?: string;
+    InvoiceNumber?: string;
+    Contact?: Contact;
+    LineItems?: LineItem[];
+    Total?: number;
+    AmountDue?: number;
+  }
+
+  /**
+   * "Expense File Transform & Batch" -- the grouping side. Xero's classic
+   * Expense Claims/Receipts API (the natural-sounding source for individual
+   * employee expense line items) was decommissioned 31 July 2025 with no
+   * successor API for the Xero Expenses product that replaced it (confirmed
+   * against Xero's own changelog) -- not usable. The real, live substitute:
+   * every reimbursement is already a normal ACCPAY Bill in Xero, coded to a
+   * nominated reimbursement expense account, with the employee as the Bill's
+   * Contact (same "reimbursement = a Bill against a contact" pattern already
+   * proven by the Fee & Reimbursement Drafts tile).
+   *
+   * list_invoices' own response never carries LineItems -- confirmed live,
+   * every bill came back with `LineItems: []` regardless of the `summaryOnly`
+   * param -- only get_invoice's single-ID detail fetch returns them (same
+   * "list is summary-only" gap already hit on employees and pay runs this
+   * session). So this fetches each AUTHORISED bill's full detail individually
+   * before filtering/grouping -- bounded by how many reimbursement bills are
+   * actually outstanding at once, same N+1 reasoning as the other aggregates
+   * in this codebase.
+   *
+   * Groups by Contact so multiple bills for the same employee combine into
+   * one batch total. Each contributing bill carries BOTH its
+   * reimbursement-line amount (tax-exclusive -- what this tool groups/totals
+   * by, and what's comparable to a Trial Balance expense-account movement,
+   * since GST posts to a separate account entirely) and its own `amountDue`
+   * (the invoice's real tax-inclusive outstanding balance) -- a BatchPayment
+   * pays off a whole invoice, not one line item, so `amountDue` is what must
+   * go into create_batch_payment's Payments[] array, not the line amount.
+   * `hasOtherCharges` is true only when the bill has a line item NOT coded to
+   * the nominated account -- deliberately NOT an amount comparison (every
+   * taxed single-line bill has amountDue > its line amount purely from GST,
+   * which isn't "other charges" at all -- confirmed live on a real $45.50
+   * reimbursement line that became a $50.05 AmountDue from GST alone).
+   */
+  async function getExpenseReimbursementBatches(
+    client: CalcClient,
+    args: Args,
+  ): Promise<unknown> {
+    const listResult = (await listInvoices(client, {
+      where: 'Type=="ACCPAY"&&Status=="AUTHORISED"',
+      order: "Date ASC",
+    })) as { Invoices?: InvoiceSummary[] };
+    const summaries = listResult.Invoices ?? [];
+
+    const details = await Promise.all(
+      summaries.map(async (summary) => {
+        if (!summary.InvoiceID) return null;
+        try {
+          const detailResult = (await getInvoice(client, summary.InvoiceID)) as { Invoices?: InvoiceDetail[] };
+          return detailResult.Invoices?.[0] ?? null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const invoices = details.filter((inv): inv is InvoiceDetail => inv !== null);
+
+    const matching = invoices
+      .map((invoice) => {
+        const allLines = invoice.LineItems ?? [];
+        const matchingLines = allLines.filter((l) => l.AccountCode === args.accountCode);
+        if (matchingLines.length === 0) return null;
+        const lineAmount = Math.round(matchingLines.reduce((sum, l) => sum + (Number(l.LineAmount) || 0), 0) * 100) / 100;
+        const amountDue = Math.round((Number(invoice.AmountDue) || Number(invoice.Total) || lineAmount) * 100) / 100;
+        const hasOtherCharges = allLines.length > matchingLines.length;
+        return { invoice, lineAmount, amountDue, hasOtherCharges };
+      })
+      .filter((x): x is { invoice: InvoiceDetail; lineAmount: number; amountDue: number; hasOtherCharges: boolean } => x !== null);
+
+    interface Bill {
+      invoiceId: string;
+      invoiceNumber: string;
+      lineAmount: number;
+      amountDue: number;
+      hasOtherCharges: boolean;
+    }
+    interface EmployeeBatch {
+      contactId: string;
+      contactName: string;
+      total: number;
+      amountDueTotal: number;
+      bills: Bill[];
+    }
+    const byEmployee = new Map<string, EmployeeBatch>();
+    for (const { invoice, lineAmount, amountDue, hasOtherCharges } of matching) {
+      const contactId = invoice.Contact?.ContactID ?? "";
+      if (!contactId) continue;
+      const contactName = invoice.Contact?.Name || "Unknown contact";
+      const entry = byEmployee.get(contactId) ?? { contactId, contactName, total: 0, amountDueTotal: 0, bills: [] };
+      entry.total = Math.round((entry.total + lineAmount) * 100) / 100;
+      entry.amountDueTotal = Math.round((entry.amountDueTotal + amountDue) * 100) / 100;
+      entry.bills.push({
+        invoiceId: invoice.InvoiceID ?? "",
+        invoiceNumber: invoice.InvoiceNumber ?? "",
+        lineAmount,
+        amountDue,
+        hasOtherCharges,
+      });
+      byEmployee.set(contactId, entry);
+    }
+
+    const employees = Array.from(byEmployee.values())
+      .map((e) => ({ ...e, billCount: e.bills.length, hasOtherCharges: e.bills.some((b) => b.hasOtherCharges) }))
+      .sort((a, b) => b.total - a.total);
+
+    const grandTotal = Math.round(employees.reduce((sum, e) => sum + e.total, 0) * 100) / 100;
+    const grandAmountDueTotal = Math.round(employees.reduce((sum, e) => sum + e.amountDueTotal, 0) * 100) / 100;
+
+    return {
+      accountCode: args.accountCode,
+      employeeCount: employees.length,
+      grandTotal,
+      grandAmountDueTotal,
+      employees,
+    };
+  }
+
+  return { getExpenseReimbursementBatches };
+})();
+xeroCalc.expenseReimbursementBatches = expenseReimbursementBatches;
+XERO_CALCS['expense_reimbursement_batches'] = (client, args) => expenseReimbursementBatches.getExpenseReimbursementBatches(client, args as { accountCode: string });
+
 // ── end of calculations moved from our Xero server ──
 
 /** Latest run per store and calculation: a newer run supersedes one still loading. */
@@ -4797,9 +5064,9 @@ const CALC_HOST_ERROR = '/_errors/xero-api.get_organisation';
 
 // ── xero_calc_load ───────────────────────────────────────────────────
 // Runs one of the calculations above and writes the result to
-// /calc/<calc>, with /calc/<calc>_status: { ready, error }.
+// /calc/<calc>, with /calc/<calc>_status: { ready, error, loading }.
 //
-// Params: { calc, args?, reads, fetchedAt? }
+// Params: { calc, args?, reads, fetchedAt?, hostError? }
 //   reads      only declares, in the tile's spec, the Xero API operations
 //              the calculation makes: the host lets an action call only
 //              operations the spec names.
@@ -4807,7 +5074,9 @@ const CALC_HOST_ERROR = '/_errors/xero-api.get_organisation';
 //              this action from a watch on it, so first load, refresh and
 //              Retry all recalculate; an empty stamp (Retry clears it
 //              first) does nothing.
-// A failure goes to the host's own error panel for the tile.
+// A failure goes to the host's own error panel for the tile, unless
+// `hostError` is false: a tile that shows the calculation as one part of
+// itself (Action Queue) reads the error from the status instead.
 const xero_calc_load: PluginWidgetAction = {
   description:
     'Work out one calculated Xero view (ready to pay, rate variance, bill validation, …) from Xero API reads and write it to /calc/<calc>.',
@@ -4818,6 +5087,7 @@ const xero_calc_load: PluginWidgetAction = {
       args: { type: 'object' },
       reads: { type: 'array' },
       fetchedAt: {},
+      hostError: { type: 'boolean' },
     },
     required: ['calc'],
   },
@@ -4835,11 +5105,13 @@ const xero_calc_load: PluginWidgetAction = {
     runs.set(calc, id);
     const current = () => runs.get(calc) === id;
     // A recalculation keeps the figures on screen; only the first shows loading.
-    if (store.get(statePath) == null) store.set(statusPath, { ready: false, error: '' });
+    // `loading` is true during every run, for a tile that recalculates on an input.
+    const had = store.get(statePath) != null;
+    store.set(statusPath, { ready: had, error: '', loading: true });
     const fail = (error: string) => {
       if (!current()) return;
-      store.set(statusPath, { ready: true, error });
-      store.set(CALC_HOST_ERROR, error);
+      store.set(statusPath, { ready: true, error, loading: false });
+      if (params.hostError !== false) store.set(CALC_HOST_ERROR, error);
     };
     if (!ctx.tools) return fail('This tile needs a newer version of Workspace.');
     const args = params.args && typeof params.args === 'object' ? (params.args as Record<string, unknown>) : {};
@@ -4847,7 +5119,7 @@ const xero_calc_load: PluginWidgetAction = {
       const result = await run(calcClient(ctx.tools), args);
       if (!current()) return;
       store.set(statePath, result);
-      store.set(statusPath, { ready: true, error: '' });
+      store.set(statusPath, { ready: true, error: '', loading: false });
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err));
     }
@@ -5484,10 +5756,352 @@ const bbd = (() => {
   }
 
 
-  return { computeBankBalanceDifference, getXeroBankBalanceDifference, parseIsoDay, previousBusinessDay };
+  return { computeBankBalanceDifference, getXeroBankBalanceDifference, parseIsoDay, previousBusinessDay, bankTxAmount, paymentAmount };
 })();
 
 export const bankBalanceDifference = bbd;
+
+// `pages` and `limited` from bas-readiness-checks.ts, as on our Xero server.
+const basPaging = (() => {
+  type Raw = Record<string, unknown>;
+  const PAGE_SIZE = 500;
+  const MAX_PAGES = 20;
+
+  /**
+   * Every page of a paged Xero list (line items and full contact details come only on paged requests). Stops on Xero's
+   * own `pagination.pageCount` when it sends one, else when a page comes back short of 100 rows (Xero's default page
+   * size, in case pageSize is ignored).
+   */
+  async function pages(
+    client: CalcClient,
+    path: string,
+    key: string,
+    params: Record<string, string | number | boolean>,
+    /** Rows per page to ask for; null leaves Xero's default (100). */
+    pageSize: number | null = PAGE_SIZE,
+  ): Promise<{ rows: Raw[]; truncated: boolean }> {
+    const rows: Raw[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const res = await client.get<Record<string, unknown>>(path, pageSize === null ? { ...params, page } : { ...params, page, pageSize });
+      const batch = (res[key] as Raw[] | undefined) ?? [];
+      rows.push(...batch);
+      const pageCount = (res.pagination as { pageCount?: number } | undefined)?.pageCount;
+      const last = typeof pageCount === "number" ? page >= pageCount : batch.length < 100;
+      if (last || batch.length === 0) return { rows, truncated: false };
+    }
+    return { rows, truncated: true };
+  }
+
+  /** Run tasks with at most `limit` in flight: Xero allows 5 concurrent calls per organisation, shared with tiles. */
+  async function limited<T>(tasks: Array<() => Promise<T>>, limit = 3): Promise<T[]> {
+    const out: T[] = new Array(tasks.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < tasks.length) {
+        const i = next++;
+        out[i] = await tasks[i]();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+    return out;
+  }
+
+  return { pages, limited };
+})();
+
+// unreconciled-by-account.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const unreconciledByAccount = (() => {
+  const { bankTxAmount, paymentAmount } = bbd;
+  const { limited, pages } = basPaging;
+  const { parseXeroDate } = rateVariance;
+  // Unreconciled entries per bank account, split by whether the account is being
+  // reconciled at all.
+  //
+  // "Unreconciled" is the ledger side: AUTHORISED bank transactions and AUTHORISED
+  // payments into or out of a BANK account that no bank statement line has matched
+  // yet (a batch payment is one line on Xero's reconcile screen, so it counts once).
+  // That is NOT Xero's "Reconcile N items", which counts the bank's own statement
+  // lines and is not exposed by the Accounting API.
+  //
+  // Xero's Accounting API also doesn't say which accounts have a bank feed. What it
+  // does show is whether anything on an account was reconciled lately, which is what
+  // a fed account (or one whose statements are imported) looks like. An account with
+  // nothing reconciled in the lookback window isn't being reconciled, so its
+  // unreconciled entries can't be compared with anything on Xero's reconcile screen;
+  // they are reported separately instead of being added to the comparable figure.
+
+  type Rec = Record<string, unknown>;
+
+  const DAY_MS = 86_400_000;
+  const DEFAULT_LOOKBACK_DAYS = 90;
+  /** Rows per page for the reconciled-activity read (Xero's maximum). */
+  const PAGE_SIZE = 1000;
+  /** Pages of reconciled activity read in bulk before checking accounts one by one. */
+  const RECONCILED_PAGES = 2;
+  /** Accounts checked one by one when the bulk read didn't settle them. */
+  const MAX_SINGLE_CHECKS = 40;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const isoDay = (ts: number) => new Date(ts).toISOString().slice(0, 10);
+  /** "14 Sep 2026" */
+  const dayText = (ts: number) => {
+    const d = new Date(ts);
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  };
+  const xeroDateTime = (ts: number) => {
+    const d = new Date(ts);
+    return `DateTime(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`;
+  };
+  /** Xero dates are calendar dates at UTC midnight; normalise to that day. */
+  const xeroDay = (raw: unknown): number | null => {
+    const d = parseXeroDate(raw);
+    return d ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : null;
+  };
+  const num = (v: unknown) => {
+    const n = Number(String(v ?? "").replace(/,/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
+
+  const isFalse = (v: unknown) => v === false || v === "false";
+  const isTrue = (v: unknown) => v === true || v === "true";
+  const isAuthorised = (v: unknown) => v === undefined || v === "AUTHORISED";
+  const bankTxAccount = (t: Rec) => String((t.BankAccount as Rec | undefined)?.AccountID ?? "");
+  const paymentAccount = (p: Rec) => String((p.Account as Rec | undefined)?.AccountID ?? "");
+  const batchId = (p: Rec) =>
+    String(p.BatchPaymentID ?? (p.BatchPayment as Rec | undefined)?.BatchPaymentID ?? "");
+  interface UnreconciledAccount {
+    accountId: string;
+    name: string;
+    /** Entries not yet matched to a bank statement line (a batch payment counts once) */
+    count: number;
+    moneyIn: number;
+    moneyOut: number;
+    /** Oldest unreconciled entry, "2026-09-14", or "" */
+    oldest: string;
+    /** Something on this account dated in the lookback window has been reconciled */
+    reconciledRecently: boolean;
+    /** Newest reconciled entry seen in the window, "2026-11-20", or "" when none */
+    lastReconciled: string;
+    /** "Last reconciled entry 20 Nov 2026" / "Nothing reconciled in the last 90 days" */
+    reconciledText: string;
+  }
+
+  interface UnreconciledByAccount {
+    summary: {
+      /** Every unreconciled entry on every bank account */
+      count: number;
+      /** On accounts reconciled in the lookback window: the part to compare with Xero's reconcile screen */
+      reconciledAccountsCount: number;
+      /** On accounts with nothing reconciled in the lookback window */
+      idleAccountsCount: number;
+      reconciledAccounts: number;
+      idleAccounts: number;
+      lookbackDays: number;
+      /** More unreconciled entries than were read, so the counts are a floor */
+      truncated: boolean;
+      /** "92 on 9 accounts reconciled in the last 90 days" */
+      reconciledText: string;
+      /** "70 on 12 accounts with nothing reconciled in the last 90 days" */
+      idleText: string;
+      /** Why this isn't Xero's number, for the tile's note */
+      note: string;
+    };
+    accounts: UnreconciledAccount[];
+  }
+
+  /**
+   * Pure: the per-account split. `reconciledDays` holds, for each account id, the
+   * newest date of a reconciled entry seen in the lookback window.
+   */
+  function computeUnreconciledByAccount(
+    bankAccounts: Rec[],
+    unreconciledBankTransactions: Rec[],
+    unreconciledPayments: Rec[],
+    reconciledDays: Map<string, number>,
+    opts: { lookbackDays?: number; truncated?: boolean } = {},
+  ): UnreconciledByAccount {
+    const lookbackDays = opts.lookbackDays ?? DEFAULT_LOOKBACK_DAYS;
+    const banks = bankAccounts.filter(a => a.AccountID && (a.Type === undefined || a.Type === "BANK"));
+    const byId = new Map(
+      banks.map(a => [
+        String(a.AccountID),
+        { name: String(a.Name ?? ""), count: 0, moneyIn: 0, moneyOut: 0, oldest: null as number | null },
+      ]),
+    );
+    const add = (accountId: string, amount: number, raw: unknown) => {
+      const acc = byId.get(accountId);
+      if (!acc) return;
+      acc.count += 1;
+      if (amount >= 0) acc.moneyIn += amount;
+      else acc.moneyOut += amount;
+      const day = xeroDay(raw);
+      if (day !== null && (acc.oldest === null || day < acc.oldest)) acc.oldest = day;
+    };
+
+    for (const t of unreconciledBankTransactions) {
+      if (!isFalse(t.IsReconciled) || !isAuthorised(t.Status)) continue;
+      add(bankTxAccount(t), bankTxAmount(t), t.Date);
+    }
+    const batches = new Set<string>();
+    for (const p of unreconciledPayments) {
+      if (!isFalse(p.IsReconciled) || !isAuthorised(p.Status)) continue;
+      const accountId = paymentAccount(p);
+      if (!byId.has(accountId)) continue; // not a bank account (e.g. a clearing account): never reconciled
+      const batch = batchId(p);
+      if (batch) {
+        if (batches.has(batch)) continue;
+        batches.add(batch);
+      }
+      add(accountId, paymentAmount(p), p.Date);
+    }
+
+    const window = `in the last ${lookbackDays} days`;
+    const accounts: UnreconciledAccount[] = [...byId.entries()]
+      .map(([accountId, a]) => {
+        const last = reconciledDays.get(accountId);
+        return {
+          accountId,
+          name: a.name,
+          count: a.count,
+          moneyIn: round2(a.moneyIn),
+          moneyOut: round2(a.moneyOut),
+          oldest: a.oldest === null ? "" : isoDay(a.oldest),
+          reconciledRecently: last !== undefined,
+          lastReconciled: last === undefined ? "" : isoDay(last),
+          reconciledText: last === undefined ? `Nothing reconciled ${window}` : `Last reconciled entry ${dayText(last)}`,
+        };
+      })
+      .filter(a => a.count > 0)
+      .sort((x, y) => Number(y.reconciledRecently) - Number(x.reconciledRecently) || y.count - x.count);
+
+    const reconciled = accounts.filter(a => a.reconciledRecently);
+    const idle = accounts.filter(a => !a.reconciledRecently);
+    const sum = (list: UnreconciledAccount[]) => list.reduce((n, a) => n + a.count, 0);
+    const reconciledCount = sum(reconciled);
+    const idleCount = sum(idle);
+    return {
+      summary: {
+        count: reconciledCount + idleCount,
+        reconciledAccountsCount: reconciledCount,
+        idleAccountsCount: idleCount,
+        reconciledAccounts: reconciled.length,
+        idleAccounts: idle.length,
+        lookbackDays,
+        truncated: opts.truncated === true,
+        reconciledText: `${reconciledCount.toLocaleString("en-AU")} on ${plural(reconciled.length, "account")} reconciled ${window}`,
+        idleText: `${idleCount.toLocaleString("en-AU")} on ${plural(idle.length, "account")} with nothing reconciled ${window}`,
+        note:
+          "Entries in Xero not yet matched to a bank statement line. Not Xero's \"Reconcile\" number, which counts " +
+          "bank feed lines still to match and isn't available outside Xero. Accounts with nothing reconciled lately " +
+          "usually have no bank feed.",
+      },
+      accounts,
+    };
+  }
+
+  /**
+   * The newest reconciled entries, at most RECONCILED_PAGES pages of them. Only
+   * which accounts appear matters, so this stops early rather than read a busy
+   * organisation's whole quarter; `truncated` says there was more.
+   */
+  async function firstPages(
+    client: CalcClient,
+    path: string,
+    key: string,
+    where: string,
+  ): Promise<{ rows: Rec[]; truncated: boolean }> {
+    const rows: Rec[] = [];
+    for (let page = 1; page <= RECONCILED_PAGES; page++) {
+      const res = await client.get<Record<string, unknown>>(path, { where, order: "Date DESC", page, pageSize: PAGE_SIZE });
+      const batch = (res[key] as Rec[] | undefined) ?? [];
+      rows.push(...batch);
+      const pageCount = (res.pagination as { pageCount?: number } | undefined)?.pageCount;
+      const last = typeof pageCount === "number" ? page >= pageCount : batch.length < 100;
+      if (last || batch.length === 0) return { rows, truncated: false };
+    }
+    return { rows, truncated: true };
+  }
+
+  type UnreconciledArgs = { lookbackDays?: number };
+
+  /**
+   * Reads the unreconciled entries, the bank accounts, and enough reconciled
+   * activity to tell which accounts are being reconciled.
+   */
+  async function getXeroUnreconciledByAccount(
+    client: CalcClient,
+    now = new Date(),
+    args: UnreconciledArgs = {},
+  ): Promise<UnreconciledByAccount> {
+    const lookbackDays = args.lookbackDays ?? DEFAULT_LOOKBACK_DAYS;
+    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const from = today - lookbackDays * DAY_MS;
+    const since = `Date>=${xeroDateTime(from)}`;
+    const unreconciledWhere = `IsReconciled==false&&Status=="AUTHORISED"`;
+    const reconciledWhere = `IsReconciled==true&&Status=="AUTHORISED"&&${since}`;
+
+    const [accountsRes, unrecTx, unrecPay, recTx, recPay] = await Promise.all([
+      client.get<{ Accounts?: Rec[] }>("/Accounts", { where: `Type=="BANK"` }),
+      pages(client, "/BankTransactions", "BankTransactions", { where: unreconciledWhere }, PAGE_SIZE),
+      pages(client, "/Payments", "Payments", { where: unreconciledWhere }, PAGE_SIZE),
+      firstPages(client, "/BankTransactions", "BankTransactions", reconciledWhere),
+      firstPages(client, "/Payments", "Payments", reconciledWhere),
+    ]);
+    const bankAccounts = accountsRes.Accounts ?? [];
+
+    const reconciledDays = new Map<string, number>();
+    const seen = (accountId: string, raw: unknown) => {
+      const day = xeroDay(raw);
+      if (!accountId || day === null || day < from) return;
+      if ((reconciledDays.get(accountId) ?? -Infinity) < day) reconciledDays.set(accountId, day);
+    };
+    for (const t of recTx.rows) if (isTrue(t.IsReconciled)) seen(bankTxAccount(t), t.Date);
+    for (const p of recPay.rows) if (isTrue(p.IsReconciled)) seen(paymentAccount(p), p.Date);
+
+    // If the bulk read stopped early, an account it didn't reach may still have
+    // been reconciled. Ask about those accounts one by one, but only the ones that
+    // have unreconciled entries, since only they appear in the result.
+    if (recTx.truncated || recPay.truncated) {
+      const withEntries = new Set<string>([
+        ...unrecTx.rows.map(bankTxAccount),
+        ...unrecPay.rows.map(paymentAccount),
+      ]);
+      const unsettled = bankAccounts
+        .map(a => String(a.AccountID ?? ""))
+        .filter(id => id && withEntries.has(id) && !reconciledDays.has(id))
+        .slice(0, MAX_SINGLE_CHECKS);
+      await limited(
+        unsettled.map(id => async () => {
+          const one = { order: "Date DESC", page: 1, pageSize: 1 };
+          const tx = await client.get<{ BankTransactions?: Rec[] }>("/BankTransactions", {
+            ...one,
+            where: `${reconciledWhere}&&BankAccount.AccountID==Guid("${id}")`,
+          });
+          const hit = (tx.BankTransactions ?? []).find(t => isTrue(t.IsReconciled));
+          if (hit) return seen(id, hit.Date);
+          const pay = await client.get<{ Payments?: Rec[] }>("/Payments", {
+            ...one,
+            where: `${reconciledWhere}&&Account.AccountID==Guid("${id}")`,
+          });
+          const paid = (pay.Payments ?? []).find(p => isTrue(p.IsReconciled));
+          if (paid) seen(id, paid.Date);
+        }),
+      );
+    }
+
+    return computeUnreconciledByAccount(bankAccounts, unrecTx.rows, unrecPay.rows, reconciledDays, {
+      lookbackDays,
+      truncated: unrecTx.truncated || unrecPay.truncated,
+    });
+  }
+
+  return { computeUnreconciledByAccount, getXeroUnreconciledByAccount };
+})();
+xeroCalc.unreconciledByAccount = unreconciledByAccount;
+XERO_CALCS['unreconciled_by_account'] = (client, args) =>
+  unreconciledByAccount.getXeroUnreconciledByAccount(client, new Date(), args as { lookbackDays?: number });
 
 const BBD_STATE = '/calc/bank_balance_difference';
 const BBD_STATUS = '/calc/bbd_status';
