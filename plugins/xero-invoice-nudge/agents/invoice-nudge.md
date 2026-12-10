@@ -1,7 +1,6 @@
 ---
 name: Invoice Nudge
 description: Chases overdue Xero invoices and follows up on payment promises.
-connectors: xero-accounting
 skills: find-overdue-invoices
 model: haiku
 platform: true

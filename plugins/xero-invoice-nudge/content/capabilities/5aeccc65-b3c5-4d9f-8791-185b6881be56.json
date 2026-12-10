@@ -1,41 +1,55 @@
 {
-  "contentHash": "28088d85f51b764f14e0748be815dd84b82946cb2511a26cc09ed48742fa638f",
   "definition": {
     "bindings": [
       {
         "argMap": {
-          "details": "inputs.note",
-          "hostId": "inputs.invoiceId",
-          "hostType": "invoices"
+          "historyRecords": "historyRecords",
+          "hostId": "hostId",
+          "hostType": "hostType"
         },
         "scopes": [
-          "accounting.transactions"
+          "accounting.invoices"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "add_note"
       }
     ],
     "idempotency": {
-      "keyParam": "idempotencyKey",
-      "supported": true
+      "supported": false
     },
     "inputsSchema": {
       "properties": {
-        "idempotencyKey": {
+        "hostType": {
+          "enum": [
+            "Invoices"
+          ],
           "type": "string"
         },
-        "invoiceId": {
+        "hostId": {
           "type": "string"
         },
-        "note": {
-          "maxLength": 2500,
-          "type": "string"
+        "historyRecords": {
+          "items": {
+            "properties": {
+              "Details": {
+                "maxLength": 2500,
+                "type": "string"
+              }
+            },
+            "required": [
+              "Details"
+            ],
+            "type": "object"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
         }
       },
       "required": [
-        "invoiceId",
-        "note",
-        "idempotencyKey"
+        "hostType",
+        "hostId",
+        "historyRecords"
       ],
       "type": "object"
     },
@@ -51,7 +65,7 @@
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-accounting"
+      "connectors:xero-api"
     ],
     "reconcile": {
       "by": "externalRef",
@@ -63,5 +77,6 @@
   },
   "kind": "capability",
   "name": "Add a note to a Xero invoice",
-  "originKey": "5aeccc65-b3c5-4d9f-8791-185b6881be56"
+  "originKey": "5aeccc65-b3c5-4d9f-8791-185b6881be56",
+  "contentHash": "c891bff7b6d71f7d6341633834dde2685d4954718f59a4b87682140354995c8e"
 }

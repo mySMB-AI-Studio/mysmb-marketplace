@@ -1,34 +1,28 @@
 {
-  "contentHash": "283be2bd6dbd1a1254d57487b24e8005dc3af3b137b8ca13afe5b95b0a62f154",
   "definition": {
     "bindings": [
       {
         "argMap": {
-          "invoiceId": "inputs.invoiceId"
+          "invoiceId": "invoiceId"
         },
         "scopes": [
-          "accounting.transactions"
+          "accounting.invoices"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "email_invoice"
       }
     ],
     "idempotency": {
-      "keyParam": "idempotencyKey",
-      "supported": true
+      "supported": false
     },
     "inputsSchema": {
       "properties": {
-        "idempotencyKey": {
-          "type": "string"
-        },
         "invoiceId": {
           "type": "string"
         }
       },
       "required": [
-        "invoiceId",
-        "idempotencyKey"
+        "invoiceId"
       ],
       "type": "object"
     },
@@ -44,7 +38,7 @@
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-accounting"
+      "connectors:xero-api"
     ],
     "reconcile": {
       "by": "externalRef",
@@ -56,5 +50,6 @@
   },
   "kind": "capability",
   "name": "Email an invoice reminder from Xero",
-  "originKey": "44ad8616-dced-4ecc-a672-2226a10f939a"
+  "originKey": "44ad8616-dced-4ecc-a672-2226a10f939a",
+  "contentHash": "048efed2ea01ce78d62af2df0fd2354220456501634289e1578164c7d5140a20"
 }

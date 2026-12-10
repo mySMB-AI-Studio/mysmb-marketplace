@@ -19,7 +19,8 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 - **Agent views:** Overview, Setup
 - **Widgets:** Invoices to nudge
 - **Reports:** Overdue invoice chase (templates — "Use this report" copies one into the workspace)
-- **MCP servers:** xero-accounting, m365-mail-send
+- **MCP servers:** m365-mail-send
+- **API connectors:** xero-api (from Xero Official)
 - **Skills:** 1
 - **Agents:** 1
 
