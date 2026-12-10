@@ -1,15 +1,15 @@
 {
-  "contentHash": "603a0a901d49ef489905aecff3b98eb7e42990f28fefa988df9f0e34f4e6d0d9",
+  "contentHash": "f44caf39e37151f24683b9daa054bb15de91df5acdd38b5923cac93b4da2267a",
   "definition": {
     "bindings": [
       {
         "argMap": {
-          "leaveApplication": "leaveApplication"
+          "leaveApplications": "leaveApplications"
         },
         "scopes": [
           "payroll.employees"
         ],
-        "server": "xero-payroll-au",
+        "server": "xero-payroll-au-api",
         "tool": "create_leave_application"
       }
     ],
@@ -19,13 +19,18 @@
     "inputsSchema": {
       "additionalProperties": false,
       "properties": {
-        "leaveApplication": {
-          "description": "Raw Xero Payroll AU LeaveApplication body: EmployeeID, LeaveTypeID, Title, StartDate, EndDate, LeavePeriods.",
-          "type": "object"
+        "leaveApplications": {
+          "description": "A list holding exactly one raw Xero Payroll AU LeaveApplication: EmployeeID, LeaveTypeID, Title, StartDate, EndDate, LeavePeriods. Xero's API takes leave applications as a list.",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
         }
       },
       "required": [
-        "leaveApplication"
+        "leaveApplications"
       ],
       "type": "object"
     },
@@ -56,7 +61,7 @@
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-payroll-au"
+      "connectors:xero-payroll-au-api"
     ],
     "schemaVersion": 1,
     "sideEffectClass": "write_external",
