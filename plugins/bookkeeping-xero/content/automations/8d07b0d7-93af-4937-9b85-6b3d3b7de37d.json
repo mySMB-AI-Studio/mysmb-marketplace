@@ -1,5 +1,6 @@
 {
-  "contentHash": "815ada6ea9cd502f359722f170b7d78ba3aa6d813e95dabf8ea689cd41dfb512",
+  "attachments": [],
+  "contentHash": "ccb0c2501ab6bf6bc5618c8a0b74181a0542e9cee892595198c4686adec7752f",
   "declaredScopes": [
     "ai:generate",
     "connectors:xero-accounting",
@@ -7,7 +8,28 @@
     "files:write",
     "workq:write"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "c249353a-fce0-4d21-84a8-636e1ad8cfcc",
+      "sourceId": "fef31522-7bd0-4610-9e2a-3941cf0cb7f8"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "e635fb97-abbc-42b5-b189-b3e989e93410",
+      "sourceId": "a49c82be-f9f7-419c-be73-d2e8cdc76421"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "43059e40-e1a6-4a5a-98e2-5f578f6ddd71",
+      "sourceId": "f92ff943-f64e-410a-bac2-cd95f95c7ee5"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "a50cab39-831c-493e-9cf2-96f4d5cb2f00",
+      "sourceId": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
+    }
+  ],
   "description": "When a Bill review, Invoice review, Invoice to send or Client bill approval form is submitted, applies the decision in the client’s Xero organisation: approve (with any changes), reject, or ask the client. Approved sales invoices go to Awaiting payment; Xero emails a raised invoice to the customer only when the reviewer says so. Bills over the client-approval limit get a follow-up item with a draft email. Coding changes are remembered for the supplier or customer.",
   "flowIr": {
     "description": "When a Bill review, Invoice review, Invoice to send or Client bill approval form is submitted, applies the decision in the client’s Xero organisation: approve (with any changes), reject, or ask the client. Approved sales invoices go to Awaiting payment; Xero emails a raised invoice to the customer only when the reviewer says so. Bills over the client-approval limit get a follow-up item with a draft email. Coding changes are remembered for the supplier or customer.",
@@ -74,7 +96,7 @@
             "name": "review_form",
             "required": true,
             "type": "uuid",
-            "value": "41fe84dc-e766-4c07-9f3c-88774d84db21"
+            "value": "fef31522-7bd0-4610-9e2a-3941cf0cb7f8"
           },
           {
             "control": "form-picker",
@@ -82,7 +104,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "72f96dde-39a0-4971-8e8f-3c763b572446"
+            "value": "a49c82be-f9f7-419c-be73-d2e8cdc76421"
           },
           {
             "control": "form-picker",
@@ -90,7 +112,7 @@
             "name": "invoice_form",
             "required": true,
             "type": "uuid",
-            "value": "32f7e4d0-f574-4443-8e1c-94256b77913d"
+            "value": "f92ff943-f64e-410a-bac2-cd95f95c7ee5"
           },
           {
             "control": "form-picker",
@@ -98,7 +120,7 @@
             "name": "send_form",
             "required": true,
             "type": "uuid",
-            "value": "fbf17137-9b52-4d46-9cf4-f71a3cc2bbfb"
+            "value": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
           }
         ],
         "summary": "Loads the bill record for the item and reads the decision from the form.",
@@ -166,7 +188,7 @@
             "name": "review_form",
             "required": true,
             "type": "uuid",
-            "value": "41fe84dc-e766-4c07-9f3c-88774d84db21"
+            "value": "fef31522-7bd0-4610-9e2a-3941cf0cb7f8"
           },
           {
             "control": "form-picker",
@@ -174,7 +196,7 @@
             "name": "approval_form",
             "required": true,
             "type": "uuid",
-            "value": "72f96dde-39a0-4971-8e8f-3c763b572446"
+            "value": "a49c82be-f9f7-419c-be73-d2e8cdc76421"
           },
           {
             "control": "form-picker",
@@ -182,7 +204,7 @@
             "name": "invoice_form",
             "required": true,
             "type": "uuid",
-            "value": "32f7e4d0-f574-4443-8e1c-94256b77913d"
+            "value": "f92ff943-f64e-410a-bac2-cd95f95c7ee5"
           },
           {
             "control": "form-picker",
@@ -190,7 +212,7 @@
             "name": "send_form",
             "required": true,
             "type": "uuid",
-            "value": "fbf17137-9b52-4d46-9cf4-f71a3cc2bbfb"
+            "value": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
           }
         ],
         "summary": "Applies changes, then approves, deletes, or creates the follow-up item for the client, in the client’s Xero organisation.",
@@ -279,36 +301,39 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "41fe84dc-e766-4c07-9f3c-88774d84db21"
+          "form_id": "fef31522-7bd0-4610-9e2a-3941cf0cb7f8"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "32f7e4d0-f574-4443-8e1c-94256b77913d"
+          "form_id": "f92ff943-f64e-410a-bac2-cd95f95c7ee5"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "fbf17137-9b52-4d46-9cf4-f71a3cc2bbfb"
+          "form_id": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "72f96dde-39a0-4971-8e8f-3c763b572446"
+          "form_id": "a49c82be-f9f7-419c-be73-d2e8cdc76421"
         },
         "kind": "event"
       }
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Apply bill or invoice review (Xero)",
   "originKey": "8d07b0d7-93af-4937-9b85-6b3d3b7de37d",
-  "tags": []
+  "tags": [
+    "bookkeeping"
+  ]
 }

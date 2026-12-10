@@ -1,12 +1,34 @@
 {
-  "contentHash": "7b4d327d7d97a7f6874ac92e88ea9c9e0c912fcb27b3c97671598122d0c02dc9",
+  "attachments": [],
+  "contentHash": "7b79abc59241c583bcec2b56375a6043dd0248c0f9fbc539f0d31242fafba087",
   "declaredScopes": [
     "connectors:xero-accounting",
     "files:read",
     "files:write",
     "workq:write"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "4c76d1cd-fabe-45ba-8212-658060f0bb2b",
+      "sourceId": "8e0ede72-87ca-419f-a5ca-ba8b756ae699"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "e2c78a13-1ad5-43e0-bb97-a5c214b9b84e",
+      "sourceId": "011e6b35-9d4f-485d-b81b-c8e4c1286bae"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "3bb1e04c-1868-4f26-829b-c3c0cd89b98d",
+      "sourceId": "b64f06da-735c-4aa1-a02c-9d547d2c4971"
+    },
+    {
+      "entityKind": "form",
+      "originKey": "5ed7e8b1-8afa-491a-b787-68ae5af3c73e",
+      "sourceId": "3525d4b4-413e-4584-8a8e-27ed04d50f8a"
+    }
+  ],
   "description": "When a Bookkeeping setup or Client bookkeeping settings form is submitted, saves the answers to Knowledge (Bookkeeping/settings.json and Bookkeeping/Clients/<client>.json), finds the client’s Xero organisation, and creates the client’s inbox folder. When a Which client is this for? form is submitted, files the bill under the client chosen (setting the Xero organisation it’s addressed to up as a new client when asked), so Process bill takes it from there, and remembers the name it was addressed to.",
   "flowIr": {
     "description": "When a Bookkeeping setup or Client bookkeeping settings form is submitted, saves the answers to Knowledge (Bookkeeping/settings.json and Bookkeeping/Clients/<client>.json), finds the client’s Xero organisation, and creates the client’s inbox folder. When a Which client is this for? form is submitted, files the bill under the client chosen (setting the Xero organisation it’s addressed to up as a new client when asked), so Process bill takes it from there, and remembers the name it was addressed to.",
@@ -63,7 +85,7 @@
             "name": "setup_form",
             "required": true,
             "type": "uuid",
-            "value": "056f79c4-c0c3-4068-866b-301752a43160"
+            "value": "8e0ede72-87ca-419f-a5ca-ba8b756ae699"
           },
           {
             "control": "form-picker",
@@ -71,7 +93,7 @@
             "name": "client_form",
             "required": true,
             "type": "uuid",
-            "value": "fa1a5ce2-35b6-4387-9a7a-b74942553157"
+            "value": "011e6b35-9d4f-485d-b81b-c8e4c1286bae"
           },
           {
             "control": "form-picker",
@@ -79,7 +101,7 @@
             "name": "choice_form",
             "required": true,
             "type": "uuid",
-            "value": "725f51b1-261c-4289-9e84-941098410718"
+            "value": "b64f06da-735c-4aa1-a02c-9d547d2c4971"
           },
           {
             "control": "form-picker",
@@ -87,7 +109,7 @@
             "name": "payroll_form",
             "required": true,
             "type": "uuid",
-            "value": "c1f21af5-07aa-466c-8197-e8de61475dfd"
+            "value": "3525d4b4-413e-4584-8a8e-27ed04d50f8a"
           }
         ],
         "summary": "Saves the setup, client or payroll settings answers to Knowledge, matches the client to a Xero organisation, and comments on the setup item with the next steps. A Which client is this for? answer files the bill under the chosen client.",
@@ -102,36 +124,39 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "056f79c4-c0c3-4068-866b-301752a43160"
+          "form_id": "8e0ede72-87ca-419f-a5ca-ba8b756ae699"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "fa1a5ce2-35b6-4387-9a7a-b74942553157"
+          "form_id": "011e6b35-9d4f-485d-b81b-c8e4c1286bae"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "725f51b1-261c-4289-9e84-941098410718"
+          "form_id": "b64f06da-735c-4aa1-a02c-9d547d2c4971"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "c1f21af5-07aa-466c-8197-e8de61475dfd"
+          "form_id": "3525d4b4-413e-4584-8a8e-27ed04d50f8a"
         },
         "kind": "event"
       }
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Apply setup (Xero)",
   "originKey": "260a5aa1-dc35-46ca-a689-8d7abd646d08",
-  "tags": []
+  "tags": [
+    "bookkeeping"
+  ]
 }

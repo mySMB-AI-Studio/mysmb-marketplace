@@ -44,7 +44,9 @@ Supplier bills and sales invoices from email or PDF into Xero, for bookkeeping p
 
 ## Configuration
 
-No configuration variables are required.
+No configuration variables are required. Settings are collected by the setup forms and stored in Knowledge (`Bookkeeping/settings.json`, `Bookkeeping/Clients/<client>.json`).
+
+**Requires** `myhub-mcp-servers` with `xero_tenant_id` support on write tools (PR #558). Without it, every bill is written to the connection's default Xero organisation. Email intake also needs the mail attachment tools (`list_email_attachments` / `get_email_attachment` for Outlook, `get_attachment` for Gmail). Folders by path, reading in order from the last run, shared mailboxes and HEIC conversion need the mail connector update (`list_mail_folders`, `receivedAfter`/`oldestFirst`, `mailbox`, Gmail `pageToken`, `heicToJpeg`, and the `m365-mail-shared` route; for Hotmail, `hotmail-mail` with myhub-mcp-servers #821). With an older connector, email intake still reads the Inbox, but only the newest 50 emails each run, and an iPhone photo becomes an item asking for a JPEG. Reading scanned PDFs and photos needs the myHubV2 version where `api.ai` accepts a file (myHubV2 #1769).
 
 ## After installing
 

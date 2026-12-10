@@ -1,5 +1,6 @@
 {
-  "contentHash": "2a34856b4a1ec40f404905423b9a2a2e671052eec372b1e4451b2ea639c5c5ad",
+  "attachments": [],
+  "contentHash": "238cbf69dbc12266c11f7e72e291721186fc38d09344b96cf83df8894e587677",
   "declaredScopes": [
     "ai:generate",
     "artifacts:write",
@@ -10,7 +11,13 @@
     "files:write",
     "workq:write"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "entityKind": "form",
+      "originKey": "64982edb-3de7-46fb-a62b-ee218a70b259",
+      "sourceId": "a40a3d23-cb3c-48d9-943b-a71c48b8f84f"
+    }
+  ],
   "description": "When the payroll officer chooses Run the checks on a pay run item (or run by hand with the client’s name): compares Deputy hours with Xero Payroll per employee per day, lists missing starters and salaried staff with timesheets, splits each casual’s shifts into penalty bands and checks the rates against the client’s pay guide, lists this period’s changes (junior birthdays, arrangements ending, 1 July) and reimbursement differences, runs the checks catalogue’s payroll checks (employee records, payslips, pay items and super owed), then posts a report and one drafted query email. Reads only. Publish one version.",
   "flowIr": {
     "description": "When the payroll officer chooses Run the checks on a pay run item (or run by hand with the client’s name): compares Deputy hours with Xero Payroll per employee per day, lists missing starters and salaried staff with timesheets, splits each casual’s shifts into penalty bands and checks the rates against the client’s pay guide, lists this period’s changes (junior birthdays, arrangements ending, 1 July) and reimbursement differences, runs the checks catalogue’s payroll checks (employee records, payslips, pay items and super owed), then posts a report and one drafted query email. Reads only. Publish one version.",
@@ -196,7 +203,7 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "96cc4e66-f00d-4cf7-8152-ede82cd44e9b"
+          "form_id": "a40a3d23-cb3c-48d9-943b-a71c48b8f84f"
         },
         "kind": "event"
       },
@@ -206,8 +213,11 @@
     ]
   },
   "kind": "automation",
+  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Check pay run (Xero Payroll + Deputy)",
   "originKey": "be1b56d7-2881-443a-86c9-b3bb400876e5",
-  "tags": []
+  "tags": [
+    "bookkeeping"
+  ]
 }
