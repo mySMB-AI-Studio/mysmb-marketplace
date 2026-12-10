@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "get_xero_bank_balance_difference"
+    "tool": "get_organisation"
   },
   "description": "Each Xero bank account's balance against the close of the previous business day, or any week or month you pick, with the transactions behind the change. Choose which accounts to include, sort or page the transactions, and set a balance to flag accounts against.",
   "id": "xero-bank-balance-difference",
@@ -755,7 +755,25 @@
         ],
         "type": "Card",
         "watch": {
-          "/ui/bbc/mode": {
+          "/_errors/xero-api.get_organisation": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/calc/bbd_status/error",
+                "value": {
+                  "$state": "/_errors/xero-api.get_organisation"
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/calc/bbd_status/ready",
+                "value": true
+              }
+            }
+          ],
+          "/calc/bank_balance_difference/accounts": {
             "action": "setState",
             "params": {
               "statePath": "/ui/bbc/v",
@@ -763,7 +781,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -796,7 +814,57 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
+                  },
+                  "threshold": {
+                    "$state": "/ui/bbc/thr"
+                  }
+                }
+              }
+            }
+          },
+          "/ui/bbc/mode": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/bbc/v",
+              "value": {
+                "$computed": "xero-accounting_bank_balance_view",
+                "args": {
+                  "accounts": {
+                    "$state": "/calc/bank_balance_difference/accounts"
+                  },
+                  "mode": {
+                    "$state": "/ui/bbc/mode"
+                  },
+                  "overrideTarget": {
+                    "$state": "/ui/bbc/thrAcct"
+                  },
+                  "overrides": {
+                    "$state": "/ui/bbc/thrOv"
+                  },
+                  "pins": {
+                    "$state": "/ui/bbc/pins"
+                  },
+                  "query": {
+                    "$state": "/ui/bbc/q"
+                  },
+                  "selected": {
+                    "$state": "/ui/bbc/sel"
+                  },
+                  "showAllAccounts": {
+                    "$state": "/ui/bbc/showAll"
+                  },
+                  "shown": {
+                    "$state": "/ui/bbc/shown"
+                  },
+                  "sortDir": {
+                    "$state": "/ui/bbc/sortDir"
+                  },
+                  "sortField": {
+                    "$state": "/ui/bbc/sortField"
+                  },
+                  "summary": {
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -813,7 +881,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -846,7 +914,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -863,7 +931,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -896,7 +964,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -913,7 +981,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -946,7 +1014,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -963,7 +1031,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -996,7 +1064,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1013,7 +1081,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1046,7 +1114,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1063,7 +1131,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1096,7 +1164,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1113,7 +1181,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1146,7 +1214,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1163,7 +1231,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1196,7 +1264,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1213,7 +1281,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1246,7 +1314,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1263,7 +1331,7 @@
                 "$computed": "xero-accounting_bank_balance_view",
                 "args": {
                   "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
+                    "$state": "/calc/bank_balance_difference/accounts"
                   },
                   "mode": {
                     "$state": "/ui/bbc/mode"
@@ -1296,7 +1364,7 @@
                     "$state": "/ui/bbc/sortField"
                   },
                   "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
+                    "$state": "/calc/bank_balance_difference/summary"
                   },
                   "threshold": {
                     "$state": "/ui/bbc/thr"
@@ -1305,54 +1373,26 @@
               }
             }
           },
-          "/xero-accounting/get_xero_bank_balance_difference/accounts": {
-            "action": "setState",
+          "/xero-api/get_organisation/Organisations/0/OrganisationID": {
+            "action": "xero-accounting_bank_balance_load",
             "params": {
-              "statePath": "/ui/bbc/v",
-              "value": {
-                "$computed": "xero-accounting_bank_balance_view",
-                "args": {
-                  "accounts": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts"
-                  },
-                  "mode": {
-                    "$state": "/ui/bbc/mode"
-                  },
-                  "overrideTarget": {
-                    "$state": "/ui/bbc/thrAcct"
-                  },
-                  "overrides": {
-                    "$state": "/ui/bbc/thrOv"
-                  },
-                  "pins": {
-                    "$state": "/ui/bbc/pins"
-                  },
-                  "query": {
-                    "$state": "/ui/bbc/q"
-                  },
-                  "selected": {
-                    "$state": "/ui/bbc/sel"
-                  },
-                  "showAllAccounts": {
-                    "$state": "/ui/bbc/showAll"
-                  },
-                  "shown": {
-                    "$state": "/ui/bbc/shown"
-                  },
-                  "sortDir": {
-                    "$state": "/ui/bbc/sortDir"
-                  },
-                  "sortField": {
-                    "$state": "/ui/bbc/sortField"
-                  },
-                  "summary": {
-                    "$state": "/xero-accounting/get_xero_bank_balance_difference/summary"
-                  },
-                  "threshold": {
-                    "$state": "/ui/bbc/thr"
-                  }
+              "reads": [
+                {
+                  "action": "xero-api.get_bank_summary"
+                },
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_payments"
+                },
+                {
+                  "action": "xero-api.list_invoices"
                 }
-              }
+              ]
             }
           }
         }
@@ -1477,15 +1517,14 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.get_xero_bank_balance_difference",
+              "$state": "/calc/bbd_status/ready"
+            },
+            {
+              "$state": "/calc/bbd_status/error",
               "not": true
             },
             {
-              "$state": "/_errors/xero-accounting.get_xero_bank_balance_difference",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts/0"
+              "$state": "/calc/bank_balance_difference/accounts/0"
             }
           ]
         }
@@ -1570,18 +1609,28 @@
               }
             },
             {
-              "action": "bust_tool_cache",
-              "params": {
-                "mcp": "xero-accounting",
-                "tool": "get_xero_bank_balance_difference"
-              }
-            },
-            {
-              "action": "xero-accounting.get_xero_bank_balance_difference",
+              "action": "xero-accounting_bank_balance_load",
               "params": {
                 "fromDate": {
                   "$state": "/ui/bbc/from"
                 },
+                "reads": [
+                  {
+                    "action": "xero-api.get_bank_summary"
+                  },
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_payments"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  }
+                ],
                 "toDate": {
                   "$state": "/ui/bbc/to"
                 }
@@ -1647,14 +1696,7 @@
               }
             },
             {
-              "action": "bust_tool_cache",
-              "params": {
-                "mcp": "xero-accounting",
-                "tool": "get_xero_bank_balance_difference"
-              }
-            },
-            {
-              "action": "xero-accounting.get_xero_bank_balance_difference",
+              "action": "xero-accounting_bank_balance_load",
               "params": {
                 "fromDate": {
                   "$computed": "xero-accounting_bank_balance_range",
@@ -1663,6 +1705,23 @@
                     "preset": "today"
                   }
                 },
+                "reads": [
+                  {
+                    "action": "xero-api.get_bank_summary"
+                  },
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_payments"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  }
+                ],
                 "toDate": {
                   "$computed": "xero-accounting_bank_balance_range",
                   "args": {
@@ -1835,15 +1894,14 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.get_xero_bank_balance_difference",
+              "$state": "/calc/bbd_status/ready"
+            },
+            {
+              "$state": "/calc/bbd_status/error",
               "not": true
             },
             {
-              "$state": "/_errors/xero-accounting.get_xero_bank_balance_difference",
-              "not": true
-            },
-            {
-              "$state": "/xero-accounting/get_xero_bank_balance_difference/accounts/0",
+              "$state": "/calc/bank_balance_difference/accounts/0",
               "not": true
             }
           ]
@@ -1851,7 +1909,7 @@
       },
       "errHint": {
         "props": {
-          "text": "Check the xero-accounting connection under Settings, then refresh the tile."
+          "text": "Check the Xero connection under Settings, then refresh the tile."
         },
         "type": "Caption"
       },
@@ -1866,7 +1924,7 @@
       "errMsg": {
         "props": {
           "text": {
-            "$state": "/_errors/xero-accounting.get_xero_bank_balance_difference"
+            "$state": "/calc/bbd_status/error"
           },
           "tone": "warning"
         },
@@ -1894,11 +1952,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.get_xero_bank_balance_difference",
-              "not": true
+              "$state": "/calc/bbd_status/ready"
             },
             {
-              "$state": "/_errors/xero-accounting.get_xero_bank_balance_difference"
+              "$state": "/calc/bbd_status/error"
             }
           ]
         }
@@ -2416,7 +2473,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_xero_bank_balance_difference"
+          "$state": "/calc/bbd_status/ready",
+          "not": true
         }
       },
       "moreBtn": {
@@ -2565,14 +2623,7 @@
               }
             },
             {
-              "action": "bust_tool_cache",
-              "params": {
-                "mcp": "xero-accounting",
-                "tool": "get_xero_bank_balance_difference"
-              }
-            },
-            {
-              "action": "xero-accounting.get_xero_bank_balance_difference",
+              "action": "xero-accounting_bank_balance_load",
               "params": {
                 "fromDate": {
                   "$computed": "xero-accounting_bank_balance_range",
@@ -2581,6 +2632,23 @@
                     "preset": "month"
                   }
                 },
+                "reads": [
+                  {
+                    "action": "xero-api.get_bank_summary"
+                  },
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_payments"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  }
+                ],
                 "toDate": {
                   "$computed": "xero-accounting_bank_balance_range",
                   "args": {
@@ -2649,14 +2717,7 @@
               }
             },
             {
-              "action": "bust_tool_cache",
-              "params": {
-                "mcp": "xero-accounting",
-                "tool": "get_xero_bank_balance_difference"
-              }
-            },
-            {
-              "action": "xero-accounting.get_xero_bank_balance_difference",
+              "action": "xero-accounting_bank_balance_load",
               "params": {
                 "fromDate": {
                   "$computed": "xero-accounting_bank_balance_range",
@@ -2665,6 +2726,23 @@
                     "preset": "today"
                   }
                 },
+                "reads": [
+                  {
+                    "action": "xero-api.get_bank_summary"
+                  },
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_payments"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  }
+                ],
                 "toDate": {
                   "$computed": "xero-accounting_bank_balance_range",
                   "args": {
@@ -2733,14 +2811,7 @@
               }
             },
             {
-              "action": "bust_tool_cache",
-              "params": {
-                "mcp": "xero-accounting",
-                "tool": "get_xero_bank_balance_difference"
-              }
-            },
-            {
-              "action": "xero-accounting.get_xero_bank_balance_difference",
+              "action": "xero-accounting_bank_balance_load",
               "params": {
                 "fromDate": {
                   "$computed": "xero-accounting_bank_balance_range",
@@ -2749,6 +2820,23 @@
                     "preset": "week"
                   }
                 },
+                "reads": [
+                  {
+                    "action": "xero-api.get_bank_summary"
+                  },
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_payments"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  }
+                ],
                 "toDate": {
                   "$computed": "xero-accounting_bank_balance_range",
                   "args": {
