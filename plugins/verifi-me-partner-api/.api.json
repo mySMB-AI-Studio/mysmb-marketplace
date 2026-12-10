@@ -1,0 +1,112 @@
+{
+  "apiConnectors": {
+    "verifi-me-partner-api": {
+      "auth": {
+        "type": "none"
+      },
+      "baseUrl": "https://api.stage.verifime.com",
+      "description": "Partner-facing API for integrating customer identity verification into your onboarding flow. All requests must be made over HTTPS.",
+      "displayName": "VerifiMe Partner API",
+      "operations": {
+        "force_verify": {
+          "description": "Force verify a tracking reference",
+          "effect": "write",
+          "input": {
+            "documentConfidence": {
+              "description": "Target document confidence level to force for the customer. Optional; omitting the field, sending an empty body, or sending `{}` preserves existing behaviour.",
+              "enum": [
+                "Low",
+                "Substantial",
+                "High",
+                "VeryHigh"
+              ],
+              "in": "body",
+              "type": "string"
+            },
+            "trackingReference": {
+              "description": "The tracking reference UUID returned by the invite endpoint",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/test/tracking/{trackingReference}/verify"
+        },
+        "invite": {
+          "description": "Create a customer verification invitation",
+          "effect": "write",
+          "input": {
+            "code": {
+              "description": "Organisation code",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "customerContext": {
+              "description": "Invitation context for this verification session. Personal detail fields pre-fill the onboarding wizard and personalise the invitation email. All personal detail fields are optional. By default they are suggestions, and the customer can change them during onboarding. When `lockPrefilledDetails` is `",
+              "in": "body",
+              "type": "object"
+            },
+            "declaredEntityType": {
+              "description": "Optional. The entity type the customer is invited to onboard as. Send an exact type, a group, or `ANY_ORGANISATION`. Omit it, or send `null`, to leave the choice to the customer. A group allows more than one type: - `BUSINESS`: `Sole_Trader` or `Partnership` - `COMPANY`: `Private_Company` or `Public",
+              "enum": [
+                "Individual",
+                "Sole_Trader",
+                "Partnership",
+                "Private_Company",
+                "Public_Company",
+                "SMSF",
+                "Trust_Unregulated",
+                "Trust_Regulated",
+                "BUSINESS",
+                "COMPANY",
+                "TRUST",
+                "ANY_ORGANISATION"
+              ],
+              "in": "body",
+              "type": "string"
+            },
+            "email": {
+              "description": "Customer email address",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "lockPrefilledDetails": {
+              "description": "Locks the personal details you supply in `customerContext` for this invitation. Individual identities only. `null` or absent means off. When `true`, and the customer opens this invitation, the onboarding wizard shows each locked detail as read-only text, and the rest of the form stays editable. The ",
+              "in": "body",
+              "type": "boolean"
+            },
+            "referenceData": {
+              "description": "Arbitrary string returned in the webhook `metadata` field. Use this to correlate the webhook event with your internal record (for example, an application ID).",
+              "in": "body",
+              "type": "string"
+            },
+            "sendInvitationEmail": {
+              "description": "When `true`, VerifiMe sends a branded invitation email to the customer. When `false` (default), you are responsible for delivering the `inviteUrl` or `qrCodeUrl` to the customer.",
+              "in": "body",
+              "type": "boolean"
+            }
+          },
+          "method": "POST",
+          "path": "/v1/user/invite"
+        },
+        "tracking_status": {
+          "description": "Get tracking reference status",
+          "effect": "read",
+          "input": {
+            "trackingReference": {
+              "description": "The tracking reference UUID returned from the invite endpoint",
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/v1/user/signup/tracking/{trackingReference}/status"
+        }
+      }
+    }
+  }
+}
