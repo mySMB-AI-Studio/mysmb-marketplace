@@ -3110,6 +3110,1278 @@
       },
       "verify": "list_connections"
     },
+    "xero-practice-manager-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "practicemanager.read"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the Practice Manager account to share. Read-only access to Xero Practice Manager.",
+        "scopes": [
+          "offline_access",
+          "practicemanager.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Practice Manager account to read: its tenantId from list_connections. Defaults to the first connection.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read Xero Practice Manager (version 3.1 of Xero's API) straight from Xero for tiles, automations and reports: clients and contacts, client groups, jobs and their tasks, costs and documents, time sheets, staff, invoices, quotes, templates, categories and custom fields. Read-only. Answers are JSON with camelCase field names. Xero lets an app ask for Practice Manager scopes only after it registers as an app partner and completes Xero's security self-assessment.",
+      "displayName": "Xero Practice Manager API",
+      "operations": {
+        "get_client": {
+          "description": "Detailed information for one client.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The client's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_client_custom_fields": {
+          "description": "Custom field values of one client. Only fields holding a value are returned.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The client's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/get/{uuid}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_client_group": {
+          "description": "Detailed information for one client group.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The client group's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/clientgroup.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_contact": {
+          "description": "Detailed information for one contact.",
+          "effect": "read",
+          "input": {
+            "clientUuid": {
+              "description": "Return the contact's full details in relation to this client.",
+              "in": "query",
+              "name": "clientUuid",
+              "type": "string"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The contact's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/contact/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_contact_custom_fields": {
+          "description": "Custom field values of one client contact. Only fields holding a value are returned.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The contact's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/contact/{uuid}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_cost": {
+          "description": "Detailed information for one cost.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The cost's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/cost.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_custom_field": {
+          "description": "Detailed information for one custom field.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The custom field's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/customfield.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_invoice": {
+          "description": "Detailed information for one invoice.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "invoiceNumber": {
+              "description": "The invoice number, for example I000123.",
+              "in": "path",
+              "name": "invoiceNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/get/{invoiceNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_job": {
+          "description": "Detailed information for one job.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "jobNumber": {
+              "description": "The job number, for example J000309.",
+              "in": "path",
+              "name": "jobNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/get/{jobNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_job_cost_custom_fields": {
+          "description": "Custom field values of one job cost.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "identifier": {
+              "description": "The job cost's identifier.",
+              "in": "path",
+              "name": "identifier",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/cost/{identifier}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_job_custom_fields": {
+          "description": "Custom field values of one job. Only fields holding a value are returned.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "identifier": {
+              "description": "The job's identifier.",
+              "in": "path",
+              "name": "identifier",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/get/{identifier}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_job_task_custom_fields": {
+          "description": "Custom field values of one job task.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "identifier": {
+              "description": "The job task's identifier.",
+              "in": "path",
+              "name": "identifier",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/task/{identifier}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_quote": {
+          "description": "Detailed information for one quote.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "quoteNumber": {
+              "description": "The quote number, for example Q000123.",
+              "in": "path",
+              "name": "quoteNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/quote.api/get/{quoteNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_staff": {
+          "description": "Details of one staff member.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The staff member's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/staff.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_task": {
+          "description": "Details of one task.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The task's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/task.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_time": {
+          "description": "Detailed information for one time sheet entry.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The time sheet entry's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/time.api/get/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "get_time_custom_fields": {
+          "description": "Custom field values of one time sheet entry.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "identifier": {
+              "description": "The time sheet entry's identifier.",
+              "in": "path",
+              "name": "identifier",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/time.api/get/{identifier}/customfield",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_categories": {
+          "description": "List all categories.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/category.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_client_documents": {
+          "description": "List the documents of one client.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The client's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/documents/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_client_groups": {
+          "description": "List all client groups.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/clientgroup.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_client_jobs": {
+          "description": "List the jobs of one client.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The client's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/client/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_clients": {
+          "description": "List all clients.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "modifiedSince": {
+              "description": "yyyy-MM-ddTHH:mm:ss (UTC). Return clients modified since this time.",
+              "in": "query",
+              "name": "modifiedsince",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_clients_paged": {
+          "description": "List clients that are not archived or deleted, a page at a time.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "pageSize": {
+              "description": "Number of clients per page, 1 to 500. Xero defaults to 50.",
+              "in": "query",
+              "name": "pageSize",
+              "type": "integer"
+            },
+            "pageToken": {
+              "description": "Continuation token from the previous page's response.",
+              "in": "query",
+              "name": "pageToken",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/paged-list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero connections this sign-in can reach. Each has a tenantId and a tenantType; pass the Practice Manager account's tenantId as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        },
+        "list_contacts": {
+          "description": "List contacts that are not deleted, a page at a time.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "pageSize": {
+              "description": "Number of contacts per page, 1 to 500. Xero defaults to 50.",
+              "in": "query",
+              "name": "pageSize",
+              "type": "integer"
+            },
+            "pageToken": {
+              "description": "Continuation token from the previous page's response.",
+              "in": "query",
+              "name": "pageToken",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/contacts",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_costs": {
+          "description": "List costs, at most 1000 a page. Keep raising page until the response's records count is 0.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "page": {
+              "description": "Page number, starting at 1.",
+              "in": "query",
+              "name": "page",
+              "required": true,
+              "type": "integer"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/cost.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_current_invoices": {
+          "description": "List current invoices.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/current",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_current_jobs": {
+          "description": "List current jobs.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/current",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_current_quotes": {
+          "description": "List current quotes.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/quote.api/current",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_custom_field_definitions": {
+          "description": "List all custom fields.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/customfield.api/definition",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_draft_invoices": {
+          "description": "List draft invoices.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/draft",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_draft_quotes": {
+          "description": "List draft quotes.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/quote.api/draft",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_invoice_payments": {
+          "description": "List the payments of one invoice.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "invoiceNumber": {
+              "description": "The invoice number, for example I000123.",
+              "in": "path",
+              "name": "invoiceNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/payments/{invoiceNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_invoices": {
+          "description": "List current and archived invoices created in a date range of at most one year.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return invoices created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return invoices created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_costs": {
+          "description": "List the costs of one job.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "jobNumber": {
+              "description": "The job number, for example J000309.",
+              "in": "path",
+              "name": "jobNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/costs/{jobNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_documents": {
+          "description": "List the documents of one job.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "jobNumber": {
+              "description": "The job number, for example J000309.",
+              "in": "path",
+              "name": "jobNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/documents/{jobNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_invoices": {
+          "description": "List the invoices of one job.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "jobNumber": {
+              "description": "The job number, for example J000309.",
+              "in": "path",
+              "name": "jobNumber",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/invoice.api/job/{jobNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_states": {
+          "description": "List all job states.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/jobstate.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_tasks": {
+          "description": "List jobs and their tasks matching the criteria.",
+          "effect": "read",
+          "input": {
+            "complete": {
+              "description": "true for jobs with completed tasks only, false for uncompleted only.",
+              "in": "query",
+              "name": "complete",
+              "type": "boolean"
+            },
+            "due": {
+              "description": "YYYYMMDD. Jobs with tasks due on or before this date.",
+              "in": "query",
+              "name": "due",
+              "type": "string"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "start": {
+              "description": "YYYYMMDD. Jobs with tasks starting on or after this date.",
+              "in": "query",
+              "name": "start",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/tasks",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_job_time": {
+          "description": "List the time sheet entries of one job.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return time sheet entries created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "type": "string"
+            },
+            "jobNumber": {
+              "description": "The job number, for example J000309.",
+              "in": "path",
+              "name": "jobNumber",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return time sheet entries created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/time.api/job/{jobNumber}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_jobs": {
+          "description": "List all jobs created in a date range of at most one year.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return jobs created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return jobs created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_quotes": {
+          "description": "List current and archived quotes created in a date range of at most one year.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return quotes created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return quotes created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/quote.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_staff": {
+          "description": "List all staff members.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/staff.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_staff_jobs": {
+          "description": "List the current jobs assigned to one staff member.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The staff member's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/job.api/staff/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_staff_time": {
+          "description": "List the time sheet entries of one staff member in a date range.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return time sheet entries created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return time sheet entries created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "required": true,
+              "type": "string"
+            },
+            "uuid": {
+              "description": "The staff member's UUID.",
+              "in": "path",
+              "name": "uuid",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/time.api/staff/{uuid}",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_tasks": {
+          "description": "List all tasks (the task types jobs use).",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/task.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_templates": {
+          "description": "List all job templates.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/template.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "list_time": {
+          "description": "List time sheet entries created in a date range of at most one year.",
+          "effect": "read",
+          "input": {
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "from": {
+              "description": "YYYYMMDD. Return time sheet entries created on or after this date. The range from-to is at most one year.",
+              "in": "query",
+              "name": "from",
+              "required": true,
+              "type": "string"
+            },
+            "to": {
+              "description": "YYYYMMDD. Return time sheet entries created on or before this date.",
+              "in": "query",
+              "name": "to",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/time.api/list",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        },
+        "search_clients": {
+          "description": "List the clients matching a search query.",
+          "effect": "read",
+          "input": {
+            "detailed": {
+              "description": "true to return the detailed record for each item.",
+              "in": "query",
+              "name": "detailed",
+              "type": "boolean"
+            },
+            "fields": {
+              "description": "Optional. Comma-separated fields to return.",
+              "in": "query",
+              "name": "fields",
+              "type": "string"
+            },
+            "query": {
+              "description": "Text to search clients for.",
+              "in": "query",
+              "name": "query",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/practicemanager/3.1/client.api/search",
+          "scopes": [
+            "practicemanager.read"
+          ]
+        }
+      },
+      "verify": "list_connections"
+    },
     "xero-projects-api": {
       "auth": {
         "authorizationServer": "https://identity.xero.com",
