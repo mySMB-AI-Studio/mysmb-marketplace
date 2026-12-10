@@ -85,7 +85,9 @@ else:
                                       look_back)
             item = ck_find_item(state, client)
             ticked = ck_ticked((item or {}).get("description")) if ck_item_open(item) else set()
+            before = dict(state.get("findings") or {})
             new, resolved = ck_reconcile(state, found, evaluated, ticked, today)
+            gone = [f for k, f in before.items() if k not in (state.get("findings") or {})]
             state["last_daily"] = str(today)
             if weekly:
                 state["last_weekly"] = str(today)
@@ -96,9 +98,13 @@ else:
                 state["na"] = sorted(ledger["na"] or [])
             state.pop("failed", None)
             what = ck_sync_item(client, settings, state, item, new, resolved, params["findings_form"])
+            state["ledger"] = where
+            # A copy for the findings table, where it's installed; Knowledge stays the checks' own record.
+            # A manual run for named clients writes every row again, to refill a reinstalled or hand-edited table.
+            rows = ck_publish(client, state, where, today, gone, resync=bool(only))
             bk_write_json(path, state)
             summary["checked"].append({"client": client["name"], "weekly": weekly, "open": len(ck_open(state)),
-                                       "new": len(new), "resolved": len(resolved), "item": what})
+                                       "new": len(new), "resolved": len(resolved), "item": what, "table_rows": rows})
         except Exception as exc:
             error = str(exc)[:300]
             summary["errors"].append(str(client.get("name")) + ": " + error)
@@ -113,4 +119,8 @@ else:
                 pass
     # The weekly Data Quality report goes out once every client is checked and a week has passed since the last one.
     last = ck_day((bk_read_json(ck_report_path(params.get("ledger"))) or {}).get("on"))
+    if CK_TABLE_OFF["why"]:
+        summary["findings_table"] = "skipped: " + CK_TABLE_OFF["why"]
+    if CK_TABLE_OFF["rows"]:
+        summary["findings_table_rows_failed"] = CK_TABLE_OFF["rows"][:20]
     summary["report_due"] = bool(not only and not summary["left"] and clients and (not last or (today - last).days >= 7))

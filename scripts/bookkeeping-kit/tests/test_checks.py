@@ -276,6 +276,114 @@ class Checks(unittest.TestCase):
         state = self.state()
         self.assertEqual(sorted(f["status"] for f in state["findings"].values()), ["dismissed", "snoozed"])
 
+    # ── the findings table (Ledger Health extension) ──
+    def table(self):
+        return self.w.tables["ledger_check_finding"]
+
+    def upserts(self):
+        return [c for c in self.w.calls if c[:2] == ("records", "upsert")]
+
+    def test_without_the_findings_table_the_checks_carry_on(self):
+        self.duplicate_bills()
+        steps = self.overnight()
+        self.assertIn("CHK-055", self.open_item()["description"])
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertEqual(summary["errors"], [])
+        self.assertTrue(summary["findings_table"].startswith("skipped: "), summary)
+        self.assertEqual(len(self.upserts()), 1, "one failed write, then the table is skipped for the run")
+        self.assertEqual(self.state()["published"], {})
+
+    def test_each_finding_is_copied_to_the_findings_table_once(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.duplicate_bills()
+        steps = self.overnight()
+        self.assertNotIn("findings_table", steps["run_checks"]["outputs"]["summary"])
+        state = self.state()
+        self.assertEqual(len(self.table()), len(state["findings"]))
+        dup = next(r for r in self.table().values() if r["data"]["check_id"] == "CHK-055")
+        self.assertEqual(dup["title"], "Acme Plumbing: CHK-055 Possible Duplicate Bill")
+        data = dup["data"]
+        self.assertTrue(data["finding_key"].startswith("acme-plumbing:xero:CHK-055:"))
+        self.assertEqual((data["client"], data["ledger"], data["status"], data["severity"]),
+                         ("Acme Plumbing", "Xero", "open", "Medium"))
+        self.assertEqual(data["amount"], 44000, "money in cents")
+        self.assertEqual(data["first_seen"], str(TODAY))
+        self.assertEqual(data["checks_item_id"], self.open_item()["id"])
+        self.assertEqual(data["ref"], self.ref(self.open_item(), "CHK-055"))
+        # The next night, with nothing changed, writes nothing and adds no rows (even though "last seen" moved on).
+        before = len(self.upserts())
+        state = self.state()
+        for f in state["findings"].values():
+            f["last_seen"] = day(1)
+        self.w.files["Bookkeeping/Checks/acme-plumbing.json"] = json.dumps(state)
+        self.overnight()
+        self.assertEqual(len(self.upserts()), before, "nothing changed: no writes")
+        self.assertEqual(len(self.table()), len(self.state()["findings"]), "same rows, no duplicates")
+        # A manual run for the client writes every row again, to refill a reinstalled or hand-edited table.
+        self.w.tables["ledger_check_finding"] = {}
+        self.check_now("Acme Plumbing")
+        self.assertEqual(len(self.table()), len(self.state()["findings"]))
+
+    def test_form_changes_and_fixes_reach_the_findings_table(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.duplicate_bills()
+        self.overnight()
+        item = self.open_item()
+        self.submit(item["id"], {"q_refs": self.ref(item, "CHK-055"), "q_action": "Snooze until the date below",
+                                 "q_until": day(-10), "q_note": "Supplier is sending a credit note"})
+        dup = next(r for r in self.table().values() if r["data"]["check_id"] == "CHK-055")["data"]
+        self.assertEqual((dup["status"], dup["snoozed_until"], dup["changed_by"], dup["note"]),
+                         ("snoozed", day(-10), OWNER, "Supplier is sending a credit note"))
+        # The duplicate is fixed in Xero: the row closes as resolved and keeps no details.
+        self.org["invoices"] = [d for d in self.org["invoices"] if d["InvoiceID"] != "b2"]
+        self.overnight()
+        dup = next(r for r in self.table().values() if r["data"]["check_id"] == "CHK-055")["data"]
+        self.assertEqual((dup["status"], dup["resolved_on"]), ("resolved", str(TODAY)))
+        self.assertIsNone(dup["details"])
+        self.assertIsNone(dup["link"])
+
+    def test_a_row_the_table_rejects_is_skipped_and_the_rest_still_written(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.w.reject_row = lambda record: ("Field amount must be a whole number"
+                                            if record["data"]["check_id"] == "CHK-055" else None)
+        self.duplicate_bills()
+        self.org["invoices"].append(doc("i1", "INV-100", self.supplies, day(2), 99.0, kind="ACCREC", account="200", tax_type="OUTPUT"))
+        self.org["invoices"].append(doc("i2", "INV-101", self.supplies, day(1), 99.0, kind="ACCREC", account="200", tax_type="OUTPUT"))
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertNotIn("findings_table", summary, "the table stays on")
+        self.assertEqual(len(summary["findings_table_rows_failed"]), 1)
+        self.assertIn("CHK-055: Field amount must be a whole number", summary["findings_table_rows_failed"][0])
+        checks = {r["data"]["check_id"] for r in self.table().values()}
+        self.assertNotIn("CHK-055", checks)
+        self.assertIn("CHK-028", checks)
+        # The rejected row is tried again the next night, and lands once the table takes it.
+        self.w.reject_row = None
+        self.overnight()
+        self.assertIn("CHK-055", {r["data"]["check_id"] for r in self.table().values()})
+
+    def test_a_refused_table_permission_skips_the_table_for_the_run(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.w.table_error = "requires records:ledger_check_finding:create"
+        self.duplicate_bills()
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertEqual(summary["findings_table"], "skipped: requires records:ledger_check_finding:create")
+        self.assertEqual(len(self.upserts()), 1)
+        self.assertIn("CHK-055", self.open_item()["description"], "the checks carry on")
+
+    def test_bank_numbers_never_reach_the_findings_table(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        sparky = self.add(contact("c-sparky", "Sparky Electrical Pty Ltd", "53004085616", "062000 12345678"))
+        self.org["invoices"].append(doc("b9", "INV-9", sparky, day(3), 1200.0, due=day(-5)))
+        self.overnight()
+        sparky["BankAccountDetails"] = "063999 87654321"
+        self.overnight()
+        self.assertTrue(any(r["data"]["check_id"] == "CHK-017" for r in self.table().values()))
+        raw = json.dumps(self.table())
+        for digits in ("12345678", "87654321", "063999", "062000"):
+            self.assertNotIn(digits, raw)
+
     def test_check_again_rechecks_and_dismisses_nothing(self):
         self.duplicate_bills()
         self.overnight()
