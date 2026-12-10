@@ -1,0 +1,35 @@
+{
+  "door": {
+    "description": "Receives VerifiMe's RISK_ASSESSMENT_UPDATED webhook pushes for completed, overridden or closed identity-verification risk assessments.",
+    "itemName": "risk assessment",
+    "key": "risk-assessment-updated",
+    "name": "VerifiMe Risk Assessments",
+    "sort": {
+      "otherwise": "accept",
+      "rules": [
+        {
+          "label": "Ignore in-progress assessments",
+          "then": "skip",
+          "when": {
+            "subject": {
+              "is": "PENDING"
+            }
+          }
+        },
+        {
+          "label": "Ignore preliminary assessments",
+          "then": "skip",
+          "when": {
+            "subject": {
+              "is": "PRELIMINARY"
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "recipe": "verifi-me-partner-api/risk-assessment-updated"
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,30 @@
+{
+  "recipe": {
+    "delivery": "pushed",
+    "itemName": "risk assessment",
+    "key": "risk-assessment-updated",
+    "name": "VerifiMe risk assessment updates",
+    "options": [],
+    "push": {
+      "id": {
+        "path": "eventId"
+      },
+      "secretLabel": "Webhook Secret",
+      "setup": [
+        "Log into the VerifiMe client portal and go to Webhooks.",
+        "Select the organisation to register the webhook for.",
+        "Click Add Webhook, then enter {address} as the endpoint URL and submit.",
+        "Copy the Webhook Secret shown (it is only shown once) and paste it on Admin, Inbound for this door."
+      ],
+      "signature": {
+        "encoding": "hex",
+        "header": "x-verifime-signature"
+      },
+      "summary": {
+        "from": "customerName",
+        "subject": "assessmentStatus"
+      }
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,66 @@
+{
+  "contentHash": "e5b5fb6d83aca3db51a50688093d239df3a69d40452d50f23a9279e40b41e705",
+  "declaredScopes": [
+    "inbound:read",
+    "records:verifime_assessments:read",
+    "records:verifime_assessments:write"
+  ],
+  "dependencies": [],
+  "description": "Reads an accepted Inbound message from the VerifiMe risk-assessment door and upserts one row per riskAssessmentId into the VerifiMe Assessments table. Called as a process tool (fast lane) — not meant to run on its own schedule.",
+  "flowIr": {
+    "description": "Reads an accepted Inbound message from the VerifiMe risk-assessment door and upserts one row per riskAssessmentId into the VerifiMe Assessments table.",
+    "irVersion": 1,
+    "name": "Log VerifiMe Risk Assessment",
+    "nodes": [
+      {
+        "code": "msg = api.inbound.get(message_id=params[\"message_id\"])\nbody = msg.get(\"body\")\nif not isinstance(body, dict):\n    body = {}\n\nrisk_assessment_id = str(body.get(\"riskAssessmentId\") or \"\")\nassessment_status = str(body.get(\"assessmentStatus\") or \"\").lower()\nrisk_level = str(body.get(\"riskLevel\") or \"UNKNOWN\").lower()\ncustomer_name = str(body.get(\"customerName\") or \"\")\noccurred_at = str(body.get(\"occurredAt\") or body.get(\"eventTimestamp\") or \"\")\n# VerifiMe's invite call echoes back whatever referenceData we sent, verbatim, in this field --\n# the Send Invite tile puts the customer's declared entity type here, so it survives the round trip.\ntype_value = str(body.get(\"metadata\") or \"\")\n\nlogged = False\nif risk_assessment_id:\n    date_created = occurred_at\n    existing = api.records.list(type_slug=\"verifime_assessments\", q=risk_assessment_id, limit=5)\n    for row in existing.get(\"records\") or []:\n        row_data = row.get(\"data\") or {}\n        if row_data.get(\"risk_assessment_id\") == risk_assessment_id:\n            prior = row_data.get(\"date_created\")\n            if prior:\n                date_created = prior\n            break\n\n    api.records.upsert(\n        type_slug=\"verifime_assessments\",\n        key={\"field\": \"risk_assessment_id\", \"value\": risk_assessment_id},\n        record={\n            \"title\": customer_name or risk_assessment_id,\n            \"data\": {\n                \"customer_name\": customer_name,\n                \"risk_assessment_id\": risk_assessment_id,\n                \"type\": type_value,\n                \"date_created\": date_created,\n                \"current_risk\": risk_level,\n                \"status\": assessment_status,\n                \"last_updated\": occurred_at,\n            },\n        },\n    )\n    logged = True\n\nresult = \"ok\" if logged else \"failed\"\n",
+        "id": "log_assessment",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "'ok' once the row is upserted, 'failed' when the message had no riskAssessmentId to key on.",
+            "name": "result",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.message_id }}",
+            "control": "hidden",
+            "name": "message_id",
+            "required": true,
+            "type": "str"
+          }
+        ],
+        "summary": "Reads the inbound message's JSON body, pulls out the risk-assessment fields VerifiMe sends plus the type we smuggled through referenceData/metadata, preserves the row's original date_created across updates, and upserts one VerifiMe Assessments row keyed by riskAssessmentId.",
+        "title": "Parse webhook body and upsert the assessment row"
+      }
+    ],
+    "params": [
+      {
+        "control": "text",
+        "label": "Inbound message id",
+        "name": "message_id",
+        "required": true,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "log_assessment"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Log VerifiMe Risk Assessment",
+  "originKey": "9a1b11bf-c85a-4c0d-8a89-65bb5d395e2c",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}
