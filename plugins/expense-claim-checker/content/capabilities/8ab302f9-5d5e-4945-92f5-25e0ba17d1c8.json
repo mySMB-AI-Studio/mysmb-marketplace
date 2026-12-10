@@ -1,5 +1,5 @@
 {
-  "contentHash": "7505461e84933b2d51229c2d25272104c9f6cbe7797f180c245395e75f290eb8",
+  "contentHash": "748fbb6f8d7049d7bf50d0209681327205572eb022dab6e2f72b20ef3e6c8520",
   "definition": {
     "bindings": [
       {
@@ -16,7 +16,7 @@
         "scopes": [
           "accounting.transactions.read"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "list_invoices"
       },
       {
@@ -27,7 +27,7 @@
         "scopes": [
           "accounting.transactions.read"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "get_invoice"
       }
     ],
@@ -38,20 +38,16 @@
       "additionalProperties": false,
       "properties": {
         "contactIDs": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+          "description": "Text, not a list: one ContactID, or several separated by commas.",
+          "type": "string"
         },
         "invoiceId": {
           "description": "Read one invoice or bill by id.",
           "type": "string"
         },
         "invoiceNumbers": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+          "description": "Text, not a list: one invoice number, or several separated by commas, e.g. INV-2041.",
+          "type": "string"
         },
         "order": {
           "type": "string"
@@ -139,7 +135,7 @@
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-accounting"
+      "connectors:xero-api"
     ],
     "schemaVersion": 1,
     "sideEffectClass": "read",
