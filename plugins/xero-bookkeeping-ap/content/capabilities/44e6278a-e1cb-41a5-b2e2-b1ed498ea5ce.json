@@ -1,0 +1,55 @@
+{
+  "contentHash": "35d4c22ea4c64cd499e2829f093228d9ea1a19287b5337245fde66192d785078",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.settings.read"
+        ],
+        "server": "xero-api",
+        "tool": "get_organisation"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation ID.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.organisation.read",
+    "kind": "capability",
+    "originKey": "44e6278a-e1cb-41a5-b2e2-b1ed498ea5ce",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Organisations": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read the Xero organisation's name"
+  },
+  "kind": "capability",
+  "name": "Read the Xero organisation's name",
+  "originKey": "44e6278a-e1cb-41a5-b2e2-b1ed498ea5ce"
+}

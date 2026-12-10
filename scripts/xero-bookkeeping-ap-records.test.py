@@ -117,6 +117,7 @@ class FakeApprovalApi:
         self.upload_outcome = "ok"
         self.create_outcome = "ok"
         self.fail_id_save = False
+        self.org_name, self.org_outcome = "Alpha Pty Ltd", "ok"
 
     def download(self, *, artifact_id):
         self.artifact_reads.append(artifact_id)
@@ -173,6 +174,11 @@ class FakeApprovalApi:
             return {"Attachments": [{"AttachmentID": "pdf-a", "FileName": args["fileName"]}]}
         if tool == "get_attachment":
             return {"base64": self.attachment, "contentType": "application/pdf"} if self.attachment else {}
+        if tool == "get_organisation":
+            assert args == {"xero_tenant_id": "xero-a"}, args
+            if self.org_outcome == "fail":
+                raise RuntimeError("private provider error")
+            return {"Organisations": [{"Name": self.org_name, "OrganisationID": "org-a"}]}
         if tool in ("get_invoice", "update_invoice"):
             return {"Invoices": [{"InvoiceID": args["invoiceId"], "UpdatedDateUTC": "2026-12-01T00:00:00Z",
                                   "Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1"}]}
@@ -489,6 +495,85 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertEqual(ns["written"], case == "existing-update")
                 self.assertNotIn("upload_attachment", [call[1] for call in api.calls])
                 self.assertEqual(api.artifact_reads, [])
+
+    def test_pdf_attaches_when_the_client_has_no_org_id_but_xero_has_its_name(self):
+        for internal in (False, True):
+            with self.subTest(internal=internal), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                # No organisation ID saved on the client (QA, 10 Dec 2026): the name settles it, ignoring case and punctuation.
+                api.client = {"ap_xero_org_name": "alpha  pty. ltd"}
+                ns = self.run_approval_pdf(api, internal=internal)
+                self.assertTrue(ns["written"], ns["result"])
+                self.assertIn("original supplier PDF is attached", ns["problems"])
+                self.assertEqual([call[1] for call in api.calls],
+                                 ["list_invoices", "create_invoice", "get_organisation", "upload_attachment"])
+                self.assertEqual(api.updated[-1], {"data": {"pdf_attached": True}})
+
+    def test_no_pdf_when_the_org_id_is_blank_and_xero_does_not_confirm_the_name(self):
+        for case, client, outcome, expected in (
+            ("other-name", {"ap_xero_org_name": "Beta Pty Ltd"}, "ok", "doesn't match this organisation's name in Xero (Alpha Pty Ltd)"),
+            ("no-name", {}, "ok", "has no Xero organisation ID or name saved"),
+            ("xero-unreadable", {"ap_xero_org_name": "Alpha Pty Ltd"}, "fail", "(not readable)"),
+        ):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                api.client = dict(client)
+                api.org_outcome = outcome
+                ns = self.run_approval_pdf(api)
+                self.assertTrue(ns["written"], ns["result"])
+                called = [call[1] for call in api.calls]
+                self.assertNotIn("upload_attachment", called)
+                self.assertEqual("get_organisation" in called, case != "no-name")
+                self.assertIn(expected, ns["problems"])
+                self.assertIn("attach the relevant PDF manually", ns["problems"])
+                self.assertNotIn("private provider error", ns["problems"])
+                self.assertNotIn("pdf_attached", api.row)
+
+    def gmail_intake(self):
+        return next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: Read bill emails (Gmail)")
+
+    def test_gmail_intake_opens_every_email_even_when_gmail_lists_no_attachments(self):
+        document, code = self.gmail_intake()
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApi(scratch)
+            listed = api.invoke
+
+            def invoke(*, server, tool, args):
+                result = listed(server=server, tool=tool, args=args)
+                if tool == "list_messages":
+                    # Like Gmail (QA, 10 Dec 2026): the list reads headers only, so this is false even with a PDF attached.
+                    for message in result["messages"]:
+                        message["hasAttachments"] = False
+                return result
+
+            api.connectors.invoke = invoke
+            namespace = {"api": api}
+            exec(compile(code, document["name"], "exec"), namespace)
+            self.assertEqual(namespace["problems"], "")
+            self.assertEqual(len(api.created), 1)
+            self.assertIn("get_message", [call[1] for call in api.calls])
+
+    def test_gmail_intake_lists_an_email_it_takes_no_file_from(self):
+        document, code = self.gmail_intake()
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApi(scratch)
+            listed = api.invoke
+
+            def invoke(*, server, tool, args):
+                if tool == "get_message":
+                    api.calls.append((server, tool, args))
+                    return {"attachments": [{"attachmentId": "logo-a", "filename": "logo.png", "mimeType": "image/png", "size": 2000}]}
+                return listed(server=server, tool=tool, args=args)
+
+            api.connectors.invoke = invoke
+            namespace = {"api": api}
+            exec(compile(code, document["name"], "exec"), namespace)
+            self.assertEqual(api.created, [])
+            self.assertEqual(namespace["emails_checked"], 1)
+            self.assertEqual(namespace["problems"], "Invoice: skipped, no PDF or photo of a bill is attached")
+            state = json.loads(api.persisted)
+            self.assertTrue(all("hold" not in value for value in state.values()))
+            self.assertIn("email-a", state["Inbox"]["recent"])
 
     def test_all_intakes_use_minor_units_and_read_projected_extension_fields(self):
         for document, code in scripts():
