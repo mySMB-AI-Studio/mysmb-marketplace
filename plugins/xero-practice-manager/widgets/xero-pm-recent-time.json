@@ -1,7 +1,7 @@
 {
   "id": "xero-pm-recent-time",
   "title": "Recent Time Entries",
-  "description": "Recent time entries logged in Xero Practice Manager — staff member, job, task, date, duration, and notes.",
+  "description": "Time entries logged in Xero Practice Manager in the last 30 days: staff member, job, task, date, minutes and note.",
   "category": "project-management",
   "tags": [
     "xero",
@@ -23,7 +23,7 @@
     "logged"
   ],
   "connectorsUsed": [
-    "xero-practice-manager"
+    "xero-practice-manager-api"
   ],
   "popularity": 0,
   "sizing": {
@@ -41,9 +41,12 @@
     }
   },
   "dataProvider": {
-    "mcp": "xero-practice-manager",
-    "tool": "list_xpm_time",
-    "params": {}
+    "mcp": "xero-practice-manager-api",
+    "tool": "list_time",
+    "params": {
+      "from": "$days_ago_30_compact_date",
+      "to": "$today_compact_date"
+    }
   },
   "spec": {
     "root": "card",
@@ -108,7 +111,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-practice-manager/list_xpm_time/TimeEntries"
+                    "$state": "/xero-practice-manager-api/list_time/times"
                   }
                 }
               }
@@ -116,7 +119,7 @@
           }
         },
         "visible": {
-          "$state": "/xero-practice-manager/list_xpm_time/TimeEntries/0"
+          "$state": "/xero-practice-manager-api/list_time/times/0"
         }
       },
       "body": {
@@ -129,39 +132,39 @@
         "type": "Table",
         "props": {
           "loading": {
-            "$state": "/_loading/xero-practice-manager.list_xpm_time"
+            "$state": "/_loading/xero-practice-manager-api.list_time"
           },
           "skeletonRows": 6,
           "rows": {
-            "$state": "/xero-practice-manager/list_xpm_time/TimeEntries"
+            "$state": "/xero-practice-manager-api/list_time/times"
           },
-          "emptyMessage": "No time entries found.",
+          "emptyMessage": "No time entries in the last 30 days.",
           "columns": [
             {
               "id": "staff",
               "header": "Staff",
-              "field": "Staff/Name",
+              "field": "staff/name",
               "width": 140,
               "priority": 1
             },
             {
               "id": "job",
               "header": "Job",
-              "field": "Job/Name",
+              "field": "job/name",
               "width": 150,
               "priority": 1
             },
             {
               "id": "task",
               "header": "Task",
-              "field": "Task/Name",
+              "field": "task/name",
               "width": 140,
               "priority": 2
             },
             {
               "id": "date",
               "header": "Date",
-              "field": "DateUtc",
+              "field": "date",
               "format": "date",
               "align": "right",
               "width": 110,
@@ -169,16 +172,16 @@
             },
             {
               "id": "duration",
-              "header": "Hours",
-              "field": "Hours",
+              "header": "Minutes",
+              "field": "minutes",
               "align": "right",
               "width": 80,
               "priority": 1
             },
             {
               "id": "notes",
-              "header": "Notes",
-              "field": "Notes",
+              "header": "Note",
+              "field": "note",
               "width": 200,
               "priority": 3
             }

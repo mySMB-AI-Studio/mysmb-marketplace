@@ -1,7 +1,7 @@
 {
   "id": "xero-pm-clients",
   "title": "Clients",
-  "description": "Directory of clients in Xero Practice Manager — name, phone, email, and address.",
+  "description": "Directory of clients in Xero Practice Manager: name, phone, email and postal address. Shows the first 500 clients that are not archived or deleted.",
   "category": "project-management",
   "tags": [
     "xero",
@@ -21,7 +21,7 @@
     "address"
   ],
   "connectorsUsed": [
-    "xero-practice-manager"
+    "xero-practice-manager-api"
   ],
   "popularity": 0,
   "sizing": {
@@ -39,9 +39,11 @@
     }
   },
   "dataProvider": {
-    "mcp": "xero-practice-manager",
-    "tool": "list_xpm_clients",
-    "params": {}
+    "mcp": "xero-practice-manager-api",
+    "tool": "list_clients_paged",
+    "params": {
+      "pageSize": 500
+    }
   },
   "spec": {
     "root": "card",
@@ -106,7 +108,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-practice-manager/list_xpm_clients/Clients"
+                    "$state": "/xero-practice-manager-api/list_clients_paged/clients"
                   }
                 }
               }
@@ -114,7 +116,7 @@
           }
         },
         "visible": {
-          "$state": "/xero-practice-manager/list_xpm_clients/Clients/0"
+          "$state": "/xero-practice-manager-api/list_clients_paged/clients/0"
         }
       },
       "body": {
@@ -127,39 +129,39 @@
         "type": "Table",
         "props": {
           "loading": {
-            "$state": "/_loading/xero-practice-manager.list_xpm_clients"
+            "$state": "/_loading/xero-practice-manager-api.list_clients_paged"
           },
           "skeletonRows": 6,
           "rows": {
-            "$state": "/xero-practice-manager/list_xpm_clients/Clients"
+            "$state": "/xero-practice-manager-api/list_clients_paged/clients"
           },
           "emptyMessage": "No clients found.",
           "columns": [
             {
               "id": "name",
               "header": "Name",
-              "field": "Name",
+              "field": "name",
               "width": 180,
               "priority": 1
             },
             {
               "id": "phone",
               "header": "Phone",
-              "field": "Phone",
+              "field": "phone",
               "width": 130,
               "priority": 2
             },
             {
               "id": "email",
               "header": "Email",
-              "field": "Email",
+              "field": "email",
               "width": 180,
               "priority": 2
             },
             {
               "id": "address",
-              "header": "Address",
-              "field": "Address",
+              "header": "Postal address",
+              "field": "postalAddress",
               "width": 200,
               "priority": 3
             }
