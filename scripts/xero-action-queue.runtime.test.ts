@@ -69,7 +69,6 @@ const XERO: Record<string, unknown> = {
     },
     accounts: [],
   },
-  list_expense_claims: { ExpenseClaims: [{ Status: 'SUBMITTED' }] },
   get_organisation: { Organisations: [{ Name: 'Demo Company (AU)', ShortCode: '!aB3cD' }] },
 };
 
@@ -186,16 +185,13 @@ describe('Xero Action Queue in the real widget runtime', () => {
     expect(text(tile, 'headSub')).toBe('Waiting for Xero…');
   });
 
-  it('reads the org, unreconciled entries and expense claims with the right filters', async () => {
+  it('reads the org and unreconciled entries, and no longer asks Xero for expense claims', async () => {
     const tile = await mount();
     await loadInvoices(tile);
     await settle();
     const params = Object.fromEntries(tile.calls.map((c) => [c.tool, c.params]));
-    expect(Object.keys(params).sort()).toEqual(
-      ['get_organisation', 'get_xero_unreconciled_by_account', 'list_expense_claims'].sort(),
-    );
+    expect(Object.keys(params).sort()).toEqual(['get_organisation', 'get_xero_unreconciled_by_account'].sort());
     expect(params.get_xero_unreconciled_by_account).toEqual({});
-    expect(params.list_expense_claims).toEqual({ where: 'Status=="SUBMITTED"' });
   });
 
   it('shows the unreconciled count split by accounts reconciled lately, says it is not Xero\'s number, and names the org', async () => {
@@ -211,10 +207,8 @@ describe('Xero Action Queue in the real widget runtime', () => {
     expect(text(tile, 'recBadge')).toBe('To Review');
     expect(text(tile, 'invCount')).toBe('2');
     expect(text(tile, 'billCount')).toBe('1');
-    expect(text(tile, 'expCount')).toBe('1');
-    expect(text(tile, 'expBadge')).toBe('To Approve');
-    expect(tone(tile, 'expBadge')).toBe('warning');
-    expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 10 items need your attention');
+    expect(tile.container.querySelector('[data-key="expRow"]')).toBeNull();
+    expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 9 items need your attention');
   });
 
   it('opens the same organisation in Xero from the reconcile row, its button, the other rows and the footer', async () => {
@@ -225,7 +219,6 @@ describe('Xero Action Queue in the real widget runtime', () => {
     await click(tile, 'recRow');
     await click(tile, 'invRow');
     await click(tile, 'billRow');
-    await click(tile, 'expRow');
     await click(tile, 'footerBtn');
     expect(text(tile, 'recOpen')).toBe('Open in Xero');
     // The stub Row doesn't ignore nested button clicks like the host's does,
@@ -234,7 +227,6 @@ describe('Xero Action Queue in the real widget runtime', () => {
     expect(tile.opened.slice(3)).toEqual([
       deepLink('/AccountsReceivable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED'),
       deepLink('/AccountsPayable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED'),
-      deepLink('/ExpenseClaims/?status=SUBMITTED'),
       deepLink('/Dashboard/'),
     ]);
   });
@@ -245,7 +237,7 @@ describe('Xero Action Queue in the real widget runtime', () => {
     await settle();
     expect(text(tile, 'recCount')).toBe('—');
     expect(text(tile, 'recSub')).toBe("Couldn't read unreconciled entries from Xero");
-    expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 4 items need your attention');
+    expect(text(tile, 'headSub')).toBe('Demo Company (AU) · 3 items need your attention');
   });
 
   it('says everything is matched when nothing is unreconciled', async () => {
@@ -273,7 +265,7 @@ describe('Xero Action Queue in the real widget runtime', () => {
     await click(tile, 'recOpen');
     await click(tile, 'footerBtn');
     expect(tile.opened).toEqual(['https://go.xero.com/Bank/BankAccounts.aspx', 'https://go.xero.com/Bank/BankAccounts.aspx', 'https://go.xero.com/']);
-    expect(text(tile, 'headSub')).toBe('10 items need your attention');
+    expect(text(tile, 'headSub')).toBe('9 items need your attention');
   });
 
   it('tones invoices and bills by due date: muted before, warning on, destructive after', async () => {
