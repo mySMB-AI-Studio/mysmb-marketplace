@@ -1,5 +1,5 @@
 {
-  "contentHash": "c5cbadf93c8838e26f3973cdc136997ed46912a5b1421234138d6990b274ba8f",
+  "contentHash": "33efc62ac83ab3e79c973c4658df68db7d94049633e2d2d0033c4a8566044be8",
   "definition": {
     "capabilities": [
       "records.read",
@@ -46,7 +46,12 @@
         "terminal": true
       }
     ],
-    "protectedRules": [],
+    "protectedRules": [
+      {
+        "description": "Never write or update a VerifiMe Assessments row using a riskAssessmentId you guessed, inferred or fabricated yourself. Only log what the Logging automation extracted directly from a verified inbound webhook message.",
+        "key": "noGuessedRiskAssessmentId"
+      }
+    ],
     "rework": [],
     "roles": {},
     "schemaVersion": 1,
