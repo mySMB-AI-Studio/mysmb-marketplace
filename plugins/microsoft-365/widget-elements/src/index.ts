@@ -673,6 +673,21 @@ const folder_label_by_id: ComputedFunction = (args) => {
 };
 
 /**
+ * The reverse lookup of folder_label_by_id: a top-level folder's own id by
+ * its exact display name (e.g. "Archive") -- so a one-click Archive button
+ * can call move_email without making the user open the folder picker for a
+ * destination that's always the same well-known folder. Matches on
+ * displayName (not path), since Archive is always top-level.
+ * Args: { folders: array, name: string }
+ */
+const folder_id_by_name: ComputedFunction = (args) => {
+  const folders = Array.isArray(args.folders) ? (args.folders as Record<string, unknown>[]) : [];
+  const name = String(args.name ?? '');
+  const match = folders.find((f) => String(f.displayName ?? '') === name);
+  return match ? String(match.id ?? '') : '';
+};
+
+/**
  * Outlook's own auto-generated system/sync folders -- never real places a
  * person files mail, so never useful "Move to" destinations. There's no
  * well-known-folder-type field in list_mail_folders' response to key off
@@ -924,6 +939,7 @@ const elements: PluginElementsModule = {
     move_error_message,
     connection_error_message,
     folder_label_by_id,
+    folder_id_by_name,
     is_blank,
     mark_message_read,
     note_folder_read,
