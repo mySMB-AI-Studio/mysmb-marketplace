@@ -1,7 +1,7 @@
 {
   "id": "xero-pm-open-jobs",
   "title": "Open Jobs",
-  "description": "Table of open and in-progress jobs from Xero Practice Manager — job number, name, client, due date, and status at a glance.",
+  "description": "Table of current jobs from Xero Practice Manager: job number, name, client, due date and state at a glance.",
   "category": "project-management",
   "tags": [
     "xero",
@@ -21,7 +21,7 @@
     "status"
   ],
   "connectorsUsed": [
-    "xero-practice-manager"
+    "xero-practice-manager-api"
   ],
   "popularity": 0,
   "sizing": {
@@ -39,11 +39,9 @@
     }
   },
   "dataProvider": {
-    "mcp": "xero-practice-manager",
-    "tool": "list_xpm_jobs",
-    "params": {
-      "status": "inprogress"
-    }
+    "mcp": "xero-practice-manager-api",
+    "tool": "list_current_jobs",
+    "params": {}
   },
   "spec": {
     "root": "card",
@@ -108,7 +106,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-practice-manager/list_xpm_jobs/Jobs"
+                    "$state": "/xero-practice-manager-api/list_current_jobs/jobs"
                   }
                 }
               }
@@ -116,7 +114,7 @@
           }
         },
         "visible": {
-          "$state": "/xero-practice-manager/list_xpm_jobs/Jobs/0"
+          "$state": "/xero-practice-manager-api/list_current_jobs/jobs/0"
         }
       },
       "body": {
@@ -129,39 +127,39 @@
         "type": "Table",
         "props": {
           "loading": {
-            "$state": "/_loading/xero-practice-manager.list_xpm_jobs"
+            "$state": "/_loading/xero-practice-manager-api.list_current_jobs"
           },
           "skeletonRows": 6,
           "rows": {
-            "$state": "/xero-practice-manager/list_xpm_jobs/Jobs"
+            "$state": "/xero-practice-manager-api/list_current_jobs/jobs"
           },
-          "emptyMessage": "No open jobs found.",
+          "emptyMessage": "No current jobs found.",
           "columns": [
             {
               "id": "jobNumber",
               "header": "Job No.",
-              "field": "JobNumber",
+              "field": "id",
               "width": 90,
               "priority": 1
             },
             {
               "id": "name",
               "header": "Name",
-              "field": "Name",
+              "field": "name",
               "width": 180,
               "priority": 1
             },
             {
               "id": "client",
               "header": "Client",
-              "field": "Client/Name",
+              "field": "client/name",
               "width": 160,
               "priority": 2
             },
             {
               "id": "dueDate",
               "header": "Due Date",
-              "field": "DueDate",
+              "field": "dueDate",
               "format": "date",
               "align": "right",
               "width": 110,
@@ -169,8 +167,8 @@
             },
             {
               "id": "status",
-              "header": "Status",
-              "field": "State",
+              "header": "State",
+              "field": "state",
               "variant": "badge",
               "width": 110,
               "priority": 1
