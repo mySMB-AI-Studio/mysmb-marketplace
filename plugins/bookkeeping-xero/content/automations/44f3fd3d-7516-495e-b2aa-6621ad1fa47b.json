@@ -1,6 +1,5 @@
 {
-  "attachments": [],
-  "contentHash": "2a0c8835a536a483097bf727c45727531ca005cd4da3489bd8a725993449ffa3",
+  "contentHash": "4d36c252051cef5fbce66fa3ce428da4aa61ce920524dc943135942e89cfedaa",
   "declaredScopes": [
     "ai:generate",
     "connectors:xero-accounting",
@@ -8,13 +7,7 @@
     "files:write",
     "workq:write"
   ],
-  "dependencies": [
-    {
-      "entityKind": "form",
-      "originKey": "a50cab39-831c-493e-9cf2-96f4d5cb2f00",
-      "sourceId": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
-    }
-  ],
+  "dependencies": [],
   "description": "When a client asks for an invoice to be raised (an email that Email intake files in Bookkeeping Requests/<client>, or run by hand with the request text), drafts the sales invoice in the client’s Xero organisation: the customer, the lines priced from Xero items or what the request says, and the coding. The reviewer approves it in WorkQ and chooses whether Xero emails it to the customer.",
   "flowIr": {
     "description": "When a client asks for an invoice to be raised (an email that Email intake files in Bookkeeping Requests/<client>, or run by hand with the request text), drafts the sales invoice in the client’s Xero organisation: the customer, the lines priced from Xero items or what the request says, and the coding. The reviewer approves it in WorkQ and chooses whether Xero emails it to the customer.",
@@ -232,7 +225,7 @@
             "name": "send_form",
             "required": true,
             "type": "uuid",
-            "value": "8c5aad2c-d4d3-4f5f-ac5f-afa3a3a002c4"
+            "value": "fbf17137-9b52-4d46-9cf4-f71a3cc2bbfb"
           }
         ],
         "summary": "Creates the WorkQ item with the Invoice to send form, or an exception item if something went wrong. Files the request away.",
@@ -277,11 +270,8 @@
     ]
   },
   "kind": "automation",
-  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Draft requested invoice (Xero)",
   "originKey": "44f3fd3d-7516-495e-b2aa-6621ad1fa47b",
-  "tags": [
-    "bookkeeping"
-  ]
+  "tags": []
 }

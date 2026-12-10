@@ -1,24 +1,12 @@
 {
-  "attachments": [],
-  "contentHash": "65a52c4822d160cf4fe36888e12262a6bbded9c7e0ba6da061f18969eb2f1815",
+  "contentHash": "eb4866e74d50c65af063877d0927fa264d916bb899ed0efc3fc01e497abc37c6",
   "declaredScopes": [
     "ai:generate",
     "files:read",
     "files:write",
     "workq:write"
   ],
-  "dependencies": [
-    {
-      "entityKind": "form",
-      "originKey": "75948259-14d3-4168-a53c-1bf24716c992",
-      "sourceId": "c37ad04f-249b-47fe-a0f8-f1309daf4f04"
-    },
-    {
-      "entityKind": "form",
-      "originKey": "aaf25383-6d5a-417d-a5c9-d2bf4624749a",
-      "sourceId": "e9955e74-18e9-4395-aaea-595a9b9ec279"
-    }
-  ],
+  "dependencies": [],
   "description": "When the Payroll review or Client payroll approval form is submitted: an approved internal review creates the client approval item with a drafted email; changes go back to the payroll officer; the client’s approval completes the pay run (or asks the practice to post it, per the settings).",
   "flowIr": {
     "description": "When the Payroll review or Client payroll approval form is submitted: an approved internal review creates the client approval item with a drafted email; changes go back to the payroll officer; the client’s approval completes the pay run (or asks the practice to post it, per the settings).",
@@ -75,7 +63,7 @@
             "name": "review_form",
             "required": true,
             "type": "uuid",
-            "value": "c37ad04f-249b-47fe-a0f8-f1309daf4f04"
+            "value": "76b610aa-362a-424c-a0a0-f3219bfa096b"
           },
           {
             "control": "form-picker",
@@ -83,7 +71,7 @@
             "name": "client_form",
             "required": true,
             "type": "uuid",
-            "value": "e9955e74-18e9-4395-aaea-595a9b9ec279"
+            "value": "5421f5fa-123b-4d36-b80b-0bf48ba74ce7"
           }
         ],
         "summary": "Moves the pay run to client approval, back to the officer, or to done.",
@@ -98,25 +86,22 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "c37ad04f-249b-47fe-a0f8-f1309daf4f04"
+          "form_id": "76b610aa-362a-424c-a0a0-f3219bfa096b"
         },
         "kind": "event"
       },
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "e9955e74-18e9-4395-aaea-595a9b9ec279"
+          "form_id": "5421f5fa-123b-4d36-b80b-0bf48ba74ce7"
         },
         "kind": "event"
       }
     ]
   },
   "kind": "automation",
-  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Apply payroll review",
   "originKey": "a3cdc001-fa21-46aa-8c00-3cf265c24e8d",
-  "tags": [
-    "bookkeeping"
-  ]
+  "tags": []
 }

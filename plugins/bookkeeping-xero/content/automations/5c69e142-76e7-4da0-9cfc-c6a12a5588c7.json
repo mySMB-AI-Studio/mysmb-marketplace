@@ -1,6 +1,5 @@
 {
-  "attachments": [],
-  "contentHash": "28db558997ffa9ee41df3c816a4464b11a7848ae52c75d48b40d6ad4d9e963e6",
+  "contentHash": "a2322619b5d71a26418c3e6e35d1190f7bc7cbe977a55beb697663a8f1224896",
   "declaredScopes": [
     "artifacts:write",
     "connectors:xero-payroll-au",
@@ -8,18 +7,7 @@
     "files:write",
     "workq:write"
   ],
-  "dependencies": [
-    {
-      "entityKind": "form",
-      "originKey": "64982edb-3de7-46fb-a62b-ee218a70b259",
-      "sourceId": "a40a3d23-cb3c-48d9-943b-a71c48b8f84f"
-    },
-    {
-      "entityKind": "form",
-      "originKey": "75948259-14d3-4168-a53c-1bf24716c992",
-      "sourceId": "c37ad04f-249b-47fe-a0f8-f1309daf4f04"
-    }
-  ],
+  "dependencies": [],
   "description": "When the payroll officer chooses Ready for review on a pay run item: reads the draft pay run from Xero Payroll and builds the review pack (totals, each employee’s pay, the last check, this period’s changes and notes), then sends it to the internal reviewer as a WorkQ item with the Payroll review form.",
   "flowIr": {
     "description": "When the payroll officer chooses Ready for review on a pay run item: reads the draft pay run from Xero Payroll and builds the review pack (totals, each employee’s pay, the last check, this period’s changes and notes), then sends it to the internal reviewer as a WorkQ item with the Payroll review form.",
@@ -81,7 +69,7 @@
             "name": "review_form",
             "required": true,
             "type": "uuid",
-            "value": "c37ad04f-249b-47fe-a0f8-f1309daf4f04"
+            "value": "76b610aa-362a-424c-a0a0-f3219bfa096b"
           }
         ],
         "summary": "Builds the review pack from the draft pay run and sends it to the internal reviewer.",
@@ -105,7 +93,7 @@
       {
         "eventType": "form.response_submitted",
         "filter": {
-          "form_id": "a40a3d23-cb3c-48d9-943b-a71c48b8f84f"
+          "form_id": "96cc4e66-f00d-4cf7-8152-ede82cd44e9b"
         },
         "kind": "event"
       },
@@ -115,11 +103,8 @@
     ]
   },
   "kind": "automation",
-  "knowledgeFiles": [],
   "level": "org",
   "name": "Bookkeeping: Build payroll review pack (Xero Payroll)",
   "originKey": "5c69e142-76e7-4da0-9cfc-c6a12a5588c7",
-  "tags": [
-    "bookkeeping"
-  ]
+  "tags": []
 }
