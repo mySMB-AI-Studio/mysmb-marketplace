@@ -1243,6 +1243,7 @@
       },
       "messageActionsRow": {
         "children": [
+          "messageArchiveBtn",
           "messageMoveBtn",
           "messageDeleteBtn"
         ],
@@ -1267,6 +1268,45 @@
             }
           ]
         }
+      },
+      "messageArchiveBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "m365-mail-send.move_email",
+              "params": {
+                "destinationFolderId": {
+                  "$computed": "microsoft-365_folder_id_by_name",
+                  "args": {
+                    "folders": {
+                      "$state": "/m365-mail-read/list_mail_folders"
+                    },
+                    "name": "Archive"
+                  }
+                },
+                "id": {
+                  "$bindItem": "id"
+                }
+              }
+            },
+            {
+              "action": "m365-mail-read.list_emails",
+              "params": {
+                "folder": {
+                  "$state": "/ui/selectedFolderPath"
+                },
+                "limit": 20
+              }
+            }
+          ]
+        },
+        "props": {
+          "ariaLabel": "Archive",
+          "icon": "Archive",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
       },
       "messageAvatar": {
         "props": {
