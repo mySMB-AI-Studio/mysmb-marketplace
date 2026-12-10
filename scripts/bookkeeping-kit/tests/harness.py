@@ -246,6 +246,11 @@ class Records:
         table = (self.world.tables or {}).get(type_slug)
         if table is None:
             raise RuntimeError("record type not found")
+        if self.world.table_error:  # the whole table refused, e.g. "requires records:<slug>:create"
+            raise RuntimeError(self.world.table_error)
+        rejected = self.world.reject_row(record) if self.world.reject_row else None
+        if rejected:  # one row the table won't take (a value of the wrong type)
+            raise RuntimeError(rejected)
         field, value = key["field"], key["value"]
         if record.get("data", {}).get(field) != value:
             raise ValueError("the key value must match the record's own " + field)
@@ -701,6 +706,8 @@ class World:
         self.ai_calls, self.artifacts, self.notifications = [], [], []
         self.ai_files = []  # scratch files an api.ai call read (scans and photos)
         self.tables = None  # custom tables by slug ({row key: row}); None: Records off or no table installed
+        self.table_error = ""  # set: every write fails with this (a table-wide refusal)
+        self.reject_row = None  # record -> error text for a row the table won't take, or None
         self.scratch = tempfile.mkdtemp(prefix="bk-scratch-")
         self.xero = FakeXero()
         self.mail = FakeMail()

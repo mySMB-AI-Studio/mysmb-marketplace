@@ -66,7 +66,10 @@ if form_id:
         state["listed"] = []
         if ck_open(state):
             ck_new_item(client, settings, state, params["findings_form"], note="Continues the previous Checks item.\n\n" + body)
-        ck_publish(client, state, state.get("ledger") or "Xero", today)
+        # Only once a nightly run has recorded the client's ledger (this step doesn't know it), so MYOB and QuickBooks
+        # clients don't get rows under "Xero".
+        if state.get("ledger"):
+            ck_publish(client, state, state["ledger"], today)
         bk_write_json(BK_CHECKS + "/" + slug + ".json", state)
         summary = "; ".join(done) or "applied"
 elif params.get("client_name"):

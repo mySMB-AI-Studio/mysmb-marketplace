@@ -1275,8 +1275,18 @@ def ck_reconcile(state, found, evaluated, ticked, today, actor=""):
 # Never bank numbers: a finding's text is what its Checks item line already shows.
 CK_TABLE = "ledger_check_finding"
 CK_TABLE_KEY = "finding_key"
-# Why the table was skipped this run (set by the first failed write, so one run makes one failed call, not one per row).
-CK_TABLE_OFF = {"why": ""}
+# Why the table was skipped this run: set when the table itself can't be written (missing, Records off, no permission),
+# so one run makes one failed call for that, not one per row. Rows the table rejects on their own are listed in "rows".
+CK_TABLE_OFF = {"why": "", "rows": []}
+# How the bridge words a table it can't reach: Records off or no such table ("record type not found"), the owner's
+# missing table permission ("requires records:<slug>:create"), or a table locked to its own extension.
+CK_TABLE_WIDE = r"(?i)record type not found|\brequires records:|kept by the extension|not permitted"
+
+
+def ck_table_wide(exc):
+    """True when a failed write means the whole table is out of reach, not just that one row."""
+    return (exc.__class__.__name__ in ("ScopeError", "PermissionError", "OwnerUnavailableError")
+            or bool(re.search(CK_TABLE_WIDE, str(exc))))
 
 
 def ck_row_key(slug, where, key):
@@ -1324,30 +1334,44 @@ def ck_row(client, where, f, state, today, gone=False):
     return {"title": str(data["client"]) + ": " + f["check"] + " " + str(name or ""), "data": data}
 
 
-def ck_publish(client, state, where, today, gone=()):
-    """Copy the client's findings (and those that went away this run) to the findings table.
-    Returns how many rows were written, or None when the table was skipped (see CK_TABLE_OFF)."""
+def ck_publish(client, state, where, today, gone=(), resync=False):
+    """Copy the client's findings (and those that went away this run) to the findings table. Never raises: the checks
+    carry on whatever happens here. resync: write every row again (a manual run for named clients), for a table that
+    was reinstalled or edited by hand. Returns how many rows were written, or None when the table was skipped."""
     if CK_TABLE_OFF["why"]:
         return None
-    published = state.setdefault("published", {})
-    rows = [(k, ck_row(client, where, f, state, today)) for k, f in sorted((state.get("findings") or {}).items())]
-    rows += [(f["key"], ck_row(client, where, f, state, today, gone=True)) for f in gone]
-    written = 0
-    for key, row in rows:
-        digest = hashlib.sha256(json.dumps(row, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-        if published.get(key) == digest:
-            continue  # unchanged since the last run: no call
-        try:
-            api.records.upsert(type_slug=CK_TABLE, key={"field": CK_TABLE_KEY, "value": row["data"][CK_TABLE_KEY]}, record=row)
-        except Exception as exc:  # no table, Records off, or no permission: skip it for the rest of the run
-            CK_TABLE_OFF["why"] = (str(exc) or exc.__class__.__name__)[:200]
-            return None
-        published[key] = digest
-        written += 1
-    # Forget what's closed: a finding that comes back starts a fresh row write.
-    for key in [k for k in published if k not in (state.get("findings") or {})]:
-        published.pop(key)
-    return written
+    try:
+        published = state.setdefault("published", {})
+        if resync:
+            published.clear()
+        rows = [(k, ck_row(client, where, f, state, today)) for k, f in sorted((state.get("findings") or {}).items())]
+        rows += [(f["key"], ck_row(client, where, f, state, today, gone=True)) for f in gone]
+        written = 0
+        for key, row in rows:
+            digest = hashlib.sha256(json.dumps(row, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+            if published.get(key) == digest:
+                continue  # unchanged since the last run: no call
+            try:
+                api.records.upsert(type_slug=CK_TABLE, key={"field": CK_TABLE_KEY, "value": row["data"][CK_TABLE_KEY]},
+                                   record=row)
+            except Exception as exc:
+                why = (str(exc) or exc.__class__.__name__)[:200]
+                if ck_table_wide(exc):
+                    CK_TABLE_OFF["why"] = why  # the whole table: skip it for the rest of the run
+                    return None
+                # Just this row (a value the table won't take): skip it, keep going, and try it again next run.
+                CK_TABLE_OFF["rows"].append(str(client.get("name") or client["slug"]) + " " + row["data"]["check_id"]
+                                            + ": " + why)
+                continue
+            published[key] = digest
+            written += 1
+        # Forget what's closed: a finding that comes back starts a fresh row write.
+        for key in [k for k in published if k not in (state.get("findings") or {})]:
+            published.pop(key)
+        return written
+    except Exception as exc:  # a bug here mustn't cost the client its check (its item is already updated)
+        CK_TABLE_OFF["rows"].append(str(client.get("name") or client.get("slug")) + ": " + (str(exc) or exc.__class__.__name__)[:200])
+        return None
 
 
 def ck_open(state):

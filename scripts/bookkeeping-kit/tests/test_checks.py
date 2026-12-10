@@ -317,9 +317,12 @@ class Checks(unittest.TestCase):
             f["last_seen"] = day(1)
         self.w.files["Bookkeeping/Checks/acme-plumbing.json"] = json.dumps(state)
         self.overnight()
-        self.check_now("Acme Plumbing")
         self.assertEqual(len(self.upserts()), before, "nothing changed: no writes")
         self.assertEqual(len(self.table()), len(self.state()["findings"]), "same rows, no duplicates")
+        # A manual run for the client writes every row again, to refill a reinstalled or hand-edited table.
+        self.w.tables["ledger_check_finding"] = {}
+        self.check_now("Acme Plumbing")
+        self.assertEqual(len(self.table()), len(self.state()["findings"]))
 
     def test_form_changes_and_fixes_reach_the_findings_table(self):
         self.w.tables = {"ledger_check_finding": {}}
@@ -338,6 +341,36 @@ class Checks(unittest.TestCase):
         self.assertEqual((dup["status"], dup["resolved_on"]), ("resolved", str(TODAY)))
         self.assertIsNone(dup["details"])
         self.assertIsNone(dup["link"])
+
+    def test_a_row_the_table_rejects_is_skipped_and_the_rest_still_written(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.w.reject_row = lambda record: ("Field amount must be a whole number"
+                                            if record["data"]["check_id"] == "CHK-055" else None)
+        self.duplicate_bills()
+        self.org["invoices"].append(doc("i1", "INV-100", self.supplies, day(2), 99.0, kind="ACCREC", account="200", tax_type="OUTPUT"))
+        self.org["invoices"].append(doc("i2", "INV-101", self.supplies, day(1), 99.0, kind="ACCREC", account="200", tax_type="OUTPUT"))
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertNotIn("findings_table", summary, "the table stays on")
+        self.assertEqual(len(summary["findings_table_rows_failed"]), 1)
+        self.assertIn("CHK-055: Field amount must be a whole number", summary["findings_table_rows_failed"][0])
+        checks = {r["data"]["check_id"] for r in self.table().values()}
+        self.assertNotIn("CHK-055", checks)
+        self.assertIn("CHK-028", checks)
+        # The rejected row is tried again the next night, and lands once the table takes it.
+        self.w.reject_row = None
+        self.overnight()
+        self.assertIn("CHK-055", {r["data"]["check_id"] for r in self.table().values()})
+
+    def test_a_refused_table_permission_skips_the_table_for_the_run(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.w.table_error = "requires records:ledger_check_finding:create"
+        self.duplicate_bills()
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertEqual(summary["findings_table"], "skipped: requires records:ledger_check_finding:create")
+        self.assertEqual(len(self.upserts()), 1)
+        self.assertIn("CHK-055", self.open_item()["description"], "the checks carry on")
 
     def test_bank_numbers_never_reach_the_findings_table(self):
         self.w.tables = {"ledger_check_finding": {}}

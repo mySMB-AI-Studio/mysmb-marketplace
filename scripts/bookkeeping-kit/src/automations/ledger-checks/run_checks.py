@@ -100,7 +100,8 @@ else:
             what = ck_sync_item(client, settings, state, item, new, resolved, params["findings_form"])
             state["ledger"] = where
             # A copy for the findings table, where it's installed; Knowledge stays the checks' own record.
-            rows = ck_publish(client, state, where, today, gone)
+            # A manual run for named clients writes every row again, to refill a reinstalled or hand-edited table.
+            rows = ck_publish(client, state, where, today, gone, resync=bool(only))
             bk_write_json(path, state)
             summary["checked"].append({"client": client["name"], "weekly": weekly, "open": len(ck_open(state)),
                                        "new": len(new), "resolved": len(resolved), "item": what, "table_rows": rows})
@@ -120,4 +121,6 @@ else:
     last = ck_day((bk_read_json(ck_report_path(params.get("ledger"))) or {}).get("on"))
     if CK_TABLE_OFF["why"]:
         summary["findings_table"] = "skipped: " + CK_TABLE_OFF["why"]
+    if CK_TABLE_OFF["rows"]:
+        summary["findings_table_rows_failed"] = CK_TABLE_OFF["rows"][:20]
     summary["report_due"] = bool(not only and not summary["left"] and clients and (not last or (today - last).days >= 7))
