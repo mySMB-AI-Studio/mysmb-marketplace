@@ -1,14 +1,14 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting",
-    "xero-payroll-au"
+    "xero-api",
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "get_leave_provision_summary"
+    "tool": "get_organisation"
   },
   "description": "Drafts the monthly leave and RDO provision journal, so the ledger matches payroll after each cycle and at month-end. Totals every active employee's leave balances (every type Xero returns — Annual, Personal/Sick, RDO, or anything else configured; RDO gets no special treatment, it's just another leave type) and approximates a dollar value using each employee's rate from their most recent payslip — this is an approximation, not an actuarially precise figure, since Xero never returns a dollar value for leave balances. Compares that target against the current balance in a liability account you nominate, and drafts a real DRAFT manual journal for the difference. Nothing is authorised automatically; someone still reviews the draft in Xero.",
   "id": "xero-provision-journal-drafts",
@@ -70,10 +70,10 @@
                 "$computed": "xero-accounting_leave_provision_adjustment",
                 "args": {
                   "currentBalance": {
-                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                    "$state": "/calc/account_movement/current/balance"
                   },
                   "targetValue": {
-                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                    "$state": "/calc/leave_provision/totalValue"
                   }
                 }
               }
@@ -127,7 +127,7 @@
         },
         "repeat": {
           "key": "leaveName",
-          "statePath": "/xero-payroll-au/get_leave_provision_summary/byLeaveType"
+          "statePath": "/calc/leave_provision/byLeaveType"
         },
         "type": "Stack"
       },
@@ -163,6 +163,40 @@
         "props": {},
         "type": "Card",
         "watch": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "leave_provision",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_employees"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_employee"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_pay_runs"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_pay_run"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_payslip"
+                }
+              ]
+            }
+          },
+          "/calc/leave_provision": [
+            {
+              "action": "xero-api.list_accounts",
+              "params": {
+                "where": "Status==\"ACTIVE\""
+              }
+            }
+          ],
           "/ui/expenseAccountOptions": [
             {
               "action": "setState",
@@ -172,7 +206,7 @@
                   "$computed": "xero-accounting_account_options_by_type",
                   "args": {
                     "accounts": {
-                      "$state": "/xero-accounting/list_accounts/Accounts"
+                      "$state": "/xero-api/list_accounts/Accounts"
                     },
                     "types": [
                       "CURRLIAB",
@@ -185,26 +219,35 @@
           ],
           "/ui/form/provisionAccountCode": [
             {
-              "action": "xero-accounting.get_account_movement",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "accountCode": {
-                  "$state": "/ui/form/provisionAccountCode"
-                }
+                "args": {
+                  "accountCode": {
+                    "$state": "/ui/form/provisionAccountCode"
+                  }
+                },
+                "calc": "account_movement",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.get_trial_balance"
+                  }
+                ]
               }
             }
           ],
-          "/xero-accounting/create_manual_journal/ManualJournals": [
+          "/xero-api/create_manual_journal/ManualJournals": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/lastCreatedJournalId",
                 "value": {
-                  "$state": "/xero-accounting/create_manual_journal/ManualJournals/0/ManualJournalID"
+                  "$state": "/xero-api/create_manual_journal/ManualJournals/0/ManualJournalID"
                 }
               }
             }
           ],
-          "/xero-accounting/list_accounts/Accounts": [
+          "/xero-api/list_accounts/Accounts": [
             {
               "action": "setState",
               "params": {
@@ -213,7 +256,7 @@
                   "$computed": "xero-accounting_account_options_by_type",
                   "args": {
                     "accounts": {
-                      "$state": "/xero-accounting/list_accounts/Accounts"
+                      "$state": "/xero-api/list_accounts/Accounts"
                     },
                     "types": [
                       "EXPENSE",
@@ -221,14 +264,6 @@
                     ]
                   }
                 }
-              }
-            }
-          ],
-          "/xero-payroll-au/get_leave_provision_summary": [
-            {
-              "action": "xero-accounting.list_accounts",
-              "params": {
-                "where": "Status==\"ACTIVE\""
               }
             }
           ]
@@ -267,13 +302,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load leave balances: ${/_errors/xero-payroll-au.get_leave_provision_summary}"
+            "$template": "Couldn't load leave balances: ${/calc/leave_provision_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-payroll-au.get_leave_provision_summary"
+          "$state": "/calc/leave_provision_status/error"
         }
       },
       "expenseAccountRow": {
@@ -523,7 +558,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/get_account_movement/current/balance"
+                "$state": "/calc/account_movement/current/balance"
               }
             }
           }
@@ -541,7 +576,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_leave_provision_summary"
+          "$state": "/calc/leave_provision_status/ready",
+          "not": true
         }
       },
       "noRateCaption": {
@@ -550,7 +586,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate"
+                "$state": "/calc/leave_provision/employeesWithoutRate"
               },
               "pattern": "{n} employee(s) excluded — no recent payslip to source a rate from"
             }
@@ -559,7 +595,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-payroll-au/get_leave_provision_summary/employeesWithoutRate"
+          "$state": "/calc/leave_provision/employeesWithoutRate"
         }
       },
       "openXeroBtn": {
@@ -628,7 +664,7 @@
       "submitBtn": {
         "on": {
           "click": {
-            "action": "xero-accounting.create_manual_journal",
+            "action": "xero-api.create_manual_journal",
             "params": {
               "manualJournal": {
                 "$computed": "xero-accounting_leave_provision_build_journal",
@@ -637,10 +673,10 @@
                     "$computed": "xero-accounting_leave_provision_adjustment",
                     "args": {
                       "currentBalance": {
-                        "$state": "/xero-accounting/get_account_movement/current/balance"
+                        "$state": "/calc/account_movement/current/balance"
                       },
                       "targetValue": {
-                        "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                        "$state": "/calc/leave_provision/totalValue"
                       }
                     }
                   },
@@ -666,10 +702,10 @@
                 "$computed": "xero-accounting_leave_provision_adjustment",
                 "args": {
                   "currentBalance": {
-                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                    "$state": "/calc/account_movement/current/balance"
                   },
                   "targetValue": {
-                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                    "$state": "/calc/leave_provision/totalValue"
                   }
                 }
               },
@@ -761,8 +797,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_leave_provision_summary",
-          "not": true
+          "$state": "/calc/leave_provision_status/ready"
         }
       },
       "targetLabel": {
@@ -791,7 +826,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                "$state": "/calc/leave_provision/totalValue"
               }
             }
           },
@@ -856,10 +891,10 @@
                 "$computed": "xero-accounting_leave_provision_adjustment",
                 "args": {
                   "currentBalance": {
-                    "$state": "/xero-accounting/get_account_movement/current/balance"
+                    "$state": "/calc/account_movement/current/balance"
                   },
                   "targetValue": {
-                    "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                    "$state": "/calc/leave_provision/totalValue"
                   }
                 }
               },
@@ -884,10 +919,10 @@
               "$computed": "xero-accounting_leave_provision_adjustment",
               "args": {
                 "currentBalance": {
-                  "$state": "/xero-accounting/get_account_movement/current/balance"
+                  "$state": "/calc/account_movement/current/balance"
                 },
                 "targetValue": {
-                  "$state": "/xero-payroll-au/get_leave_provision_summary/totalValue"
+                  "$state": "/calc/leave_provision/totalValue"
                 }
               }
             },

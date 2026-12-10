@@ -1,14 +1,14 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-payroll-au",
-    "xero-accounting"
+    "xero-api",
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
-    "tool": "get_super_contribution_summary"
+    "tool": "get_payroll_settings"
   },
   "description": "Reconciles superannuation contributions accrued through payroll this month against the balance sheet's actual Superannuation liability account movement for the same period — flagging a match or a mismatch. Xero's API has no 'batch' resource for Auto Super (that feature is UI/backend-only, not exposed to any integration) — the pay-run list below is an honest substitute: each POSTED pay run's own real super total within the window, not an actual fund-payment batch.",
   "id": "xero-payroll-au-super-reconciliation",
@@ -88,7 +88,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-payroll-au/get_super_contribution_summary/batches/0"
+          "$state": "/calc/super_reconciliation/batches/0"
         }
       },
       "body": {
@@ -115,7 +115,27 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/get_account_movement": [
+          "/_fetchedAt/xero-payroll-au-api.get_payroll_settings": {
+            "action": "xero-payroll-au_xero_calc_load",
+            "params": {
+              "calc": "super_reconciliation",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-payroll-au-api.get_payroll_settings"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_pay_runs"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_pay_run"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_payslip"
+                }
+              ]
+            }
+          },
+          "/calc/account_movement": [
             {
               "action": "setState",
               "params": {
@@ -124,29 +144,38 @@
                   "$computed": "xero-payroll-au_super_reconciliation_status",
                   "args": {
                     "accountFound": {
-                      "$state": "/xero-accounting/get_account_movement/accountFound"
+                      "$state": "/calc/account_movement/accountFound"
                     },
                     "accountName": {
-                      "$state": "/xero-accounting/get_account_movement/accountName"
+                      "$state": "/calc/account_movement/accountName"
                     },
                     "movement": {
-                      "$state": "/xero-accounting/get_account_movement/movement"
+                      "$state": "/calc/account_movement/movement"
                     },
                     "totalAccrued": {
-                      "$state": "/xero-payroll-au/get_super_contribution_summary/totalAccrued"
+                      "$state": "/calc/super_reconciliation/totalAccrued"
                     }
                   }
                 }
               }
             }
           ],
-          "/xero-payroll-au/get_super_contribution_summary": [
+          "/calc/super_reconciliation": [
             {
-              "action": "xero-accounting.get_account_movement",
+              "action": "xero-payroll-au_xero_calc_load",
               "params": {
-                "accountCode": {
-                  "$state": "/xero-payroll-au/get_super_contribution_summary/primaryLiabilityAccountCode"
-                }
+                "args": {
+                  "accountCode": {
+                    "$state": "/calc/super_reconciliation/primaryLiabilityAccountCode"
+                  }
+                },
+                "calc": "account_movement",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.get_trial_balance"
+                  }
+                ]
               }
             }
           ]
@@ -199,11 +228,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_super_contribution_summary",
-              "not": true
+              "$state": "/calc/super_reconciliation_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_super_contribution_summary/batches/0",
+              "$state": "/calc/super_reconciliation/batches/0",
               "not": true
             }
           ]
@@ -212,13 +240,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load super contributions: ${/_errors/xero-payroll-au.get_super_contribution_summary}"
+            "$template": "Couldn't load super contributions: ${/calc/super_reconciliation_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-payroll-au.get_super_contribution_summary"
+          "$state": "/calc/super_reconciliation_status/error"
         }
       },
       "eyebrow": {
@@ -394,7 +422,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_super_contribution_summary"
+          "$state": "/calc/super_reconciliation_status/ready",
+          "not": true
         }
       },
       "movementLabel": {
@@ -438,14 +467,13 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_super_contribution_summary",
-              "not": true
+              "$state": "/calc/super_reconciliation_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_super_contribution_summary/batches/0"
+              "$state": "/calc/super_reconciliation/batches/0"
             },
             {
-              "$state": "/xero-payroll-au/get_super_contribution_summary/primaryLiabilityAccountCode",
+              "$state": "/calc/super_reconciliation/primaryLiabilityAccountCode",
               "not": true
             }
           ]
@@ -553,11 +581,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_super_contribution_summary",
-              "not": true
+              "$state": "/calc/super_reconciliation_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_super_contribution_summary/primaryLiabilityAccountCode"
+              "$state": "/calc/super_reconciliation/primaryLiabilityAccountCode"
             }
           ]
         }
@@ -587,12 +614,12 @@
             }
           ],
           "rows": {
-            "$state": "/xero-payroll-au/get_super_contribution_summary/batches"
+            "$state": "/calc/super_reconciliation/batches"
           }
         },
         "type": "Table",
         "visible": {
-          "$state": "/xero-payroll-au/get_super_contribution_summary/batches/0"
+          "$state": "/calc/super_reconciliation/batches/0"
         }
       },
       "title": {

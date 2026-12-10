@@ -1,13 +1,13 @@
 {
   "category": "hr",
   "connectorsUsed": [
-    "xero-payroll-au"
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
-    "tool": "get_payroll_readiness_check"
+    "tool": "get_payroll_settings"
   },
   "description": "A read-only checklist — no writes — covering every employee, active or terminated, since a terminated employee's final pay needs the same complete record as a new hire's first pay. Flags missing required fields (home address, date of birth, tax declaration, bank account, ordinary earnings rate, payroll calendar) and any still-unconfirmed (REQUESTED) leave, separately flagging when requested leave exceeds the employee's current balance — a case that needs an explicit decision, not an automatic approval. Scoped down from a broader 'writes payroll data automatically' request: writing across employee records, leave, timesheets and pay lines with embedded business-rule interpretation isn't something a dashboard tile's fixed logic can safely or correctly do.",
   "id": "xero-payroll-au-payroll-readiness-check",
@@ -60,7 +60,27 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-payroll-au/get_payroll_readiness_check": [
+          "/_fetchedAt/xero-payroll-au-api.get_payroll_settings": {
+            "action": "xero-payroll-au_xero_calc_load",
+            "params": {
+              "calc": "payroll_readiness",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-payroll-au-api.get_payroll_settings"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_employees"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_employee"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_leave_applications"
+                }
+              ]
+            }
+          },
+          "/calc/payroll_readiness": [
             {
               "action": "setState",
               "params": {
@@ -69,7 +89,7 @@
                   "$computed": "xero-payroll-au_payroll_readiness_rows",
                   "args": {
                     "employees": {
-                      "$state": "/xero-payroll-au/get_payroll_readiness_check/employees"
+                      "$state": "/calc/payroll_readiness/employees"
                     }
                   }
                 }
@@ -90,8 +110,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_payroll_readiness_check",
-              "not": true
+              "$state": "/calc/payroll_readiness_status/ready"
             },
             {
               "$state": "/ui/rows/0",
@@ -103,13 +122,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load readiness check: ${/_errors/xero-payroll-au.get_payroll_readiness_check}"
+            "$template": "Couldn't load readiness check: ${/calc/payroll_readiness_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-payroll-au.get_payroll_readiness_check"
+          "$state": "/calc/payroll_readiness_status/error"
         }
       },
       "eyebrow": {
@@ -285,7 +304,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_payroll_readiness_check"
+          "$state": "/calc/payroll_readiness_status/ready",
+          "not": true
         }
       },
       "openXeroBtn": {
@@ -334,7 +354,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_payroll_readiness_check/balanceConflictCount"
+                "$state": "/calc/payroll_readiness/balanceConflictCount"
               },
               "pattern": "{n} balance conflicts"
             }
@@ -343,7 +363,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-payroll-au/get_payroll_readiness_check/balanceConflictCount"
+          "$state": "/calc/payroll_readiness/balanceConflictCount"
         }
       },
       "summaryNotReady": {
@@ -352,7 +372,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_payroll_readiness_check/notReadyCount"
+                "$state": "/calc/payroll_readiness/notReadyCount"
               },
               "pattern": "{n} need attention"
             }
@@ -367,7 +387,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_payroll_readiness_check/readyCount"
+                "$state": "/calc/payroll_readiness/readyCount"
               },
               "pattern": "{n} ready"
             }
@@ -388,8 +408,7 @@
         },
         "type": "Row",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_payroll_readiness_check",
-          "not": true
+          "$state": "/calc/payroll_readiness_status/ready"
         }
       },
       "table": {
@@ -428,8 +447,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_payroll_readiness_check",
-              "not": true
+              "$state": "/calc/payroll_readiness_status/ready"
             },
             {
               "$state": "/ui/rows/0"

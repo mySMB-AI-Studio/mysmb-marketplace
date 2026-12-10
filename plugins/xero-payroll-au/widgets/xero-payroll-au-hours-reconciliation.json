@@ -1,13 +1,13 @@
 {
   "category": "hr",
   "connectorsUsed": [
-    "xero-payroll-au"
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
-    "tool": "get_hours_reconciliation"
+    "tool": "get_payroll_settings"
   },
   "description": "Compares each employee's total and per-earnings-rate (Ordinary, Overtime, etc.) hours between the approved timesheet and the payslip — proving payroll hours match the approved time source before the pay run is built. Click an employee to see the segment breakdown. Day-level hours aren't available from Xero's API (a payslip's earnings lines have no daily breakdown), so this compares totals and segments only.",
   "id": "xero-payroll-au-hours-reconciliation",
@@ -39,7 +39,7 @@
         "props": {
           "name": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_hours_reconciliation/allApproved"
+              "$state": "/calc/hours_reconciliation/allApproved"
             },
             "$else": "AlertTriangle",
             "$then": "CheckCircle2"
@@ -47,7 +47,7 @@
           "size": "sm",
           "tone": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_hours_reconciliation/allApproved"
+              "$state": "/calc/hours_reconciliation/allApproved"
             },
             "$else": "warning",
             "$then": "success"
@@ -72,7 +72,7 @@
           "size": "sm",
           "text": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_hours_reconciliation/allApproved"
+              "$state": "/calc/hours_reconciliation/allApproved"
             },
             "$else": "Not all timesheets approved",
             "$then": "All timesheets approved"
@@ -99,7 +99,36 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-payroll-au/get_hours_reconciliation/employees": [
+          "/_fetchedAt/xero-payroll-au-api.get_payroll_settings": {
+            "action": "xero-payroll-au_xero_calc_load",
+            "params": {
+              "calc": "hours_reconciliation",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-payroll-au-api.get_payroll_settings"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_pay_runs"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_pay_run"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_timesheets"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_payslip"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_employees"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_pay_items"
+                }
+              ]
+            }
+          },
+          "/calc/hours_reconciliation/employees": [
             {
               "action": "setState",
               "params": {
@@ -108,7 +137,7 @@
                   "$computed": "xero-payroll-au_flatten_employee_segments",
                   "args": {
                     "value": {
-                      "$state": "/xero-payroll-au/get_hours_reconciliation/employees"
+                      "$state": "/calc/hours_reconciliation/employees"
                     }
                   }
                 }
@@ -133,11 +162,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_hours_reconciliation",
-              "not": true
+              "$state": "/calc/hours_reconciliation_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_hours_reconciliation/hasPayRun"
+              "$state": "/calc/hours_reconciliation/hasPayRun"
             }
           ]
         }
@@ -219,7 +247,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/payRun/employeeCount"
+                "$state": "/calc/hours_reconciliation/payRun/employeeCount"
               },
               "pattern": "{n} employees in this pay run"
             }
@@ -389,15 +417,14 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_hours_reconciliation",
+              "$state": "/calc/hours_reconciliation_status/ready"
+            },
+            {
+              "$state": "/calc/hours_reconciliation_status/error",
               "not": true
             },
             {
-              "$state": "/_errors/xero-payroll-au.get_hours_reconciliation",
-              "not": true
-            },
-            {
-              "$state": "/xero-payroll-au/get_hours_reconciliation/hasPayRun",
+              "$state": "/calc/hours_reconciliation/hasPayRun",
               "not": true
             }
           ]
@@ -406,13 +433,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load hours reconciliation: ${/_errors/xero-payroll-au.get_hours_reconciliation}"
+            "$template": "Couldn't load hours reconciliation: ${/calc/hours_reconciliation_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-payroll-au.get_hours_reconciliation"
+          "$state": "/calc/hours_reconciliation_status/error"
         }
       },
       "eyebrow": {
@@ -440,7 +467,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_hours_reconciliation"
+          "$state": "/calc/hours_reconciliation_status/ready",
+          "not": true
         }
       },
       "matchedIcon": {
@@ -449,13 +477,13 @@
             "$computed": "xero-payroll-au_hours_recon_summary_icon",
             "args": {
               "approvedCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/approvedCount"
+                "$state": "/calc/hours_reconciliation/approvedCount"
               },
               "draftCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/draftCount"
+                "$state": "/calc/hours_reconciliation/draftCount"
               },
               "missingTimesheetCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/missingTimesheetCount"
+                "$state": "/calc/hours_reconciliation/missingTimesheetCount"
               }
             }
           },
@@ -464,13 +492,13 @@
             "$computed": "xero-payroll-au_hours_recon_summary_tone",
             "args": {
               "approvedCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/approvedCount"
+                "$state": "/calc/hours_reconciliation/approvedCount"
               },
               "draftCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/draftCount"
+                "$state": "/calc/hours_reconciliation/draftCount"
               },
               "missingTimesheetCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/missingTimesheetCount"
+                "$state": "/calc/hours_reconciliation/missingTimesheetCount"
               }
             }
           }
@@ -496,13 +524,13 @@
             "$computed": "xero-payroll-au_hours_recon_summary_label",
             "args": {
               "approvedCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/approvedCount"
+                "$state": "/calc/hours_reconciliation/approvedCount"
               },
               "draftCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/draftCount"
+                "$state": "/calc/hours_reconciliation/draftCount"
               },
               "missingTimesheetCount": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/missingTimesheetCount"
+                "$state": "/calc/hours_reconciliation/missingTimesheetCount"
               }
             }
           },
@@ -536,7 +564,7 @@
         "props": {
           "level": "h3",
           "text": {
-            "$state": "/xero-payroll-au/get_hours_reconciliation/payRun/periodText"
+            "$state": "/calc/hours_reconciliation/payRun/periodText"
           }
         },
         "type": "Heading"
@@ -674,7 +702,7 @@
             "$computed": "xero-payroll-au_title_case",
             "args": {
               "value": {
-                "$state": "/xero-payroll-au/get_hours_reconciliation/payRun/status"
+                "$state": "/calc/hours_reconciliation/payRun/status"
               }
             }
           },
@@ -736,7 +764,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-payroll-au/get_hours_reconciliation/anyUnmappedRate"
+          "$state": "/calc/hours_reconciliation/anyUnmappedRate"
         }
       }
     },

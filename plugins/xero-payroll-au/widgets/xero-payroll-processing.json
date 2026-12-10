@@ -1,13 +1,13 @@
 {
   "category": "hr",
   "connectorsUsed": [
-    "xero-payroll-au"
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
-    "tool": "get_payroll_processing"
+    "tool": "get_payroll_settings"
   },
   "description": "Snapshot of the next pay run — wages/tax/super/net totals, comparison with the previous run, timesheet approval progress, and blockers (draft timesheets, pending leave applications).",
   "id": "xero-payroll-processing",
@@ -83,7 +83,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-payroll-au/get_payroll_processing/blockers"
+          "statePath": "/calc/payroll_processing/blockers"
         },
         "type": "Stack"
       },
@@ -113,7 +113,32 @@
           "body"
         ],
         "props": {},
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-payroll-au-api.get_payroll_settings": {
+            "action": "xero-payroll-au_xero_calc_load",
+            "params": {
+              "calc": "payroll_processing",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-payroll-au-api.get_payroll_settings"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_pay_runs"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_pay_run"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_timesheets"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_leave_applications"
+                }
+              ]
+            }
+          }
+        }
       },
       "content": {
         "children": [
@@ -135,11 +160,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_payroll_processing",
-              "not": true
+              "$state": "/calc/payroll_processing_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_payroll_processing/hasPayRun"
+              "$state": "/calc/payroll_processing/hasPayRun"
             }
           ]
         }
@@ -168,11 +192,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_payroll_processing",
-              "not": true
+              "$state": "/calc/payroll_processing_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_payroll_processing/hasPayRun",
+              "$state": "/calc/payroll_processing/hasPayRun",
               "not": true
             }
           ]
@@ -187,7 +210,7 @@
       "footerLeft": {
         "props": {
           "text": {
-            "$state": "/xero-payroll-au/get_payroll_processing/lastRunText"
+            "$state": "/calc/payroll_processing/lastRunText"
           },
           "tone": "muted"
         },
@@ -224,7 +247,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_payroll_processing"
+          "$state": "/calc/payroll_processing_status/ready",
+          "not": true
         }
       },
       "metricsGrid": {
@@ -275,7 +299,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-payroll-au/get_payroll_processing/totals/netPay"
+                "$state": "/calc/payroll_processing/totals/netPay"
               }
             }
           }
@@ -289,7 +313,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-payroll-au/get_payroll_processing/blockers/0",
+          "$state": "/calc/payroll_processing/blockers/0",
           "not": true
         }
       },
@@ -299,10 +323,10 @@
             "$computed": "fmt",
             "args": {
               "d": {
-                "$state": "/xero-payroll-au/get_payroll_processing/payRun/paymentDateText"
+                "$state": "/calc/payroll_processing/payRun/paymentDateText"
               },
               "n": {
-                "$state": "/xero-payroll-au/get_payroll_processing/payRun/employeeCount"
+                "$state": "/calc/payroll_processing/payRun/employeeCount"
               },
               "pattern": "Payment date {d} | {n} employees"
             }
@@ -314,7 +338,7 @@
       "paymentRelative": {
         "props": {
           "text": {
-            "$state": "/xero-payroll-au/get_payroll_processing/payRun/paymentRelative"
+            "$state": "/calc/payroll_processing/payRun/paymentRelative"
           },
           "tone": "muted"
         },
@@ -346,7 +370,7 @@
         "props": {
           "level": "h3",
           "text": {
-            "$state": "/xero-payroll-au/get_payroll_processing/payRun/periodText"
+            "$state": "/calc/payroll_processing/payRun/periodText"
           }
         },
         "type": "Heading"
@@ -355,7 +379,7 @@
         "props": {
           "tone": "success",
           "value": {
-            "$state": "/xero-payroll-au/get_payroll_processing/timesheets/progressPct"
+            "$state": "/calc/payroll_processing/timesheets/progressPct"
           }
         },
         "type": "ProgressBar"
@@ -363,7 +387,7 @@
       "progressCount": {
         "props": {
           "text": {
-            "$state": "/xero-payroll-au/get_payroll_processing/timesheets/progressLabel"
+            "$state": "/calc/payroll_processing/timesheets/progressLabel"
           },
           "weight": "semibold"
         },
@@ -429,7 +453,7 @@
       "statusBadge": {
         "props": {
           "label": {
-            "$state": "/xero-payroll-au/get_payroll_processing/payRun/statusLabel"
+            "$state": "/calc/payroll_processing/payRun/statusLabel"
           },
           "tone": "brand"
         },
@@ -460,7 +484,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-payroll-au/get_payroll_processing/totals/super"
+                "$state": "/calc/payroll_processing/totals/super"
               }
             }
           }
@@ -492,7 +516,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-payroll-au/get_payroll_processing/totals/tax"
+                "$state": "/calc/payroll_processing/totals/tax"
               }
             }
           }
@@ -556,10 +580,10 @@
         "props": {
           "level": "h3",
           "text": {
-            "$state": "/xero-payroll-au/get_payroll_processing/vsLastRun/label"
+            "$state": "/calc/payroll_processing/vsLastRun/label"
           },
           "tone": {
-            "$state": "/xero-payroll-au/get_payroll_processing/vsLastRun/tone"
+            "$state": "/calc/payroll_processing/vsLastRun/tone"
           }
         },
         "type": "Heading"
@@ -589,7 +613,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-payroll-au/get_payroll_processing/totals/wages"
+                "$state": "/calc/payroll_processing/totals/wages"
               }
             }
           }
