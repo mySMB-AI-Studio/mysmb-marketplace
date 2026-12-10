@@ -632,6 +632,52 @@ describe("xero_calc_load action", () => {
     expect(store.get("/_errors/xero-api.get_organisation")).toBeUndefined();
   });
 
+  it("drafts the owner super bill through create_invoice, sending the invoice itself, and refuses bad input", async () => {
+    const store = makeStore();
+    const s = session((tool, params) =>
+      tool === "get_invoice"
+        ? {
+            Invoices: [
+              {
+                InvoiceID: params.invoiceId,
+                Type: "ACCPAY",
+                Contact: { ContactID: "c1" },
+                Date: "/Date(1792713600000+0000)/",
+                DueDate: "/Date(1793318400000+0000)/",
+                Reference: "Owner super",
+                LineItems: [{ Description: "Super", Quantity: 1, UnitAmount: 1150, AccountCode: "478", TaxType: "BASEXCLUDED" }],
+              },
+            ],
+          }
+        : { Invoices: [{ InvoiceID: "new-1", Total: 1150 }] },
+    );
+    await action.handler({ calc: "owner_super_bill_draft", args: { bill_id: "bill-1", date: "2026-10-25" } }, { store, tools: s.tools });
+    expect(s.calls.map((c) => c.tool)).toEqual(["get_invoice", "create_invoice"]);
+    expect(s.calls[1].params).toEqual({
+      invoice: expect.objectContaining({ Type: "ACCPAY", Status: "DRAFT", Date: "2026-10-25", DueDate: "2026-11-01", Contact: { ContactID: "c1" } }),
+    });
+    expect(store.get("/calc/owner_super_bill_draft")).toMatchObject({ invoiceId: "new-1", status: "DRAFT" });
+
+    for (const args of [{ date: "2026-10-25" }, { bill_id: "bill-1", date: "25/10/2026" }]) {
+      const bad = session(() => ({}));
+      const badStore = makeStore();
+      await action.handler({ calc: "owner_super_bill_draft", args }, { store: badStore, tools: bad.tools });
+      expect(bad.calls).toEqual([]);
+      expect((badStore.get("/calc/owner_super_bill_draft_status") as { error: string }).error).not.toBe("");
+      expect(badStore.get("/calc/owner_super_bill_draft")).toBeUndefined();
+    }
+  });
+
+  it("fills a payroll email without reading Xero unless it quotes the owner payments total", async () => {
+    const store = makeStore();
+    const s = session(() => ({}));
+    await action.handler({ calc: "payroll_email_draft", args: { template: "notice", client_name: "Jane" }, hostError: false }, { store, tools: s.tools });
+    expect(s.calls).toEqual([]);
+    expect(store.get("/calc/payroll_email_draft")).toMatchObject({ template: "notice" });
+    await action.handler({ calc: "payroll_email_draft", args: { template: "approval" }, hostError: false }, { store, tools: s.tools });
+    expect([...new Set(s.calls.map((c) => c.tool))].sort()).toEqual(["list_accounts", "list_bank_transactions", "list_bank_transfers", "list_invoices"]);
+  });
+
   it("runs a calculation on Xero API reads and writes the result and a ready status", async () => {
     const store = makeStore();
     const s = session(xero);
