@@ -152,6 +152,12 @@ class FakeApprovalApi:
         if tool == "list_invoices":
             return {"Invoices": [self.created_bill] if self.created_bill else []}
         if tool == "create_invoice":
+            # Like the platform's action gate (QA, 10 Dec 2026): text fields must be text, "445" never 445.
+            for key in ("InvoiceNumber", "Reference"):
+                assert key not in args["invoice"] or isinstance(args["invoice"][key], str), (key, args["invoice"][key])
+            for line in args["invoice"].get("LineItems") or []:
+                for key in ("AccountCode", "TaxType", "Description"):
+                    assert key not in line or isinstance(line[key], str), (key, line[key])
             self.created_bill = {**args["invoice"], "InvoiceID": "created-xero-bill"}
             if self.create_outcome == "lost":
                 raise RuntimeError("creation response lost after provider write")
@@ -392,6 +398,19 @@ class PackagedRecordCalls(unittest.TestCase):
                 is_encrypted=api.pdf_encrypted, pages=[None] * api.pdf_pages))}):
             exec(compile(code, "approved Xero write", "exec"), namespace)
         return namespace
+
+    def test_approved_text_values_reach_xero_as_text(self):
+        # tidy() is for the check code only: an account code "445" or invoice number "12345" is sent as text.
+        bill = {"Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "12345", "Contact": {"ContactID": "contact-a"},
+                "LineItems": [{"Description": "2024", "Quantity": 1, "UnitAmount": 412.65, "AccountCode": "445", "TaxType": "INPUT"}]}
+        for internal in (False, True):
+            with self.subTest(internal=internal), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                api.row["invoice_number"] = "12345"
+                ns = self.run_approval_pdf(api, internal=internal, params_changes={"invoice": bill})
+                self.assertTrue(ns["written"], ns["result"])
+                sent = next(args["invoice"] for server, tool, args in api.calls if tool == "create_invoice")
+                self.assertEqual(sent, bill)
 
     def test_pdf_attaches_original_bytes_to_exact_new_bill_after_each_approval_route(self):
         for internal in (False, True):
