@@ -1,0 +1,267 @@
+{
+  "category": "compliance",
+  "connectorsUsed": [
+    "verifi-me-partner-api"
+  ],
+  "description": "Send a VerifiMe identity-verification invite to a customer and get back the invite link and QR code.",
+  "id": "verifime-send-invite",
+  "keywords": [
+    "verifyme",
+    "verification",
+    "invite",
+    "identity",
+    "kyc",
+    "aml",
+    "risk assessment"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 6,
+      "rowSpan": 9
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 5
+    },
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 6
+    }
+  },
+  "spec": {
+    "elements": {
+      "body": {
+        "children": [
+          "description",
+          "emailLabel",
+          "emailInput",
+          "codeLabel",
+          "codeInput",
+          "sendBtn",
+          "errorBanner",
+          "resultSection"
+        ],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "codeInput": {
+        "props": {
+          "placeholder": "e.g. AJMQGT1JXE0Z",
+          "value": {
+            "$bindState": "/ui/orgCode"
+          }
+        },
+        "type": "TextInput"
+      },
+      "codeLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Organisation code",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "description": {
+        "props": {
+          "text": "Send a VerifiMe identity-verification invite to a customer.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "emailInput": {
+        "props": {
+          "placeholder": "customer@example.com",
+          "value": {
+            "$bindState": "/ui/email"
+          }
+        },
+        "type": "TextInput"
+      },
+      "emailLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Customer email",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't send that invite: ${/_errors/verifi-me-partner-api.invite}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/verifi-me-partner-api.invite"
+        }
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "icon": {
+        "props": {
+          "name": "ShieldCheck",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "openInviteBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/verifi-me-partner-api/invite/inviteUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open invite link",
+          "leadingIcon": "ExternalLink",
+          "size": "sm",
+          "variant": "outlined"
+        },
+        "type": "Button"
+      },
+      "openQrBtn": {
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": {
+              "url": {
+                "$state": "/verifi-me-partner-api/invite/qrCodeUrl"
+              }
+            }
+          }
+        },
+        "props": {
+          "label": "Open QR code",
+          "leadingIcon": "QrCode",
+          "size": "sm",
+          "variant": "outlined"
+        },
+        "type": "Button"
+      },
+      "resultHeading": {
+        "props": {
+          "size": "sm",
+          "text": "Invite sent",
+          "tone": "success",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "resultSection": {
+        "children": [
+          "resultHeading",
+          "trackingRow",
+          "openInviteBtn",
+          "openQrBtn"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/verifi-me-partner-api/invite/trackingReference"
+        }
+      },
+      "sendBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/_errors/verifi-me-partner-api.invite",
+                "value": ""
+              }
+            },
+            {
+              "action": "verifi-me-partner-api.invite",
+              "params": {
+                "code": {
+                  "$state": "/ui/orgCode"
+                },
+                "email": {
+                  "$state": "/ui/email"
+                },
+                "sendInvitationEmail": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "disabled": {
+            "$or": [
+              {
+                "$state": "/ui/email",
+                "not": true
+              },
+              {
+                "$state": "/ui/orgCode",
+                "not": true
+              },
+              {
+                "$state": "/_loading/verifi-me-partner-api.invite"
+              }
+            ]
+          },
+          "label": "Send invite",
+          "leadingIcon": "Send",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Send Verification Invite"
+        },
+        "type": "Heading"
+      },
+      "titleRow": {
+        "children": [
+          "icon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "trackingRow": {
+        "props": {
+          "label": "Tracking reference",
+          "value": {
+            "$state": "/verifi-me-partner-api/invite/trackingReference"
+          }
+        },
+        "type": "KeyValue"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "verifime",
+    "identity verification",
+    "kyc",
+    "aml",
+    "compliance"
+  ],
+  "title": "VerifiMe Send Invite"
+}

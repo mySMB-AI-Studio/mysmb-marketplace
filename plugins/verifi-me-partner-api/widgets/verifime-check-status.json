@@ -1,0 +1,231 @@
+{
+  "category": "compliance",
+  "connectorsUsed": [
+    "verifi-me-partner-api"
+  ],
+  "description": "Check a VerifiMe verification session's status by its tracking reference.",
+  "id": "verifime-check-status",
+  "keywords": [
+    "verifyme",
+    "verification",
+    "status",
+    "tracking reference",
+    "identity",
+    "kyc",
+    "aml"
+  ],
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 6,
+      "rowSpan": 6
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 3
+    },
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 4
+    }
+  },
+  "spec": {
+    "elements": {
+      "body": {
+        "children": [
+          "description",
+          "trackingLabel",
+          "trackingInput",
+          "checkBtn",
+          "errorBanner",
+          "resultSection"
+        ],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
+      },
+      "checkBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/_errors/verifi-me-partner-api.tracking_status",
+                "value": ""
+              }
+            },
+            {
+              "action": "verifi-me-partner-api.tracking_status",
+              "params": {
+                "trackingReference": {
+                  "$state": "/ui/trackingReference"
+                }
+              }
+            }
+          ]
+        },
+        "props": {
+          "disabled": {
+            "$or": [
+              {
+                "$state": "/ui/trackingReference",
+                "not": true
+              },
+              {
+                "$state": "/_loading/verifi-me-partner-api.tracking_status"
+              }
+            ]
+          },
+          "label": "Check status",
+          "leadingIcon": "Search",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "description": {
+        "props": {
+          "text": "Check a verification session's status by its tracking reference.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "errorBanner": {
+        "props": {
+          "text": {
+            "$template": "Couldn't check that status: ${/_errors/verifi-me-partner-api.tracking_status}"
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/verifi-me-partner-api.tracking_status"
+        }
+      },
+      "header": {
+        "children": [
+          "titleRow"
+        ],
+        "type": "Header"
+      },
+      "icon": {
+        "props": {
+          "name": "Search",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "resultSection": {
+        "children": [
+          "statusRow",
+          "statusNote"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/verifi-me-partner-api/tracking_status/status"
+        }
+      },
+      "statusBadge": {
+        "props": {
+          "text": {
+            "$state": "/verifi-me-partner-api/tracking_status/status"
+          },
+          "tone": {
+            "$cond": {
+              "$state": "/verifi-me-partner-api/tracking_status/status",
+              "eq": "Completed"
+            },
+            "$else": {
+              "$cond": {
+                "$state": "/verifi-me-partner-api/tracking_status/status",
+                "eq": "Active"
+              },
+              "$else": "muted",
+              "$then": "info"
+            },
+            "$then": "success"
+          }
+        },
+        "type": "Badge"
+      },
+      "statusNote": {
+        "props": {
+          "text": "This only shows whether the customer has completed onboarding — the actual risk assessment result arrives separately, by webhook.",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "statusResultLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Status:",
+          "weight": "medium"
+        },
+        "type": "Text"
+      },
+      "statusRow": {
+        "children": [
+          "statusResultLabel",
+          "statusBadge"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Check Verification Status"
+        },
+        "type": "Heading"
+      },
+      "titleRow": {
+        "children": [
+          "icon",
+          "title"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "trackingInput": {
+        "props": {
+          "placeholder": "Tracking reference UUID",
+          "value": {
+            "$bindState": "/ui/trackingReference"
+          }
+        },
+        "type": "TextInput"
+      },
+      "trackingLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Tracking reference",
+          "weight": "medium"
+        },
+        "type": "Text"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "verifime",
+    "identity verification",
+    "kyc",
+    "aml",
+    "compliance"
+  ],
+  "title": "VerifiMe Check Status"
+}
