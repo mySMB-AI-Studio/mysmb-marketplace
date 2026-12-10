@@ -266,6 +266,7 @@ function app(){
       S.data = {}; S.errors = Object.assign({}, bundle.errors || {});
       S.fetchedAt = bundle.fetchedAt || null;
       Object.keys(bundle.data || {}).forEach(function(id){ if (!S.errors[id]) S.data[id] = bundle.data[id]; });
+      if (!refetch) S.inputs.as_at = (bundle.inputs && bundle.inputs.as_at) || isoToday();
     }
     if (S.errors.xero_connections) {
       $("mk-body").innerHTML = '<p class="mk-err">Couldn\'t load connected organisations: ' + h(S.errors.xero_connections.message || "") + '</p>';
