@@ -2327,16 +2327,14 @@
       },
       "verify": "list_connections"
     },
-    "xero-payroll-au-api": {
+    "xero-finance-api": {
       "auth": {
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "payroll.employees.read",
-          "payroll.payruns.read",
-          "payroll.payslip.read",
-          "payroll.settings.read",
-          "payroll.timesheets.read"
+          "finance.cashvalidation.read",
+          "finance.statements.read",
+          "finance.bankstatementsplus.read"
         ],
         "type": "oauth2"
       },
@@ -2360,14 +2358,12 @@
             "type": "password"
           }
         ],
-        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave and payroll settings. Organisations without Xero Payroll set up have no payroll to read.",
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero's Finance API: cash validation, bank statement accounting and financial statements.",
         "scopes": [
           "offline_access",
-          "payroll.employees.read",
-          "payroll.payruns.read",
-          "payroll.payslip.read",
-          "payroll.settings.read",
-          "payroll.timesheets.read"
+          "finance.cashvalidation.read",
+          "finance.statements.read",
+          "finance.bankstatementsplus.read"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2386,9 +2382,375 @@
           "required": true
         }
       },
-      "description": "Read Xero Payroll (Australia) employees, pay runs, payslips, timesheets, leave applications, pay items and payroll calendars straight from the Xero Payroll AU API for tiles, automations and reports. Read-only. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
+      "description": "Read Xero's Finance API straight from Xero for tiles, automations and reports: cash validation, bank statement accounting (statement lines matched to their accounting entries), and the Finance versions of the balance sheet, cash flow, profit and loss, trial balance and revenue or expense by contact. Read-only. Xero grants the Finance API scopes only to approved apps.",
+      "displayName": "Xero Finance API",
+      "operations": {
+        "get_bank_statement_accounting": {
+          "description": "Get one bank account's statements for a period with each statement line and the payments, bank transactions and journals it was reconciled to. The period is at most 12 months and cannot end in the future. SummaryOnly defaults to true, which leaves out the line items.",
+          "effect": "read",
+          "input": {
+            "bankAccountId": {
+              "description": "The bank account's AccountID.",
+              "in": "query",
+              "name": "BankAccountID",
+              "required": true,
+              "type": "string"
+            },
+            "fromDate": {
+              "description": "yyyy-MM-dd, start of the period.",
+              "in": "query",
+              "name": "FromDate",
+              "required": true,
+              "type": "string"
+            },
+            "summaryOnly": {
+              "description": "false to include the statement lines; Xero defaults to true.",
+              "in": "query",
+              "name": "SummaryOnly",
+              "type": "boolean"
+            },
+            "toDate": {
+              "description": "yyyy-MM-dd, end of the period.",
+              "in": "query",
+              "name": "ToDate",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/BankStatementsPlus/statements",
+          "scopes": [
+            "finance.bankstatementsplus.read"
+          ]
+        },
+        "get_cash_validation": {
+          "description": "Get cash validation: for each bank account, the statement balance and the unreconciled amounts, to check how much of the cash position is confirmed. Dates are yyyy-MM-dd; each defaults as Xero describes when left out.",
+          "effect": "read",
+          "input": {
+            "asAtSystemDate": {
+              "description": "yyyy-MM-dd. Returns transactions by the date they were created. Defaults to today.",
+              "in": "query",
+              "type": "string"
+            },
+            "balanceDate": {
+              "description": "yyyy-MM-dd. Returns transactions by their accounting date. Defaults to today.",
+              "in": "query",
+              "type": "string"
+            },
+            "beginDate": {
+              "description": "yyyy-MM-dd. Start of the period; left out, the whole history is used.",
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/CashValidation",
+          "scopes": [
+            "finance.cashvalidation.read"
+          ]
+        },
+        "get_expense_by_contacts": {
+          "description": "Get expense by contact for a period (dates yyyy-MM-dd). contactIds limits it to those contacts; includeManualJournals adds manual journals.",
+          "effect": "read",
+          "input": {
+            "contactIds": {
+              "description": "Contact ids to include; left out, every contact.",
+              "in": "query",
+              "type": "array"
+            },
+            "endDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "includeManualJournals": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "startDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/contacts/expense",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "get_financial_statement_balance_sheet": {
+          "description": "Get the Finance API balance sheet at a date (yyyy-MM-dd, defaults to today).",
+          "effect": "read",
+          "input": {
+            "balanceDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/BalanceSheet",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "get_financial_statement_cashflow": {
+          "description": "Get the Finance API cash flow statement for a period (dates yyyy-MM-dd; the start defaults to 12 months before the end, the end to today).",
+          "effect": "read",
+          "input": {
+            "endDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "startDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/Cashflow",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "get_financial_statement_profit_and_loss": {
+          "description": "Get the Finance API profit and loss for a period (dates yyyy-MM-dd; the start defaults to 12 months before the end, the end to today).",
+          "effect": "read",
+          "input": {
+            "endDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "startDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/ProfitAndLoss",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "get_financial_statement_trial_balance": {
+          "description": "Get the Finance API trial balance at an end date (yyyy-MM-dd, defaults to today).",
+          "effect": "read",
+          "input": {
+            "endDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/TrialBalance",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "get_revenue_by_contacts": {
+          "description": "Get revenue by contact for a period (dates yyyy-MM-dd). contactIds limits it to those customers; includeManualJournals adds manual journals.",
+          "effect": "read",
+          "input": {
+            "contactIds": {
+              "description": "Contact ids to include; left out, every customer.",
+              "in": "query",
+              "type": "array"
+            },
+            "endDate": {
+              "in": "query",
+              "type": "string"
+            },
+            "includeManualJournals": {
+              "in": "query",
+              "type": "boolean"
+            },
+            "startDate": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/finance.xro/1.0/FinancialStatements/contacts/revenue",
+          "scopes": [
+            "finance.statements.read"
+          ]
+        },
+        "list_connections": {
+          "context": false,
+          "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/connections"
+        }
+      },
+      "verify": "list_connections"
+    },
+    "xero-payroll-au-api": {
+      "auth": {
+        "authorizationServer": "https://identity.xero.com",
+        "scopes": [
+          "offline_access",
+          "payroll.employees",
+          "payroll.payruns",
+          "payroll.payslip.read",
+          "payroll.settings",
+          "payroll.timesheets"
+        ],
+        "type": "oauth2"
+      },
+      "baseUrl": "https://api.xero.com",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+        "fields": [
+          {
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Gives access to Xero Payroll (Australia): employees, leave, pay runs, payslips, timesheets, super funds and payroll settings. Organisations without Xero Payroll set up have no payroll to read.",
+        "scopes": [
+          "offline_access",
+          "payroll.employees",
+          "payroll.payruns",
+          "payroll.payslip.read",
+          "payroll.settings",
+          "payroll.timesheets"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
+      "context": {
+        "xero_tenant_id": {
+          "description": "The Xero organisation to read. One of the tenantId values from list_connections; defaults to the first.",
+          "discover": {
+            "operation": "list_connections",
+            "valuePath": "0.tenantId"
+          },
+          "in": "header",
+          "name": "Xero-tenant-id",
+          "required": true
+        }
+      },
+      "description": "Read and write Xero Payroll (Australia) straight from the Xero Payroll AU API for tiles, automations and reports: employees, leave applications, pay runs, payslips, timesheets, pay items, payroll calendars, super funds and payroll settings. Operation names match the xero-payroll-au connector. Replaces the Accounting API Employees endpoint, which Xero removed in November 2025.",
       "displayName": "Xero Payroll AU API",
       "operations": {
+        "approve_leave_application": {
+          "description": "Approve a requested Xero Payroll AU leave application.",
+          "effect": "write",
+          "input": {
+            "leaveApplicationId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/LeaveApplications/{leaveApplicationId}/approve",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "create_employee": {
+          "bodyFrom": "employees",
+          "description": "Create a Xero Payroll AU employee. Xero takes a list: pass one Employee object in the list (FirstName, LastName, DateOfBirth and HomeAddress are the usual minimum).",
+          "effect": "write",
+          "input": {
+            "employees": {
+              "description": "A list holding the Employee object to create, in Xero's own field names.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/Employees",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "create_leave_application": {
+          "bodyFrom": "leaveApplications",
+          "description": "Create a Xero Payroll AU leave application. Xero takes a list: pass one LeaveApplication object in the list (EmployeeID, LeaveTypeID, Title, StartDate and EndDate; optional Description and LeavePeriods).",
+          "effect": "write",
+          "input": {
+            "leaveApplications": {
+              "description": "A list holding the LeaveApplication object to create, in Xero's own field names.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/LeaveApplications",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "create_pay_run": {
+          "bodyFrom": "payRuns",
+          "description": "Create a draft Xero Payroll AU pay run. Xero takes a list: pass one PayRun object in the list (PayrollCalendarID is required).",
+          "effect": "write",
+          "input": {
+            "payRuns": {
+              "description": "A list holding the PayRun object to create, in Xero's own field names.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/PayRuns",
+          "scopes": [
+            "payroll.payruns"
+          ]
+        },
+        "create_super_fund": {
+          "bodyFrom": "superFunds",
+          "description": "Create a Xero Payroll AU super fund. Xero takes a list: pass one SuperFund object in the list (Type REGULATED or SMSF, with USI or ABN and the fund's details).",
+          "effect": "write",
+          "input": {
+            "superFunds": {
+              "description": "A list holding the SuperFund object to create, in Xero's own field names.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/Superfunds",
+          "scopes": [
+            "payroll.settings"
+          ]
+        },
+        "create_timesheet": {
+          "bodyFrom": "timesheets",
+          "description": "Create a Xero Payroll AU timesheet. Xero takes a list: pass one Timesheet object in the list (EmployeeID, StartDate, EndDate, Status and TimesheetLines).",
+          "effect": "write",
+          "input": {
+            "timesheets": {
+              "description": "A list holding the Timesheet object to create, in Xero's own field names.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/Timesheets",
+          "scopes": [
+            "payroll.timesheets"
+          ]
+        },
         "get_employee": {
           "description": "Get a single Xero Payroll AU employee by ID.",
           "effect": "read",
@@ -2401,6 +2763,19 @@
           },
           "method": "GET",
           "path": "/payroll.xro/1.0/Employees/{employeeId}"
+        },
+        "get_leave_application": {
+          "description": "Get one Xero Payroll AU leave application by ID.",
+          "effect": "read",
+          "input": {
+            "leaveApplicationId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/LeaveApplications/{leaveApplicationId}"
         },
         "get_pay_run": {
           "description": "Get one Xero Payroll AU pay run by ID, with its Payslips (EmployeeID, PayslipID, FirstName, LastName, Wages, Deductions, Tax, Super, Reimbursements, NetPay). A pay run carries no hours: they are on each payslip (get_payslip).",
@@ -2415,6 +2790,25 @@
           "method": "GET",
           "path": "/payroll.xro/1.0/PayRuns/{payRunId}"
         },
+        "get_payroll_calendar": {
+          "description": "Get one Xero Payroll AU payroll calendar by ID.",
+          "effect": "read",
+          "input": {
+            "payrollCalendarId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/PayrollCalendars/{payrollCalendarId}"
+        },
+        "get_payroll_settings": {
+          "description": "Get the organisation's Xero Payroll AU settings: the payroll Accounts, TrackingCategories and DaysInPayrollYear.",
+          "effect": "read",
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Settings"
+        },
         "get_payslip": {
           "description": "Get one Xero Payroll AU payslip by ID: EarningsLines and TimesheetEarningsLines (EarningsRateID, RatePerUnit, NumberOfUnits, FixedAmount), LeaveEarningsLines, DeductionLines, SuperannuationLines, ReimbursementLines, LeaveAccrualLines and TaxLines.",
           "effect": "read",
@@ -2427,6 +2821,32 @@
           },
           "method": "GET",
           "path": "/payroll.xro/1.0/Payslip/{payslipId}"
+        },
+        "get_super_fund": {
+          "description": "Get one Xero Payroll AU super fund by ID.",
+          "effect": "read",
+          "input": {
+            "superFundId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Superfunds/{superFundId}"
+        },
+        "get_timesheet": {
+          "description": "Get one Xero Payroll AU timesheet by ID.",
+          "effect": "read",
+          "input": {
+            "timesheetId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Timesheets/{timesheetId}"
         },
         "list_connections": {
           "context": false,
@@ -2521,6 +2941,44 @@
           "method": "GET",
           "path": "/payroll.xro/1.0/PayrollCalendars"
         },
+        "list_super_fund_products": {
+          "description": "Look up regulated super fund products by ABN or USI.",
+          "effect": "read",
+          "input": {
+            "ABN": {
+              "description": "The ABN of the regulated super fund.",
+              "in": "query",
+              "type": "string"
+            },
+            "USI": {
+              "description": "The USI of the regulated super fund.",
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/SuperfundProducts"
+        },
+        "list_super_funds": {
+          "description": "List the organisation's Xero Payroll AU super funds, up to 100 per page.",
+          "effect": "read",
+          "input": {
+            "order": {
+              "in": "query",
+              "type": "string"
+            },
+            "page": {
+              "in": "query",
+              "type": "integer"
+            },
+            "where": {
+              "in": "query",
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/payroll.xro/1.0/Superfunds"
+        },
         "list_timesheets": {
           "description": "List Xero Payroll AU timesheets, up to 100 per page: TimesheetID, EmployeeID, StartDate, EndDate, Status (DRAFT, APPROVED or PROCESSED), Hours and TimesheetLines (EarningsRateID and NumberOfUnits, one number per day). Filter with where (e.g. StartDate>=DateTime(2026,09,01)&&EndDate<=DateTime(2026,09,30)).",
           "effect": "read",
@@ -2540,6 +2998,114 @@
           },
           "method": "GET",
           "path": "/payroll.xro/1.0/Timesheets"
+        },
+        "reject_leave_application": {
+          "description": "Reject a requested Xero Payroll AU leave application.",
+          "effect": "write",
+          "input": {
+            "leaveApplicationId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/LeaveApplications/{leaveApplicationId}/reject",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "update_employee": {
+          "bodyFrom": "employees",
+          "description": "Update one Xero Payroll AU employee. Xero takes a list: pass one Employee object holding the fields to change.",
+          "effect": "write",
+          "input": {
+            "employeeId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "employees": {
+              "description": "A list holding one Employee object with the fields to change.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/Employees/{employeeId}",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "update_leave_application": {
+          "bodyFrom": "leaveApplications",
+          "description": "Update one Xero Payroll AU leave application. Xero takes a list: pass one LeaveApplication object holding the fields to change.",
+          "effect": "write",
+          "input": {
+            "leaveApplicationId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "leaveApplications": {
+              "description": "A list holding one LeaveApplication object with the fields to change.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/LeaveApplications/{leaveApplicationId}",
+          "scopes": [
+            "payroll.employees"
+          ]
+        },
+        "update_pay_run": {
+          "bodyFrom": "payRuns",
+          "description": "Update one Xero Payroll AU pay run, for example to post it (PayRunStatus POSTED). Xero takes a list: pass one PayRun object holding the fields to change.",
+          "effect": "write",
+          "input": {
+            "payRunId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "payRuns": {
+              "description": "A list holding one PayRun object with the fields to change.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/PayRuns/{payRunId}",
+          "scopes": [
+            "payroll.payruns"
+          ]
+        },
+        "update_timesheet": {
+          "bodyFrom": "timesheets",
+          "description": "Update one Xero Payroll AU timesheet. Xero takes a list: pass one Timesheet object holding the fields to change.",
+          "effect": "write",
+          "input": {
+            "timesheetId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "timesheets": {
+              "description": "A list holding one Timesheet object with the fields to change.",
+              "in": "body",
+              "required": true,
+              "type": "array"
+            }
+          },
+          "method": "POST",
+          "path": "/payroll.xro/1.0/Timesheets/{timesheetId}",
+          "scopes": [
+            "payroll.timesheets"
+          ]
         }
       },
       "verify": "list_connections"
@@ -2549,7 +3115,7 @@
         "authorizationServer": "https://identity.xero.com",
         "scopes": [
           "offline_access",
-          "projects.read"
+          "projects"
         ],
         "type": "oauth2"
       },
@@ -2573,10 +3139,10 @@
             "type": "password"
           }
         ],
-        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Read-only access to Xero Projects (projects, tasks, time entries and project users).",
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. Gives access to Xero Projects: projects, tasks, time entries and project users.",
         "scopes": [
           "offline_access",
-          "projects.read"
+          "projects"
         ],
         "serverClientEnv": {
           "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
@@ -2595,9 +3161,167 @@
           "required": true
         }
       },
-      "description": "Read Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Read-only. Operation names and inputs match the xero-projects connector.",
+      "description": "Read and write Xero Projects (projects, tasks, time entries, project users) straight from the Xero Projects API for tiles, automations and reports. Operation names match the xero-projects connector.",
       "displayName": "Xero Projects API",
       "operations": {
+        "create_project": {
+          "description": "Create a Xero Project.",
+          "effect": "write",
+          "input": {
+            "contactId": {
+              "description": "Identifier of the contact this project is for.",
+              "in": "body",
+              "type": "string"
+            },
+            "deadlineUtc": {
+              "description": "Deadline, UTC date time in ISO-8601 format.",
+              "in": "body",
+              "type": "string"
+            },
+            "estimateAmount": {
+              "in": "body",
+              "type": "number"
+            },
+            "name": {
+              "description": "Name of the project.",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/projects.xro/2.0/projects",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "create_task": {
+          "description": "Create a task on a Xero Project.",
+          "effect": "write",
+          "input": {
+            "chargeType": {
+              "enum": [
+                "TIME",
+                "FIXED",
+                "NON_CHARGEABLE"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "estimateMinutes": {
+              "in": "body",
+              "type": "integer"
+            },
+            "name": {
+              "description": "Name of the task, at most 100 characters.",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "rate": {
+              "description": "The task's rate as { currency, value }, for example { \"currency\": \"AUD\", \"value\": 150 }.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            }
+          },
+          "method": "POST",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "create_time_entry": {
+          "description": "Log a time entry against a task of a Xero Project.",
+          "effect": "write",
+          "input": {
+            "dateUtc": {
+              "description": "The date the time is logged on, UTC date time in ISO-8601 format.",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "description": {
+              "in": "body",
+              "type": "string"
+            },
+            "duration": {
+              "description": "Minutes to log, 1 to 59940.",
+              "in": "body",
+              "required": true,
+              "type": "integer"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "userId": {
+              "description": "The Xero user logging the time (from list_project_users).",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "POST",
+          "path": "/projects.xro/2.0/projects/{projectId}/time",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "delete_task": {
+          "description": "Delete a task of a Xero Project.",
+          "effect": "write",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "delete_time_entry": {
+          "description": "Delete a time entry of a Xero Project.",
+          "effect": "write",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "timeEntryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "DELETE",
+          "path": "/projects.xro/2.0/projects/{projectId}/time/{timeEntryId}",
+          "scopes": [
+            "projects"
+          ]
+        },
         "get_project": {
           "description": "Get a single Xero Project by ID.",
           "effect": "read",
@@ -2629,6 +3353,24 @@
           "method": "GET",
           "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}"
         },
+        "get_time_entry": {
+          "description": "Get one time entry of a Xero Project.",
+          "effect": "read",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "timeEntryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "GET",
+          "path": "/projects.xro/2.0/projects/{projectId}/time/{timeEntryId}"
+        },
         "list_connections": {
           "context": false,
           "description": "List the Xero organisations this connection can reach. Each has a tenantId to pass as xero_tenant_id.",
@@ -2658,6 +3400,7 @@
           "input": {
             "contactId": {
               "in": "query",
+              "name": "contactID",
               "type": "string"
             },
             "page": {
@@ -2669,10 +3412,15 @@
               "type": "integer"
             },
             "projectIds": {
+              "description": "Comma-separated project ids.",
               "in": "query",
               "type": "string"
             },
             "states": {
+              "enum": [
+                "INPROGRESS",
+                "CLOSED"
+              ],
               "in": "query",
               "type": "string"
             }
@@ -2685,6 +3433,11 @@
           "effect": "read",
           "input": {
             "chargeType": {
+              "enum": [
+                "TIME",
+                "FIXED",
+                "NON_CHARGEABLE"
+              ],
               "in": "query",
               "type": "string"
             },
@@ -2702,6 +3455,7 @@
               "type": "string"
             },
             "taskIds": {
+              "description": "Comma-separated task ids.",
               "in": "query",
               "type": "string"
             }
@@ -2710,9 +3464,13 @@
           "path": "/projects.xro/2.0/projects/{projectId}/tasks"
         },
         "list_time_entries": {
-          "description": "List the time entries logged against one Xero Project, optionally by user, task or date range.",
+          "description": "List the time entries logged against one Xero Project, optionally by user, task, invoice, contact, state, chargeable or date range.",
           "effect": "read",
           "input": {
+            "contactId": {
+              "in": "query",
+              "type": "string"
+            },
             "dateAfterUtc": {
               "in": "query",
               "type": "string"
@@ -2720,6 +3478,14 @@
             "dateBeforeUtc": {
               "in": "query",
               "type": "string"
+            },
+            "invoiceId": {
+              "in": "query",
+              "type": "string"
+            },
+            "isChargeable": {
+              "in": "query",
+              "type": "boolean"
             },
             "page": {
               "in": "query",
@@ -2734,6 +3500,11 @@
               "required": true,
               "type": "string"
             },
+            "states": {
+              "description": "Comma-separated states: ACTIVE, LOCKED or INVOICED.",
+              "in": "query",
+              "type": "string"
+            },
             "taskId": {
               "in": "query",
               "type": "string"
@@ -2745,6 +3516,157 @@
           },
           "method": "GET",
           "path": "/projects.xro/2.0/projects/{projectId}/time"
+        },
+        "patch_project_status": {
+          "description": "Set a Xero Project's status to INPROGRESS or CLOSED.",
+          "effect": "write",
+          "input": {
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "INPROGRESS",
+                "CLOSED"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PATCH",
+          "path": "/projects.xro/2.0/projects/{projectId}",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "update_project": {
+          "description": "Update a Xero Project's contact, name, estimate or deadline.",
+          "effect": "write",
+          "input": {
+            "contactId": {
+              "in": "body",
+              "type": "string"
+            },
+            "deadlineUtc": {
+              "description": "Deadline, UTC date time in ISO-8601 format.",
+              "in": "body",
+              "type": "string"
+            },
+            "estimateAmount": {
+              "in": "body",
+              "type": "number"
+            },
+            "name": {
+              "description": "Name of the project.",
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/projects.xro/2.0/projects/{projectId}",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "update_task": {
+          "description": "Update a task of a Xero Project.",
+          "effect": "write",
+          "input": {
+            "chargeType": {
+              "enum": [
+                "TIME",
+                "FIXED",
+                "NON_CHARGEABLE"
+              ],
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "estimateMinutes": {
+              "in": "body",
+              "type": "integer"
+            },
+            "name": {
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "rate": {
+              "description": "The task's rate as { currency, value }.",
+              "in": "body",
+              "required": true,
+              "type": "object"
+            },
+            "taskId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/projects.xro/2.0/projects/{projectId}/tasks/{taskId}",
+          "scopes": [
+            "projects"
+          ]
+        },
+        "update_time_entry": {
+          "description": "Update a time entry of a Xero Project. A description left out is cleared.",
+          "effect": "write",
+          "input": {
+            "dateUtc": {
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "description": {
+              "in": "body",
+              "type": "string"
+            },
+            "duration": {
+              "in": "body",
+              "required": true,
+              "type": "integer"
+            },
+            "projectId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "taskId": {
+              "in": "body",
+              "required": true,
+              "type": "string"
+            },
+            "timeEntryId": {
+              "in": "path",
+              "required": true,
+              "type": "string"
+            },
+            "userId": {
+              "in": "body",
+              "required": true,
+              "type": "string"
+            }
+          },
+          "method": "PUT",
+          "path": "/projects.xro/2.0/projects/{projectId}/time/{timeEntryId}",
+          "scopes": [
+            "projects"
+          ]
         }
       },
       "verify": "list_connections"
