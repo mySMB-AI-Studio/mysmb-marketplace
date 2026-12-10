@@ -326,7 +326,9 @@ export const AUTOMATIONS = [
       { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only: checks it now)', required: false, value: '' },
       { name: 'look_back_months', type: 'str', control: 'text', label: 'Look back this many months (manual runs with a client only, for a test company; 0 to stop)', required: false, value: '' },
     ],
-    scopes: ['files:read', 'files:write', 'workq:read', 'workq:write', 'artifacts:write', 'notify:send', 'connectors:xero-accounting'],
+    scopes: ['files:read', 'files:write', 'workq:read', 'workq:write', 'artifacts:write', 'notify:send', 'connectors:xero-accounting',
+      // The findings table, where the Ledger Health extension installs it (the checks skip it otherwise).
+      'records:ledger_check_finding:write'],
     forms: ['check-findings'],
     nodes: [
       node('apply_findings', 'Apply the Check findings form', 'For a submitted Check findings form: dismisses or snoozes the findings named by their refs (and any ticked lines), and moves the checklist to a fresh item so the form can be used again. Otherwise picks which clients to check.', ['util', 'checks'],

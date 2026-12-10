@@ -235,6 +235,26 @@ class Notify:
         return {"sent": True}
 
 
+class Records:
+    """Custom tables. world.tables is None until a table is installed (Records off or no Ledger Health extension):
+    then every call fails like the real bridge does."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def upsert(self, type_slug, key, record, portal_id=None):
+        table = (self.world.tables or {}).get(type_slug)
+        if table is None:
+            raise RuntimeError("record type not found")
+        field, value = key["field"], key["value"]
+        if record.get("data", {}).get(field) != value:
+            raise ValueError("the key value must match the record's own " + field)
+        row = table.setdefault(value, {"id": "rec-" + str(len(table) + 1), "title": None, "data": {}})
+        row["title"] = record.get("title", row["title"])
+        row["data"].update(record.get("data") or {})
+        return row
+
+
 class Api:
     def __init__(self, world):
         self.files = KwOnly(Files(world), "files")
@@ -243,7 +263,8 @@ class Api:
         self.ai = KwOnly(AI(world), "ai")
         self.artifacts = KwOnly(Artifacts(world), "artifacts")
         self.notify = KwOnly(Notify(world), "notify")
-        for impl in (self.files, self.workq, self.connectors, self.ai, self.artifacts, self.notify):
+        self.records = KwOnly(Records(world), "records")
+        for impl in (self.files, self.workq, self.connectors, self.ai, self.artifacts, self.notify, self.records):
             impl._impl.world = world
 
 
@@ -679,6 +700,7 @@ class World:
         self.files, self.items, self.calls, self.events = {}, {}, [], []
         self.ai_calls, self.artifacts, self.notifications = [], [], []
         self.ai_files = []  # scratch files an api.ai call read (scans and photos)
+        self.tables = None  # custom tables by slug ({row key: row}); None: Records off or no table installed
         self.scratch = tempfile.mkdtemp(prefix="bk-scratch-")
         self.xero = FakeXero()
         self.mail = FakeMail()

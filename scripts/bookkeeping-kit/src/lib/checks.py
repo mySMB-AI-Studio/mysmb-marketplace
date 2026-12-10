@@ -1268,6 +1268,88 @@ def ck_reconcile(state, found, evaluated, ticked, today, actor=""):
     return new, resolved
 
 
+# ── the findings table ──
+# Each run also copies a client's findings to the ledger_check_finding custom table (installed by the Ledger Health
+# extension), where people, agents and the health page read them. The findings file in Knowledge stays the checks'
+# working memory: where the table isn't installed, or Records is off, the copy is skipped and the checks carry on.
+# Never bank numbers: a finding's text is what its Checks item line already shows.
+CK_TABLE = "ledger_check_finding"
+CK_TABLE_KEY = "finding_key"
+# Why the table was skipped this run (set by the first failed write, so one run makes one failed call, not one per row).
+CK_TABLE_OFF = {"why": ""}
+
+
+def ck_row_key(slug, where, key):
+    """The table's unique key for one finding: client, ledger, check and a hash of the finding's own key."""
+    return ":".join([slug, str(where or "Xero").lower(), key.split(":", 1)[0],
+                     hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]])
+
+
+def ck_row(client, where, f, state, today, gone=False):
+    """One finding as a ledger_check_finding record. gone: it no longer shows up, so the row is closed as resolved."""
+    key = f["key"]
+    category, name, severity = CK_CATALOGUE.get(f["check"], (f.get("category"), f.get("name"), f.get("severity")))
+    status = "resolved" if gone else (f.get("status") or "open")
+    changed = ((state.get("dismissed") or {}).get(key) if status == "dismissed"
+               else (state.get("snoozed") or {}).get(key) if status == "snoozed" else None) or {}
+    amount = f.get("amount")
+    data = {
+        CK_TABLE_KEY: ck_row_key(client["slug"], where, key),
+        "client": client.get("name") or client["slug"],
+        "client_slug": client["slug"],
+        "ledger": where or "Xero",
+        "check_id": f["check"],
+        "check_name": name,
+        "category": category,
+        "severity": severity,
+        "status": status,
+        "ref": ck_ref(key),
+        # Money fields are integer cents.
+        "amount": int(round(amount * 100)) if amount is not None else None,
+        # A resolved row keeps no details (names, amounts per contact), like the resolved log in Knowledge.
+        "details": None if gone else (f.get("text") or None),
+        "link": None if gone else (f.get("link") or None),
+        "heuristic": bool(f.get("heuristic")),
+        # No "last seen": it moves every night, which would rewrite every row on every run. An open row was seen on the
+        # client's last check (the health record says when that was).
+        "first_seen": f.get("first_seen"),
+        "snoozed_until": changed.get("until") if status == "snoozed" else None,
+        "changed_by": changed.get("by") or None,
+        "changed_on": changed.get("on") or None,
+        "note": changed.get("note") or None,
+        "resolved_on": str(today) if gone else None,
+        "checks_item_id": state.get("todo_id") or None,
+    }
+    # Empty values are sent as None, so a row clears what no longer applies (the details once resolved, a past snooze).
+    return {"title": str(data["client"]) + ": " + f["check"] + " " + str(name or ""), "data": data}
+
+
+def ck_publish(client, state, where, today, gone=()):
+    """Copy the client's findings (and those that went away this run) to the findings table.
+    Returns how many rows were written, or None when the table was skipped (see CK_TABLE_OFF)."""
+    if CK_TABLE_OFF["why"]:
+        return None
+    published = state.setdefault("published", {})
+    rows = [(k, ck_row(client, where, f, state, today)) for k, f in sorted((state.get("findings") or {}).items())]
+    rows += [(f["key"], ck_row(client, where, f, state, today, gone=True)) for f in gone]
+    written = 0
+    for key, row in rows:
+        digest = hashlib.sha256(json.dumps(row, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+        if published.get(key) == digest:
+            continue  # unchanged since the last run: no call
+        try:
+            api.records.upsert(type_slug=CK_TABLE, key={"field": CK_TABLE_KEY, "value": row["data"][CK_TABLE_KEY]}, record=row)
+        except Exception as exc:  # no table, Records off, or no permission: skip it for the rest of the run
+            CK_TABLE_OFF["why"] = (str(exc) or exc.__class__.__name__)[:200]
+            return None
+        published[key] = digest
+        written += 1
+    # Forget what's closed: a finding that comes back starts a fresh row write.
+    for key in [k for k in published if k not in (state.get("findings") or {})]:
+        published.pop(key)
+    return written
+
+
 def ck_open(state):
     rows = [f for f in (state.get("findings") or {}).values() if f.get("status") == "open"]
     rows.sort(key=lambda f: (CK_CATEGORIES.index(f["category"]) if f["category"] in CK_CATEGORIES else 9,
