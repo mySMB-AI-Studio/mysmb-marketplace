@@ -3100,6 +3100,7 @@ const CALC_OPERATIONS = {
     '/Organisation': 'get_organisation',
     '/Accounts': 'list_accounts',
     '/BankTransactions': 'list_bank_transactions',
+    '/BankTransfers': 'list_bank_transfers',
     '/Payments': 'list_payments',
     '/Invoices': 'list_invoices',
     '/Contacts': 'list_contacts',
@@ -3155,6 +3156,14 @@ function calcClient(reader) {
             if (!operation)
                 return Promise.reject(new Error(`No Xero API operation for the ${name} report`));
             return read(operation, query);
+        },
+        post: (path, body) => {
+            // Our server wrapped one new invoice as { Invoices: [invoice] }; the connector sends the invoice itself.
+            const invoices = body?.Invoices;
+            if (path === '/Invoices' && Array.isArray(invoices) && invoices.length === 1) {
+                return read('create_invoice', { invoice: invoices[0] });
+            }
+            return Promise.reject(new Error(`No Xero API operation for a write to ${path}`));
         },
     };
 }
@@ -4768,6 +4777,421 @@ const leaveProvision = (() => {
 })();
 xeroCalc.leaveProvision = leaveProvision;
 XERO_CALCS['leave_provision'] = (_client, args, payroll) => leaveProvision.getLeaveProvisionSummary(payroll);
+// owner-payments.ts, as on our Xero server (myhub-mcp-servers xero-accounting/api).
+const ownerPayments = (() => {
+    const { parseXeroDate } = rateVariance;
+    // Owner Payments Pack (HJ payroll TL-17) and the templated payroll emails
+    // (TL-18). Owners paid outside the pay run get three recurring payments each
+    // cycle: a super bill to their own fund, drawings, and a PAYG instalment
+    // set-aside. The pack copies the latest cycle's amounts forward and flags
+    // anything that changed. Nothing here moves money; bank details are never read.
+    // -- Config -------------------------------------------------------------------
+    const TIME_ZONE = "Australia/Sydney";
+    const MAX_PAGES = 10;
+    const DAY_MS = 86_400_000;
+    const WEEK_MS = 7 * DAY_MS;
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    function localDay(d) {
+        const [y, m, day] = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(d).split("-").map(Number);
+        return Date.UTC(y, m - 1, day);
+    }
+    function xeroDay(raw) {
+        const d = parseXeroDate(raw);
+        return d ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : null;
+    }
+    /** dd-Mmm-yy */
+    function formatDay(ts) {
+        const d = new Date(ts);
+        return `${String(d.getUTCDate()).padStart(2, "0")}-${MONTHS[d.getUTCMonth()]}-${String(d.getUTCFullYear()).slice(2)}`;
+    }
+    const weekdayDay = (ts) => `${WEEKDAYS[new Date(ts).getUTCDay()]} ${formatDay(ts)}`;
+    const isoDay = (ts) => new Date(ts).toISOString().slice(0, 10);
+    function xeroDateTime(ts) {
+        const d = new Date(ts);
+        return `DateTime(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`;
+    }
+    const round2 = (n) => Math.round(n * 100) / 100;
+    /** A$1,234.50 */
+    function currency(n) {
+        return `A$${Math.abs(round2(n)).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    /** ▲ A$500.00 / ▼ A$500.00 / no change */
+    const changeText = (n) => (round2(n) > 0 ? `▲ ${currency(n)}` : round2(n) < 0 ? `▼ ${currency(n)}` : "no change");
+    const num = (v) => {
+        const n = Number(String(v ?? "").replace(/,/g, ""));
+        return Number.isFinite(n) ? n : 0;
+    };
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    /** Monday (UTC midnight) of the week `day` falls in. */
+    const weekStart = (day) => day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
+    /** The Sunday that ended the last full week before `today`. */
+    function lastWeekEnding(today) {
+        return weekStart(today) - DAY_MS;
+    }
+    const matches = (account, wanted) => wanted.some(w => w.toLowerCase() === String(account.Code ?? "").toLowerCase() || w.toLowerCase() === String(account.Name ?? "").toLowerCase());
+    const ITEMS = [
+        { key: "super", name: "Owner super", icon: "PiggyBank" },
+        { key: "drawings", name: "Owner drawings", icon: "ArrowLeftRight" },
+        { key: "payg", name: "PAYG instalment set-aside", icon: "Landmark" },
+    ];
+    /**
+     * Pure — exported for tests. `bills`: ACCPAY invoices (not deleted/voided);
+     * `bankTransactions`: AUTHORISED SPEND bank transactions; `bankTransfers`:
+     * bank transfers; all dated in the look-back window.
+     */
+    function computeOwnerPaymentsPack(accounts, bills, bankTransactions, bankTransfers, now, opts = {}) {
+        const today = localDay(now);
+        const superMatch = (opts.superMatch || "super").toLowerCase();
+        const drawingsAccounts = accounts.filter(a => opts.drawingsAccounts?.length
+            ? matches(a, opts.drawingsAccounts)
+            : a.Class === "EQUITY" && /drawing/i.test(String(a.Name ?? "")));
+        const paygAccounts = accounts.filter(a => opts.paygAccounts?.length
+            ? matches(a, opts.paygAccounts)
+            : /payg\s*instal/i.test(String(a.Name ?? "")) || (a.Type === "BANK" && /\btax\b/i.test(String(a.Name ?? ""))));
+        const drawingsCodes = new Set(drawingsAccounts.map(a => String(a.Code ?? "")).filter(Boolean));
+        const paygCodes = new Set(paygAccounts.map(a => String(a.Code ?? "")).filter(Boolean));
+        const paygBankIds = new Set(paygAccounts.filter(a => a.Type === "BANK").map(a => String(a.AccountID ?? "")));
+        const found = { super: [], drawings: [], payg: [] };
+        for (const b of bills) {
+            const lines = b.LineItems ?? [];
+            const contact = String(b.Contact?.Name ?? "");
+            const haystack = [contact, b.Reference, ...lines.map(l => l.Description)].join(" ").toLowerCase();
+            const day = xeroDay(b.Date);
+            if (!haystack.includes(superMatch) || day === null)
+                continue;
+            const id = String(b.InvoiceID ?? "");
+            found.super.push({
+                id,
+                day,
+                week: weekStart(day),
+                amount: round2(num(b.Total)),
+                payee: contact,
+                detail: [contact, b.Reference ? String(b.Reference) : "", `bill dated ${formatDay(day)}`].filter(Boolean).join(" · "),
+                url: `https://go.xero.com/AccountsPayable/View.aspx?InvoiceID=${id}`,
+            });
+        }
+        for (const t of bankTransactions) {
+            const day = xeroDay(t.Date);
+            if (day === null)
+                continue;
+            const lines = t.LineItems ?? [];
+            const contact = String(t.Contact?.Name ?? "");
+            const bank = String(t.BankAccount?.Name ?? "");
+            const id = String(t.BankTransactionID ?? "");
+            for (const [key, codes] of [
+                ["drawings", drawingsCodes],
+                ["payg", paygCodes],
+            ]) {
+                const amount = round2(lines.filter(l => codes.has(String(l.AccountCode ?? ""))).reduce((s, l) => s + num(l.LineAmount), 0));
+                if (!amount)
+                    continue;
+                found[key].push({
+                    id,
+                    day,
+                    week: weekStart(day),
+                    amount,
+                    payee: contact,
+                    detail: [`Spend money from ${bank}`, contact, formatDay(day)].filter(Boolean).join(" · "),
+                    url: `https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=${id}`,
+                });
+            }
+        }
+        for (const t of bankTransfers) {
+            const to = t.ToBankAccount ?? {};
+            const from = t.FromBankAccount ?? {};
+            const day = xeroDay(t.Date);
+            if (day === null || !paygBankIds.has(String(to.AccountID ?? "")))
+                continue;
+            const id = String(t.BankTransferID ?? "");
+            found.payg.push({
+                id,
+                day,
+                week: weekStart(day),
+                amount: round2(num(t.Amount)),
+                payee: String(to.Name ?? ""),
+                detail: [`Transfer from ${from.Name ?? "bank"} to ${to.Name ?? "tax account"}`, formatDay(day)].join(" · "),
+                url: `https://go.xero.com/Bank/ViewTransaction.aspx?bankTransactionID=${id}`,
+            });
+        }
+        const checks = [];
+        const warn = (id, title, detail) => checks.push({ id, title, detail, tone: "warning", icon: "CircleAlert" });
+        const items = ITEMS.map(({ key, name, icon }) => {
+            // Sum per week, newest week first
+            const byWeek = new Map();
+            for (const p of found[key])
+                byWeek.set(p.week, [...(byWeek.get(p.week) ?? []), p]);
+            const weeks = [...byWeek.keys()].sort((a, b) => b - a);
+            const total = (w) => round2((w === undefined ? [] : byWeek.get(w) ?? []).reduce((s, p) => s + p.amount, 0));
+            const latestWeek = weeks[0];
+            const latest = latestWeek === undefined ? [] : byWeek.get(latestWeek);
+            const amount = total(latestWeek);
+            const previousAmount = total(weeks[1]);
+            const change = round2(amount - previousAmount);
+            const head = [...latest].sort((a, b) => b.day - a.day)[0];
+            const previousHead = weeks[1] === undefined ? undefined : byWeek.get(weeks[1])[0];
+            if (!latest.length) {
+                warn(`missing-${key}`, `No ${name.toLowerCase()} found`, "Nothing matched in Xero for the look-back period. Check the match settings or ask the processor before sending.");
+            }
+            else {
+                if (weeks.length > 1 && change !== 0) {
+                    // "Prior 8 weeks were A$2,500.00" when the earlier cycles were steady
+                    const earlier = weeks.slice(1).map(total);
+                    const steady = earlier.every(v => v === earlier[0]);
+                    warn(`change-${key}`, `${name} ${change > 0 ? "up" : "down"} ${currency(change)} on the cycle before`, `${steady && earlier.length > 1 ? `The ${plural(earlier.length, "earlier cycle")} were all ${currency(earlier[0])}` : `Was ${currency(previousAmount)} in the week of ${formatDay(weeks[1])}`}. Confirm with the client before sending.`);
+                }
+                if (previousHead && head.payee && previousHead.payee && head.payee !== previousHead.payee) {
+                    warn(`payee-${key}`, `${name}: payee changed`, `Was ${previousHead.payee}, now ${head.payee}. Confirm before sending.`);
+                }
+                if (latest.length > 1) {
+                    warn(`double-${key}`, `${name}: ${latest.length} payments in one week`, `${latest.map(p => `${currency(p.amount)} on ${formatDay(p.day)}`).join(", ")}. Check nothing was paid twice.`);
+                }
+            }
+            return {
+                key,
+                name,
+                icon,
+                found: latest.length > 0,
+                amount,
+                amountText: latest.length ? currency(amount) : "Not found",
+                previousAmount,
+                wasText: weeks.length > 1 ? `was ${currency(previousAmount)}` : "no earlier cycle",
+                changeText: weeks.length > 1 ? changeText(change) : "",
+                changeTone: weeks.length > 1 && change !== 0 ? "warning" : "muted",
+                /** "was A$2,500.00 · ▲ A$500.00" */
+                hintText: weeks.length > 1 ? `was ${currency(previousAmount)} · ${changeText(change)}` : "no earlier cycle",
+                detail: head?.detail ?? "Nothing matched in Xero",
+                weekOf: latestWeek ?? null,
+                url: head?.url ?? "https://go.xero.com",
+                transactionId: head?.id ?? "",
+            };
+        });
+        const anyPayee = items.some(i => i.found);
+        if (anyPayee && !checks.some(c => c.id.startsWith("payee-"))) {
+            checks.push({ id: "payees", title: "Same payees as the cycle before", detail: "No new or changed payees on owner payments", tone: "success", icon: "CircleCheck" });
+        }
+        if (anyPayee && !checks.some(c => c.id.startsWith("double-"))) {
+            checks.push({ id: "double", title: "No double payments", detail: "One payment per item in the latest cycle", tone: "success", icon: "CircleCheck" });
+        }
+        // Warnings first
+        checks.sort((a, b) => (a.tone === "warning" ? 0 : 1) - (b.tone === "warning" ? 0 : 1));
+        const total = round2(items.reduce((s, i) => s + i.amount, 0));
+        const previousTotal = round2(items.reduce((s, i) => s + i.previousAmount, 0));
+        const latestWeek = Math.max(...items.map(i => i.weekOf ?? 0));
+        const flagCount = checks.filter(c => c.tone !== "success").length;
+        const superItem = items.find(i => i.key === "super");
+        const nextWeekEnding = lastWeekEnding(today) + WEEK_MS;
+        return {
+            summary: {
+                eyebrow: "Owner payments · weekly",
+                /** "To authorise · copied from the week of 19-Oct-26" */
+                packLabel: latestWeek ? `To authorise · copied from the week of ${formatDay(latestWeek)}` : "To authorise",
+                total,
+                totalText: currency(total),
+                previousTotal,
+                /** "last cycle A$4,360.00 · ▲ A$500.00" */
+                compareText: `last cycle ${currency(previousTotal)} · ${changeText(total - previousTotal)}`,
+                compareTone: round2(total - previousTotal) !== 0 ? "warning" : "muted",
+                flagCount,
+                flagText: flagCount ? plural(flagCount, "flag") : "No flags",
+                footerText: "From Xero bills, bank transactions and transfers · the client authorises payments in their bank",
+                nextWeekEndingText: formatDay(nextWeekEnding),
+            },
+            superBill: {
+                id: superItem.found ? superItem.transactionId : "",
+                // A copy is dated to the week ending just gone
+                copyDate: isoDay(lastWeekEnding(today)),
+                copyDateText: weekdayDay(lastWeekEnding(today)),
+            },
+            items,
+            checks,
+        };
+    }
+    async function paged(client, path, key, where) {
+        const all = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+            const res = await client.get(path, { where, page });
+            const batch = res[key] ?? [];
+            all.push(...batch);
+            if (batch.length < 100)
+                break;
+        }
+        return all;
+    }
+    async function getXeroOwnerPaymentsPack(client, args = {}, now = new Date()) {
+        const from = weekStart(localDay(now)) - (args.weeks ?? 10) * WEEK_MS;
+        const since = `Date>=${xeroDateTime(from)}`;
+        const [accountsRes, bills, bankTransactions, transfersRes] = await Promise.all([
+            client.get("/Accounts"),
+            paged(client, "/Invoices", "Invoices", `Type=="ACCPAY"&&Status!="DELETED"&&Status!="VOIDED"&&${since}`),
+            paged(client, "/BankTransactions", "BankTransactions", `Status=="AUTHORISED"&&Type=="SPEND"&&${since}`),
+            client.get("/BankTransfers", { where: since }),
+        ]);
+        return computeOwnerPaymentsPack(accountsRes.Accounts ?? [], bills, bankTransactions, transfersRes.BankTransfers ?? [], now, {
+            superMatch: args.super_match,
+            drawingsAccounts: args.drawings_accounts,
+            paygAccounts: args.payg_accounts,
+        });
+    }
+    // -- Copy the owner super bill ------------------------------------------------
+    /**
+     * Copies a bill as a new DRAFT with the same contact, lines and reference,
+     * dated `date` and due the same number of days later as the original. Never
+     * approves or pays it.
+     */
+    async function draftXeroOwnerSuperBill(client, billId, date) {
+        const res = await client.get(`/Invoices/${billId}`);
+        const bill = res.Invoices?.[0];
+        if (!bill || bill.Type !== "ACCPAY")
+            throw new Error("Couldn't find that bill in Xero.");
+        const day = Date.parse(`${date}T00:00:00Z`);
+        const original = xeroDay(bill.Date);
+        const originalDue = xeroDay(bill.DueDate);
+        const dueDay = original !== null && originalDue !== null ? day + (originalDue - original) : day;
+        const lines = (bill.LineItems ?? []).map(l => ({
+            Description: l.Description,
+            Quantity: l.Quantity,
+            UnitAmount: l.UnitAmount,
+            AccountCode: l.AccountCode,
+            TaxType: l.TaxType,
+            ...(l.Tracking ? { Tracking: l.Tracking } : {}),
+        }));
+        const created = await client.post("/Invoices", {
+            Invoices: [
+                {
+                    Type: "ACCPAY",
+                    Status: "DRAFT",
+                    Contact: { ContactID: bill.Contact?.ContactID },
+                    Date: date,
+                    DueDate: isoDay(dueDay),
+                    Reference: bill.Reference,
+                    LineAmountTypes: bill.LineAmountTypes,
+                    CurrencyCode: bill.CurrencyCode,
+                    LineItems: lines,
+                },
+            ],
+        });
+        const draft = created.Invoices?.[0];
+        const id = String(draft?.InvoiceID ?? "");
+        return {
+            invoiceId: id,
+            status: "DRAFT",
+            total: num(draft?.Total),
+            message: `Draft bill created for ${currency(num(draft?.Total))}, dated ${formatDay(day)}. Review and approve it in Xero.`,
+            url: id ? `https://go.xero.com/AccountsPayable/Edit.aspx?InvoiceID=${id}` : "https://go.xero.com/AccountsPayable/",
+        };
+    }
+    const TEMPLATES = {
+        approval: {
+            label: "Approval request",
+            fields: ["to", "client_name", "total_to_pay", "reply_by", "sender_name"],
+            subject: "Please approve: week ending {period} payroll and payments",
+            body: "Hi {client_name},\n\nThe review pack for the week ending {period} is ready. The total to pay is {total_to_pay}{owner_line}.\n\n" +
+                "Please reply \"Approved\" by {reply_by} so we can process the payments.\n\nThanks,\n{sender_name}",
+        },
+        notice: {
+            label: "Payment notice",
+            fields: ["to", "client_name", "total_to_pay", "payment_date", "sender_name"],
+            subject: "Payments scheduled: week ending {period}",
+            body: "Hi {client_name},\n\nWe've scheduled the payments for the week ending {period}, totalling {total_to_pay}, to be paid on {payment_date}.\n\n" +
+                "Regards,\n{sender_name}",
+        },
+        confirmation: {
+            label: "Confirmation",
+            fields: ["to", "client_name", "total_to_pay", "payment_date", "sender_name"],
+            subject: "Paid: week ending {period} payments",
+            body: "Hi {client_name},\n\nAll payments for the week ending {period} ({total_to_pay}) were paid on {payment_date}.\n\nRegards,\n{sender_name}",
+        },
+        adjustments: {
+            label: "Ask for changes",
+            fields: ["to", "client_name", "reply_by", "sender_name"],
+            subject: "Any payroll changes for the week ending {next_period}?",
+            body: "Hi {client_name},\n\nBefore we process payroll for the week ending {next_period}, are there any changes we should know about: new starters, leavers, pay rate changes or leave?\n\n" +
+                "Please reply by {reply_by}. If nothing has changed, a quick \"No changes\" is perfect.\n\nThanks,\n{sender_name}",
+        },
+    };
+    const FIELD_LABELS = {
+        to: "Client email",
+        client_name: "Client name",
+        total_to_pay: "Total to pay",
+        payment_date: "Payment date",
+        reply_by: "Reply by",
+        sender_name: "Your name",
+    };
+    const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+    /**
+     * Fills the chosen template. Values Xero can't supply come from the args;
+     * anything still empty stays as a visible [Placeholder] and is listed in
+     * `missing`, and no Outlook link is offered until nothing is missing. Pure —
+     * exported for tests.
+     */
+    function buildPayrollEmailDraft(args, ownerTotal, now) {
+        const key = args.template ?? "approval";
+        const t = TEMPLATES[key];
+        const period = formatDay(lastWeekEnding(localDay(now)));
+        const nextPeriod = formatDay(lastWeekEnding(localDay(now)) + WEEK_MS);
+        const values = {};
+        for (const f of t.fields)
+            values[f] = String(args[f] ?? "").trim();
+        if (values.to && !isEmail(values.to))
+            values.to = "";
+        const missing = t.fields.filter(f => !values[f]);
+        const fill = (s) => s
+            .replace("{owner_line}", ownerTotal > 0 ? `, plus owner payments of ${currency(ownerTotal)}` : "")
+            .replace(/\{period\}/g, period)
+            .replace(/\{next_period\}/g, nextPeriod)
+            .replace(/\{(\w+)\}/g, (_m, f) => values[f] || `[${FIELD_LABELS[f] ?? f}]`);
+        const subject = fill(t.subject);
+        const body = fill(t.body);
+        const ready = missing.length === 0;
+        return {
+            template: key,
+            templates: Object.keys(TEMPLATES).map(k => ({ key: k, label: TEMPLATES[k].label })),
+            label: t.label,
+            /** Inputs the tile shows for this template */
+            fields: t.fields.map(f => ({ key: f, label: FIELD_LABELS[f], value: values[f], filled: Boolean(values[f]) })),
+            toText: values.to || "[Client email]",
+            subject,
+            body,
+            copyText: `Subject: ${subject}\n\n${body}`,
+            missing: missing.map(f => FIELD_LABELS[f]),
+            missingCount: missing.length,
+            ready,
+            statusText: ready ? "All fields filled" : `${plural(missing.length, "field")} missing: ${missing.map(f => FIELD_LABELS[f]).join(", ")}`,
+            statusTone: ready ? "success" : "destructive",
+            /** Which inputs this template needs, by field key */
+            show: Object.fromEntries(Object.keys(FIELD_LABELS).map(f => [f, t.fields.includes(f)])),
+            sources: ["Xero", ...(ownerTotal > 0 && key === "approval" ? ["owner payments pack"] : []), "you"].map(s => ({
+                id: s,
+                text: `from ${s}`,
+            })),
+            footerText: ready ? "Opens a new Outlook message for you to review and send" : "Fill the missing fields before opening it in Outlook",
+            outlookUrl: ready
+                ? `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(values.to)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+                : "",
+        };
+    }
+    async function getXeroPayrollEmailDraft(client, args, now = new Date()) {
+        // Only the approval request quotes the owner payments total
+        const ownerTotal = (args.template ?? "approval") === "approval" ? (await getXeroOwnerPaymentsPack(client, {}, now)).summary.total : 0;
+        return buildPayrollEmailDraft(args, ownerTotal, now);
+    }
+    return { lastWeekEnding, computeOwnerPaymentsPack, getXeroOwnerPaymentsPack, draftXeroOwnerSuperBill, buildPayrollEmailDraft, getXeroPayrollEmailDraft };
+})();
+xeroCalc.ownerPayments = ownerPayments;
+XERO_CALCS['owner_payments_pack'] = (client, args) => ownerPayments.getXeroOwnerPaymentsPack(client, args);
+XERO_CALCS['payroll_email_draft'] = (client, args) => ownerPayments.getXeroPayrollEmailDraft(client, args);
+// Creates one DRAFT bill in Xero (a copy of the latest owner super bill). The
+// checks on the inputs are our server's tool schema.
+XERO_CALCS['owner_super_bill_draft'] = (client, args) => {
+    const billId = typeof args.bill_id === 'string' ? args.bill_id : '';
+    const date = typeof args.date === 'string' ? args.date : '';
+    if (!billId)
+        return Promise.reject(new Error('There is no owner super bill to copy.'));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+        return Promise.reject(new Error('The date for the new bill must be YYYY-MM-DD.'));
+    return ownerPayments.draftXeroOwnerSuperBill(client, billId, date);
+};
 // ── end of calculations moved from our Xero server ──
 /** Latest run per store and calculation: a newer run supersedes one still loading. */
 const calcRuns = new WeakMap();
