@@ -230,9 +230,9 @@ const reconciliation_breakdown: ComputedFunction = (args) => {
 // get_organisation answers they fall back to the plain go.xero.com page.
 //
 // Args: { invoices, unreconciled (the tool's summary), unreconciledError,
-//         expenseClaims, organisation }
+//         organisation }
 // Returns: { ready, orgName, headline, homeUrl, recNote,
-//            rows: { inv, bill, rec, exp } } where each row is
+//            rows: { inv, bill, rec } } where each row is
 //            { count: number | '—', sub, pill, pillTone, countTone, url }
 type QueueRow = {
   count: number | '—';
@@ -247,7 +247,6 @@ const AQ_PATHS = {
   inv: '/AccountsReceivable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED',
   bill: '/AccountsPayable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED',
   rec: '/Bank/BankAccounts.aspx',
-  exp: '/ExpenseClaims/?status=SUBMITTED',
   home: '/Dashboard/',
 };
 
@@ -321,7 +320,6 @@ const aqDueRow = (docs: Record<string, unknown>[] | null, url: string, today: Da
 const action_queue_view: ComputedFunction = (args) => {
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : null);
   const invoices = list(args.invoices);
-  const expenseClaims = list(args.expenseClaims);
   const org = (args.organisation ?? {}) as Record<string, unknown>;
   const orgName = String(org.Name ?? '').trim();
   const shortCode = String(org.ShortCode ?? '').trim();
@@ -356,13 +354,10 @@ const action_queue_view: ComputedFunction = (args) => {
     recSub = "Couldn't read unreconciled entries from Xero";
   }
 
-  const expCount = expenseClaims ? expenseClaims.length : '—';
-
   const rows = {
     inv: aqDueRow(sales, link(AQ_PATHS.inv), today),
     bill: aqDueRow(bills, link(AQ_PATHS.bill), today),
     rec: aqRow(recCount, recSub, 'To Review', 'warning', link(AQ_PATHS.rec)),
-    exp: aqRow(expCount, 'Awaiting Approval', 'To Approve', 'warning', link(AQ_PATHS.exp)),
   };
 
   const ready = invoices !== null;
@@ -490,46 +485,6 @@ const remittance_breakdown: ComputedFunction = (args) => {
     segments,
     template: segments.length ? segments.map((s) => `${Math.max(1, Math.round(s.amount))}fr`).join(' ') : '1fr',
   };
-};
-
-/**
- * Flattens a `list_receipts` response (already filtered to Status=="DRAFT")
- * into rows for the Reimbursement Drafts tile. A Receipt is the Xero
- * object an employee fills in before it's grouped into an ExpenseClaim
- * for approval — "DRAFT" only exists at this level (ExpenseClaim itself
- * starts at SUBMITTED), so this is genuinely "things not yet submitted
- * for reimbursement", not an approximation.
- *
- * `isEmpty` flags a receipt with no line items / zero total — i.e.
- * someone started it in Xero and never finished — which is the real
- * actionable signal for this tile (a stale, abandoned draft vs. one
- * that's filled in and just needs submitting).
- *
- * Args: { receipts: array }
- * Returns: array of { id, userName, payee, amount, currencyCode, lineItemCount, isEmpty, updatedDate }
- */
-const reimbursement_draft_rows: ComputedFunction = (args) => {
-  const receipts = Array.isArray(args.receipts) ? (args.receipts as Record<string, unknown>[]) : [];
-
-  return receipts.map((receipt) => {
-    const user = receipt.User as { FirstName?: string; LastName?: string } | undefined;
-    const contact = receipt.Contact as { Name?: string } | undefined;
-    const lineItems = Array.isArray(receipt.LineItems) ? receipt.LineItems : [];
-    const total = Number(receipt.Total) || 0;
-
-    const userName = [user?.FirstName, user?.LastName].filter(Boolean).join(' ') || 'Unknown';
-
-    return {
-      id: receipt.ReceiptID,
-      userName,
-      payee: contact?.Name || '—',
-      amount: total,
-      currencyCode: (receipt.CurrencyCode as string) || 'AUD',
-      lineItemCount: lineItems.length,
-      isEmpty: lineItems.length === 0 && total === 0,
-      updatedDate: receipt.UpdatedDateUTC ?? null,
-    };
-  });
 };
 
 // ── flatten_report_rows ──────────────────────────────────────────────
@@ -3345,7 +3300,6 @@ const elements: PluginElementsModule = {
     action_queue_view,
     remittance_rows,
     remittance_breakdown,
-    reimbursement_draft_rows,
     days_overdue,
     overdue_label,
     overdue_only,
