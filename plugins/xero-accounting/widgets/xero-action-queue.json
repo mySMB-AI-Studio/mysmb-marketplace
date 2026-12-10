@@ -12,7 +12,7 @@
     },
     "tool": "list_invoices"
   },
-  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay, unreconciled transactions and expense claims awaiting approval, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once), split between accounts with something reconciled in the last 90 days and accounts with nothing reconciled lately (usually no bank feed). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
+  "description": "Everything needing attention in one Xero organisation — invoices to collect, bills to pay and unreconciled transactions, in one scannable list. Counts are for the organisation picked in the dashboard's Xero switcher, named in the header; nothing is added up across organisations. Unreconciled transactions are the bank transactions and payments entered in Xero against a bank account that are not yet matched to a bank statement line (a batch payment counts once), split between accounts with something reconciled in the last 90 days and accounts with nothing reconciled lately (usually no bank feed). That is not Xero's 'Reconcile N items', which counts the bank's own statement lines and is not exposed by Xero's API. Each row, and Open in Xero, opens the matching Xero screen for the same organisation.",
   "id": "xero-action-queue",
   "keywords": [
     "action",
@@ -22,7 +22,6 @@
     "reconcile",
     "invoices",
     "bills",
-    "expenses",
     "attention",
     "outstanding"
   ],
@@ -190,132 +189,6 @@
           }
         }
       },
-      "expBadge": {
-        "props": {
-          "text": {
-            "$state": "/ui/aq/rows/exp/pill"
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/exp/pillTone"
-          },
-          "variant": "soft"
-        },
-        "type": "Badge",
-        "visible": {
-          "$state": "/ui/aq/rows/exp/pill"
-        }
-      },
-      "expChevron": {
-        "props": {
-          "name": "ChevronRight",
-          "size": "xs",
-          "tone": "muted"
-        },
-        "type": "Icon"
-      },
-      "expCount": {
-        "props": {
-          "size": "lg",
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$else": "—",
-            "$then": {
-              "$state": "/ui/aq/rows/exp/count"
-            }
-          },
-          "tone": {
-            "$state": "/ui/aq/rows/exp/countTone"
-          },
-          "weight": "medium"
-        },
-        "type": "Text"
-      },
-      "expIcon": {
-        "props": {
-          "name": "Briefcase",
-          "size": "sm",
-          "tone": "success"
-        },
-        "type": "Icon"
-      },
-      "expLabel": {
-        "props": {
-          "size": "sm",
-          "text": "Expense Claims",
-          "weight": "medium"
-        },
-        "type": "Text"
-      },
-      "expLabels": {
-        "children": [
-          "expLabel",
-          "expSub"
-        ],
-        "props": {
-          "gap": "xs",
-          "grow": true
-        },
-        "type": "Stack"
-      },
-      "expRight": {
-        "children": [
-          "expCount",
-          "expBadge"
-        ],
-        "props": {
-          "align": "end",
-          "gap": "xs"
-        },
-        "type": "Stack"
-      },
-      "expRow": {
-        "children": [
-          "expIcon",
-          "expLabels",
-          "expRight",
-          "expChevron"
-        ],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "target": "_blank",
-              "url": {
-                "$cond": {
-                  "$state": "/ui/aq/rows/exp/url"
-                },
-                "$else": "https://go.xero.com/ExpenseClaims/?status=SUBMITTED",
-                "$then": {
-                  "$state": "/ui/aq/rows/exp/url"
-                }
-              }
-            }
-          }
-        },
-        "props": {
-          "align": "center",
-          "clickable": true,
-          "gap": "sm",
-          "hover": true
-        },
-        "type": "Row"
-      },
-      "expSub": {
-        "props": {
-          "text": {
-            "$cond": {
-              "$state": "/ui/aq/ready"
-            },
-            "$else": "—",
-            "$then": {
-              "$state": "/ui/aq/rows/exp/sub"
-            }
-          }
-        },
-        "type": "Caption"
-      },
       "footer": {
         "children": [
           "footerNote",
@@ -372,15 +245,7 @@
         "props": {
           "gap": "xs"
         },
-        "type": "Stack",
-        "watch": {
-          "/xero-accounting/list_invoices": {
-            "action": "xero-accounting.list_expense_claims",
-            "params": {
-              "where": "Status==\"SUBMITTED\""
-            }
-          }
-        }
+        "type": "Stack"
       },
       "headSub": {
         "props": {
@@ -403,9 +268,6 @@
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
@@ -429,9 +291,6 @@
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
@@ -455,35 +314,6 @@
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
-                  "invoices": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
-                  },
-                  "organisation": {
-                    "$state": "/xero-accounting/get_organisation/Organisations/0"
-                  },
-                  "unreconciled": {
-                    "$state": "/xero-accounting/get_xero_unreconciled_by_account/summary"
-                  },
-                  "unreconciledError": {
-                    "$state": "/_errors/xero-accounting.get_xero_unreconciled_by_account"
-                  }
-                }
-              }
-            }
-          },
-          "/xero-accounting/list_expense_claims": {
-            "action": "setState",
-            "params": {
-              "statePath": "/ui/aq",
-              "value": {
-                "$computed": "xero-accounting_action_queue_view",
-                "args": {
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
@@ -507,9 +337,6 @@
               "value": {
                 "$computed": "xero-accounting_action_queue_view",
                 "args": {
-                  "expenseClaims": {
-                    "$state": "/xero-accounting/list_expense_claims/ExpenseClaims"
-                  },
                   "invoices": {
                     "$state": "/xero-accounting/list_invoices/Invoices"
                   },
@@ -845,8 +672,7 @@
         "children": [
           "invRow",
           "billRow",
-          "recRow",
-          "expRow"
+          "recRow"
         ],
         "props": {
           "gap": "sm"
@@ -872,7 +698,6 @@
     "invoices",
     "bills",
     "reconciliation",
-    "expenses",
     "finance",
     "action"
   ],

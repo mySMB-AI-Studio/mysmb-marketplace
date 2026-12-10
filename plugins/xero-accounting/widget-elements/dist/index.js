@@ -203,7 +203,6 @@ const AQ_PATHS = {
     inv: '/AccountsReceivable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED',
     bill: '/AccountsPayable/Search.aspx?invoiceStatus=INVOICESTATUS/AUTHORISED',
     rec: '/Bank/BankAccounts.aspx',
-    exp: '/ExpenseClaims/?status=SUBMITTED',
     home: '/Dashboard/',
 };
 const aqXeroLink = (shortCode, path) => shortCode
@@ -273,7 +272,6 @@ const aqDueRow = (docs, url, today) => {
 const action_queue_view = (args) => {
     const list = (v) => (Array.isArray(v) ? v : null);
     const invoices = list(args.invoices);
-    const expenseClaims = list(args.expenseClaims);
     const org = (args.organisation ?? {});
     const orgName = String(org.Name ?? '').trim();
     const shortCode = String(org.ShortCode ?? '').trim();
@@ -305,12 +303,10 @@ const action_queue_view = (args) => {
     else if (aqFailed(args.unreconciledError)) {
         recSub = "Couldn't read unreconciled entries from Xero";
     }
-    const expCount = expenseClaims ? expenseClaims.length : '—';
     const rows = {
         inv: aqDueRow(sales, link(AQ_PATHS.inv), today),
         bill: aqDueRow(bills, link(AQ_PATHS.bill), today),
         rec: aqRow(recCount, recSub, 'To Review', 'warning', link(AQ_PATHS.rec)),
-        exp: aqRow(expCount, 'Awaiting Approval', 'To Approve', 'warning', link(AQ_PATHS.exp)),
     };
     const ready = invoices !== null;
     const total = Object.values(rows).reduce((n, r) => n + (typeof r.count === 'number' ? r.count : 0), 0);
@@ -424,42 +420,6 @@ const remittance_breakdown = (args) => {
         segments,
         template: segments.length ? segments.map((s) => `${Math.max(1, Math.round(s.amount))}fr`).join(' ') : '1fr',
     };
-};
-/**
- * Flattens a `list_receipts` response (already filtered to Status=="DRAFT")
- * into rows for the Reimbursement Drafts tile. A Receipt is the Xero
- * object an employee fills in before it's grouped into an ExpenseClaim
- * for approval — "DRAFT" only exists at this level (ExpenseClaim itself
- * starts at SUBMITTED), so this is genuinely "things not yet submitted
- * for reimbursement", not an approximation.
- *
- * `isEmpty` flags a receipt with no line items / zero total — i.e.
- * someone started it in Xero and never finished — which is the real
- * actionable signal for this tile (a stale, abandoned draft vs. one
- * that's filled in and just needs submitting).
- *
- * Args: { receipts: array }
- * Returns: array of { id, userName, payee, amount, currencyCode, lineItemCount, isEmpty, updatedDate }
- */
-const reimbursement_draft_rows = (args) => {
-    const receipts = Array.isArray(args.receipts) ? args.receipts : [];
-    return receipts.map((receipt) => {
-        const user = receipt.User;
-        const contact = receipt.Contact;
-        const lineItems = Array.isArray(receipt.LineItems) ? receipt.LineItems : [];
-        const total = Number(receipt.Total) || 0;
-        const userName = [user?.FirstName, user?.LastName].filter(Boolean).join(' ') || 'Unknown';
-        return {
-            id: receipt.ReceiptID,
-            userName,
-            payee: contact?.Name || '—',
-            amount: total,
-            currencyCode: receipt.CurrencyCode || 'AUD',
-            lineItemCount: lineItems.length,
-            isEmpty: lineItems.length === 0 && total === 0,
-            updatedDate: receipt.UpdatedDateUTC ?? null,
-        };
-    });
 };
 const flatten_report_rows = (args) => {
     const include = Array.isArray(args.includeTypes)
@@ -3158,7 +3118,6 @@ const elements = {
         action_queue_view,
         remittance_rows,
         remittance_breakdown,
-        reimbursement_draft_rows,
         days_overdue,
         overdue_label,
         overdue_only,
