@@ -35,7 +35,7 @@
   const ORG_CAPABILITY = 'xero.organisation.read';
   const ACCOUNTS_CAPABILITY = 'xero.accounts.read';
   const SERVICES = [
-    { server: 'xero-accounting', label: 'Xero', required: true },
+    { server: 'xero-api', label: 'Xero', required: true },
     { server: 'm365-mail-read', label: 'Intake mailbox', required: false },
     { server: 'm365-mail-send', label: 'Sending mailbox', required: false },
   ];
@@ -86,8 +86,8 @@
   function failed(error) {
     show('loading', false);
     el('read-error-text').textContent = error && error.message
-      ? `${error.message}. Check the Xero connection on the previous page, then try again.`
-      : 'Xero did not answer. Check the Xero connection on the previous page, then try again.';
+      ? `${error.message}. Check the Xero connection, then try again.`
+      : 'Xero did not answer. Check the Xero connection, then try again.';
     show('read-error', true);
   }
 
