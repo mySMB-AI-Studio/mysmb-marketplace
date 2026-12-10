@@ -1,16 +1,8 @@
 {
-  "contentHash": "9068c23579a5e7d1be496381dfcc9c0b4a0775a41e5ede255cb30812d2272162",
   "definition": {
     "steps": [
       {
         "connectors": [
-          {
-            "key": "ledger",
-            "label": "Xero organisation",
-            "required": true,
-            "scope": "service",
-            "server": "xero-accounting"
-          },
           {
             "key": "mailbox",
             "label": "Mailbox that emails clients",
@@ -19,10 +11,10 @@
             "server": "m365-mail-send"
           }
         ],
-        "description": "Invoice Nudge reads overdue invoices through Xero, and emails clients from your Microsoft 365 mailbox when it asks for a payment date.",
+        "description": "Invoice Nudge emails clients from your Microsoft 365 mailbox when it asks for a payment date. Xero is connected on the agent's Connections page.",
         "fields": [],
         "id": "connect_xero",
-        "title": "Connect Xero and a mailbox"
+        "title": "Connect a mailbox"
       },
       {
         "connectors": [],
@@ -70,8 +62,9 @@
     ],
     "version": 1
   },
-  "description": "Connect Xero and choose how Invoice Nudge chases.",
+  "description": "Connect a mailbox and choose how Invoice Nudge chases.",
   "kind": "setup",
   "name": "Invoice Nudge setup",
-  "originKey": "251975a7-9b9f-4344-873d-1c084f190910"
+  "originKey": "251975a7-9b9f-4344-873d-1c084f190910",
+  "contentHash": "210dd3cabd23e88b6bf2cfb03b8f8a2b9cc06af03f0ac69669cc024ff5cb40d5"
 }

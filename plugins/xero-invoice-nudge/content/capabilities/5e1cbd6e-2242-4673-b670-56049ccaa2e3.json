@@ -1,17 +1,16 @@
 {
-  "contentHash": "5caf6ff3629e59cbce21445719019199c8da37d74330abf7ed828acee6d1806b",
   "definition": {
     "bindings": [
       {
         "argMap": {
-          "statuses": "AUTHORISED",
-          "summaryOnly": "true",
-          "where": "inputs.dueBeforeFilter"
+          "page": "page",
+          "statuses": "statuses",
+          "where": "where"
         },
         "scopes": [
-          "accounting.transactions.read"
+          "accounting.invoices.read"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "list_invoices"
       }
     ],
@@ -20,9 +19,15 @@
     },
     "inputsSchema": {
       "properties": {
-        "minDaysOverdue": {
+        "page": {
           "minimum": 1,
           "type": "integer"
+        },
+        "statuses": {
+          "type": "string"
+        },
+        "where": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -31,8 +36,9 @@
     "kind": "capability",
     "originKey": "5e1cbd6e-2242-4673-b670-56049ccaa2e3",
     "outputsSchema": {
+      "additionalProperties": true,
       "properties": {
-        "invoices": {
+        "Invoices": {
           "items": {
             "type": "object"
           },
@@ -40,12 +46,12 @@
         }
       },
       "required": [
-        "invoices"
+        "Invoices"
       ],
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-accounting"
+      "connectors:xero-api"
     ],
     "schemaVersion": 1,
     "sideEffectClass": "read",
@@ -53,5 +59,6 @@
   },
   "kind": "capability",
   "name": "List overdue Xero invoices",
-  "originKey": "5e1cbd6e-2242-4673-b670-56049ccaa2e3"
+  "originKey": "5e1cbd6e-2242-4673-b670-56049ccaa2e3",
+  "contentHash": "1fa414330be23483720a1ab2f4f7197232b199f36f1a4ccb84f73867076550d9"
 }
