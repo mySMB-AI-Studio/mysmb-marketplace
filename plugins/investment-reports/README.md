@@ -1,13 +1,12 @@
 # Investment Reports
 
-Turns the investment documents in SharePoint into reports for the family: an investment register filled in from every entity and investment in the fund area, a one-page summary of a single investment, and a combined report across portfolio summaries. It is read-only in SharePoint and Xero.
+Turns the investment documents in SharePoint into reports for the family: an investment register filled in from every entity and investment in the fund area, a one-page summary for every line in that register, and a combined report across portfolio summaries. It is read-only in SharePoint.
 
 ## What's included
 
 ### Connectors
 
 - **m365-sharepoint** reads SharePoint and OneDrive folders and files by link, using `list_sharepoint_folder` and `read_sharepoint_file`. It reads Word, Excel, PowerPoint, PDF, text, CSV and HTML files. Older formats such as .doc and .xls are converted by Microsoft first.
-- **xero-api** (Xero API, from the Xero Official extension) looks up bank receipts, using `list_bank_transactions`. Nothing is changed in Xero.
 - **m365-mail-send** emails the one-page summary with the PDF attached, using `send_email`.
 - **m365-sharepoint-write** saves the finished investment register into SharePoint as a new file, using `read_sharepoint_file_bytes` and `write_sharepoint_file`. This is the only connector here that writes anything, and only the register automation uses it. It adds files; it does not change the spreadsheet it built from.
 
@@ -29,7 +28,7 @@ Build the register first with "Investments: Build the investment register from S
    - milestones
    - what the company does and why it was bought
 3. It puts the facts together, counting each investment and each dividend once, and takes the latest valuation. Only the holder's own money is counted: amounts that belong to the whole fund or company — total fund size, net assets, the investments the fund itself made, unit prices — are left out, and so is every amount in an investor update, a quarterly report or a due diligence paper. Those documents still provide the story: the business and why the investment was made. When a capital account or wealth statement is there, its stated contributions, distributions and closing value settle the totals, with the capital calls supplying the dates the money moved. AI writes a plain-English overview for family members.
-4. It looks for bank receipts in Xero that name the company and compares them with the dividend statements by financial year. The result is noted on the report and in the email.
+4. The dividends on the page are the ones the investment's own documents state - dividend and distribution statements, tax statements, capital account statements. They used to be cross-checked against the bank receipts in Xero, and that check is gone: the summaries are built from the register and the investment's own folder, there is no Xero file in a Tranquil Waters investment folder to check against, and the connector was not one this plugin declares, which stopped the automation publishing at all.
 5. **The register's own row is used instead of what AI read from the documents.** The row is the one whose Folder column names this investment's folder, and it carries the columns Folder, Heading, Investor entity, Investment into, Asset type, Asset, Sector, Commitment, Unfunded commitment, First investment, Term, Holding period, Tax status, Liquidity, Currency, Website, Executive summary, General, The business, The investment and Notes. Blank cells change nothing, so a column the register could not fill still comes from the documents. Commitment, unfunded commitment, first investment, holding period and currency are printed exactly as the register writes them — except that a commitment written as a plain number, which is how the register writes it so the column can be added up, is given its symbol and thousands separators back before it reaches the page; the amounts the report works out itself (invested capital, distributions, value, MOIC, IRR) are never taken from the sheet. Folder, Heading, Term, General and Notes exist only in the sheet. The register writes a Folder for every row, which is what the rows are matched on, so nothing rests on word matching - it cannot tell "Fund 1" from "Fund 2".
 6. It draws the one page twice - as a PDF and as a web page - laid out as the Option A tear sheet the family marked up:
    - a masthead over the reporting date, prepared date, investor entity and currency
