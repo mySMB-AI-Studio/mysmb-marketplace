@@ -1,5 +1,5 @@
 {
-  "contentHash": "e3dcd191db6d226e69cca2ac72a3f7c56a8e89c1a36f16caf54672dfb9e1b221",
+  "contentHash": "39178b92f3ba591f624b4d3f6b4a0395a4f8fd2f57aa1ccddce1d1a795824797",
   "declaredScopes": [
     "ai:generate",
     "artifacts:write",
@@ -233,10 +233,20 @@
   "level": "org",
   "name": "Investments: Build the investment register from SharePoint",
   "originKey": "c5d8f2e4-9a71-4c36-b0e8-3d7a6f1b4e92",
-  "tags": [
-    "investments",
-    "sharepoint",
-    "register",
-    "excel"
-  ]
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "invoke",
+        "ns": "connectors",
+        "summary": "connectors.invoke — list_sharepoint_folder"
+      },
+      {
+        "method": "put",
+        "ns": "artifacts",
+        "summary": "artifacts.put — Investments Investment Register 11-Dec-26"
+      }
+    ],
+    "version": 3
+  },
+  "tags": []
 }
