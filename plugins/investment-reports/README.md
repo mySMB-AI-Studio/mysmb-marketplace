@@ -7,7 +7,7 @@ Turns the investment documents in SharePoint into reports for the family: an inv
 ### Connectors
 
 - **m365-sharepoint** reads SharePoint and OneDrive folders and files by link, using `list_sharepoint_folder` and `read_sharepoint_file`. It reads Word, Excel, PowerPoint, PDF, text, CSV and HTML files. Older formats such as .doc and .xls are converted by Microsoft first.
-- **m365-mail-send** emails the one-page summary with the PDF attached, using `send_email`.
+- **m365-mail-send** sends the summaries out at the end of the run, as one email with every PDF attached, using `send_email`.
 - **m365-sharepoint-write** saves the finished investment register into SharePoint as a new file, using `read_sharepoint_file_bytes` and `write_sharepoint_file`. This is the only connector here that writes anything, and only the register automation uses it. It adds files; it does not change the spreadsheet it built from.
 
 ### Automation: One-page summaries from the register
@@ -38,9 +38,11 @@ Build the register first with "Investments: Build the investment register from S
    - important information, the confidentiality notice, and the reference number in the page footer
 
    The page is for family members who are not in finance, so the two words on it that cannot be read without being taught them are taught on it. **MOIC** and **IRR** are spelled out beside their figures, which names them without explaining them, so Important information now says what each one means in plain words - the multiple using this holding's own, which is easier to follow than a made-up one - and only where that figure is on the page. Unfunded commitment, illiquid and the tax position are explained where they stand, in the register's own wording, so they are not repeated. Neither chart is ever drawn from figures that are not there: without both the amount invested and a current valuation the value-created chart says so in words, and with no distributions in the documents the returns chart says that, rather than a shape being made up to fill the box.
-7. It puts the web page in **Reports**, visible to everyone in the workspace, files the PDF in Knowledge as `Investments/Reports/<company> Investment Summary <dd-Mmm-yy>.pdf`, and emails that PDF to the "Email to" address. The email carries the attachment and a link to the report. Reports lists HTML reports only, which is why the page that goes there is a web page rather than the PDF.
+7. It puts the web page in **Reports**, visible to everyone in the workspace, and files the PDF in Knowledge as `Investments/Reports/<company> Investment Summary <dd-Mmm-yy>.pdf`. Reports lists HTML reports only, which is why the page that goes there is a web page rather than the PDF. Nothing is emailed here.
 
-At the end the run says how many summaries it built out of how many lines, and names any investment it could not build one for. Up to 40 investments in a run. A register of six takes a while - each investment reads up to 50 documents of its own - so a long one is better done in goes with **Only this investment** than in a single run that may be stopped before it finishes.
+**One email at the end, with every page attached.** A family holding six investments does not want six emails about six holdings; they want the portfolio, once. So the loop files each page and sends nothing, and the last step of the run reads those PDFs back out of Knowledge and sends them together, in the order the register lists them, to the "Email to" address. The message names each investment with the figures its page turned on - invested, value, dividends, MOIC, IRR - and the link to its page in Reports, so it reads as a portfolio note rather than a covering letter for an attachment. The mail connector takes ten files and 3 MB in total, so a register longer than that is not quietly truncated: what fits is attached, and every page that did not fit is named in the email with its link, because all of them are in Reports whatever the message could carry. A PDF that will not read back loses its attachment, not the email. The connector refusing the message does not fail the run either - the pages are filed either way, and the run says so.
+
+At the end the run says how many summaries it built out of how many lines, who they went to, and names any investment it could not build one for. Up to 40 investments in a run. A register of six takes a while - each investment reads up to 50 documents of its own - so a long one is better done in goes with **Only this investment** than in a single run that may be stopped before it finishes.
 
 ### Automation: Combined report from SharePoint
 
@@ -92,6 +94,6 @@ No configuration variables are required.
 - **Documents read per run:** 50, taking the first 12,000 characters of each. Terms and deeds are read first, then capital calls, valuations, dividend statements, annual reports, investor updates, tax statements, due diligence and correspondence. Anything past 50 is still counted in the source documents.
 - **Scanned PDFs:** images of pages have no text, so they're counted but not read.
 - **Documents AI can't read:** each one is asked for three times, each ask smaller than the last - everything, then the figures alone, then the document's date and the money it moves. Anything that fails all three is counted but left out, and the report says how many on the page.
-- **Email attachment:** the PDF has to be 3 MB or less. A one-page summary is well under that.
+- **Email attachments:** ten files and 3 MB for the message as a whole. A one-page summary is well under that on its own, and the run stops short of both limits rather than having the message refused.
 - **Source documents on the report:** the seven largest groups are listed; the rest are counted under Other documents so the summary stays on one page.
 - **Figures:** they're taken from the documents as written, with the help of AI. The report says so. Check it against the source documents before sharing. It isn't financial advice.
