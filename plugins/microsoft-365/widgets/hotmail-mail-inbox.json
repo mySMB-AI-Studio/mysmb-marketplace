@@ -2,8 +2,7 @@
   "category": "productivity",
   "connectorsUsed": [
     "hotmail-mail",
-    "hotmail-mail-send",
-    "excluded-senders"
+    "hotmail-mail-send"
   ],
   "dataProvider": {
     "kind": "tool",
@@ -171,17 +170,6 @@
       },
       "divider1": { "props": {}, "type": "Divider" },
       "divider2": { "props": {}, "type": "Divider" },
-      "exclusionsFetcher": {
-        "children": [],
-        "props": {},
-        "type": "Row",
-        "visible": false,
-        "watch": {
-          "/hotmail-mail/list_mail_folders": [
-            { "action": "excluded-senders.list_excluded_senders", "params": {} }
-          ]
-        }
-      },
       "eyebrow": {
         "props": { "text": "Hotmail · Outlook.com · Live.com" },
         "type": "Eyebrow"
@@ -444,7 +432,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete and move all act on your real mailbox — there's no undo for sending a reply, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. If your organization has set up a practice-specific sender exclusion list, messages from those senders are hidden here automatically, on top of whatever Outlook itself already filed as Junk — this is opt-in and only takes effect once that list exists; otherwise every message shows as normal. There's no compose here — use \"Open in Outlook\" on a message, or \"Open Outlook\" at the bottom, for a new message."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete and move all act on your real mailbox — there's no undo for sending a reply, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. There's no compose here — use \"Open in Outlook\" on a message, or \"Open Outlook\" at the bottom, for a new message."
         },
         "type": "Text"
       },
@@ -626,38 +614,6 @@
           ]
         },
         "watch": {
-          "/excluded-senders/list_excluded_senders/senders": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/messagesView",
-                "value": {
-                  "$computed": "microsoft-365_mark_pending_actions",
-                  "args": {
-                    "items": {
-                      "$computed": "microsoft-365_apply_message_filters",
-                      "args": {
-                        "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                        "dateTo": { "$state": "/ui/filters/dateTo" },
-                        "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
-                        "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
-                      }
-                    },
-                    "moveConfirmId": { "$state": "/ui/moveConfirmId" },
-                    "pendingDeleteId": { "$state": "/ui/pendingDeleteId" },
-                    "pendingMoveId": { "$state": "/ui/pendingMoveId" }
-                  }
-                }
-              }
-            }
-          ],
           "/hotmail-mail/list_emails": [
             {
               "action": "setState",
@@ -672,13 +628,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -704,13 +654,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -736,13 +680,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -768,13 +706,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -800,13 +732,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -832,13 +758,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -864,13 +784,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -896,13 +810,7 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": {
-                          "$computed": "microsoft-365_filter_excluded_senders",
-                          "args": {
-                            "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                            "items": { "$state": "/hotmail-mail/list_emails" }
-                          }
-                        },
+                        "items": { "$state": "/hotmail-mail/list_emails" },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -1385,30 +1293,6 @@
           ]
         },
         "watch": {
-          "/excluded-senders/list_excluded_senders/senders": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/searchResultsView",
-                "value": {
-                  "$computed": "microsoft-365_apply_message_filters",
-                  "args": {
-                    "dateFrom": { "$state": "/ui/filters/dateFrom" },
-                    "dateTo": { "$state": "/ui/filters/dateTo" },
-                    "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
-                    "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
-                  }
-                }
-              }
-            }
-          ],
           "/hotmail-mail/search_emails": [
             {
               "action": "setState",
@@ -1420,13 +1304,7 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1444,13 +1322,7 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1468,13 +1340,7 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1492,13 +1358,7 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1516,13 +1376,7 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": {
-                      "$computed": "microsoft-365_filter_excluded_senders",
-                      "args": {
-                        "exclusions": { "$state": "/excluded-senders/list_excluded_senders/senders" },
-                        "items": { "$state": "/hotmail-mail/search_emails" }
-                      }
-                    },
+                    "items": { "$state": "/hotmail-mail/search_emails" },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1673,7 +1527,7 @@
         "type": "Icon"
       },
       "titleStack": {
-        "children": ["title", "eyebrow", "exclusionsFetcher"],
+        "children": ["title", "eyebrow"],
         "props": { "gap": "none" },
         "type": "Stack"
       }
