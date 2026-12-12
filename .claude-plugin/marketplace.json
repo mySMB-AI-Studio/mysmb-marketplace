@@ -2393,7 +2393,7 @@
       ],
       "name": "bookkeeping-xero",
       "tags": [],
-      "version": "3.0.25",
+      "version": "3.0.26",
       "displayName": "Bookkeeping for Xero",
       "welcome": {
         "schema": 1,
@@ -2426,7 +2426,7 @@
             {
               "kind": "connect",
               "title": "Connect Xero",
-              "detail": "Sign in as the person who will own the automations, using a Xero login that can see every client organisation."
+              "detail": "Install Xero Official, then connect Xero API in Connections. Sign in as the person who will own the automations, using a Xero login that can see every client organisation."
             },
             {
               "kind": "configure",
@@ -2458,8 +2458,12 @@
       },
       "connectionRequirements": {
         "schema": 1,
-        "required": [
-          "xero-accounting"
+        "required": [],
+        "requiredFrom": [
+          {
+            "server": "xero-api",
+            "package": "xero-official"
+          }
         ],
         "choices": [
           {
