@@ -94,6 +94,24 @@ describe("validateConnectionRequirements", () => {
     ]);
   });
 
+  it("requiredFrom: a server another package ships, as an MCP server or an API connector", () => {
+    const official = pluginDir([]);
+    writeFileSync(join(official, ".api.json"), JSON.stringify({ apiConnectors: { "ledger-api": {} } }));
+    const dirs = (name: string) => (name === "ledger-official" ? official : dirOf(name));
+    const from = (requiredFrom: unknown) => validateConnectionRequirements(entry({ ...VALID, required: [], requiredFrom }), own, dirs);
+    expect(from([{ server: "ledger-api", package: "ledger-official" }])).toEqual([]);
+    expect(from([{ server: "payroll-api", package: "ledger-official" }])).toEqual([
+      'requiredFrom: package "ledger-official" does not ship "payroll-api"',
+    ]);
+    expect(from([{ server: "ledger-api", package: "nobody" }])).toEqual(['requiredFrom: package "nobody" is not in marketplace.json']);
+    expect(from([{ server: "ledger", package: "pack" }])).toEqual([
+      'requiredFrom: "ledger" names this package; its own servers go in required',
+    ]);
+    const twice = { server: "ledger-api", package: "ledger-official" };
+    expect(from([twice, twice])).toEqual(['requiredFrom: "ledger-api" is already required']);
+    expect(from([{ server: "google-workspace-gmail", package: "google-workspace" }]).length).toBeGreaterThan(0);
+  });
+
   it("refuses an automation that is missing or named differently", () => {
     expect(
       validateConnectionRequirements(entry(withOption(0, { automation: { originKey: GMAIL_KEY, name: "Intake (Outlook)" } })), own, dirOf),
@@ -113,8 +131,14 @@ describe("validateConnectionRequirements", () => {
         marketplace.plugins.some((p) => p.name === name) ? join(pluginsDir, name) : null,
       ),
     ).toEqual([]);
-    const r = xero.connectionRequirements as { required: string[]; choices: Array<{ options: Array<{ id: string; server?: string }> }> };
-    expect(r.required).toEqual(["xero-accounting"]);
+    const r = xero.connectionRequirements as {
+      required: string[];
+      requiredFrom: Array<{ server: string; package: string }>;
+      choices: Array<{ options: Array<{ id: string; server?: string }> }>;
+    };
+    // Xero is the xero-api API connector that Xero Official ships, not a server of its own.
+    expect(r.required).toEqual([]);
+    expect(r.requiredFrom).toEqual([{ server: "xero-api", package: "xero-official" }]);
     // The shared mailbox is a target set in the package's setup, never the delegate's own account.
     const shared = (r.choices[0].options as Array<{ id: string; reads?: string }>).find((o) => o.id === "outlook_shared");
     expect(shared?.reads).toBe("configured_mailbox");

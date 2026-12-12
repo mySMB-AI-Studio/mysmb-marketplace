@@ -8,7 +8,10 @@
  * EVERY server a package ships as owed — so an optional connector (a shared Outlook
  * mailbox, say) keeps the package "not connected" for everyone who does not use it.
  *
- *   required — servers every person connects;
+ *   required — the package's own servers every person connects;
+ *   requiredFrom — servers ANOTHER package ships that every person connects, each as
+ *              `{ server, package }` (Bookkeeping for Xero needs the `xero-api` API
+ *              connector that Xero Official ships);
  *   choices  — at most one question ("Which mailbox receives your bills?"). Each option
  *              names at most one server it needs, the package that ships it (absent: this
  *              one), the automation that reads it, whether that automation reads the
@@ -57,6 +60,7 @@ const requirementsSchema = z
   .object({
     schema: z.literal(1),
     required: z.array(serverName).max(8),
+    requiredFrom: z.array(z.object({ server: serverName, package: pluginName }).strict()).max(8).default([]),
     choices: z
       .array(z.object({ id: optionId, question: plainText(120), options: z.array(optionSchema).min(2).max(6) }).strict())
       .max(1)
@@ -75,7 +79,7 @@ const requirementsSchema = z
         if (o.providerDefault && !o.provider) issue(`choice "${choice.id}": option "${o.id}" is a provider default without a provider`);
         if (o.package && !o.server) issue(`choice "${choice.id}": option "${o.id}" names a package but no server`);
         if (o.provider && o.providerDefault) defaults.set(o.provider, (defaults.get(o.provider) ?? 0) + 1);
-        if (o.server && r.required.includes(o.server)) {
+        if (o.server && (r.required.includes(o.server) || r.requiredFrom.some((q) => q.server === o.server))) {
           issue(`choice "${choice.id}": option "${o.id}" needs "${o.server}", which is already required`);
         }
       }
@@ -101,6 +105,15 @@ function readJson(path: string): unknown {
 function shippedServers(pluginDir: string): Set<string> {
   const mcp = readJson(join(pluginDir, ".mcp.json"));
   return new Set(isRecord(mcp) && isRecord(mcp.mcpServers) ? Object.keys(mcp.mcpServers) : []);
+}
+
+/** Every connection a plugin dir ships: its `.mcp.json` servers and its `.api.json` API connectors. */
+function shippedConnections(pluginDir: string): Set<string> {
+  const api = readJson(join(pluginDir, ".api.json"));
+  return new Set([
+    ...shippedServers(pluginDir),
+    ...(isRecord(api) && isRecord(api.apiConnectors) ? Object.keys(api.apiConnectors) : []),
+  ]);
 }
 
 /** originKey → name of every automation content file in the plugin. */
@@ -135,6 +148,20 @@ export function validateConnectionRequirements(
   for (const server of r.required) {
     if (!own.has(server)) errors.push(`required server "${server}" is not in the package's .mcp.json`);
   }
+  r.requiredFrom.forEach((q, i) => {
+    if (r.required.includes(q.server) || r.requiredFrom.findIndex((o) => o.server === q.server) !== i) {
+      errors.push(`requiredFrom: "${q.server}" is already required`);
+    }
+    if (q.package === entry.name) {
+      errors.push(`requiredFrom: "${q.server}" names this package; its own servers go in required`);
+      return;
+    }
+    const dir = pluginDirOf(q.package);
+    if (dir === null) errors.push(`requiredFrom: package "${q.package}" is not in marketplace.json`);
+    else if (!shippedConnections(dir).has(q.server)) {
+      errors.push(`requiredFrom: package "${q.package}" does not ship "${q.server}"`);
+    }
+  });
   const ownAutomations = automations(pluginDir);
   for (const choice of r.choices) {
     for (const o of choice.options) {
