@@ -8,6 +8,10 @@ Access Xero Payroll (Australia) via the myHub-hosted OAuth MCP gateway. Manage e
 
 No configuration variables are required.
 
+## Tiles
+
+All six tiles read through the Xero Payroll AU API connector that Xero Official ships (`connectorsFrom`), not through this package's own server. Hours Reconciliation, Payroll Processing, Payroll Readiness Check, Super Reconciliation and Timesheet Approval Check work their figures out in the package itself (`widget-elements`, the calculations moved from our Xero payroll server with their tests) from plain reads; Super Reconciliation also reads the Trial Balance through Xero API.
+
 ## Tools (24)
 
 ### Employees (4)
