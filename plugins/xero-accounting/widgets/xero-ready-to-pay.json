@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_ready_to_pay"
+    "tool": "get_organisation"
   },
   "description": "How much can go out now: Xero bills due in the next 7 days that passed every check (approved, supplier bank details on file, rate within 5% of usual), when they're due, and which bills are held back and why.",
   "id": "xero-ready-to-pay",
@@ -58,7 +58,27 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_xero_ready_to_pay/heldBills": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "ready_to_pay",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_contacts"
+                }
+              ]
+            }
+          },
+          "/calc/ready_to_pay/heldBills": {
             "action": "setState",
             "params": {
               "statePath": "/ui/rtp",
@@ -66,7 +86,7 @@
                 "$computed": "xero-accounting_ready_to_pay_held",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/list_xero_ready_to_pay/heldBills"
+                    "$state": "/calc/ready_to_pay/heldBills"
                   }
                 }
               }
@@ -90,11 +110,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_ready_to_pay",
-              "not": true
+              "$state": "/calc/ready_to_pay_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_ready_to_pay/summary/totalCount"
+              "$state": "/calc/ready_to_pay/summary/totalCount"
             }
           ]
         }
@@ -207,11 +226,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_ready_to_pay",
-              "not": true
+              "$state": "/calc/ready_to_pay_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_ready_to_pay/summary/totalCount",
+              "$state": "/calc/ready_to_pay/summary/totalCount",
               "not": true
             }
           ]
@@ -220,7 +238,7 @@
       "footerChecks": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/checksText"
+            "$state": "/calc/ready_to_pay/summary/checksText"
           },
           "tone": "muted"
         },
@@ -241,7 +259,7 @@
             "params": {
               "target": "_blank",
               "url": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/billsUrl"
+                "$state": "/calc/ready_to_pay/billsUrl"
               }
             }
           }
@@ -300,7 +318,7 @@
         },
         "type": "Section",
         "visible": {
-          "$state": "/xero-accounting/list_xero_ready_to_pay/summary/heldCount"
+          "$state": "/calc/ready_to_pay/summary/heldCount"
         }
       },
       "heldAmount": {
@@ -430,7 +448,7 @@
         "props": {
           "size": "sm",
           "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/heldTitle"
+            "$state": "/calc/ready_to_pay/summary/heldTitle"
           },
           "tone": "destructive",
           "weight": "medium"
@@ -456,7 +474,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readyAmount"
+                "$state": "/calc/ready_to_pay/summary/readyAmount"
               }
             }
           }
@@ -478,7 +496,7 @@
         "props": {
           "centerLabel": "bills",
           "segments": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/ringSegments"
+            "$state": "/calc/ready_to_pay/summary/ringSegments"
           },
           "size": 84,
           "thickness": 9
@@ -488,7 +506,7 @@
       "heroSub": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/readySubtitle"
+            "$state": "/calc/ready_to_pay/summary/readySubtitle"
           },
           "tone": "muted"
         },
@@ -516,7 +534,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_ready_to_pay"
+          "$state": "/calc/ready_to_pay_status/ready",
+          "not": true
         }
       },
       "sk1": {
@@ -561,7 +580,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-accounting/list_xero_ready_to_pay/summary/dayCount"
+                "$state": "/calc/ready_to_pay/summary/dayCount"
               },
               "pattern": "repeat({n}, minmax(0, 1fr))"
             }
@@ -569,7 +588,7 @@
         },
         "repeat": {
           "key": "key",
-          "statePath": "/xero-accounting/list_xero_ready_to_pay/days"
+          "statePath": "/calc/ready_to_pay/days"
         },
         "type": "Row"
       },
@@ -588,7 +607,7 @@
       "stripRange": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_ready_to_pay/summary/rangeText"
+            "$state": "/calc/ready_to_pay/summary/rangeText"
           },
           "tone": "muted"
         },

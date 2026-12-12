@@ -14,7 +14,7 @@ These tiles read Xero through the **Xero API** API connector (`xero-api`), which
 
 Aged Receivables, Awaiting Payment (Accounts Payable and Receivable), Bill Entry, Bills to Pay, Autopay Vendor Exclusion Check, Cash at Bank, Cash Flow, Draft Invoice Inbox, Duplicate Bill Detection, Duplicate Check, Excluded / Voided Documents, Fee & Reimbursement Drafts, Job Allocation, Offsets, Overdue Chase List, P&L Pulse, Reconciliation, Recurring Bills and Remittance.
 
-The other tiles still read through `xero-accounting`, because they call tools the server computes, which Xero API doesn't have: Action Queue, Bank Balance Change, Bank-Detail Check, Batch Payments, Bill Validation, Captured Bills, Expense File Transform & Batch, Owner Payments Pack, Payroll Email Draft, Provision Journal Drafts, Rate-Variance Check and Ready to Pay. Reimbursement Drafts is retired and Action Queue no longer counts expense claims, because Xero has retired Receipts and Expense Claims.
+No tile reads through `xero-accounting` any more. Action Queue, Bank Balance Change, Bank-Detail Check, Batch Payments, Bill Validation, Captured Bills, Expense File Transform & Batch, Owner Payments Pack, Payroll Email Draft, Provision Journal Drafts, Rate-Variance Check and Ready to Pay now work their figures out in the package itself (`widget-elements`, the calculations moved from our Xero server with their tests) from plain Xero API reads. Reimbursement Drafts is retired and Action Queue no longer counts expense claims, because Xero has retired Receipts and Expense Claims.
 
 ## Tool categories
 

@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "where": "Status==\"ACTIVE\""
     },
@@ -72,7 +72,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+          "$state": "/calc/expense_reimbursement_batches/employees/0"
         }
       },
       "body": {
@@ -99,13 +99,78 @@
         "props": {},
         "type": "Card",
         "watch": {
+          "/calc/account_movement": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/status",
+                "value": {
+                  "$computed": "xero-accounting_expense_reimbursement_status",
+                  "args": {
+                    "accountFound": {
+                      "$state": "/calc/account_movement/accountFound"
+                    },
+                    "accountName": {
+                      "$state": "/calc/account_movement/accountName"
+                    },
+                    "currentCredit": {
+                      "$state": "/calc/account_movement/current/credit"
+                    },
+                    "currentDebit": {
+                      "$state": "/calc/account_movement/current/debit"
+                    },
+                    "grandTotal": {
+                      "$state": "/calc/expense_reimbursement_batches/grandTotal"
+                    },
+                    "priorCredit": {
+                      "$state": "/calc/account_movement/prior/credit"
+                    },
+                    "priorDebit": {
+                      "$state": "/calc/account_movement/prior/debit"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "/calc/expense_reimbursement_batches": [
+            {
+              "action": "xero-accounting_xero_calc_load",
+              "params": {
+                "args": {
+                  "accountCode": {
+                    "$state": "/ui/form/reimbursementAccountCode"
+                  }
+                },
+                "calc": "account_movement",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.get_trial_balance"
+                  }
+                ]
+              }
+            }
+          ],
           "/ui/form/reimbursementAccountCode": [
             {
-              "action": "xero-accounting.get_expense_reimbursement_batches",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "accountCode": {
-                  "$state": "/ui/form/reimbursementAccountCode"
-                }
+                "args": {
+                  "accountCode": {
+                    "$state": "/ui/form/reimbursementAccountCode"
+                  }
+                },
+                "calc": "expense_reimbursement_batches",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.list_invoices"
+                  },
+                  {
+                    "action": "xero-api.get_invoice"
+                  }
+                ]
               }
             }
           ],
@@ -118,7 +183,7 @@
                   "$computed": "xero-accounting_account_options_by_type",
                   "args": {
                     "accounts": {
-                      "$state": "/xero-accounting/list_accounts/Accounts"
+                      "$state": "/xero-api/list_accounts/Accounts"
                     },
                     "types": [
                       "BANK"
@@ -129,62 +194,18 @@
               }
             }
           ],
-          "/xero-accounting/create_batch_payment/BatchPayments": [
+          "/xero-api/create_batch_payment/BatchPayments": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/lastCreatedBatchPaymentId",
                 "value": {
-                  "$state": "/xero-accounting/create_batch_payment/BatchPayments/0/BatchPaymentID"
+                  "$state": "/xero-api/create_batch_payment/BatchPayments/0/BatchPaymentID"
                 }
               }
             }
           ],
-          "/xero-accounting/get_account_movement": [
-            {
-              "action": "setState",
-              "params": {
-                "statePath": "/ui/status",
-                "value": {
-                  "$computed": "xero-accounting_expense_reimbursement_status",
-                  "args": {
-                    "accountFound": {
-                      "$state": "/xero-accounting/get_account_movement/accountFound"
-                    },
-                    "accountName": {
-                      "$state": "/xero-accounting/get_account_movement/accountName"
-                    },
-                    "currentCredit": {
-                      "$state": "/xero-accounting/get_account_movement/current/credit"
-                    },
-                    "currentDebit": {
-                      "$state": "/xero-accounting/get_account_movement/current/debit"
-                    },
-                    "grandTotal": {
-                      "$state": "/xero-accounting/get_expense_reimbursement_batches/grandTotal"
-                    },
-                    "priorCredit": {
-                      "$state": "/xero-accounting/get_account_movement/prior/credit"
-                    },
-                    "priorDebit": {
-                      "$state": "/xero-accounting/get_account_movement/prior/debit"
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "/xero-accounting/get_expense_reimbursement_batches": [
-            {
-              "action": "xero-accounting.get_account_movement",
-              "params": {
-                "accountCode": {
-                  "$state": "/ui/form/reimbursementAccountCode"
-                }
-              }
-            }
-          ],
-          "/xero-accounting/list_accounts/Accounts": [
+          "/xero-api/list_accounts/Accounts": [
             {
               "action": "setState",
               "params": {
@@ -193,7 +214,7 @@
                   "$computed": "xero-accounting_account_options_by_type",
                   "args": {
                     "accounts": {
-                      "$state": "/xero-accounting/list_accounts/Accounts"
+                      "$state": "/xero-api/list_accounts/Accounts"
                     },
                     "types": [
                       "EXPENSE",
@@ -300,7 +321,7 @@
         "props": {
           "size": "sm",
           "text": {
-            "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+            "$state": "/calc/expense_reimbursement_batches/employeeCount"
           },
           "weight": "semibold"
         },
@@ -331,7 +352,7 @@
         "on": {
           "click": [
             {
-              "action": "xero-accounting.create_batch_payment",
+              "action": "xero-api.create_batch_payment",
               "params": {
                 "batchPayment": {
                   "$computed": "xero-accounting_expense_reimbursement_build_batch_payment",
@@ -343,7 +364,7 @@
                       "$state": "/ui/form/date"
                     },
                     "employees": {
-                      "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+                      "$state": "/calc/expense_reimbursement_batches/employees"
                     }
                   }
                 }
@@ -417,7 +438,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/get_expense_reimbursement_batches/grandAmountDueTotal"
+                "$state": "/calc/expense_reimbursement_batches/grandAmountDueTotal"
               }
             }
           },
@@ -462,7 +483,7 @@
         "props": {},
         "type": "Divider",
         "visible": {
-          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+          "$state": "/calc/expense_reimbursement_batches/employees/0"
         }
       },
       "employeesLabel": {
@@ -472,7 +493,7 @@
         },
         "type": "Caption",
         "visible": {
-          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+          "$state": "/calc/expense_reimbursement_batches/employees/0"
         }
       },
       "empty": {
@@ -483,11 +504,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.get_expense_reimbursement_batches",
+              "$state": "/calc/expense_reimbursement_batches_status/loading",
               "not": true
             },
             {
-              "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0",
+              "$state": "/calc/expense_reimbursement_batches/employees/0",
               "not": true
             }
           ]
@@ -496,13 +517,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load reimbursement bills: ${/_errors/xero-accounting.get_expense_reimbursement_batches}"
+            "$template": "Couldn't load reimbursement bills: ${/calc/expense_reimbursement_batches_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-accounting.get_expense_reimbursement_batches"
+          "$state": "/calc/expense_reimbursement_batches_status/error"
         }
       },
       "eyebrow": {
@@ -771,7 +792,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_accounts"
+          "$state": "/_loading/xero-api.list_accounts"
         }
       },
       "openXeroBtn": {
@@ -799,7 +820,7 @@
             "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
             "args": {
               "employees": {
-                "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+                "$state": "/calc/expense_reimbursement_batches/employees"
               }
             }
           },
@@ -810,7 +831,7 @@
           "$computed": "xero-accounting_expense_reimbursement_other_charges_note",
           "args": {
             "employees": {
-              "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+              "$state": "/calc/expense_reimbursement_batches/employees"
             }
           }
         }
@@ -922,7 +943,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_account_movement/accountFound"
+          "$state": "/calc/account_movement/accountFound"
         }
       },
       "submitBtn": {
@@ -946,7 +967,7 @@
                 "$state": "/ui/form/date"
               },
               "employeeCount": {
-                "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+                "$state": "/calc/expense_reimbursement_batches/employeeCount"
               },
               "reimbursementAccountCode": {
                 "$state": "/ui/form/reimbursementAccountCode"
@@ -1042,12 +1063,12 @@
             }
           ],
           "rows": {
-            "$state": "/xero-accounting/get_expense_reimbursement_batches/employees"
+            "$state": "/calc/expense_reimbursement_batches/employees"
           }
         },
         "type": "Table",
         "visible": {
-          "$state": "/xero-accounting/get_expense_reimbursement_batches/employees/0"
+          "$state": "/calc/expense_reimbursement_batches/employees/0"
         }
       },
       "title": {
@@ -1110,7 +1131,7 @@
                 "$state": "/ui/form/date"
               },
               "employeeCount": {
-                "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+                "$state": "/calc/expense_reimbursement_batches/employeeCount"
               },
               "reimbursementAccountCode": {
                 "$state": "/ui/form/reimbursementAccountCode"
@@ -1130,7 +1151,7 @@
               "$state": "/ui/form/date"
             },
             "employeeCount": {
-              "$state": "/xero-accounting/get_expense_reimbursement_batches/employeeCount"
+              "$state": "/calc/expense_reimbursement_batches/employeeCount"
             },
             "reimbursementAccountCode": {
               "$state": "/ui/form/reimbursementAccountCode"

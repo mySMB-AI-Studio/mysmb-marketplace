@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_rate_variance"
+    "tool": "get_organisation"
   },
   "description": "Flags supplier bill lines billed above or below the supplier's usual rate for the same item (6-month median), sorted by dollar impact, so price creep is caught before bills are approved.",
   "id": "xero-rate-variance-check",
@@ -211,7 +211,24 @@
         "props": {},
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_xero_rate_variance/lines": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "rate_variance",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                }
+              ]
+            }
+          },
+          "/calc/rate_variance/lines": {
             "action": "setState",
             "params": {
               "statePath": "/ui/rv",
@@ -220,10 +237,10 @@
                 "args": {
                   "limit": 5,
                   "tolerance": {
-                    "$state": "/xero-accounting/list_xero_rate_variance/summary/tolerancePct"
+                    "$state": "/calc/rate_variance/summary/tolerancePct"
                   },
                   "value": {
-                    "$state": "/xero-accounting/list_xero_rate_variance/lines"
+                    "$state": "/calc/rate_variance/lines"
                   }
                 }
               }
@@ -257,11 +274,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_rate_variance",
-              "not": true
+              "$state": "/calc/rate_variance_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_rate_variance/lines/0"
+              "$state": "/calc/rate_variance/lines/0"
             }
           ]
         }
@@ -274,11 +290,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_rate_variance",
-              "not": true
+              "$state": "/calc/rate_variance_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_rate_variance/lines/0",
+              "$state": "/calc/rate_variance/lines/0",
               "not": true
             }
           ]
@@ -287,7 +302,7 @@
       "footerBaseline": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_rate_variance/baselineText"
+            "$state": "/calc/rate_variance/baselineText"
           },
           "tone": "muted"
         },
@@ -308,7 +323,7 @@
             "params": {
               "target": "_blank",
               "url": {
-                "$state": "/xero-accounting/list_xero_rate_variance/billsUrl"
+                "$state": "/calc/rate_variance/billsUrl"
               }
             }
           }
@@ -578,7 +593,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_rate_variance"
+          "$state": "/calc/rate_variance_status/ready",
+          "not": true
         }
       },
       "overAmount": {
@@ -588,7 +604,7 @@
             "args": {
               "currency": "AUD",
               "value": {
-                "$state": "/xero-accounting/list_xero_rate_variance/summary/overAmount"
+                "$state": "/calc/rate_variance/summary/overAmount"
               }
             }
           }
@@ -598,7 +614,7 @@
       "overCounts": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/list_xero_rate_variance/summary/summaryText"
+            "$state": "/calc/rate_variance/summary/summaryText"
           },
           "tone": "muted"
         },
