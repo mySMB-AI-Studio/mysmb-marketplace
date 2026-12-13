@@ -3,8 +3,70 @@
   "plugin": "xero-projects",
   "canonical": "xero-projects/TimeEntry",
   "source": {
-    "mcpServer": "xero-projects",
-    "tool": "list_time_entries_for_users"
+    "mcpServer": "xero-projects-api",
+    "tool": "list_time_entries",
+    "args": {
+      "pageSize": 500
+    },
+    "itemsPath": "items",
+    "forEach": [
+      {
+        "param": "projectId",
+        "from": {
+          "tool": "list_projects",
+          "args": {
+            "states": "INPROGRESS",
+            "pageSize": 500
+          },
+          "itemsPath": "items",
+          "field": "projectId"
+        },
+        "carry": {
+          "projectName": "name"
+        }
+      },
+      {
+        "param": "userId",
+        "filter": "userIds"
+      }
+    ],
+    "lookups": [
+      {
+        "tool": "list_project_users",
+        "args": {
+          "pageSize": 500
+        },
+        "itemsPath": "items",
+        "key": "userId",
+        "match": "userId",
+        "set": {
+          "userName": "name"
+        }
+      },
+      {
+        "tool": "list_tasks",
+        "args": {
+          "projectId": "$each.projectId",
+          "pageSize": 500
+        },
+        "itemsPath": "items",
+        "key": "taskId",
+        "match": "taskId",
+        "set": {
+          "taskName": "name"
+        }
+      }
+    ],
+    "orderBy": [
+      {
+        "field": "dateUtc",
+        "direction": "desc"
+      },
+      {
+        "field": "userName",
+        "direction": "asc"
+      }
+    ]
   },
   "filters": [
     {
@@ -25,16 +87,46 @@
     }
   ],
   "fieldProjection": [
-    { "out": "id",              "in": "timeEntryId" },
-    { "out": "userId",          "in": "userId" },
-    { "out": "userName",        "in": "userName" },
-    { "out": "projectId",       "in": "projectId" },
-    { "out": "projectName",     "in": "projectName" },
-    { "out": "taskId",          "in": "taskId" },
-    { "out": "taskName",        "in": "taskName" },
-    { "out": "dateUtc",         "in": "dateUtc" },
-    { "out": "durationMinutes", "in": "duration" },
-    { "out": "description",     "in": "description" }
+    {
+      "out": "id",
+      "in": "timeEntryId"
+    },
+    {
+      "out": "userId",
+      "in": "userId"
+    },
+    {
+      "out": "userName",
+      "in": "userName"
+    },
+    {
+      "out": "projectId",
+      "in": "projectId"
+    },
+    {
+      "out": "projectName",
+      "in": "projectName"
+    },
+    {
+      "out": "taskId",
+      "in": "taskId"
+    },
+    {
+      "out": "taskName",
+      "in": "taskName"
+    },
+    {
+      "out": "dateUtc",
+      "in": "dateUtc"
+    },
+    {
+      "out": "durationMinutes",
+      "in": "duration"
+    },
+    {
+      "out": "description",
+      "in": "description"
+    }
   ],
   "cache": {
     "ttl": 300,
