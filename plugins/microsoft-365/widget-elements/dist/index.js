@@ -413,8 +413,7 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * two U+00A0 (non-breaking space) per depth level prepended -- this system's
  * components have no margin/indent prop, so indentation is composed into the
  * text itself; regular spaces would collapse in HTML, NBSP doesn't.
- * `isSelected`/`isExpanded` are pre-computed for the same reason the
- * excluded-senders plugin's own mark_pending_delete pre-computes its flags:
+ * `isSelected`/`isExpanded` are pre-computed because
  * json-render's eq/neq never resolves an `$item` on the comparison's
  * right-hand side, confirmed live earlier on this exact tile (every row read
  * back `selected: true` until the comparison was pre-computed into the data
@@ -616,6 +615,20 @@ const folder_label_by_id = (args) => {
     const id = String(args.id ?? '');
     const match = folders.find((f) => String(f.id ?? '') === id);
     return match ? String(match.path ?? '') : '';
+};
+/**
+ * The reverse lookup of folder_label_by_id: a top-level folder's own id by
+ * its exact display name (e.g. "Archive") -- so a one-click Archive button
+ * can call move_email without making the user open the folder picker for a
+ * destination that's always the same well-known folder. Matches on
+ * displayName (not path), since Archive is always top-level.
+ * Args: { folders: array, name: string }
+ */
+const folder_id_by_name = (args) => {
+    const folders = Array.isArray(args.folders) ? args.folders : [];
+    const name = String(args.name ?? '');
+    const match = folders.find((f) => String(f.displayName ?? '') === name);
+    return match ? String(match.id ?? '') : '';
 };
 /**
  * Outlook's own auto-generated system/sync folders -- never real places a
@@ -852,6 +865,7 @@ const elements = {
         move_error_message,
         connection_error_message,
         folder_label_by_id,
+        folder_id_by_name,
         is_blank,
         mark_message_read,
         note_folder_read,

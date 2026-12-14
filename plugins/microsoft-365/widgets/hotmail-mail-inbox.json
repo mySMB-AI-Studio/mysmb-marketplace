@@ -12,7 +12,7 @@
     },
     "tool": "list_mail_folders"
   },
-  "description": "Outlook-style two-pane view of a personal Hotmail/Outlook.com/Live.com mailbox: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details and reply. Includes mailbox-wide search, a filter bar (unread, has attachment, date range), and move/delete on folder messages. There's no compose here — open a message in Outlook.com for a new message.",
+  "description": "Outlook-style two-pane view of a personal Hotmail/Outlook.com/Live.com mailbox: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details and reply, or compose a new message. Includes mailbox-wide search, a filter bar (unread, has attachment, date range), and move/delete on folder messages.",
   "id": "hotmail-mail-inbox",
   "keywords": [
     "hotmail",
@@ -77,9 +77,271 @@
         "type": "Section"
       },
       "card": {
-        "children": ["header", "divider1", "searchBar", "body", "divider2", "footer", "detailOverlay", "infoOverlay"],
+        "children": [
+          "header",
+          "divider1",
+          "searchBar",
+          "body",
+          "divider2",
+          "footer",
+          "detailOverlay",
+          "composeOverlay",
+          "infoOverlay"
+        ],
         "props": {},
         "type": "Card"
+      },
+      "composeBody": {
+        "children": [
+          "composeToInput",
+          "composeSubjectInput",
+          "composeBodyInput",
+          "composeSendRow",
+          "composeSentCaption",
+          "composeError"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "composeBodyInput": {
+        "props": {
+          "multiline": true,
+          "placeholder": "Write your message…",
+          "rows": 6,
+          "value": {
+            "$bindState": "/ui/composeBody"
+          }
+        },
+        "type": "TextInput"
+      },
+      "composeBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeOpen",
+                "value": true
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeSent",
+                "value": false
+              }
+            }
+          ]
+        },
+        "props": {
+          "label": "Compose",
+          "leadingIcon": "SquarePen",
+          "size": "sm",
+          "tone": "info",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "composeCard": {
+        "children": [
+          "composeHeader",
+          "composeDivider",
+          "composeBody"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "composeCloseBtn": {
+        "on": {
+          "click": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/composeOpen",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "ariaLabel": "Close",
+          "icon": "X",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "IconButton"
+      },
+      "composeDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "composeError": {
+        "props": {
+          "text": {
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that message",
+              "connection": "Hotmail Mail Send",
+              "value": {
+                "$state": "/_errors/hotmail-mail-send.send_email"
+              }
+            }
+          },
+          "tone": "destructive"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/_errors/hotmail-mail-send.send_email"
+        }
+      },
+      "composeHeader": {
+        "children": [
+          "composeTitle",
+          "composeCloseBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "composeOverlay": {
+        "children": [
+          "composeCard"
+        ],
+        "on": {
+          "backdropClick": {
+            "action": "setState",
+            "params": {
+              "statePath": "/ui/composeOpen",
+              "value": false
+            }
+          }
+        },
+        "props": {
+          "maxWidth": "36rem"
+        },
+        "type": "Overlay",
+        "visible": {
+          "$state": "/ui/composeOpen"
+        }
+      },
+      "composeSendBtn": {
+        "on": {
+          "click": [
+            {
+              "action": "hotmail-mail-send.send_email",
+              "params": {
+                "body": {
+                  "$state": "/ui/composeBody"
+                },
+                "contentType": "Text",
+                "subject": {
+                  "$state": "/ui/composeSubject"
+                },
+                "to": {
+                  "$computed": "microsoft-365_compose_to_list",
+                  "args": {
+                    "value": {
+                      "$state": "/ui/composeTo"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeTo",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeSubject",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeBody",
+                "value": ""
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/composeSent",
+                "value": true
+              }
+            }
+          ]
+        },
+        "props": {
+          "disabled": {
+            "$computed": "microsoft-365_compose_send_disabled",
+            "args": {
+              "subject": {
+                "$state": "/ui/composeSubject"
+              },
+              "to": {
+                "$state": "/ui/composeTo"
+              }
+            }
+          },
+          "label": "Send",
+          "leadingIcon": "Send",
+          "size": "sm",
+          "variant": "primary"
+        },
+        "type": "Button"
+      },
+      "composeSendRow": {
+        "children": [
+          "composeSendBtn"
+        ],
+        "props": {
+          "justify": "end"
+        },
+        "type": "Row"
+      },
+      "composeSentCaption": {
+        "props": {
+          "text": "Message sent.",
+          "tone": "success"
+        },
+        "type": "Caption",
+        "visible": {
+          "$state": "/ui/composeSent"
+        }
+      },
+      "composeSubjectInput": {
+        "props": {
+          "placeholder": "Subject",
+          "value": {
+            "$bindState": "/ui/composeSubject"
+          }
+        },
+        "type": "TextInput"
+      },
+      "composeTitle": {
+        "props": {
+          "level": "h2",
+          "text": "New message"
+        },
+        "type": "Heading"
+      },
+      "composeToInput": {
+        "props": {
+          "placeholder": "To (comma-separated emails)",
+          "value": {
+            "$bindState": "/ui/composeTo"
+          }
+        },
+        "type": "TextInput"
       },
       "deleteError": {
         "props": {
@@ -168,8 +430,14 @@
         "props": { "level": "h2", "text": { "$state": "/hotmail-mail/get_email/subject" } },
         "type": "Heading"
       },
-      "divider1": { "props": {}, "type": "Divider" },
-      "divider2": { "props": {}, "type": "Divider" },
+      "divider1": {
+        "props": {},
+        "type": "Divider"
+      },
+      "divider2": {
+        "props": {},
+        "type": "Divider"
+      },
       "eyebrow": {
         "props": { "text": "Hotmail · Outlook.com · Live.com" },
         "type": "Eyebrow"
@@ -391,8 +659,14 @@
         "type": "Header"
       },
       "headerActions": {
-        "children": ["infoBtn"],
-        "props": { "align": "center", "gap": "xs" },
+        "children": [
+          "composeBtn",
+          "infoBtn"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
         "type": "Row"
       },
       "headerRow": {
@@ -432,7 +706,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete and move all act on your real mailbox — there's no undo for sending a reply, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all. There's no compose here — use \"Open in Outlook\" on a message, or \"Open Outlook\" at the bottom, for a new message."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. Compose, at the top, opens a new message. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all."
         },
         "type": "Text"
       },
@@ -628,7 +902,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -654,7 +930,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -680,7 +958,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -706,7 +986,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -732,7 +1014,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -758,7 +1042,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -784,7 +1070,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -810,7 +1098,9 @@
                         "dateFrom": { "$state": "/ui/filters/dateFrom" },
                         "dateTo": { "$state": "/ui/filters/dateTo" },
                         "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                        "items": { "$state": "/hotmail-mail/list_emails" },
+                        "items": {
+                          "$state": "/hotmail-mail/list_emails"
+                        },
                         "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                       }
                     },
@@ -1304,7 +1594,9 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "items": {
+                      "$state": "/hotmail-mail/search_emails"
+                    },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1322,7 +1614,9 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "items": {
+                      "$state": "/hotmail-mail/search_emails"
+                    },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1340,7 +1634,9 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "items": {
+                      "$state": "/hotmail-mail/search_emails"
+                    },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1358,7 +1654,9 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "items": {
+                      "$state": "/hotmail-mail/search_emails"
+                    },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1376,7 +1674,9 @@
                     "dateFrom": { "$state": "/ui/filters/dateFrom" },
                     "dateTo": { "$state": "/ui/filters/dateTo" },
                     "hasAttachments": { "$state": "/ui/filters/hasAttachments" },
-                    "items": { "$state": "/hotmail-mail/search_emails" },
+                    "items": {
+                      "$state": "/hotmail-mail/search_emails"
+                    },
                     "unreadOnly": { "$state": "/ui/filters/unreadOnly" }
                   }
                 }
@@ -1527,8 +1827,13 @@
         "type": "Icon"
       },
       "titleStack": {
-        "children": ["title", "eyebrow"],
-        "props": { "gap": "none" },
+        "children": [
+          "title",
+          "eyebrow"
+        ],
+        "props": {
+          "gap": "none"
+        },
         "type": "Stack"
       }
     },
