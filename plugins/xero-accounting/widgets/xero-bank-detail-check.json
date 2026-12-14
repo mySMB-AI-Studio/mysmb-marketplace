@@ -4,13 +4,13 @@
   },
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "list_xero_bank_detail_check"
+    "tool": "get_organisation"
   },
   "description": "Cross-references unpaid Xero bills against bank account details stored on supplier contacts — surfaces missing or unverifiable bank details before batch payment runs.",
   "id": "xero-bank-detail-check",
@@ -96,7 +96,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-accounting/list_xero_bank_detail_check/bills"
+          "statePath": "/calc/bank_detail_check/bills"
         },
         "type": "Stack"
       },
@@ -193,7 +193,32 @@
           "body"
         ],
         "props": {},
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "bank_detail_check",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.get_organisation"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_contacts"
+                },
+                {
+                  "action": "xero-api.list_history"
+                }
+              ]
+            }
+          }
+        }
       },
       "content": {
         "children": [
@@ -209,11 +234,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_bank_detail_check",
-              "not": true
+              "$state": "/calc/bank_detail_check_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_bank_detail_check/bills/0"
+              "$state": "/calc/bank_detail_check/bills/0"
             }
           ]
         }
@@ -230,11 +254,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_xero_bank_detail_check",
-              "not": true
+              "$state": "/calc/bank_detail_check_status/ready"
             },
             {
-              "$state": "/xero-accounting/list_xero_bank_detail_check/bills/0",
+              "$state": "/calc/bank_detail_check/bills/0",
               "not": true
             }
           ]
@@ -246,7 +269,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-accounting/list_xero_bank_detail_check/summary/total"
+                "$state": "/calc/bank_detail_check/summary/total"
               },
               "pattern": "Xero · {n} bills · first 100"
             }
@@ -260,7 +283,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-accounting/list_xero_bank_detail_check/summary/total"
+                "$state": "/calc/bank_detail_check/summary/total"
               },
               "pattern": "{n} unpaid bills scanned"
             }
@@ -276,7 +299,7 @@
             "args": {
               "pattern": "Updated {t}",
               "t": {
-                "$state": "/xero-accounting/list_xero_bank_detail_check/updatedTime"
+                "$state": "/calc/bank_detail_check/updatedTime"
               }
             }
           },
@@ -316,7 +339,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_xero_bank_detail_check"
+          "$state": "/calc/bank_detail_check_status/ready",
+          "not": true
         }
       },
       "sk1": {
@@ -359,7 +383,7 @@
           "label": "CAN'T VERIFY",
           "tone": "warning",
           "value": {
-            "$state": "/xero-accounting/list_xero_bank_detail_check/summary/cantVerify"
+            "$state": "/calc/bank_detail_check/summary/cantVerify"
           }
         },
         "type": "Stat"
@@ -378,7 +402,7 @@
           "label": "MISMATCH",
           "tone": "destructive",
           "value": {
-            "$state": "/xero-accounting/list_xero_bank_detail_check/summary/mismatch"
+            "$state": "/calc/bank_detail_check/summary/mismatch"
           }
         },
         "type": "Stat"
@@ -397,7 +421,7 @@
           "label": "VERIFIED",
           "tone": "success",
           "value": {
-            "$state": "/xero-accounting/list_xero_bank_detail_check/summary/verified"
+            "$state": "/calc/bank_detail_check/summary/verified"
           }
         },
         "type": "Stat"

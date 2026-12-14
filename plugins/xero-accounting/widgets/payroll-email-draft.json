@@ -1,15 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
-    "params": {
-      "template": "approval"
-    },
-    "tool": "get_xero_payroll_email_draft"
+    "mcp": "xero-api",
+    "params": {},
+    "tool": "get_organisation"
   },
   "description": "Fills the payroll client email templates (approval request, payment notice, confirmation, asking the owner for changes) with the pay period and owner payments total from Xero plus what you type in. Missing fields stay visible and are listed, and it only opens in Outlook once nothing is missing. Nothing is sent from the tile.",
   "id": "xero-payroll-email-draft",
@@ -23,7 +21,6 @@
     "outlook",
     "pay run approval"
   ],
-  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAUVBMVEUTter///8AsukAsOk2vu2Q1/PN6/n3/f+D0vIduOtFwO3Z8vtqyvCL1vMvuetLxO7A6PjW7vpcyO/u+v6b2/Sl3vVzzvGv4fbn9/3I7Pm45ffIjQMeAAAB6UlEQVRYhe1X25KDIAyFgCBi1XWtrf3/D92TYEer3YfKy86O58HRSE5uRIzSjOnSBvURQltMoqpYvTL0mTqDTDUlgk4dUBcK1TFBPKadEEFQHbQvPlRaTSbHAzOpMsMBuFAqm6OvoP5h/bfIVD9x4sQfBNH2lhgr0fy0Fq/1C9fOYrp8VfzJHjvnhiRs3JXC7asmRU3hnLs0OwrjtU+LqdD6QdR/y7mDQ4MptQ53raOhwovUF1sGKiHlD7zBYm2px/V7wrmhIwnnDbelGVg5MsWw/ZgbMOCIYGMgamBoNMbQQ9wpmK43TOtZXMO9fueDqCZ9umIBmyDj2B8QeGTFRLEBWI94dnlk5TmQqO/BCmr2HAQXNohIiOpuFAv784DzoL3FyjBnMOHKBLy8QlzUQBIIvPWuEguBWhP4nkNongThV4JVCLSEYG2gJ8EqhGEfwksS8b6WJJGqUhmZ4CWJ940DUv+5jFbKWKKKpr3D6yeBlLFHGXmXja8E7zaSdxPnYiFQtGykx6aKr1v5tmxlj+Of3WqSnXkr62GXwWHdTC2uoUQzuau0DZrpuU6aaXjzV/NLO9Obt2/b+cSJE/8A2b/72QNH9siTPXRlj335g6d+HHegS8N3tMeGbxvn6R3z+2g/Hf/t6ET1B2OKEUfIJyqhAAAAAElFTkSuQmCC",
   "popularity": 0,
   "sizing": {
     "max": {
@@ -55,12 +52,38 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/get_xero_payroll_email_draft/template": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "args": {
+                "template": "approval"
+              },
+              "calc": "payroll_email_draft",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
+            }
+          },
+          "/calc/payroll_email_draft/template": {
             "action": "setState",
             "params": {
               "statePath": "/ui/payrollEmail/template",
               "value": {
-                "$state": "/xero-accounting/get_xero_payroll_email_draft/template"
+                "$state": "/calc/payroll_email_draft/template"
               }
             }
           }
@@ -82,8 +105,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_xero_payroll_email_draft",
-          "not": true
+          "$state": "/calc/payroll_email_draft_status/ready"
         }
       },
       "copyButton": {
@@ -93,7 +115,7 @@
               "action": "copy_to_clipboard",
               "params": {
                 "text": {
-                  "$state": "/xero-accounting/get_xero_payroll_email_draft/copyText"
+                  "$state": "/calc/payroll_email_draft/copyText"
                 }
               }
             },
@@ -128,29 +150,47 @@
       "fieldInput_client_name": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -168,29 +208,47 @@
       "fieldInput_payment_date": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -208,29 +266,47 @@
       "fieldInput_reply_by": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -248,29 +324,47 @@
       "fieldInput_sender_name": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -288,29 +382,47 @@
       "fieldInput_to": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -328,29 +440,47 @@
       "fieldInput_total_to_pay": {
         "on": {
           "change": {
-            "action": "xero-accounting.get_xero_payroll_email_draft",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "client_name": {
-                "$state": "/ui/payrollEmail/client_name"
+              "args": {
+                "client_name": {
+                  "$state": "/ui/payrollEmail/client_name"
+                },
+                "payment_date": {
+                  "$state": "/ui/payrollEmail/payment_date"
+                },
+                "reply_by": {
+                  "$state": "/ui/payrollEmail/reply_by"
+                },
+                "sender_name": {
+                  "$state": "/ui/payrollEmail/sender_name"
+                },
+                "template": {
+                  "$state": "/ui/payrollEmail/template"
+                },
+                "to": {
+                  "$state": "/ui/payrollEmail/to"
+                },
+                "total_to_pay": {
+                  "$state": "/ui/payrollEmail/total_to_pay"
+                }
               },
-              "payment_date": {
-                "$state": "/ui/payrollEmail/payment_date"
-              },
-              "reply_by": {
-                "$state": "/ui/payrollEmail/reply_by"
-              },
-              "sender_name": {
-                "$state": "/ui/payrollEmail/sender_name"
-              },
-              "template": {
-                "$state": "/ui/payrollEmail/template"
-              },
-              "to": {
-                "$state": "/ui/payrollEmail/to"
-              },
-              "total_to_pay": {
-                "$state": "/ui/payrollEmail/total_to_pay"
-              }
+              "calc": "payroll_email_draft",
+              "hostError": false,
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
             }
           }
         },
@@ -411,7 +541,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/client_name"
+          "$state": "/calc/payroll_email_draft/show/client_name"
         }
       },
       "field_payment_date": {
@@ -424,7 +554,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/payment_date"
+          "$state": "/calc/payroll_email_draft/show/payment_date"
         }
       },
       "field_reply_by": {
@@ -437,7 +567,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/reply_by"
+          "$state": "/calc/payroll_email_draft/show/reply_by"
         }
       },
       "field_sender_name": {
@@ -450,7 +580,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/sender_name"
+          "$state": "/calc/payroll_email_draft/show/sender_name"
         }
       },
       "field_to": {
@@ -463,7 +593,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/to"
+          "$state": "/calc/payroll_email_draft/show/to"
         }
       },
       "field_total_to_pay": {
@@ -476,7 +606,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/xero-accounting/get_xero_payroll_email_draft/show/total_to_pay"
+          "$state": "/calc/payroll_email_draft/show/total_to_pay"
         }
       },
       "fields": {
@@ -542,7 +672,7 @@
       "footerText": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/footerText"
+            "$state": "/calc/payroll_email_draft/footerText"
           }
         },
         "type": "Caption"
@@ -564,7 +694,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_xero_payroll_email_draft"
+          "$state": "/calc/payroll_email_draft_status/ready",
+          "not": true
         }
       },
       "mail": {
@@ -580,7 +711,7 @@
         "props": {
           "preserveLines": true,
           "text": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/body"
+            "$state": "/calc/payroll_email_draft/body"
           }
         },
         "type": "Text"
@@ -604,7 +735,7 @@
         "props": {
           "label": "Subject",
           "value": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/subject"
+            "$state": "/calc/payroll_email_draft/subject"
           }
         },
         "type": "KeyValue"
@@ -613,7 +744,7 @@
         "props": {
           "label": "To",
           "value": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/toText"
+            "$state": "/calc/payroll_email_draft/toText"
           }
         },
         "type": "KeyValue"
@@ -625,7 +756,7 @@
             "params": {
               "target": "_blank",
               "url": {
-                "$state": "/xero-accounting/get_xero_payroll_email_draft/outlookUrl"
+                "$state": "/calc/payroll_email_draft/outlookUrl"
               }
             }
           }
@@ -633,7 +764,7 @@
         "props": {
           "disabled": {
             "$cond": {
-              "$state": "/xero-accounting/get_xero_payroll_email_draft/ready",
+              "$state": "/calc/payroll_email_draft/ready",
               "eq": true
             },
             "$else": true,
@@ -687,7 +818,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-accounting/get_xero_payroll_email_draft/sources"
+          "statePath": "/calc/payroll_email_draft/sources"
         },
         "type": "Row"
       },
@@ -704,10 +835,10 @@
       "statusBadge": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/statusText"
+            "$state": "/calc/payroll_email_draft/statusText"
           },
           "tone": {
-            "$state": "/xero-accounting/get_xero_payroll_email_draft/statusTone"
+            "$state": "/calc/payroll_email_draft/statusTone"
           },
           "variant": "soft"
         },
@@ -773,27 +904,45 @@
               }
             },
             {
-              "action": "xero-accounting.get_xero_payroll_email_draft",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "client_name": {
-                  "$state": "/ui/payrollEmail/client_name"
+                "args": {
+                  "client_name": {
+                    "$state": "/ui/payrollEmail/client_name"
+                  },
+                  "payment_date": {
+                    "$state": "/ui/payrollEmail/payment_date"
+                  },
+                  "reply_by": {
+                    "$state": "/ui/payrollEmail/reply_by"
+                  },
+                  "sender_name": {
+                    "$state": "/ui/payrollEmail/sender_name"
+                  },
+                  "template": "adjustments",
+                  "to": {
+                    "$state": "/ui/payrollEmail/to"
+                  },
+                  "total_to_pay": {
+                    "$state": "/ui/payrollEmail/total_to_pay"
+                  }
                 },
-                "payment_date": {
-                  "$state": "/ui/payrollEmail/payment_date"
-                },
-                "reply_by": {
-                  "$state": "/ui/payrollEmail/reply_by"
-                },
-                "sender_name": {
-                  "$state": "/ui/payrollEmail/sender_name"
-                },
-                "template": "adjustments",
-                "to": {
-                  "$state": "/ui/payrollEmail/to"
-                },
-                "total_to_pay": {
-                  "$state": "/ui/payrollEmail/total_to_pay"
-                }
+                "calc": "payroll_email_draft",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transfers"
+                  }
+                ]
               }
             }
           ]
@@ -803,7 +952,7 @@
           "size": "sm",
           "variant": {
             "$cond": {
-              "$state": "/xero-accounting/get_xero_payroll_email_draft/template",
+              "$state": "/calc/payroll_email_draft/template",
               "eq": "adjustments"
             },
             "$else": "ghost",
@@ -823,27 +972,45 @@
               }
             },
             {
-              "action": "xero-accounting.get_xero_payroll_email_draft",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "client_name": {
-                  "$state": "/ui/payrollEmail/client_name"
+                "args": {
+                  "client_name": {
+                    "$state": "/ui/payrollEmail/client_name"
+                  },
+                  "payment_date": {
+                    "$state": "/ui/payrollEmail/payment_date"
+                  },
+                  "reply_by": {
+                    "$state": "/ui/payrollEmail/reply_by"
+                  },
+                  "sender_name": {
+                    "$state": "/ui/payrollEmail/sender_name"
+                  },
+                  "template": "approval",
+                  "to": {
+                    "$state": "/ui/payrollEmail/to"
+                  },
+                  "total_to_pay": {
+                    "$state": "/ui/payrollEmail/total_to_pay"
+                  }
                 },
-                "payment_date": {
-                  "$state": "/ui/payrollEmail/payment_date"
-                },
-                "reply_by": {
-                  "$state": "/ui/payrollEmail/reply_by"
-                },
-                "sender_name": {
-                  "$state": "/ui/payrollEmail/sender_name"
-                },
-                "template": "approval",
-                "to": {
-                  "$state": "/ui/payrollEmail/to"
-                },
-                "total_to_pay": {
-                  "$state": "/ui/payrollEmail/total_to_pay"
-                }
+                "calc": "payroll_email_draft",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transfers"
+                  }
+                ]
               }
             }
           ]
@@ -853,7 +1020,7 @@
           "size": "sm",
           "variant": {
             "$cond": {
-              "$state": "/xero-accounting/get_xero_payroll_email_draft/template",
+              "$state": "/calc/payroll_email_draft/template",
               "eq": "approval"
             },
             "$else": "ghost",
@@ -873,27 +1040,45 @@
               }
             },
             {
-              "action": "xero-accounting.get_xero_payroll_email_draft",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "client_name": {
-                  "$state": "/ui/payrollEmail/client_name"
+                "args": {
+                  "client_name": {
+                    "$state": "/ui/payrollEmail/client_name"
+                  },
+                  "payment_date": {
+                    "$state": "/ui/payrollEmail/payment_date"
+                  },
+                  "reply_by": {
+                    "$state": "/ui/payrollEmail/reply_by"
+                  },
+                  "sender_name": {
+                    "$state": "/ui/payrollEmail/sender_name"
+                  },
+                  "template": "confirmation",
+                  "to": {
+                    "$state": "/ui/payrollEmail/to"
+                  },
+                  "total_to_pay": {
+                    "$state": "/ui/payrollEmail/total_to_pay"
+                  }
                 },
-                "payment_date": {
-                  "$state": "/ui/payrollEmail/payment_date"
-                },
-                "reply_by": {
-                  "$state": "/ui/payrollEmail/reply_by"
-                },
-                "sender_name": {
-                  "$state": "/ui/payrollEmail/sender_name"
-                },
-                "template": "confirmation",
-                "to": {
-                  "$state": "/ui/payrollEmail/to"
-                },
-                "total_to_pay": {
-                  "$state": "/ui/payrollEmail/total_to_pay"
-                }
+                "calc": "payroll_email_draft",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transfers"
+                  }
+                ]
               }
             }
           ]
@@ -903,7 +1088,7 @@
           "size": "sm",
           "variant": {
             "$cond": {
-              "$state": "/xero-accounting/get_xero_payroll_email_draft/template",
+              "$state": "/calc/payroll_email_draft/template",
               "eq": "confirmation"
             },
             "$else": "ghost",
@@ -923,27 +1108,45 @@
               }
             },
             {
-              "action": "xero-accounting.get_xero_payroll_email_draft",
+              "action": "xero-accounting_xero_calc_load",
               "params": {
-                "client_name": {
-                  "$state": "/ui/payrollEmail/client_name"
+                "args": {
+                  "client_name": {
+                    "$state": "/ui/payrollEmail/client_name"
+                  },
+                  "payment_date": {
+                    "$state": "/ui/payrollEmail/payment_date"
+                  },
+                  "reply_by": {
+                    "$state": "/ui/payrollEmail/reply_by"
+                  },
+                  "sender_name": {
+                    "$state": "/ui/payrollEmail/sender_name"
+                  },
+                  "template": "notice",
+                  "to": {
+                    "$state": "/ui/payrollEmail/to"
+                  },
+                  "total_to_pay": {
+                    "$state": "/ui/payrollEmail/total_to_pay"
+                  }
                 },
-                "payment_date": {
-                  "$state": "/ui/payrollEmail/payment_date"
-                },
-                "reply_by": {
-                  "$state": "/ui/payrollEmail/reply_by"
-                },
-                "sender_name": {
-                  "$state": "/ui/payrollEmail/sender_name"
-                },
-                "template": "notice",
-                "to": {
-                  "$state": "/ui/payrollEmail/to"
-                },
-                "total_to_pay": {
-                  "$state": "/ui/payrollEmail/total_to_pay"
-                }
+                "calc": "payroll_email_draft",
+                "hostError": false,
+                "reads": [
+                  {
+                    "action": "xero-api.list_accounts"
+                  },
+                  {
+                    "action": "xero-api.list_invoices"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transactions"
+                  },
+                  {
+                    "action": "xero-api.list_bank_transfers"
+                  }
+                ]
               }
             }
           ]
@@ -953,7 +1156,7 @@
           "size": "sm",
           "variant": {
             "$cond": {
-              "$state": "/xero-accounting/get_xero_payroll_email_draft/template",
+              "$state": "/calc/payroll_email_draft/template",
               "eq": "notice"
             },
             "$else": "ghost",

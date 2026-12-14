@@ -1,13 +1,13 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {},
-    "tool": "get_xero_owner_payments_pack"
+    "tool": "get_organisation"
   },
   "description": "For owners paid outside the pay run: the latest owner super bill, drawings and PAYG instalment set-aside from Xero, copied forward as this cycle's amounts, with anything that changed, a changed payee or a double payment flagged before it goes to the client. Can copy the owner super bill as a draft. No money moves from the tile.",
   "id": "xero-owner-payments-pack",
@@ -21,7 +21,6 @@
     "authorise",
     "commbiz"
   ],
-  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAUVBMVEUTter///8AsukAsOk2vu2Q1/PN6/n3/f+D0vIduOtFwO3Z8vtqyvCL1vMvuetLxO7A6PjW7vpcyO/u+v6b2/Sl3vVzzvGv4fbn9/3I7Pm45ffIjQMeAAAB6UlEQVRYhe1X25KDIAyFgCBi1XWtrf3/D92TYEer3YfKy86O58HRSE5uRIzSjOnSBvURQltMoqpYvTL0mTqDTDUlgk4dUBcK1TFBPKadEEFQHbQvPlRaTSbHAzOpMsMBuFAqm6OvoP5h/bfIVD9x4sQfBNH2lhgr0fy0Fq/1C9fOYrp8VfzJHjvnhiRs3JXC7asmRU3hnLs0OwrjtU+LqdD6QdR/y7mDQ4MptQ53raOhwovUF1sGKiHlD7zBYm2px/V7wrmhIwnnDbelGVg5MsWw/ZgbMOCIYGMgamBoNMbQQ9wpmK43TOtZXMO9fueDqCZ9umIBmyDj2B8QeGTFRLEBWI94dnlk5TmQqO/BCmr2HAQXNohIiOpuFAv784DzoL3FyjBnMOHKBLy8QlzUQBIIvPWuEguBWhP4nkNongThV4JVCLSEYG2gJ8EqhGEfwksS8b6WJJGqUhmZ4CWJ940DUv+5jFbKWKKKpr3D6yeBlLFHGXmXja8E7zaSdxPnYiFQtGykx6aKr1v5tmxlj+Of3WqSnXkr62GXwWHdTC2uoUQzuau0DZrpuU6aaXjzV/NLO9Obt2/b+cSJE/8A2b/72QNH9siTPXRlj335g6d+HHegS8N3tMeGbxvn6R3z+2g/Hf/t6ET1B2OKEUfIJyqhAAAAAElFTkSuQmCC",
   "popularity": 0,
   "sizing": {
     "max": {
@@ -51,7 +50,32 @@
           "header",
           "body"
         ],
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-api.get_organisation": {
+            "action": "xero-accounting_xero_calc_load",
+            "params": {
+              "calc": "owner_payments_pack",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-api.get_organisation"
+              },
+              "reads": [
+                {
+                  "action": "xero-api.list_accounts"
+                },
+                {
+                  "action": "xero-api.list_invoices"
+                },
+                {
+                  "action": "xero-api.list_bank_transactions"
+                },
+                {
+                  "action": "xero-api.list_bank_transfers"
+                }
+              ]
+            }
+          }
+        }
       },
       "check": {
         "props": {
@@ -79,7 +103,7 @@
         },
         "repeat": {
           "key": "id",
-          "statePath": "/xero-accounting/get_xero_owner_payments_pack/checks"
+          "statePath": "/calc/owner_payments_pack/checks"
         },
         "type": "Stack"
       },
@@ -98,7 +122,7 @@
       "checksHeadCaption": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/flagText"
+            "$state": "/calc/owner_payments_pack/summary/flagText"
           }
         },
         "type": "Caption"
@@ -127,8 +151,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_xero_owner_payments_pack",
-          "not": true
+          "$state": "/calc/owner_payments_pack_status/ready"
         }
       },
       "divider1": {
@@ -143,14 +166,25 @@
       "draftButton": {
         "on": {
           "click": {
-            "action": "xero-accounting.draft_xero_owner_super_bill",
+            "action": "xero-accounting_xero_calc_load",
             "params": {
-              "bill_id": {
-                "$state": "/xero-accounting/get_xero_owner_payments_pack/superBill/id"
+              "args": {
+                "bill_id": {
+                  "$state": "/calc/owner_payments_pack/superBill/id"
+                },
+                "date": {
+                  "$state": "/calc/owner_payments_pack/superBill/copyDate"
+                }
               },
-              "date": {
-                "$state": "/xero-accounting/get_xero_owner_payments_pack/superBill/copyDate"
-              }
+              "calc": "owner_super_bill_draft",
+              "reads": [
+                {
+                  "action": "xero-api.get_invoice"
+                },
+                {
+                  "action": "xero-api.create_invoice"
+                }
+              ]
             }
           }
         },
@@ -164,10 +198,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/xero-accounting/get_xero_owner_payments_pack/superBill/id"
+              "$state": "/calc/owner_payments_pack/superBill/id"
             },
             {
-              "$state": "/xero-accounting/draft_xero_owner_super_bill/invoiceId",
+              "$state": "/calc/owner_super_bill_draft/invoiceId",
               "not": true
             }
           ]
@@ -176,7 +210,7 @@
       "draftMessage": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/draft_xero_owner_super_bill/message"
+            "$state": "/calc/owner_super_bill_draft/message"
           }
         },
         "type": "Caption"
@@ -188,7 +222,7 @@
             "params": {
               "target": "_blank",
               "url": {
-                "$state": "/xero-accounting/draft_xero_owner_super_bill/url"
+                "$state": "/calc/owner_super_bill_draft/url"
               }
             }
           }
@@ -210,7 +244,7 @@
         },
         "type": "Section",
         "visible": {
-          "$state": "/xero-accounting/draft_xero_owner_super_bill/invoiceId"
+          "$state": "/calc/owner_super_bill_draft/invoiceId"
         }
       },
       "draftRow": {
@@ -228,7 +262,7 @@
       "eyebrow": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/eyebrow"
+            "$state": "/calc/owner_payments_pack/summary/eyebrow"
           }
         },
         "type": "Eyebrow"
@@ -257,7 +291,7 @@
       "footerText": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/footerText"
+            "$state": "/calc/owner_payments_pack/summary/footerText"
           }
         },
         "type": "Caption"
@@ -321,7 +355,7 @@
         },
         "repeat": {
           "key": "key",
-          "statePath": "/xero-accounting/get_xero_owner_payments_pack/items"
+          "statePath": "/calc/owner_payments_pack/items"
         },
         "type": "Stack"
       },
@@ -360,7 +394,8 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_xero_owner_payments_pack"
+          "$state": "/calc/owner_payments_pack_status/ready",
+          "not": true
         }
       },
       "openButton": {
@@ -402,10 +437,10 @@
       "packCompare": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/compareText"
+            "$state": "/calc/owner_payments_pack/summary/compareText"
           },
           "tone": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/compareTone"
+            "$state": "/calc/owner_payments_pack/summary/compareTone"
           }
         },
         "type": "Caption"
@@ -413,7 +448,7 @@
       "packLabel": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/packLabel"
+            "$state": "/calc/owner_payments_pack/summary/packLabel"
           }
         },
         "type": "Caption"
@@ -444,7 +479,7 @@
       "packTotal": {
         "props": {
           "value": {
-            "$state": "/xero-accounting/get_xero_owner_payments_pack/summary/totalText"
+            "$state": "/calc/owner_payments_pack/summary/totalText"
           }
         },
         "type": "Stat"

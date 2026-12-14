@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "order": "DueDate ASC",
       "statuses": "AUTHORISED",
@@ -75,7 +75,7 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/list_invoices/Invoices": {
+          "/xero-api/list_invoices/Invoices": {
             "action": "setState",
             "params": {
               "statePath": "/ui/overdue/rows",
@@ -83,7 +83,7 @@
                 "$computed": "xero-accounting_overdue_only",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/list_invoices/Invoices"
+                    "$state": "/xero-api/list_invoices/Invoices"
                   }
                 }
               }
@@ -118,7 +118,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.list_invoices",
+              "$state": "/_loading/xero-api.list_invoices",
               "not": true
             },
             {
@@ -176,7 +176,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices",
+          "$state": "/_loading/xero-api.list_invoices",
           "not": true
         }
       },
@@ -192,7 +192,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.list_invoices"
+          "$state": "/_loading/xero-api.list_invoices"
         }
       },
       "overdueBadge": {

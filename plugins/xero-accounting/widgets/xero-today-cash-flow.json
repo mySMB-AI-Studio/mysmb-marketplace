@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "fromDate": "$month_start_date",
       "toDate": "$today_date"
@@ -58,7 +58,7 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/get_bank_summary/Reports": {
+          "/xero-api/get_bank_summary/Reports": {
             "action": "setState",
             "params": {
               "statePath": "/ui/cf/rows",
@@ -66,7 +66,7 @@
                 "$computed": "xero-accounting_flatten_report_rows",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/get_bank_summary/Reports/0"
+                    "$state": "/xero-api/get_bank_summary/Reports/0"
                   }
                 }
               }
@@ -88,7 +88,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_bank_summary",
+              "action": "xero-api.get_bank_summary",
               "params": {
                 "fromDate": "$days_ago_30_date",
                 "toDate": "$today_date"
@@ -135,7 +135,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_bank_summary",
+              "action": "xero-api.get_bank_summary",
               "params": {
                 "fromDate": "$last_month_start_date",
                 "toDate": "$last_month_end_date"
@@ -182,7 +182,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_bank_summary",
+              "action": "xero-api.get_bank_summary",
               "params": {
                 "fromDate": "$month_start_date",
                 "toDate": "$today_date"
@@ -229,7 +229,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_bank_summary",
+              "action": "xero-api.get_bank_summary",
               "params": {
                 "fromDate": "$quarter_start_date",
                 "toDate": "$today_date"
@@ -354,7 +354,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary"
+          "$state": "/_loading/xero-api.get_bank_summary"
         }
       },
       "loadingStats": {
@@ -368,7 +368,7 @@
         },
         "type": "Grid",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary"
+          "$state": "/_loading/xero-api.get_bank_summary"
         }
       },
       "ls1": {
@@ -465,7 +465,7 @@
       "periodLabel": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_bank_summary/Reports/0/ReportTitles/2"
+            "$state": "/xero-api/get_bank_summary/Reports/0/ReportTitles/2"
           }
         },
         "type": "Eyebrow"
@@ -481,7 +481,7 @@
         },
         "type": "Grid",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary",
+          "$state": "/_loading/xero-api.get_bank_summary",
           "not": true
         }
       },
@@ -525,7 +525,7 @@
         },
         "type": "Table",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary",
+          "$state": "/_loading/xero-api.get_bank_summary",
           "not": true
         }
       },
