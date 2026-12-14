@@ -1,24 +1,18 @@
 # Deputy
 
-Manage your **Deputy** workforce scheduling via the myHub-hosted Deputy MCP gateway — a self-hosted connector (`myhub-mcp-servers/src/integrations/deputy`) that talks to Deputy's own REST API on your behalf. Covers companies, departments, teams, employees, timesheets, shifts (roster), and leave requests.
+Manage your **Deputy** workforce scheduling via the myHub-hosted Deputy MCP gateway — a self-hosted connector (`myhub-mcp-servers/src/integrations/deputy`, served at `/deputy`) that talks to Deputy's own REST API on your behalf. Covers companies, departments, teams, employees, timesheets, shifts (roster), and leave requests.
 
-Two ways to connect, matching Deputy's own two supported auth modes:
+This is one of Deputy's two supported auth modes. The other, a long-lived permanent token, is a separate extension — see [Deputy (Token)](../deputy-token), which is also where this connector's tiles live, since all of Deputy's current tiles connect through the permanent-token path.
 
-- **`deputy` (OAuth, recommended)** — Browser OAuth through myHub, no API keys, no env vars. Click Connect, sign in to your Deputy account, authorize access, and you're done. Tokens auto-refresh.
-- **`deputy-token` (permanent access token)** — for a long-lived token that doesn't need re-authorising, generated directly from Deputy's own developer portal. Requires two values (below). This is also Deputy's own recommended path for first-time development/testing — see [Deputy's "Hello World" guide](https://developer.deputy.com/docs/the-hello-world-of-deputy).
+**OAuth (this extension)** — Browser OAuth through myHub, no API keys, no env vars. Click Connect, sign in to your Deputy account, authorize access, and you're done. Tokens auto-refresh.
 
 ## Configuration
 
-Only needed if you're using the `deputy-token` server — `deputy` (OAuth) needs no configuration.
-
-| Variable | Required for | Description |
-|---|---|---|
-| `DEPUTY_TOKEN` | `deputy-token` | A permanent access token from Deputy's own OAuth clients admin page (`https://{installname}.{geo}.deputy.com/exec/devapp/oauth_clients` — create a client, then generate a permanent token from it). Deputy quotes these as lasting ~10 years. |
-| `DEPUTY_INSTALL_URL` | `deputy-token` | Your Deputy business's own install URL, e.g. `https://simonssambos.au.deputy.com` — the `{geo}` segment (`au`, `uk`, `na`, …) is part of the real domain, not optional. This is the same URL shown in your browser's address bar once logged into Deputy. |
+No configuration needed — authentication is handled entirely through the browser OAuth flow.
 
 ## Tools & resources
 
-This connector exposes the following MCP tools, backed directly by Deputy's REST API (v1, plus the v2 schedule endpoint for shifts).
+This connector exposes the following MCP tools, backed directly by Deputy's REST API (v1, plus the v2 schedule endpoint for shifts). Identical tool set to [Deputy (Token)](../deputy-token) — the two extensions share the same underlying server, authenticated differently.
 
 ### Companies
 
@@ -43,13 +37,13 @@ This connector exposes the following MCP tools, backed directly by Deputy's REST
 
 | Tool | Description |
 |------|-------------|
-| `list_employees` | List employees. Returns FirstName, LastName, Email, Active, CompanyId, StartDate, TerminationDate. |
+| `list_employees` | List employees. Returns Id, Company (the employee's business entity id — despite this tool's name, the real field is `Company`, not `CompanyId`; confirmed live), FirstName, LastName, DisplayName, Active, StartDate, TerminationDate. No email/phone field — only an unresolvable `Contact` id. |
 
 ### Timesheets
 
 | Tool | Description |
 |------|-------------|
-| `list_timesheets` | List timesheets. Returns EmployeeId, Date, StartTime, EndTime, TotalTime, PayPeriodId. Optionally filter by date range. |
+| `list_timesheets` | List timesheets. Returns Employee (the real field; not `EmployeeId`), Date, StartTime, EndTime, TotalTime, PayPeriodId. Optionally filter by date range. |
 
 ### Shifts (Roster)
 
@@ -61,4 +55,10 @@ This connector exposes the following MCP tools, backed directly by Deputy's REST
 
 | Tool | Description |
 |------|-------------|
-| `list_leave` | List leave requests. Returns Employee, DateStart, DateEnd, Comment, Status, and related fields. Optionally filter by date range. |
+| `list_leave` | List leave requests. Returns Employee, DateStart, DateEnd, Comment, Status, and related fields. Optionally filter by date range. `Status` is numeric per Deputy's own API docs: 0 Awaiting approval, 1 Approved, 2 Declined, 3 Cancelled, 4 Date only approved, 5 Pay approved. |
+
+### My Tasks
+
+| Tool | Description |
+|------|-------------|
+| `get_my_tasks` | List checklist-style tasks assigned to (or entered by) the connected Deputy user. |
