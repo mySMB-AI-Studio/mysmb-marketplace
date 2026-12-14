@@ -1,0 +1,108 @@
+{
+  "contentHash": "1b0b86913326c6a221f40202b523a8d394e207c09fd19e65c8fa1d804ec4e6e0",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "ids": "ids",
+          "includeArchived": "includeArchived",
+          "page": "page",
+          "searchTerm": "searchTerm",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.contacts.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_contacts"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "description": "Text, not a list: one ContactID, or several separated by commas.",
+          "type": "string"
+        },
+        "includeArchived": {
+          "type": "boolean"
+        },
+        "page": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "searchTerm": {
+          "description": "Name, email or ABN fragment.",
+          "type": "string"
+        },
+        "where": {
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.contacts.read",
+    "kind": "capability",
+    "originKey": "e11da12c-8590-4431-ab90-cee85093c4cc",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Contacts": {
+          "items": {
+            "properties": {
+              "BankAccountDetails": {
+                "type": "string"
+              },
+              "ContactID": {
+                "type": "string"
+              },
+              "ContactStatus": {
+                "type": "string"
+              },
+              "EmailAddress": {
+                "type": "string"
+              },
+              "IsCustomer": {
+                "type": "boolean"
+              },
+              "IsSupplier": {
+                "type": "boolean"
+              },
+              "Name": {
+                "type": "string"
+              },
+              "TaxNumber": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "Contacts"
+      ],
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Find Xero contacts"
+  },
+  "kind": "capability",
+  "name": "Find Xero contacts",
+  "originKey": "e11da12c-8590-4431-ab90-cee85093c4cc"
+}

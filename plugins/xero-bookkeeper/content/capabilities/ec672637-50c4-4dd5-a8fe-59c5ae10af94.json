@@ -1,0 +1,99 @@
+{
+  "contentHash": "edc4aa9f84996c4b83cf88c3ca6e6a5335673e21d5f48a3b2f6a7636a899cba5",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "base64Content": "base64Content",
+          "fileName": "fileName",
+          "hostId": "hostId",
+          "hostType": "hostType",
+          "mimeType": "mimeType",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.attachments"
+        ],
+        "server": "xero-api",
+        "tool": "upload_attachment"
+      }
+    ],
+    "idempotency": {
+      "keyParam": "fileName",
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "base64Content": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "hostId": {
+          "description": "InvoiceID",
+          "type": "string"
+        },
+        "hostType": {
+          "enum": [
+            "Invoices"
+          ],
+          "type": "string"
+        },
+        "mimeType": {
+          "enum": [
+            "application/pdf",
+            "image/jpeg",
+            "image/png"
+          ],
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "hostType",
+        "hostId",
+        "fileName",
+        "base64Content",
+        "mimeType"
+      ],
+      "type": "object"
+    },
+    "key": "xero.attachment.upload",
+    "kind": "capability",
+    "originKey": "ec672637-50c4-4dd5-a8fe-59c5ae10af94",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Attachments": {
+          "items": {
+            "properties": {
+              "AttachmentID": {
+                "type": "string"
+              },
+              "FileName": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "write_external",
+    "title": "Attach the source document to a Xero bill or invoice"
+  },
+  "kind": "capability",
+  "name": "Attach the source document to a Xero bill or invoice",
+  "originKey": "ec672637-50c4-4dd5-a8fe-59c5ae10af94"
+}
