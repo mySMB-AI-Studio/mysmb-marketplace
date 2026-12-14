@@ -23,7 +23,7 @@
     "work"
   ],
   "connectorsUsed": [
-    "xero-projects"
+    "xero-projects-api"
   ],
   "popularity": 0,
   "sizing": {
@@ -41,7 +41,7 @@
     }
   },
   "dataProvider": {
-    "mcp": "xero-projects",
+    "mcp": "xero-projects-api",
     "tool": "list_projects",
     "params": {}
   },
@@ -56,28 +56,28 @@
           "body"
         ],
         "watch": {
-          "/xero-projects/list_projects/items/0/projectId": [
+          "/xero-projects-api/list_projects/items/0/projectId": [
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/projectId",
                 "value": {
-                  "$state": "/xero-projects/list_projects/items/0/projectId"
+                  "$state": "/xero-projects-api/list_projects/items/0/projectId"
                 }
               }
             },
             {
               "action": "bust_tool_cache",
               "params": {
-                "mcp": "xero-projects",
+                "mcp": "xero-projects-api",
                 "tool": "list_tasks"
               }
             },
             {
-              "action": "xero-projects.list_tasks",
+              "action": "xero-projects-api.list_tasks",
               "params": {
                 "projectId": {
-                  "$state": "/xero-projects/list_projects/items/0/projectId"
+                  "$state": "/xero-projects-api/list_projects/items/0/projectId"
                 }
               }
             }
@@ -138,7 +138,7 @@
                 "$computed": "count",
                 "args": {
                   "value": {
-                    "$state": "/xero-projects/list_tasks/items"
+                    "$state": "/xero-projects-api/list_tasks/items"
                   }
                 }
               }
@@ -146,7 +146,7 @@
           }
         },
         "visible": {
-          "$state": "/xero-projects/list_tasks/items/0"
+          "$state": "/xero-projects-api/list_tasks/items/0"
         }
       },
       "body": {
@@ -174,7 +174,7 @@
           "lp3"
         ],
         "visible": {
-          "$state": "/_loading/xero-projects.list_projects"
+          "$state": "/_loading/xero-projects-api.list_projects"
         }
       },
       "lp1": {
@@ -206,11 +206,11 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-projects.list_projects",
+              "$state": "/_loading/xero-projects-api.list_projects",
               "not": true
             },
             {
-              "$state": "/xero-projects/list_projects/items/0",
+              "$state": "/xero-projects-api/list_projects/items/0",
               "not": true
             }
           ]
@@ -226,7 +226,7 @@
             "$computed": "to_options",
             "args": {
               "value": {
-                "$state": "/xero-projects/list_projects/items"
+                "$state": "/xero-projects-api/list_projects/items"
               },
               "valueField": "projectId",
               "labelField": "name"
@@ -237,19 +237,19 @@
           "size": "sm"
         },
         "visible": {
-          "$state": "/xero-projects/list_projects/items/0"
+          "$state": "/xero-projects-api/list_projects/items/0"
         },
         "on": {
           "change": [
             {
               "action": "bust_tool_cache",
               "params": {
-                "mcp": "xero-projects",
+                "mcp": "xero-projects-api",
                 "tool": "list_tasks"
               }
             },
             {
-              "action": "xero-projects.list_tasks",
+              "action": "xero-projects-api.list_tasks",
               "params": {
                 "projectId": {
                   "$state": "/ui/projectId"
@@ -268,7 +268,7 @@
           "summaryRow"
         ],
         "visible": {
-          "$state": "/xero-projects/list_tasks/items/0"
+          "$state": "/xero-projects-api/list_tasks/items/0"
         }
       },
       "summaryRow": {
@@ -299,7 +299,7 @@
                 "$computed": "sum",
                 "args": {
                   "value": {
-                    "$state": "/xero-projects/list_tasks/items"
+                    "$state": "/xero-projects-api/list_tasks/items"
                   },
                   "field": "totalMinutes"
                 }
@@ -308,7 +308,7 @@
                 "$computed": "sum",
                 "args": {
                   "value": {
-                    "$state": "/xero-projects/list_tasks/items"
+                    "$state": "/xero-projects-api/list_tasks/items"
                   },
                   "field": "estimateMinutes"
                 }
@@ -332,7 +332,7 @@
                     "$computed": "sum",
                     "args": {
                       "value": {
-                        "$state": "/xero-projects/list_tasks/items"
+                        "$state": "/xero-projects-api/list_tasks/items"
                       },
                       "field": "totalMinutes"
                     }
@@ -341,7 +341,7 @@
                     "$computed": "sum",
                     "args": {
                       "value": {
-                        "$state": "/xero-projects/list_tasks/items"
+                        "$state": "/xero-projects-api/list_tasks/items"
                       },
                       "field": "estimateMinutes"
                     }
@@ -358,11 +358,11 @@
         "type": "Table",
         "props": {
           "loading": {
-            "$state": "/_loading/xero-projects.list_tasks"
+            "$state": "/_loading/xero-projects-api.list_tasks"
           },
           "skeletonRows": 6,
           "rows": {
-            "$state": "/xero-projects/list_tasks/items"
+            "$state": "/xero-projects-api/list_tasks/items"
           },
           "rowAction": [
             { "action": "setState", "params": { "statePath": "/ui/task/name" }, "fromRow": { "value": "name" } },
@@ -455,11 +455,11 @@
               "$state": "/ui/projectId"
             },
             {
-              "$state": "/_loading/xero-projects.list_tasks",
+              "$state": "/_loading/xero-projects-api.list_tasks",
               "not": true
             },
             {
-              "$state": "/xero-projects/list_tasks/items/0",
+              "$state": "/xero-projects-api/list_tasks/items/0",
               "not": true
             }
           ]
@@ -476,7 +476,7 @@
           "footerBtn"
         ],
         "visible": {
-          "$state": "/xero-projects/list_projects/items/0"
+          "$state": "/xero-projects-api/list_projects/items/0"
         }
       },
       "footerBtn": {
