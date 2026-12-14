@@ -1,50 +1,21 @@
 # Xero Practice Manager
 
-Xero Practice Manager (XPM) via the myHub-hosted OAuth MCP gateway. Manage clients, jobs, tasks, time entries, staff, and invoices for your accounting practice. Browser OAuth flow — no env vars, no keys, just click Connect.
+Tiles for an accounting practice that runs on Xero Practice Manager. They read straight from Xero through the **Xero Practice Manager API** connector (`xero-practice-manager-api`), which the Xero Official extension ships. Nothing is changed in Xero.
 
-## Configuration
+## Setup
 
-No environment variables required. On first use, the browser redirects to `login.xero.com/identity` — sign in, pick your Xero practice organisation, and MyHub remembers the selection for the rest of the session. Reconnect to switch organisations.
+1. Install **Xero Official**.
+2. In Connections, connect **Xero Practice Manager API** and sign in with a Xero login that can see the Practice Manager account.
 
-Scopes requested:
+Xero lets an app use Practice Manager only after the app is registered as a Xero app partner and has completed Xero's security self-assessment. Until then the sign-in is refused by Xero.
 
-```
-offline_access openid profile email practicemanager
-```
+## Tiles
 
-## Tools (17)
+- **Clients** (`list_clients_paged`): name, phone, email and postal address of the first 500 clients that are not archived or deleted.
+- **Open Jobs** (`list_current_jobs`): job number, name, client, due date and state of current jobs.
+- **Recent Time** (`list_time`): time sheet entries of the last 30 days with staff member, job, task, date, minutes and note.
+- **Team Schedule** and **Time Boxing** are static demos and read nothing.
 
-### Clients (4)
-- `list_xpm_clients` — List clients with optional search/filter
-- `get_xpm_client` — Get a single client by ID
-- `create_xpm_client` — Create a new client
-- `update_xpm_client` — Update an existing client
+## Source
 
-### Jobs (4)
-- `list_xpm_jobs` — List jobs with optional filters (status, client, date range)
-- `get_xpm_job` — Get a single job by ID
-- `create_xpm_job` — Create a new job
-- `update_xpm_job` — Update an existing job
-
-### Tasks (2)
-- `list_xpm_tasks` — List tasks on a job
-- `create_xpm_task` — Create a task on a job
-
-### Time (2)
-- `list_xpm_time` — List time entries with optional filters
-- `create_xpm_time` — Log a time entry
-
-### Staff (2)
-- `list_xpm_staff` — List all staff members
-- `get_xpm_staff` — Get a single staff member by ID
-
-### Invoices (2)
-- `list_xpm_invoices` — List invoices with optional filters
-- `get_xpm_invoice` — Get a single invoice by ID
-
-### Templates (1)
-- `list_xpm_job_templates` — List available job templates
-
-## See also
-
-- [Xero Practice Manager API docs](https://developer.xero.com/documentation/xero-app-store/app-partner-guides/xero-practice-manager-api/)
+Operations and field names follow Xero's Practice Manager API version 3.1: https://developer.xero.com/documentation/api/practice-manager-3-1/overview-practice-manager
