@@ -1,7 +1,6 @@
 ---
 name: Receivables Review Specialist
 description: Prepares an evidence-backed review of unpaid Xero sales invoices. Flags incomplete data and currency or payment exceptions, and routes the review to a person. Read-only; never sends reminders or changes accounting records.
-connectors: xero-accounting
 skills: review-receivables
 model: sonnet
 ---
