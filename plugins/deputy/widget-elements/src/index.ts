@@ -200,6 +200,158 @@ const timesheet_check_rows: ComputedFunction = (args) => {
   return rows;
 };
 
+interface DeputyEmployee {
+  Id?: number;
+  Company?: number; // confirmed live 2026-12-14: the real field is "Company",
+                     // NOT "CompanyId" as list_employees' tool description
+                     // claims -- checked actual data before using it, same
+                     // kind of doc/reality gap as Timesheet's Employee field.
+  DisplayName?: string;
+  FirstName?: string;
+  LastName?: string;
+  Active?: boolean;
+  StartDate?: string | null;
+  TerminationDate?: string | null;
+}
+
+interface DeputyCompany {
+  Id?: number;
+  CompanyName?: string;
+}
+
+/**
+ * Flattens a `list_employees` response into rows for the Employee Roster
+ * tile, joining each employee's raw `Company` id against a `list_companies`
+ * call for a display name -- Deputy has no combined employee+company
+ * endpoint, same reason the Staff Roster tile (ServiceM8) joins staff
+ * against security roles separately. Active employees only, matching the
+ * Staff Roster tile's own convention of excluding ex-staff from a roster
+ * view; terminated employees stay available to every other Deputy tile via
+ * list_employees directly. There's no Email/phone field on this endpoint at
+ * all (confirmed live) -- Deputy only returns a `Contact` id with no tool to
+ * resolve it, so this never shows contact details rather than guessing.
+ *
+ * Args: { employees: array, companies: array }
+ * Returns: array of { id, name, company, startDate }
+ *
+ * Spec example:
+ *   {
+ *     "$computed": "deputy_employee_rows",
+ *     "args": {
+ *       "employees": { "$state": "/deputy-token/list_employees" },
+ *       "companies": { "$state": "/deputy-token/list_companies" }
+ *     }
+ *   }
+ */
+const employee_rows: ComputedFunction = (args) => {
+  const employees = Array.isArray(args.employees) ? (args.employees as DeputyEmployee[]) : [];
+  const companies = Array.isArray(args.companies) ? (args.companies as DeputyCompany[]) : [];
+
+  const companyNameById = new Map<number, string>();
+  for (const c of companies) {
+    if (c.Id != null) companyNameById.set(c.Id, c.CompanyName || `Company #${c.Id}`);
+  }
+
+  return employees
+    .filter((e) => e.Active !== false)
+    .map((e) => ({
+      id: String(e.Id),
+      name: e.DisplayName || [e.FirstName, e.LastName].filter(Boolean).join(' ') || 'Unnamed employee',
+      company: e.Company != null ? companyNameById.get(e.Company) ?? `Company #${e.Company}` : '—',
+      startDate: e.StartDate ?? null,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+};
+
+interface DeputyLeave {
+  Id?: number;
+  Employee?: number;
+  DateStart?: string;
+  DateEnd?: string;
+  Days?: number;
+  Comment?: string | null;
+  Status?: number;
+  _DPMetaData?: { EmployeeInfo?: { DisplayName?: string } };
+}
+
+// Deputy's own published Leave resource docs (developer.deputy.com/docs/leave,
+// confirmed 2026-12-14, cross-checked against a second independent source):
+// Status is numeric, not a string -- 0 Awaiting approval, 1 Approved,
+// 2 Declined, 3 Cancelled, 4 Date only approved, 5 Pay approved. This
+// account had zero leave records to verify the shape live against, so the
+// mapping rests on Deputy's own API docs rather than a real response --
+// re-check against a live record the first time one exists, the same way
+// Timesheet's Employee/EmployeeId mismatch was only caught by checking
+// real data.
+const LEAVE_STATUS: Record<number, { label: string; tone: string }> = {
+  0: { label: 'Awaiting approval', tone: 'warning' },
+  1: { label: 'Approved', tone: 'success' },
+  2: { label: 'Declined', tone: 'destructive' },
+  3: { label: 'Cancelled', tone: 'muted' },
+  4: { label: 'Date approved', tone: 'success' },
+  5: { label: 'Pay approved', tone: 'success' },
+};
+
+/**
+ * Flattens a `list_leave` response into rows for the Leave Requests tile.
+ * Resolves the employee's name from `_DPMetaData.EmployeeInfo.DisplayName`
+ * when Deputy includes it (confirmed present on Timesheet via the same
+ * `resourceSearch` client method Leave uses -- see client.ts), falling back
+ * to a join against a separate `list_employees` call, then a plain
+ * "Employee #<id>" placeholder if neither resolves. Awaiting-approval rows
+ * sort first (the one actionable status), then soonest-starting leave,
+ * matching the "problems/action-needed first" convention already used by
+ * the Timesheet Approval & Export Check tile.
+ *
+ * Args: { leave: array, employees?: array }
+ * Returns: array of { id, employee, dateStart, dateEnd, days, comment,
+ *   label, tone }
+ *
+ * Spec example:
+ *   {
+ *     "$computed": "deputy_leave_rows",
+ *     "args": {
+ *       "leave": { "$state": "/deputy-token/list_leave" },
+ *       "employees": { "$state": "/deputy-token/list_employees" }
+ *     }
+ *   }
+ */
+const leave_rows: ComputedFunction = (args) => {
+  const leave = Array.isArray(args.leave) ? (args.leave as DeputyLeave[]) : [];
+  const employees = Array.isArray(args.employees) ? (args.employees as DeputyEmployee[]) : [];
+
+  const employeeNameById = new Map<number, string>();
+  for (const e of employees) {
+    if (e.Id != null) employeeNameById.set(e.Id, e.DisplayName || [e.FirstName, e.LastName].filter(Boolean).join(' ') || `Employee #${e.Id}`);
+  }
+
+  const rows = leave.map((l) => {
+    const status = LEAVE_STATUS[l.Status ?? -1] ?? { label: 'Unknown status', tone: 'muted' };
+    const employeeName =
+      l._DPMetaData?.EmployeeInfo?.DisplayName ??
+      (l.Employee != null ? employeeNameById.get(l.Employee) : undefined) ??
+      (l.Employee != null ? `Employee #${l.Employee}` : 'Unknown employee');
+
+    return {
+      id: String(l.Id),
+      employee: employeeName,
+      dateStart: l.DateStart ?? null,
+      dateEnd: l.DateEnd ?? null,
+      days: l.Days ?? null,
+      comment: l.Comment || '—',
+      label: status.label,
+      tone: status.tone,
+      isAwaitingApproval: l.Status === 0,
+    };
+  });
+
+  rows.sort((a, b) => {
+    if (a.isAwaitingApproval !== b.isAwaitingApproval) return a.isAwaitingApproval ? -1 : 1;
+    return String(a.dateStart ?? '').localeCompare(String(b.dateStart ?? ''));
+  });
+  return rows;
+};
+
 const elements: PluginElementsModule = {
   slug: 'deputy',
   functions: {
@@ -207,6 +359,8 @@ const elements: PluginElementsModule = {
     timesheet_rows,
     my_task_rows,
     timesheet_check_rows,
+    employee_rows,
+    leave_rows,
   },
 };
 
