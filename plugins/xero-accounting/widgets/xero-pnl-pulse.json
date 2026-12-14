@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "fromDate": "$fiscal_year_start",
       "toDate": "$today"
@@ -44,7 +44,7 @@
       "asOf": {
         "props": {
           "text": {
-            "$state": "/xero-accounting/get_profit_and_loss/Reports/0/ReportDate"
+            "$state": "/xero-api/get_profit_and_loss/Reports/0/ReportDate"
           }
         },
         "type": "Eyebrow"
@@ -64,7 +64,7 @@
         },
         "type": "Heading",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_profit_and_loss",
+          "$state": "/_loading/xero-api.get_profit_and_loss",
           "not": true
         }
       },
@@ -77,7 +77,7 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/get_profit_and_loss/Reports": {
+          "/xero-api/get_profit_and_loss/Reports": {
             "action": "setState",
             "params": {
               "statePath": "/ui/pnl/rows",
@@ -85,7 +85,7 @@
                 "$computed": "xero-accounting_flatten_report_rows",
                 "args": {
                   "value": {
-                    "$state": "/xero-accounting/get_profit_and_loss/Reports/0"
+                    "$state": "/xero-api/get_profit_and_loss/Reports/0"
                   }
                 }
               }
@@ -107,7 +107,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_profit_and_loss",
+              "action": "xero-api.get_profit_and_loss",
               "params": {
                 "fromDate": "$fiscal_year_minus_2_start",
                 "toDate": "$fiscal_year_minus_2_end"
@@ -154,7 +154,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_profit_and_loss",
+              "action": "xero-api.get_profit_and_loss",
               "params": {
                 "fromDate": "$last_fiscal_year_start",
                 "toDate": "$last_fiscal_year_end"
@@ -201,7 +201,7 @@
               }
             },
             {
-              "action": "xero-accounting.get_profit_and_loss",
+              "action": "xero-api.get_profit_and_loss",
               "params": {
                 "fromDate": "$fiscal_year_start",
                 "toDate": "$today"
@@ -313,7 +313,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_profit_and_loss"
+          "$state": "/_loading/xero-api.get_profit_and_loss"
         }
       },
       "ls1": {
@@ -481,7 +481,7 @@
         },
         "type": "Grid",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_profit_and_loss",
+          "$state": "/_loading/xero-api.get_profit_and_loss",
           "not": true
         }
       },
@@ -509,7 +509,7 @@
         },
         "type": "Table",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_profit_and_loss",
+          "$state": "/_loading/xero-api.get_profit_and_loss",
           "not": true
         }
       },

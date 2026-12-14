@@ -1,11 +1,11 @@
 {
   "category": "finance",
   "connectorsUsed": [
-    "xero-accounting"
+    "xero-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-accounting",
+    "mcp": "xero-api",
     "params": {
       "fromDate": "$month_start_date",
       "toDate": "$today_date"
@@ -54,7 +54,7 @@
         ],
         "type": "Card",
         "watch": {
-          "/xero-accounting/get_bank_summary/Reports": {
+          "/xero-api/get_bank_summary/Reports": {
             "action": "setState",
             "params": {
               "statePath": "/ui/cash/bankAccounts",
@@ -67,7 +67,7 @@
                     "$computed": "xero-accounting_flatten_report_rows",
                     "args": {
                       "value": {
-                        "$state": "/xero-accounting/get_bank_summary/Reports/0"
+                        "$state": "/xero-api/get_bank_summary/Reports/0"
                       }
                     }
                   }
@@ -104,7 +104,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-accounting.get_bank_summary",
+              "$state": "/_loading/xero-api.get_bank_summary",
               "not": true
             },
             {
@@ -131,7 +131,7 @@
         },
         "type": "Grid",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary"
+          "$state": "/_loading/xero-api.get_bank_summary"
         }
       },
       "s1": {
@@ -226,7 +226,7 @@
         },
         "type": "Grid",
         "visible": {
-          "$state": "/_loading/xero-accounting.get_bank_summary",
+          "$state": "/_loading/xero-api.get_bank_summary",
           "not": true
         }
       },
