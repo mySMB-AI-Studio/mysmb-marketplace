@@ -1,5 +1,5 @@
 {
-  "contentHash": "28803dcfa84a0b45fd26c0d285aa1c71e30ea6912aeafe2efaa8f644271fcf9f",
+  "contentHash": "ceb9bea19e0f3505468e4ccb91b8b4ac7ec014a62971e43b17daaf7192a2dfc4",
   "definition": {
     "bindings": [
       {
@@ -14,7 +14,7 @@
         "scopes": [
           "accounting.contacts.read"
         ],
-        "server": "xero-accounting",
+        "server": "xero-api",
         "tool": "list_contacts"
       }
     ],
@@ -25,10 +25,8 @@
       "additionalProperties": false,
       "properties": {
         "ids": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+          "description": "Text, not a list: one ContactID, or several separated by commas.",
+          "type": "string"
         },
         "includeArchived": {
           "type": "boolean"
@@ -98,7 +96,7 @@
       "type": "object"
     },
     "permissionRequirements": [
-      "connectors:xero-accounting"
+      "connectors:xero-api"
     ],
     "schemaVersion": 1,
     "sideEffectClass": "read",
