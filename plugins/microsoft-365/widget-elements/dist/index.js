@@ -413,8 +413,7 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * two U+00A0 (non-breaking space) per depth level prepended -- this system's
  * components have no margin/indent prop, so indentation is composed into the
  * text itself; regular spaces would collapse in HTML, NBSP doesn't.
- * `isSelected`/`isExpanded` are pre-computed for the same reason the
- * excluded-senders plugin's own mark_pending_delete pre-computes its flags:
+ * `isSelected`/`isExpanded` are pre-computed because
  * json-render's eq/neq never resolves an `$item` on the comparison's
  * right-hand side, confirmed live earlier on this exact tile (every row read
  * back `selected: true` until the comparison was pre-computed into the data
@@ -538,55 +537,11 @@ const mail_folder_tone = (args) => {
     return `chart-${(hash % CHART_TONE_COUNT) + 1}`;
 };
 /**
- * Filters out messages whose sender matches a tenant's practice-specific
- * exclusion list (a Records Engine Custom Table, conventionally named
- * "excluded_senders") -- so personal/junk/irrelevant senders a specific
- * practice doesn't want never show up in the inbox, separate from
- * Outlook's own Junk folder (already excluded at the MCP layer). Each
- * exclusion row's pattern can be a full address ("bob@example.com") or a
- * bare domain ("example.com" or "@example.com") to drop every sender from
- * that domain at once. Matching is case-insensitive.
- *
- * Gracefully returns `items` completely unfiltered when the exclusion
- * table doesn't exist for a tenant yet (an absent/empty/non-array
- * `exclusions` arg) -- this is an opt-in, practice-specific feature, not a
- * hard requirement, and a tenant that never set one up should see the
- * tile behave exactly as it did before this existed.
- * Args: { items: array (mail messages), exclusions: array (from
- * records.list_excluded_senders), field?: string (the exclusion row's
- * pattern field name, default "pattern") }
- */
-const getSenderAddress = (item) => {
-    const from = item.from;
-    const emailAddress = from?.emailAddress;
-    return String(emailAddress?.address ?? '');
-};
-const filter_excluded_senders = (args) => {
-    const items = Array.isArray(args.items) ? args.items : [];
-    const exclusions = Array.isArray(args.exclusions) ? args.exclusions : [];
-    if (exclusions.length === 0)
-        return items;
-    const field = typeof args.field === 'string' && args.field ? args.field : 'pattern';
-    const patterns = exclusions
-        .map((row) => String(row[field] ?? '').trim().toLowerCase())
-        .filter(Boolean)
-        .map((p) => (p.startsWith('@') ? p.slice(1) : p));
-    if (patterns.length === 0)
-        return items;
-    return items.filter((item) => {
-        const address = getSenderAddress(item).toLowerCase();
-        if (!address)
-            return true;
-        const domain = address.split('@')[1] ?? '';
-        return !patterns.some((p) => p === address || (domain !== '' && p === domain));
-    });
-};
-/**
  * myOutlook's filter bar: unread-only, has-attachments, and a received-date
  * range, applied together (every active filter must pass). All three read
  * off fields every list_emails/search_emails row already returns, so this
  * is a pure client-side narrowing of whatever page is already loaded -- no
- * extra Graph call, same as filter_excluded_senders above. Dates are plain
+ * extra Graph call. Dates are plain
  * "YYYY-MM-DD" from DateInput; `dateTo` is treated as inclusive (through
  * 23:59:59.999 of that day), matching how a person reads "to 15 Nov".
  * Args: { items: array, unreadOnly?: boolean, hasAttachments?: boolean,
@@ -660,6 +615,20 @@ const folder_label_by_id = (args) => {
     const id = String(args.id ?? '');
     const match = folders.find((f) => String(f.id ?? '') === id);
     return match ? String(match.path ?? '') : '';
+};
+/**
+ * The reverse lookup of folder_label_by_id: a top-level folder's own id by
+ * its exact display name (e.g. "Archive") -- so a one-click Archive button
+ * can call move_email without making the user open the folder picker for a
+ * destination that's always the same well-known folder. Matches on
+ * displayName (not path), since Archive is always top-level.
+ * Args: { folders: array, name: string }
+ */
+const folder_id_by_name = (args) => {
+    const folders = Array.isArray(args.folders) ? args.folders : [];
+    const name = String(args.name ?? '');
+    const match = folders.find((f) => String(f.displayName ?? '') === name);
+    return match ? String(match.id ?? '') : '';
 };
 /**
  * Outlook's own auto-generated system/sync folders -- never real places a
@@ -890,13 +859,13 @@ const elements = {
         mail_folder_tone,
         compose_to_list,
         compose_send_disabled,
-        filter_excluded_senders,
         apply_message_filters,
         mark_pending_actions,
         move_destination_options,
         move_error_message,
         connection_error_message,
         folder_label_by_id,
+        folder_id_by_name,
         is_blank,
         mark_message_read,
         note_folder_read,
