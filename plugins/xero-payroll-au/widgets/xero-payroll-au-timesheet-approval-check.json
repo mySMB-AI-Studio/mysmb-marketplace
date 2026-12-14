@@ -1,13 +1,13 @@
 {
   "category": "hr",
   "connectorsUsed": [
-    "xero-payroll-au"
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
-    "tool": "get_timesheet_approval_check"
+    "tool": "get_payroll_settings"
   },
   "description": "Confirms all source timesheets for the period are approved and that source and payroll counts match. Proves hours in payroll match the approved time source, employee by employee, before the pay run is built.",
   "id": "xero-payroll-au-timesheet-approval-check",
@@ -39,7 +39,7 @@
         "props": {
           "name": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/allApproved"
+              "$state": "/calc/timesheet_approval_check/allApproved"
             },
             "$else": "AlertTriangle",
             "$then": "CheckCircle2"
@@ -47,7 +47,7 @@
           "size": "sm",
           "tone": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/allApproved"
+              "$state": "/calc/timesheet_approval_check/allApproved"
             },
             "$else": "warning",
             "$then": "success"
@@ -72,7 +72,7 @@
           "size": "sm",
           "text": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/allApproved"
+              "$state": "/calc/timesheet_approval_check/allApproved"
             },
             "$else": "Not all timesheets approved",
             "$then": "All timesheets approved"
@@ -97,7 +97,35 @@
           "body"
         ],
         "props": {},
-        "type": "Card"
+        "type": "Card",
+        "watch": {
+          "/_fetchedAt/xero-payroll-au-api.get_payroll_settings": {
+            "action": "xero-payroll-au_xero_calc_load",
+            "params": {
+              "calc": "timesheet_approval_check",
+              "fetchedAt": {
+                "$state": "/_fetchedAt/xero-payroll-au-api.get_payroll_settings"
+              },
+              "reads": [
+                {
+                  "action": "xero-payroll-au-api.list_pay_runs"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_pay_run"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_timesheets"
+                },
+                {
+                  "action": "xero-payroll-au-api.get_payslip"
+                },
+                {
+                  "action": "xero-payroll-au-api.list_employees"
+                }
+              ]
+            }
+          }
+        }
       },
       "content": {
         "children": [
@@ -114,11 +142,10 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_timesheet_approval_check",
-              "not": true
+              "$state": "/calc/timesheet_approval_check_status/ready"
             },
             {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/hasPayRun"
+              "$state": "/calc/timesheet_approval_check/hasPayRun"
             }
           ]
         }
@@ -137,7 +164,7 @@
             "$computed": "fmt",
             "args": {
               "n": {
-                "$state": "/xero-payroll-au/get_timesheet_approval_check/payRun/employeeCount"
+                "$state": "/calc/timesheet_approval_check/payRun/employeeCount"
               },
               "pattern": "{n} employees in this pay run"
             }
@@ -199,7 +226,7 @@
         },
         "repeat": {
           "key": "employeeId",
-          "statePath": "/xero-payroll-au/get_timesheet_approval_check/employees"
+          "statePath": "/calc/timesheet_approval_check/employees"
         },
         "type": "Stack"
       },
@@ -211,15 +238,14 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.get_timesheet_approval_check",
+              "$state": "/calc/timesheet_approval_check_status/ready"
+            },
+            {
+              "$state": "/calc/timesheet_approval_check_status/error",
               "not": true
             },
             {
-              "$state": "/_errors/xero-payroll-au.get_timesheet_approval_check",
-              "not": true
-            },
-            {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/hasPayRun",
+              "$state": "/calc/timesheet_approval_check/hasPayRun",
               "not": true
             }
           ]
@@ -228,13 +254,13 @@
       "errorBanner": {
         "props": {
           "text": {
-            "$template": "Couldn't load timesheet check: ${/_errors/xero-payroll-au.get_timesheet_approval_check}"
+            "$template": "Couldn't load timesheet check: ${/calc/timesheet_approval_check_status/error}"
           },
           "tone": "destructive"
         },
         "type": "Caption",
         "visible": {
-          "$state": "/_errors/xero-payroll-au.get_timesheet_approval_check"
+          "$state": "/calc/timesheet_approval_check_status/error"
         }
       },
       "eyebrow": {
@@ -285,14 +311,15 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.get_timesheet_approval_check"
+          "$state": "/calc/timesheet_approval_check_status/ready",
+          "not": true
         }
       },
       "matchedIcon": {
         "props": {
           "name": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/allMatched"
+              "$state": "/calc/timesheet_approval_check/allMatched"
             },
             "$else": "AlertTriangle",
             "$then": "CheckCircle2"
@@ -300,7 +327,7 @@
           "size": "sm",
           "tone": {
             "$cond": {
-              "$state": "/xero-payroll-au/get_timesheet_approval_check/allMatched"
+              "$state": "/calc/timesheet_approval_check/allMatched"
             },
             "$else": "destructive",
             "$then": "success"
@@ -327,14 +354,14 @@
             "$computed": "fmt",
             "args": {
               "a": {
-                "$state": "/xero-payroll-au/get_timesheet_approval_check/approvedCount"
+                "$state": "/calc/timesheet_approval_check/approvedCount"
               },
               "p": {
-                "$state": "/xero-payroll-au/get_timesheet_approval_check/payrollCount"
+                "$state": "/calc/timesheet_approval_check/payrollCount"
               },
               "pattern": {
                 "$cond": {
-                  "$state": "/xero-payroll-au/get_timesheet_approval_check/allMatched"
+                  "$state": "/calc/timesheet_approval_check/allMatched"
                 },
                 "$else": "Count mismatch: {a} approved / {p} in payroll",
                 "$then": "Counts match: {a} approved / {p} in payroll"
@@ -371,7 +398,7 @@
         "props": {
           "level": "h3",
           "text": {
-            "$state": "/xero-payroll-au/get_timesheet_approval_check/payRun/periodText"
+            "$state": "/calc/timesheet_approval_check/payRun/periodText"
           }
         },
         "type": "Heading"
@@ -410,7 +437,7 @@
             "$computed": "xero-payroll-au_title_case",
             "args": {
               "value": {
-                "$state": "/xero-payroll-au/get_timesheet_approval_check/payRun/status"
+                "$state": "/calc/timesheet_approval_check/payRun/status"
               }
             }
           },

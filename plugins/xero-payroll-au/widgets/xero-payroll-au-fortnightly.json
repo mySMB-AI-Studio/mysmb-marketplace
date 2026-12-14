@@ -1,11 +1,11 @@
 {
   "category": "hr",
   "connectorsUsed": [
-    "xero-payroll-au"
+    "xero-payroll-au-api"
   ],
   "dataProvider": {
     "kind": "tool",
-    "mcp": "xero-payroll-au",
+    "mcp": "xero-payroll-au-api",
     "params": {},
     "tool": "list_pay_runs"
   },
@@ -113,7 +113,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.list_pay_runs",
+              "$state": "/_loading/xero-payroll-au-api.list_pay_runs",
               "not": true
             },
             {
@@ -174,13 +174,13 @@
               }
             }
           ],
-          "/xero-payroll-au/list_pay_runs/PayRuns": [
+          "/xero-payroll-au-api/list_pay_runs/PayRuns": [
             {
-              "action": "xero-payroll-au.list_payroll_calendars",
+              "action": "xero-payroll-au-api.list_payroll_calendars",
               "params": {}
             }
           ],
-          "/xero-payroll-au/list_payroll_calendars/PayrollCalendars": [
+          "/xero-payroll-au-api/list_payroll_calendars/PayrollCalendars": [
             {
               "action": "setState",
               "params": {
@@ -189,10 +189,10 @@
                   "$computed": "xero-payroll-au_fortnightly_pay_run_rows",
                   "args": {
                     "payRuns": {
-                      "$state": "/xero-payroll-au/list_pay_runs/PayRuns"
+                      "$state": "/xero-payroll-au-api/list_pay_runs/PayRuns"
                     },
                     "payrollCalendars": {
-                      "$state": "/xero-payroll-au/list_payroll_calendars/PayrollCalendars"
+                      "$state": "/xero-payroll-au-api/list_payroll_calendars/PayrollCalendars"
                     }
                   }
                 }
@@ -266,7 +266,7 @@
         "visible": {
           "$and": [
             {
-              "$state": "/_loading/xero-payroll-au.list_pay_runs",
+              "$state": "/_loading/xero-payroll-au-api.list_pay_runs",
               "not": true
             },
             {
@@ -348,7 +348,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.list_pay_runs",
+          "$state": "/_loading/xero-payroll-au-api.list_pay_runs",
           "not": true
         }
       },
@@ -363,7 +363,7 @@
         },
         "type": "Stack",
         "visible": {
-          "$state": "/_loading/xero-payroll-au.list_pay_runs"
+          "$state": "/_loading/xero-payroll-au-api.list_pay_runs"
         }
       },
       "net": {
