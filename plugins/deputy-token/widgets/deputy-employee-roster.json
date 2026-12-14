@@ -1,0 +1,159 @@
+{
+  "id": "deputy-employee-roster",
+  "title": "Deputy — Employee Roster",
+  "description": "Every active employee in your connected Deputy business, with the company (business entity) they belong to and their start date. Deputy has no combined employee+company endpoint, so this joins a separate list_companies call against each employee's raw Company id, the same way the ServiceM8 Staff Roster tile joins staff against security roles. Deputy's own employee record has no email or phone field at all — only a Contact id with no tool to resolve it — so contact details are never shown here rather than guessed at. Terminated employees are excluded, matching the Staff Roster tile's convention for a roster view.",
+  "category": "hr",
+  "tags": ["deputy", "workforce", "employees", "roster", "hr"],
+  "keywords": ["employees", "staff", "roster", "team", "workforce", "deputy", "hr", "company"],
+  "connectorsUsed": ["deputy-token"],
+  "popularity": 0,
+  "branding": { "color": "#34DFBA" },
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 7 },
+    "min": { "colSpan": 4, "rowSpan": 4 },
+    "max": { "colSpan": 10, "rowSpan": 10 }
+  },
+  "dataProvider": {
+    "mcp": "deputy-token",
+    "tool": "list_employees",
+    "params": { "max": 100 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "divider0", "body", "footer"],
+        "watch": {
+          "/deputy-token/list_employees": [
+            {
+              "action": "deputy-token.list_companies",
+              "params": {}
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/rows",
+                "value": {
+                  "$computed": "deputy_employee_rows",
+                  "args": {
+                    "employees": { "$state": "/deputy-token/list_employees" },
+                    "companies": { "$state": "/deputy-token/list_companies" }
+                  }
+                }
+              }
+            }
+          ],
+          "/deputy-token/list_companies": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/rows",
+                "value": {
+                  "$computed": "deputy_employee_rows",
+                  "args": {
+                    "employees": { "$state": "/deputy-token/list_employees" },
+                    "companies": { "$state": "/deputy-token/list_companies" }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "header": { "type": "Header", "props": {}, "children": ["headerRow"] },
+      "headerRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["titleIcon", "titleStack"]
+      },
+      "titleIcon": { "type": "Icon", "props": { "name": "Users", "tone": "brand", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "subtitle"] },
+      "title": { "type": "Heading", "props": { "text": "Employee Roster", "level": "h2" } },
+      "subtitle": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": { "pattern": "Deputy · {n} active", "n": { "$computed": "count", "args": { "value": { "$state": "/ui/rows" } } } }
+          }
+        },
+        "visible": { "$state": "/ui/rows/0" }
+      },
+
+      "divider0": { "type": "Divider", "props": {} },
+
+      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "empty", "table"] },
+
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": ["sk1", "sk2", "sk3", "sk4"],
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/deputy-token.list_employees" },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk4": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load employees: ${/_errors/deputy-token.list_employees}" },
+          "tone": "destructive"
+        },
+        "visible": { "$state": "/_errors/deputy-token.list_employees" }
+      },
+
+      "empty": {
+        "type": "Empty",
+        "props": { "message": "No active employees found in this Deputy business." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/deputy-token.list_employees", "not": true },
+            { "$state": "/_errors/deputy-token.list_employees", "not": true },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+
+      "table": {
+        "type": "Table",
+        "props": {
+          "loading": { "$state": "/_loading/deputy-token.list_employees" },
+          "skeletonRows": 4,
+          "rows": { "$state": "/ui/rows" },
+          "columns": [
+            { "id": "name", "header": "Name", "field": "name", "priority": 1 },
+            { "id": "company", "header": "Company", "field": "company", "width": 160, "priority": 2 },
+            { "id": "startDate", "header": "Start Date", "field": "startDate", "format": "dd_mmm_yy", "width": 110, "priority": 3 }
+          ]
+        },
+        "visible": { "$state": "/ui/rows/0" }
+      },
+
+      "footer": {
+        "type": "Row",
+        "props": { "justify": "end" },
+        "children": ["openDeputyBtn"]
+      },
+      "openDeputyBtn": {
+        "type": "Button",
+        "props": { "label": "Open in Deputy", "tone": "brand", "variant": "primary", "size": "sm", "leadingIcon": "ExternalLink" },
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": { "url": "https://www.deputy.com/login", "target": "_blank" }
+          }
+        }
+      }
+    }
+  }
+}
