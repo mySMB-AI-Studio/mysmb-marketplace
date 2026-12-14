@@ -178,7 +178,14 @@
       "composeError": {
         "props": {
           "text": {
-            "$template": "Couldn't send that message: ${/_errors/hotmail-mail-send.send_email}"
+            "$computed": "microsoft-365_connection_error_message",
+            "args": {
+              "action": "send that message",
+              "connection": "Hotmail Mail Send",
+              "value": {
+                "$state": "/_errors/hotmail-mail-send.send_email"
+              }
+            }
           },
           "tone": "destructive"
         },
