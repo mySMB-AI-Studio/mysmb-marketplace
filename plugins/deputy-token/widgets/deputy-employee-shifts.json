@@ -36,14 +36,12 @@
                   "args": { "employees": { "$state": "/deputy-token/list_employees" } }
                 }
               }
-            }
-          ],
-          "/ui/options/0/value": [
+            },
             {
               "action": "setState",
               "params": {
                 "statePath": "/ui/selectedEmployeeId",
-                "value": { "$state": "/ui/options/0/value" }
+                "value": { "$state": "/deputy-token/list_employees/0/Id" }
               }
             },
             {
@@ -53,14 +51,14 @@
             {
               "action": "deputy-token.list_shifts",
               "params": {
-                "employee_id": { "$state": "/ui/options/0/value" },
+                "employee_id": { "$state": "/deputy-token/list_employees/0/Id" },
                 "start": "$week_start",
                 "end": "$week_end",
                 "limit": 100
               }
             }
           ],
-          "/deputy-token/list_shifts": [
+          "/deputy-token/list_shifts/data": [
             {
               "action": "setState",
               "params": {
