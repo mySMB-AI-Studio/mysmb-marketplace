@@ -1,6 +1,6 @@
 ---
 name: xero-bookkeeping-ap-creditors-report
-description: Make a client's Creditors Report (bills to pay, for a payment proposal) from the Bookkeeping AP template, already set to that client's Xero organisation. Use when someone asks for a creditors report, payment proposal, bills to pay or aged payables for one client.
+description: Make a client's Creditors Report (bills to pay, for a payment proposal) from the Accounts Payable template, already set to that client's Xero organisation. Use when someone asks for a creditors report, payment proposal, bills to pay or aged payables for one client.
 ---
 
 # Make a client's creditors report

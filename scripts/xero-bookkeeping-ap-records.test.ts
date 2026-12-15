@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-describe("packaged Bookkeeping AP record calls", () => {
+describe("packaged Accounts Payable record calls", () => {
   it("keeps every packaged automation listed and its content hash valid", () => {
     const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, value]) => [key, canonical(value)])) : v;
     const dir = "plugins/xero-bookkeeping-ap/content/automations";
