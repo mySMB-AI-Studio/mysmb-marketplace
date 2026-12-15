@@ -77,13 +77,13 @@ for (const [section, kind] of [['automations', 'automation'], ['forms', 'form'],
           const scope = need[key] ?? (m[1] === 'workq' ? 'workq:write' : undefined);
           if (scope && !payload.declaredScopes.includes(scope)) fail(`${rel} ${n.id}`, `calls api.${key} without scope ${scope}`);
         }
-        // Connector servers: the Xero adapter talks to xero-accounting; the mail adapter to the node's provider.
+        // Connector servers: the Xero adapter talks to xero-api (Xero Official's API connector); the mail adapter to the node's provider.
         if (/api\.connectors\.invoke\(/.test(n.code)) {
           const servers: string[] = [];
-          if (n.code.includes('XERO = "xero-accounting"')) servers.push('xero-accounting');
+          if (n.code.includes('XERO = "xero-api"')) servers.push('xero-api');
           if (n.code.includes('MYOB = "myob-accounting"')) servers.push('myob-accounting');
           if (n.code.includes('QBO = "quickbooks-accounting"')) servers.push('quickbooks-accounting');
-          if (n.code.includes('def pay_call(')) servers.push('xero-payroll-au');
+          if (n.code.includes('def pay_call(')) servers.push('xero-payroll-au-api');
           if (n.code.includes('ABR_SERVER = "abr"')) servers.push('abr');
           if (n.code.includes('ASSETS_SERVER = "xero-assets-api"')) servers.push('xero-assets-api');
           // The Xero-only check carries the Deputy helper but its provider param means it never calls it.
@@ -130,10 +130,12 @@ if (agentFile) {
   for (const s of agentPayload.skills) if (!s.includes(':') && !fs.existsSync(path.join(PLUGIN, 'skills', `${s}.md`))) fail('agent', `skill ${s} not bundled`);
   for (const c of agentPayload.connectors) if (!mcp.mcpServers[c]) fail('agent', `connector ${c} not in .mcp.json`);
 }
-// The ledger connector the automations declare is in the bundle's .mcp.json.
+// The ledger connector the automations declare is in the bundle's .mcp.json, or required from the package that
+// ships it (xero-api comes from xero-official: connectionRequirements.requiredFrom in the marketplace entry).
 const declared = new Set((pluginJson.content.automations as string[]).flatMap((rel) => JSON.parse(fs.readFileSync(path.join(PLUGIN, rel), 'utf8')).declaredScopes as string[]));
-for (const server of ['xero-accounting', 'myob-accounting', 'quickbooks-accounting']) {
-  if (declared.has(`connectors:${server}`) && !mcp.mcpServers[server]) fail('.mcp.json', `automations use connectors:${server} but .mcp.json has no ${server} server`);
+const requiredFrom = new Set(((entry?.connectionRequirements?.requiredFrom ?? []) as { server: string }[]).map((r) => r.server));
+for (const server of ['xero-api', 'myob-accounting', 'quickbooks-accounting']) {
+  if (declared.has(`connectors:${server}`) && !mcp.mcpServers[server] && !requiredFrom.has(server)) fail('.mcp.json', `automations use connectors:${server} but neither .mcp.json nor connectionRequirements.requiredFrom has it`);
 }
 
 const rev = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '.myhub', 'REV'), 'utf8').trim();

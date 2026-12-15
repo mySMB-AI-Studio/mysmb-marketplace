@@ -163,7 +163,7 @@ class Connectors:
         self.world = world
 
     def invoke(self, server, tool, args=None):
-        if server == "xero-payroll-au":
+        if server == "xero-payroll-au-api":
             return self.world.payroll.call(tool, dict(args or {}))
         if server == "deputy":
             return self.world.deputy.call(tool, dict(args or {}))
@@ -177,7 +177,7 @@ class Connectors:
             return self.world.qbo.call(tool, dict(args or {}))
         if server in FakeMail.SERVERS:
             return self.world.mail.call(server, tool, dict(args or {}))
-        if server != "xero-accounting":
+        if server != "xero-api":
             raise RuntimeError("unknown connector " + server)
         return self.world.xero.call(tool, dict(args or {}))
 

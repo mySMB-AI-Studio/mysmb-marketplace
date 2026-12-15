@@ -4,7 +4,7 @@
 import base64
 from collections import Counter
 
-XERO = "xero-accounting"
+XERO = "xero-api"
 XERO_EXPENSE_TYPES = {"EXPENSE", "DIRECTCOSTS", "OVERHEADS", "FIXED", "CURRENT", "INVENTORY", "PREPAYMENT", "NONCURRENT"}
 XERO_REVENUE_TYPES = {"REVENUE", "SALES", "OTHERINCOME"}
 XERO_DEAD = {"DELETED", "VOIDED"}
