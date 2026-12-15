@@ -312,7 +312,7 @@ class PackagedRecordCalls(unittest.TestCase):
             self.assertNotIn("bill_name", api.created[0]["data"])
 
     def test_no_packaged_automation_calls_xero_accounting(self):
-        # Bookkeeping AP reads and writes Xero only through the Xero API connector (4 Dec 2026).
+        # Accounts Payable reads and writes Xero only through the Xero API connector (4 Dec 2026).
         for document, code in scripts():
             with self.subTest(automation=document["name"]):
                 self.assertNotIn("xero-accounting", code)
@@ -329,7 +329,7 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertIn('api.records.list(type_slug="client"', code)
 
     def test_read_client_settings_finds_the_client_on_a_later_page(self):
-        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: read client settings")
+        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "AP: read client settings")
         with tempfile.TemporaryDirectory() as scratch:
             api = FakeApprovalApi(scratch)
             api.client = {"ap_enabled": True, "ap_xero_tenant_id": "xero-a", "ap_approval_route": "bookkeeper"}
@@ -340,7 +340,7 @@ class PackagedRecordCalls(unittest.TestCase):
             self.assertNotIn(("client", CLIENT), api.record_reads)
 
     def test_read_xero_tool_reads_only_through_xero_api(self):
-        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: read Xero")
+        document, code = next((doc, code) for doc, code in scripts() if doc["name"] == "AP: read Xero")
         with tempfile.TemporaryDirectory() as scratch:
             def run(params):
                 api = FakeApi(scratch)
@@ -382,7 +382,7 @@ class PackagedRecordCalls(unittest.TestCase):
         from sys import modules
 
         code = next(code for doc, code in scripts() if doc["name"] ==
-                    "Bookkeeping AP: approve in Xero" + (" after internal review" if internal else ""))
+                    "AP: approve in Xero" + (" after internal review" if internal else ""))
         bill = {"Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1", "Contact": {"ContactID": "contact-a"},
                 "LineItems": [{"Description": "Bookkeeping", "Quantity": 1, "UnitAmount": 100, "AccountCode": "400"}]}
         params = {"action": "create", "bill_record_id": "bill-a", "xero_tenant_id": "xero-a", "invoice": bill,
@@ -530,7 +530,7 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertNotIn("pdf_attached", api.row)
 
     def gmail_intake(self):
-        return next((doc, code) for doc, code in scripts() if doc["name"] == "Bookkeeping AP: Read bill emails (Gmail)")
+        return next((doc, code) for doc, code in scripts() if doc["name"] == "AP: Read bill emails (Gmail)")
 
     def test_gmail_intake_opens_every_email_even_when_gmail_lists_no_attachments(self):
         document, code = self.gmail_intake()

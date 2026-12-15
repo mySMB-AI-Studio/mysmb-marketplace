@@ -1,5 +1,5 @@
 {
-  "contentHash": "49cee96f7c4167ac1ee2c0c1b6830716ee8ab84ead6e83682a99dd7604e41150",
+  "contentHash": "40abc709a0dabd62cdc42ca56268b831331a0d5f5b200953503f79854be4a7dc",
   "definition": {
     "capabilities": [
       "records.read",
@@ -185,7 +185,7 @@
             }
           ]
         },
-        "instructions": "Read the row with records_get (slug ar_invoice_request), and its client's settings with 'read client settings' (request_record_id = the input requestRecordId). It returns the client's name and its settings (the ar_ fields, plus ap_xero_tenant_id).\n- If it isn't a client asking the practice to invoice one of their customers (for example a supplier bill, a remittance, a statement or a question), run 'note request outcome' with outcome not_a_request and a short reason, then move to Not an invoice request.\n- If the row already has a Xero invoice (xero_invoice_id), move to Already in Xero.\n- If no client is linked, or the client doesn't have 'Raise sales invoices with Bookkeeping AR' turned on (ar_enabled), move to Needs attention.\n- The Xero organisation ID is the row's xero_tenant_id, else the client's ar_xero_tenant_id, else ap_xero_tenant_id. If there is none, move to Needs attention and say to fill in 'Xero organisation ID (AR)' on the client.\nWhen you move, give xeroTenantId and clientName (empty text when you don't have them). Otherwise move to Preparing the invoice.",
+        "instructions": "Read the row with records_get (slug ar_invoice_request), and its client's settings with 'read client settings' (request_record_id = the input requestRecordId). It returns the client's name and its settings (the ar_ fields, plus ap_xero_tenant_id).\n- If it isn't a client asking the practice to invoice one of their customers (for example a supplier bill, a remittance, a statement or a question), run 'note request outcome' with outcome not_a_request and a short reason, then move to Not an invoice request.\n- If the row already has a Xero invoice (xero_invoice_id), move to Already in Xero.\n- If no client is linked, or the client doesn't have 'Raise sales invoices with Accounts Receivable' turned on (ar_enabled), move to Needs attention.\n- The Xero organisation ID is the row's xero_tenant_id, else the client's ar_xero_tenant_id, else ap_xero_tenant_id. If there is none, move to Needs attention and say to fill in 'Xero organisation ID (AR)' on the client.\nWhen you move, give xeroTenantId and clientName (empty text when you don't have them). Otherwise move to Preparing the invoice.",
         "key": "reading",
         "kind": "initial",
         "label": "Reading the request"
@@ -336,7 +336,7 @@
       }
     ],
     "variationPoints": [],
-    "version": "0.1.1",
+    "version": "0.1.2",
     "vocabulary": {
       "subject": "Invoice request"
     }

@@ -1,4 +1,4 @@
-# Bookkeeping AP intake checkpoints
+# Accounts Payable intake checkpoints
 
 State is loaded with `api.files.read`, which returns text. `files.get` returns a
 scratch path and cannot be parsed as JSON. Only the filesystem's `ENOENT:`
