@@ -1,0 +1,297 @@
+{
+  "contentHash": "c310172017f75405d11282a732f168efec23a16140ca6f9d38d9925935bc3d67",
+  "definition": {
+    "color": null,
+    "description": "One row per finding from the Bookkeeping Ledger checks, for every client and ledger (Xero, MYOB, QuickBooks). Written by the checks each night; don't edit rows by hand, as the next run overwrites them. Dismiss or snooze a finding with the Check findings form on the client's Checks item.",
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "finding",
+        "kind": "text",
+        "label": "Finding",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "client",
+        "kind": "text",
+        "label": "Client",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "ledger",
+        "kind": "text",
+        "label": "Ledger",
+        "position": 2,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "check_id",
+        "kind": "text",
+        "label": "Check",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "check_name",
+        "kind": "text",
+        "label": "Check name",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "category",
+        "kind": "text",
+        "label": "Category",
+        "position": 5,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "severity",
+        "kind": "text",
+        "label": "Severity",
+        "position": 6,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "open",
+              "label": "Open"
+            },
+            {
+              "key": "snoozed",
+              "label": "Snoozed"
+            },
+            {
+              "key": "dismissed",
+              "label": "Not an issue"
+            },
+            {
+              "key": "resolved",
+              "label": "Resolved"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "status",
+        "kind": "select",
+        "label": "Status",
+        "position": 7,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "amount",
+        "kind": "money",
+        "label": "Amount",
+        "position": 8,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "details",
+        "kind": "long_text",
+        "label": "Details",
+        "position": 9,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "link",
+        "kind": "url",
+        "label": "Open in the ledger",
+        "position": 10,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "A reading the checks' content owner still has to confirm."
+        },
+        "groupLabel": null,
+        "key": "heuristic",
+        "kind": "boolean",
+        "label": "Heuristic reading",
+        "position": 11,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "first_seen",
+        "kind": "date",
+        "label": "First seen",
+        "position": 12,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "resolved_on",
+        "kind": "date",
+        "label": "Resolved on",
+        "position": 13,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Dismissed or snoozed",
+        "key": "snoozed_until",
+        "kind": "date",
+        "label": "Snoozed until",
+        "position": 14,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Who dismissed or snoozed it (a user id), or 'ticked on the item'."
+        },
+        "groupLabel": "Dismissed or snoozed",
+        "key": "changed_by",
+        "kind": "text",
+        "label": "Changed by",
+        "position": 15,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Dismissed or snoozed",
+        "key": "changed_on",
+        "kind": "date",
+        "label": "Changed on",
+        "position": 16,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "Dismissed or snoozed",
+        "key": "note",
+        "kind": "long_text",
+        "label": "Note",
+        "position": 17,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The ref printed on the finding's line in the client's Checks item."
+        },
+        "groupLabel": "System",
+        "key": "ref",
+        "kind": "text",
+        "label": "Ref",
+        "position": 18,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "System",
+        "key": "client_slug",
+        "kind": "text",
+        "label": "Client key",
+        "position": 19,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "System",
+        "key": "checks_item_id",
+        "kind": "text",
+        "label": "Checks WorkQ item",
+        "position": 20,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Set by the checks; don't edit."
+        },
+        "groupLabel": "System",
+        "key": "finding_key",
+        "kind": "text",
+        "label": "Finding key",
+        "position": 21,
+        "required": true,
+        "rules": [
+          {
+            "kind": "unique_within_type"
+          }
+        ],
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      }
+    ],
+    "icon": "shield-check",
+    "labelPlural": "Ledger check findings",
+    "labelSingular": "Ledger check finding",
+    "slug": "ledger_check_finding",
+    "titleFieldKey": "finding"
+  },
+  "kind": "record_type",
+  "name": "Ledger check findings",
+  "originKey": "1f11bbf2-b7f7-4483-94d7-582d4ff9019a"
+}
