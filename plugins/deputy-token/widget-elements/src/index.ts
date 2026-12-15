@@ -23,7 +23,7 @@ const CHART_TONES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_department_rows",
+ *     "$computed": "deputy-token_department_rows",
  *     "args": { "departments": { "$state": "/deputy-token/list_departments" } }
  *   }
  */
@@ -55,7 +55,7 @@ const department_rows: ComputedFunction = (args) => {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_timesheet_rows",
+ *     "$computed": "deputy-token_timesheet_rows",
  *     "args": { "timesheets": { "$state": "/deputy-token/list_timesheets" } }
  *   }
  */
@@ -83,7 +83,7 @@ const timesheet_rows: ComputedFunction = (args) => {
  * Flattens a `get_my_tasks` response into rows for the My Tasks tile.
  * Deputy nests the assignee's name under `_DPMetaData.UserResponsibleInfo.
  * DisplayName` rather than as a flat field — flattened here for the same
- * reason as `deputy_timesheet_rows`. `dueDate` and `completed` are kept
+ * reason as `deputy-token_timesheet_rows`. `dueDate` and `completed` are kept
  * as their own fields (raw ISO date, plain boolean) rather than
  * pre-formatted, since the widget spec drives the due-date label/tone
  * per row via the system's own `due_date_au`/`is_overdue` — connector-
@@ -94,7 +94,7 @@ const timesheet_rows: ComputedFunction = (args) => {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_my_task_rows",
+ *     "$computed": "deputy-token_my_task_rows",
  *     "args": { "tasks": { "$state": "/deputy-token/get_my_tasks" } }
  *   }
  */
@@ -147,7 +147,7 @@ interface DeputyTimesheet {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_timesheet_check_rows",
+ *     "$computed": "deputy-token_timesheet_check_rows",
  *     "args": { "timesheets": { "$state": "/deputy-token/list_timesheets" } }
  *   }
  */
@@ -236,7 +236,7 @@ interface DeputyCompany {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_employee_rows",
+ *     "$computed": "deputy-token_employee_rows",
  *     "args": {
  *       "employees": { "$state": "/deputy-token/list_employees" },
  *       "companies": { "$state": "/deputy-token/list_companies" }
@@ -309,7 +309,7 @@ const LEAVE_STATUS: Record<number, { label: string; tone: string }> = {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_leave_rows",
+ *     "$computed": "deputy-token_leave_rows",
  *     "args": {
  *       "leave": { "$state": "/deputy-token/list_leave" },
  *       "employees": { "$state": "/deputy-token/list_employees" }
@@ -365,7 +365,7 @@ const leave_rows: ComputedFunction = (args) => {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_employee_options",
+ *     "$computed": "deputy-token_employee_options",
  *     "args": { "employees": { "$state": "/deputy-token/list_employees" } }
  *   }
  */
@@ -408,7 +408,7 @@ interface DeputyShift {
  *
  * Spec example:
  *   {
- *     "$computed": "deputy_shift_rows",
+ *     "$computed": "deputy-token_shift_rows",
  *     "args": { "shifts": { "$state": "/deputy-token/list_shifts" } }
  *   }
  */
@@ -428,7 +428,7 @@ const shift_rows: ComputedFunction = (args) => {
 };
 
 const elements: PluginElementsModule = {
-  slug: 'deputy',
+  slug: 'deputy-token',
   functions: {
     department_rows,
     timesheet_rows,
