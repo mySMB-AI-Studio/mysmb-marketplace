@@ -352,6 +352,81 @@ const leave_rows: ComputedFunction = (args) => {
   return rows;
 };
 
+/**
+ * Builds Select-ready options from a `list_employees` response: active
+ * employees only, sorted by name, `value` kept as Deputy's real numeric Id
+ * (not stringified) -- `list_shifts`' `employee_id` param is a number, and
+ * passing a string there would fail validation. Separate from
+ * `employee_rows` above (which stringifies `id` for use as a repeat/Table
+ * row key) rather than overloading one field for two different needs.
+ *
+ * Args: { employees: array }
+ * Returns: array of { value: number, label: string }
+ *
+ * Spec example:
+ *   {
+ *     "$computed": "deputy_employee_options",
+ *     "args": { "employees": { "$state": "/deputy-token/list_employees" } }
+ *   }
+ */
+const employee_options: ComputedFunction = (args) => {
+  const employees = Array.isArray(args.employees) ? (args.employees as DeputyEmployee[]) : [];
+
+  return employees
+    .filter((e) => e.Active !== false && e.Id != null)
+    .map((e) => ({
+      value: e.Id as number,
+      label: e.DisplayName || [e.FirstName, e.LastName].filter(Boolean).join(' ') || `Employee #${e.Id}`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+};
+
+interface DeputyShift {
+  id?: number;
+  start?: string;
+  end?: string;
+  duration?: number;
+  areaName?: string;
+  locationName?: string;
+  isPublished?: boolean;
+}
+
+/**
+ * Flattens a `list_shifts` response into rows for the Employee Shifts tile,
+ * earliest shift first. Field names (id, start, end, duration, areaName,
+ * locationName, isPublished) confirmed against Deputy's own published v2
+ * shifts API docs (developer.deputy.com/reference/scheduleshiftv2controller_list)
+ * -- this account had zero shifts to check the shape against live, so unlike
+ * the v1-resource fields elsewhere in this file (checked against real data),
+ * this one rests on Deputy's own documentation. `start`/`end` are passed
+ * through as raw ISO strings rather than pre-formatted here, matching how
+ * every other date/time field in this plugin's tiles is formatted at the
+ * spec level (format_date / format_time), not inside a computed function.
+ *
+ * Args: { shifts: array }
+ * Returns: array of { id, start, end, duration, place, published }
+ *
+ * Spec example:
+ *   {
+ *     "$computed": "deputy_shift_rows",
+ *     "args": { "shifts": { "$state": "/deputy-token/list_shifts" } }
+ *   }
+ */
+const shift_rows: ComputedFunction = (args) => {
+  const shifts = Array.isArray(args.shifts) ? (args.shifts as DeputyShift[]) : [];
+
+  return [...shifts]
+    .sort((a, b) => String(a.start ?? '').localeCompare(String(b.start ?? '')))
+    .map((s) => ({
+      id: String(s.id),
+      start: s.start ?? null,
+      end: s.end ?? null,
+      duration: typeof s.duration === 'number' ? `${s.duration.toFixed(1)}h` : '—',
+      place: s.areaName || s.locationName || '—',
+      published: s.isPublished !== false,
+    }));
+};
+
 const elements: PluginElementsModule = {
   slug: 'deputy',
   functions: {
@@ -361,6 +436,8 @@ const elements: PluginElementsModule = {
     timesheet_check_rows,
     employee_rows,
     leave_rows,
+    employee_options,
+    shift_rows,
   },
 };
 

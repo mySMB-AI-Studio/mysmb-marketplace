@@ -1,0 +1,294 @@
+{
+  "id": "deputy-employee-shifts",
+  "title": "Deputy — Employee Shifts",
+  "description": "This week's scheduled shifts for one employee at a time, picked from a dropdown. Deputy's v2 shifts API rejects an unfiltered request for a permanent-token connection with a 403 (\"permission to view shift assigned to others\") — this is a real constraint of this auth mode, not account-specific, so there's no \"whole team roster\" view possible here. Picking an employee and calling list_shifts with their id is the one reliable way to read shift data through this connector.",
+  "category": "hr",
+  "tags": ["deputy", "workforce", "shifts", "roster", "schedule", "hr"],
+  "keywords": ["shifts", "roster", "schedule", "rostered", "working hours", "deputy", "hr"],
+  "connectorsUsed": ["deputy-token"],
+  "popularity": 0,
+  "branding": { "color": "#34DFBA" },
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 7 },
+    "min": { "colSpan": 4, "rowSpan": 5 },
+    "max": { "colSpan": 8, "rowSpan": 10 }
+  },
+  "dataProvider": {
+    "mcp": "deputy-token",
+    "tool": "list_employees",
+    "params": { "max": 100 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "body", "footer", "infoOverlay"],
+        "watch": {
+          "/deputy-token/list_employees": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/options",
+                "value": {
+                  "$computed": "deputy_employee_options",
+                  "args": { "employees": { "$state": "/deputy-token/list_employees" } }
+                }
+              }
+            },
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/selectedEmployeeId",
+                "value": { "$state": "/deputy-token/list_employees/0/Id" }
+              }
+            },
+            {
+              "action": "bust_tool_cache",
+              "params": { "mcp": "deputy-token", "tool": "list_shifts" }
+            },
+            {
+              "action": "deputy-token.list_shifts",
+              "params": {
+                "employee_id": { "$state": "/deputy-token/list_employees/0/Id" },
+                "start": "$week_start",
+                "end": "$week_end",
+                "limit": 100
+              }
+            }
+          ],
+          "/deputy-token/list_shifts/data": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/shiftRows",
+                "value": {
+                  "$computed": "deputy_shift_rows",
+                  "args": { "shifts": { "$state": "/deputy-token/list_shifts/data" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "header": { "type": "Header", "props": {}, "children": ["titleRow"] },
+      "titleRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "start", "justify": "between" },
+        "children": ["titleGroup", "infoBtn"]
+      },
+      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "start" }, "children": ["titleIcon", "titleStack"] },
+      "titleIcon": { "type": "Icon", "props": { "name": "CalendarClock", "tone": "brand", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Employee Shifts", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "Deputy · this week" } },
+      "infoBtn": {
+        "type": "IconButton",
+        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
+      },
+
+      "body": { "type": "Body", "props": {}, "children": ["loadingEmployees", "noEmployees", "pickerRow", "loadingShifts", "errorBanner", "emptyShifts", "shiftsList"] },
+
+      "loadingEmployees": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "visible": { "$state": "/_loading/deputy-token.list_employees" },
+        "children": ["sk1", "sk2", "sk3"]
+      },
+      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "noEmployees": {
+        "type": "Empty",
+        "props": { "message": "No active employees found in this Deputy business." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/deputy-token.list_employees", "not": true },
+            { "$state": "/ui/options/0", "not": true }
+          ]
+        }
+      },
+
+      "pickerRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["employeePicker"],
+        "visible": { "$state": "/ui/options/0" }
+      },
+      "employeePicker": {
+        "type": "Select",
+        "props": {
+          "value": { "$bindState": "/ui/selectedEmployeeId" },
+          "options": { "$state": "/ui/options" },
+          "placeholder": "Select an employee…",
+          "ariaLabel": "Employee",
+          "size": "sm"
+        },
+        "on": {
+          "change": [
+            {
+              "action": "bust_tool_cache",
+              "params": { "mcp": "deputy-token", "tool": "list_shifts" }
+            },
+            {
+              "action": "deputy-token.list_shifts",
+              "params": {
+                "employee_id": { "$state": "/ui/selectedEmployeeId" },
+                "start": "$week_start",
+                "end": "$week_end",
+                "limit": 100
+              }
+            }
+          ]
+        }
+      },
+
+      "loadingShifts": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "visible": { "$state": "/_loading/deputy-token.list_shifts" },
+        "children": ["sk4", "sk5"]
+      },
+      "sk4": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk5": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load shifts: ${/_errors/deputy-token.list_shifts}" },
+          "tone": "destructive"
+        },
+        "visible": { "$state": "/_errors/deputy-token.list_shifts" }
+      },
+
+      "emptyShifts": {
+        "type": "Empty",
+        "props": { "message": "No shifts scheduled for this employee this week." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/deputy-token.list_shifts", "not": true },
+            { "$state": "/_errors/deputy-token.list_shifts", "not": true },
+            { "$state": "/ui/selectedEmployeeId" },
+            { "$state": "/ui/shiftRows/0", "not": true }
+          ]
+        }
+      },
+
+      "shiftsList": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": ["row"],
+        "repeat": { "statePath": "/ui/shiftRows", "key": "id" },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/deputy-token.list_shifts", "not": true },
+            { "$state": "/ui/shiftRows/0" }
+          ]
+        }
+      },
+      "row": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center", "justify": "between" },
+        "children": ["rowLeft", "rowRight"]
+      },
+      "rowLeft": {
+        "type": "Stack",
+        "props": { "gap": "none", "grow": true },
+        "children": ["rowDate", "rowTime"]
+      },
+      "rowDate": {
+        "type": "Text",
+        "props": {
+          "text": { "$computed": "format_date", "args": { "value": { "$item": "start" }, "format": "dd-mmm-yy" } },
+          "size": "sm",
+          "weight": "medium"
+        }
+      },
+      "rowTime": {
+        "type": "Caption",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{from} – {to} · {duration}",
+              "from": { "$computed": "format_time", "args": { "value": { "$item": "start" } } },
+              "to": { "$computed": "format_time", "args": { "value": { "$item": "end" } } },
+              "duration": { "$item": "duration" }
+            }
+          },
+          "tone": "muted"
+        }
+      },
+      "rowRight": {
+        "type": "Badge",
+        "props": { "text": "Draft", "tone": "warning", "variant": "soft" },
+        "visible": { "$item": "published", "not": true }
+      },
+
+      "infoOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "28rem" },
+        "children": ["infoCard"],
+        "visible": { "$state": "/ui/showInfo" },
+        "on": {
+          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
+        }
+      },
+      "infoCard": {
+        "type": "Card",
+        "props": {},
+        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"]
+      },
+      "infoCloseBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      },
+      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
+      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
+      "infoTitleText": { "type": "Heading", "props": { "text": "How this tile works", "level": "h2" } },
+      "infoDivider": { "type": "Divider", "props": {} },
+      "infoBody": {
+        "type": "Stack",
+        "props": { "gap": "md" },
+        "children": ["infoWhatLabel", "infoWhatText", "infoWhyLabel", "infoWhyText"]
+      },
+      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
+      "infoWhatText": {
+        "type": "Text",
+        "props": {
+          "text": "Pick an employee to see their scheduled shifts for the current week (Monday to Sunday) — start/end time, total hours, and whether the shift is still a draft or has been published to them.",
+          "size": "sm"
+        }
+      },
+      "infoWhyLabel": { "type": "Caption", "props": { "text": "Why pick one employee at a time", "tone": "muted", "weight": "semibold" } },
+      "infoWhyText": {
+        "type": "Text",
+        "props": {
+          "text": "Deputy's own API doesn't allow this type of connection to ask for everyone's shifts at once — it only allows looking up one named employee's shifts per request. There's no way around this from here; it's a rule Deputy enforces on their side.",
+          "size": "sm"
+        }
+      },
+
+      "footer": {
+        "type": "Row",
+        "props": { "justify": "end" },
+        "children": ["openDeputyBtn"]
+      },
+      "openDeputyBtn": {
+        "type": "Button",
+        "props": { "label": "Open in Deputy", "tone": "brand", "variant": "primary", "size": "sm", "leadingIcon": "ExternalLink" },
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": { "url": "https://www.deputy.com/login", "target": "_blank" }
+          }
+        }
+      }
+    }
+  }
+}
