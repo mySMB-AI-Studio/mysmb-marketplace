@@ -39,17 +39,24 @@ interface TileConfig {
   readLabel: string;
   sendLabel: string;
   account: RegExp;
+  // Inbox Folders (formerly myOutlook) scopes its left rail to Inbox and its
+  // own sub-folders (rootPath: "Inbox" on mail_folder_tree), so the
+  // synthetic "Admin" top-level folder in FOLDERS below is never shown or
+  // selectable there -- only Hotmail Inbox, which never sets rootPath,
+  // still renders it.
+  hasAdminFolder: boolean;
 }
 
 const TILES: TileConfig[] = [
   {
-    name: 'myOutlook',
+    name: 'Inbox Folders',
     file: 'm365-outlook-mail-folders.json',
     read: 'm365-mail-read',
     send: 'm365-mail-send',
     readLabel: 'Outlook Mail',
     sendLabel: 'Outlook Mail (send)',
     account: /linked to different Microsoft 365 accounts/,
+    hasAdminFolder: false,
   },
   {
     name: 'Hotmail Inbox',
@@ -59,6 +66,7 @@ const TILES: TileConfig[] = [
     readLabel: 'Hotmail Mail',
     sendLabel: 'Hotmail Mail Send',
     account: /linked to different Microsoft accounts/,
+    hasAdminFolder: true,
   },
 ];
 
@@ -266,6 +274,10 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
     return { store, container, calls };
   }
 
+  // Admin only ever shows for a tile that doesn't scope its rail to Inbox
+  // (see hasAdminFolder on TileConfig above).
+  const expectedBadges = (inbox: string): Record<string, string> => (cfg.hasAdminFolder ? { Inbox: inbox, Admin: '1' } : { Inbox: inbox });
+
   it('loads the Inbox with its unread state', async () => {
     const tile = await mount();
     expect(rows(tile).map((r) => [r.subject, r.dot])).toEqual([
@@ -274,7 +286,7 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
       ['Payroll query', 'accent'],
     ]);
     expect(unreadHeader(tile)).toBe('2 unread');
-    expect(badges(tile)).toEqual({ Inbox: '2', Admin: '1' });
+    expect(badges(tile)).toEqual(expectedBadges('2'));
   });
 
   it('opens the message, then marks it read in Outlook and in the tile', async () => {
@@ -287,11 +299,14 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
 
     expect(rows(tile).find((r) => r.subject === 'BAS question')?.dot).toBe('muted');
     expect(unreadHeader(tile)).toBe('1 unread');
-    expect(badges(tile)).toEqual({ Inbox: '1', Admin: '1' });
+    expect(badges(tile)).toEqual(expectedBadges('1'));
     expect(textOf(tile.container, 'markReadError')).toBeNull();
   });
 
-  it('keeps the corrected folder badge after switching folders', async () => {
+  // Only meaningful for a tile that actually renders a second top-level
+  // folder to switch to -- Inbox Folders scopes its rail to Inbox and its
+  // own sub-folders, so Admin is never shown or selectable there.
+  it.skipIf(!cfg.hasAdminFolder)('keeps the corrected folder badge after switching folders', async () => {
     const tile = await mount();
     await openMessage(tile, 'BAS question');
     await click(all(tile, 'folderRow').find((r) => textOf(r, 'folderName')?.trim() === 'Admin'));
@@ -310,7 +325,7 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
 
     expect(markCalls(tile).map((c) => c.params.id)).toEqual(['m2']);
     expect(unreadHeader(tile)).toBe('2 unread');
-    expect(badges(tile)).toEqual({ Inbox: '2', Admin: '1' });
+    expect(badges(tile)).toEqual(expectedBadges('2'));
   });
 
   it('opening the same message twice only counts it once', async () => {
@@ -332,7 +347,7 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
 
     expect(rows(tile).find((r) => r.subject === 'BAS question')?.dot).toBe('accent');
     expect(unreadHeader(tile)).toBe('2 unread');
-    expect(badges(tile)).toEqual({ Inbox: '2', Admin: '1' });
+    expect(badges(tile)).toEqual(expectedBadges('2'));
     expect(textOf(tile.container, 'markReadError')).toMatch(cfg.account);
     // The message itself still opened.
     expect(tile.store.get(`/${cfg.read}/get_email/id`)).toBe('m1');
