@@ -1,207 +1,379 @@
 {
-  "id": "hubspot-membership-by-category",
-  "title": "Membership by Category",
-  "description": "Total membership count with a breakdown by membership type/category (e.g. Full/Accredited, Student, Associate, Retired/Honorary), computed from a HubSpot custom object for association-management customers. Automatically finds the portal's custom object whose name/label matches \"member\" — no manual configuration needed. Assumes the membership-type property is internally named `membership_type`; if a portal names it differently, this tile won't find any data (there's currently no way to override this per portal). Requires the connected portal to be on HubSpot Enterprise tier on at least one Hub, and that a member-named custom object with a `membership_type` property has been created there. Categories are color-coded by rank (highest count first), not by matching specific category names, since membership-type labels vary far more across portals than something like a state/territory list.",
   "category": "crm",
-  "tags": ["hubspot", "membership", "custom-object", "association"],
-  "keywords": ["members by category", "membership breakdown", "membership type", "membership tier", "association", "statistics"],
-  "connectorsUsed": ["hubspot"],
-  "popularity": 35,
-  "sizing": {
-    "preferred": { "colSpan": 4, "rowSpan": 3 },
-    "min": { "colSpan": 3, "rowSpan": 3 },
-    "max": { "colSpan": 8, "rowSpan": 10 }
-  },
+  "connectorsUsed": [
+    "hubspot"
+  ],
   "dataProvider": {
+    "kind": "tool",
     "mcp": "hubspot",
-    "tool": "count_objects_by_property",
     "params": {
       "objectTypeHint": "member",
       "propertyName": "membership_type"
+    },
+    "tool": "count_objects_by_property"
+  },
+  "description": "Total membership count with a breakdown by membership type/category (e.g. Full/Accredited, Student, Associate, Retired/Honorary), computed from a HubSpot custom object for association-management customers. Automatically finds the portal's custom object whose name/label matches \"member\" — no manual configuration needed. Assumes the membership-type property is internally named `membership_type`; if a portal names it differently, this tile won't find any data (there's currently no way to override this per portal). Requires the connected portal to be on HubSpot Enterprise tier on at least one Hub, and that a member-named custom object with a `membership_type` property has been created there. Categories are color-coded by rank (highest count first), not by matching specific category names, since membership-type labels vary far more across portals than something like a state/territory list.",
+  "id": "hubspot-membership-by-category",
+  "keywords": [
+    "members by category",
+    "membership breakdown",
+    "membership type",
+    "membership tier",
+    "association",
+    "statistics"
+  ],
+  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAbFBMVEX/SAD49e7/RQD4+/X/PwD4+fL/NwD/OwD4/vj/MAD48un3//v49/H6xLP46uD8mX7608X9fVv+Wij53M/7uqf/VB36ybj8noX9gmL+bET7v637tqP9iWv+YDL/TgX+aD/7qZT55Nn7sJv8k3dh7eeXAAACdUlEQVRYhe1W2ZKqMBQkyclCCMiiiAIq8v//eJOwCU5hMj7e6Seq4HS6zxaC4A9/eAPG34Wz2x2z33NAW0RClLefGDBnHD6d31KFECLJDz4gP6ZxxvYJWGHiNcORv8VXgiga1bsM+CRsPFLJ9jscUPsmyvZc4HYkQCLcCjgQ+4KWb9pWoCOB3KYLHgOBKnY9sJiMHuR9fRI0gzh63VWAcUIUUppFkX7tgkmbX3Hf7xEMz0QW50RbEfGqn3CeaAZV7adAQ3cL40GqRZDu9JoI0CUihw99MB8XPrVlSquX73FuCD614gxWUWPjGc42PAm04s7YKIIpxJdAz2VsbMjLmDa4aYLea1DD3tRUnE09OVRHimjan3wo+F2aRJScQ42E6VJKSNl+rOQCgFSY6W7k2KGGQzwca2mA2SNCtjVfIMrtqO2BZUukmhiuHhp0IsZBFrSTYhhX0XiUk5X2YFJkIQvb68Am3SXg3IaIOjSHYlbZsSa9s4Rhk6g5b8yuJpo6S2CpsS3yuX1YYi25T5VdA91SOF5vGD8gtPUrF8VwNh7ExZlAbiz7ErDOWJaLhaGs7hZ4bCyTuXPwjfo1wrjP5bhYcJgaATR2H0mQtpGTlgEAx6ntq8g5BVPS9ESWfdbUyBpQqcc8Yj7ed4oQMj7Sk7sAjLtpipeFsHtFb+PNLTWdPCihmWsGMUDQUb1H7sdoolCiyF3PZ5dDZeNbYO1VCp0DgdIsdO7BUocoG29Sydumby7AnO3zevgjkC3MhsDnWoHBM+k9roEVhp5H5OGxP1cYN4+ofksAfWSXsc8VsJHQy0jEwRf/3sBu8MV/t8F30X/4v/APeCwZ2Ivm9jMAAAAASUVORK5CYII=",
+  "popularity": 35,
+  "sizing": {
+    "max": {
+      "colSpan": 8,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 3
+    },
+    "preferred": {
+      "colSpan": 4,
+      "rowSpan": 3
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "children": ["header", "body"]
-      },
-      "header": {
-        "type": "Header",
-        "children": ["titleGroup"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "PieChart", "tone": "accent", "size": "sm" }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["title", "subtitle"]
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "Membership by Category", "level": "h2" }
-      },
-      "subtitle": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{total} active members across {n} categories",
-              "total": { "$state": "/hubspot/count_objects_by_property/total" },
-              "n": {
-                "$computed": "count",
-                "args": { "value": { "$state": "/hubspot/count_objects_by_property/counts" } }
-              }
-            }
-          }
-        }
-      },
       "body": {
-        "type": "Body",
-        "children": ["loading", "empty", "totalStack", "misconfigured", "categoryDivider", "categoryList"]
+        "children": [
+          "loading",
+          "empty",
+          "totalStack",
+          "misconfigured",
+          "categoryDivider",
+          "categoryList"
+        ],
+        "type": "Body"
       },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3", "sk4"],
-        "visible": { "$state": "/_loading/hubspot.count_objects_by_property" }
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
       },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2rem", "rounded": "md" } },
-      "sk4": { "type": "Skeleton", "props": { "height": "2rem", "rounded": "md" } },
-      "empty": {
-        "type": "Empty",
+      "categoryCount": {
         "props": {
-          "message": "No membership data found. Make sure a custom object with \"member\" in its name exists on this HubSpot portal with a `membership_type` property (Enterprise tier required for custom objects), and that it has records."
+          "size": "sm",
+          "text": {
+            "$item": "count"
+          },
+          "weight": "semibold"
         },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0", "not": true }
-          ]
-        }
-      },
-      "totalStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["totalValue", "totalCaption"],
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" }
-          ]
-        }
-      },
-      "totalValue": {
-        "type": "Stat",
-        "props": {
-          "value": { "$state": "/hubspot/count_objects_by_property/total" },
-          "size": "lg"
-        }
-      },
-      "totalCaption": {
-        "type": "Caption",
-        "props": { "text": "active members" }
-      },
-      "misconfigured": {
-        "type": "Empty",
-        "props": {
-          "message": "Every member is showing under \"(not set)\" — this usually means the membership-type property on this HubSpot portal isn't named exactly `membership_type`. Rename the property (or add one named `membership_type`) to see the real breakdown; check the exact internal name via list_properties if unsure."
-        },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" },
-            { "$state": "/hubspot/count_objects_by_property/counts/1", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0/value", "eq": "(not set)" }
-          ]
-        }
+        "type": "Text"
       },
       "categoryDivider": {
         "type": "Divider",
         "visible": {
           "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" },
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            },
             {
               "$or": [
-                { "$state": "/hubspot/count_objects_by_property/counts/1" },
-                { "$state": "/hubspot/count_objects_by_property/counts/0/value", "eq": "(not set)", "not": true }
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/1"
+                },
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/0/value",
+                  "eq": "(not set)",
+                  "not": true
+                }
               ]
             }
           ]
         }
       },
-      "categoryList": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["categoryRow"],
-        "repeat": {
-          "statePath": "/hubspot/count_objects_by_property/counts",
-          "key": "value"
+      "categoryDot": {
+        "props": {
+          "size": "sm",
+          "tone": {
+            "$computed": "hubspot_category_rank_tone",
+            "args": {
+              "counts": {
+                "$state": "/hubspot/count_objects_by_property/counts"
+              },
+              "value": {
+                "$item": "value"
+              }
+            }
+          }
         },
+        "type": "Dot"
+      },
+      "categoryLabel": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "value"
+          },
+          "truncate": true
+        },
+        "type": "Text"
+      },
+      "categoryLeft": {
+        "children": [
+          "categoryDot",
+          "categoryLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "categoryList": {
+        "children": [
+          "categoryRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "repeat": {
+          "key": "value",
+          "statePath": "/hubspot/count_objects_by_property/counts"
+        },
+        "type": "Stack",
         "visible": {
           "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" },
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            },
             {
               "$or": [
-                { "$state": "/hubspot/count_objects_by_property/counts/1" },
-                { "$state": "/hubspot/count_objects_by_property/counts/0/value", "eq": "(not set)", "not": true }
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/1"
+                },
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/0/value",
+                  "eq": "(not set)",
+                  "not": true
+                }
               ]
             }
           ]
         }
       },
       "categoryRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["categoryLeft", "categoryCount"]
-      },
-      "categoryLeft": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["categoryDot", "categoryLabel"]
-      },
-      "categoryDot": {
-        "type": "Dot",
+        "children": [
+          "categoryLeft",
+          "categoryCount"
+        ],
         "props": {
-          "tone": {
-            "$computed": "hubspot_category_rank_tone",
-            "args": {
-              "counts": { "$state": "/hubspot/count_objects_by_property/counts" },
-              "value": { "$item": "value" }
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "empty": {
+        "props": {
+          "message": "No membership data found. Make sure a custom object with \"member\" in its name exists on this HubSpot portal with a `membership_type` property (Enterprise tier required for custom objects), and that it has records."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0",
+              "not": true
             }
-          },
-          "size": "sm"
+          ]
         }
       },
-      "categoryLabel": {
-        "type": "Text",
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "type": "Header"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
         "props": {
-          "text": { "$item": "value" },
-          "size": "sm",
-          "truncate": true
+          "gap": "sm"
+        },
+        "type": "Stack",
+        "visible": {
+          "$state": "/_loading/hubspot.count_objects_by_property"
         }
       },
-      "categoryCount": {
-        "type": "Text",
+      "misconfigured": {
         "props": {
-          "text": { "$item": "count" },
-          "size": "sm",
-          "weight": "semibold"
+          "message": "Every member is showing under \"(not set)\" — this usually means the membership-type property on this HubSpot portal isn't named exactly `membership_type`. Rename the property (or add one named `membership_type`) to see the real breakdown; check the exact internal name via list_properties if unsure."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/1",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0/value",
+              "eq": "(not set)"
+            }
+          ]
         }
+      },
+      "sk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "2rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "subtitle": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/hubspot/count_objects_by_property/counts"
+                  }
+                }
+              },
+              "pattern": "{total} active members across {n} categories",
+              "total": {
+                "$state": "/hubspot/count_objects_by_property/total"
+              }
+            }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Membership by Category"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "PieChart",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "totalCaption": {
+        "props": {
+          "text": "active members"
+        },
+        "type": "Caption"
+      },
+      "totalStack": {
+        "children": [
+          "totalValue",
+          "totalCaption"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            }
+          ]
+        }
+      },
+      "totalValue": {
+        "props": {
+          "size": "lg",
+          "value": {
+            "$state": "/hubspot/count_objects_by_property/total"
+          }
+        },
+        "type": "Stat"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "hubspot",
+    "membership",
+    "custom-object",
+    "association"
+  ],
+  "title": "Membership by Category"
 }
