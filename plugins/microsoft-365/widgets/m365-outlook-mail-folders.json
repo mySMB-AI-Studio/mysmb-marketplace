@@ -12,7 +12,7 @@
     },
     "tool": "list_mail_folders"
   },
-  "description": "Outlook-style two-pane mailbox browser: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details. Includes mailbox-wide search by keyword.",
+  "description": "Outlook-style two-pane view of the Inbox: Inbox and its own sub-folders on the left, that folder's messages on the right, click a message for full details. Includes mailbox-wide search by keyword.",
   "id": "m365-outlook-mail-folders",
   "keywords": [
     "outlook",
@@ -772,6 +772,7 @@
                     "items": {
                       "$state": "/m365-mail-read/list_mail_folders"
                     },
+                    "rootPath": "Inbox",
                     "selectedPath": {
                       "$state": "/ui/selectedFolderPath"
                     },
@@ -797,6 +798,7 @@
                     "items": {
                       "$state": "/m365-mail-read/list_mail_folders"
                     },
+                    "rootPath": "Inbox",
                     "selectedPath": {
                       "$state": "/ui/selectedFolderPath"
                     },
@@ -822,6 +824,7 @@
                     "items": {
                       "$state": "/m365-mail-read/list_mail_folders"
                     },
+                    "rootPath": "Inbox",
                     "selectedPath": {
                       "$state": "/ui/selectedFolderPath"
                     },
@@ -840,6 +843,9 @@
           "size": "sm",
           "text": {
             "$item": "indentedName"
+          },
+          "tone": {
+            "$item": "nameTone"
           },
           "truncate": true,
           "weight": "medium"
@@ -1070,7 +1076,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it — click it again to collapse. A sub-folder is indented under its parent with a \"↳\", and nests one step further and a touch quieter the deeper it's filed, so you can tell at a glance how many levels deep you are. Click a message to read it in full and reply; opening it also marks it as read in Outlook, the same as opening it there. The folder icon on a message lets you move it to Inbox or one of its sub-folders: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Compose, at the top, opens a new message. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't yet support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all."
         },
         "type": "Text"
       },
@@ -1117,7 +1123,7 @@
       "infoTitleText": {
         "props": {
           "level": "h2",
-          "text": "About myOutlook"
+          "text": "About Inbox Folders"
         },
         "type": "Heading"
       },
@@ -1132,7 +1138,7 @@
       "infoWhatText": {
         "props": {
           "size": "sm",
-          "text": "An Outlook-style view of your mailbox: your folders on the left (Inbox, Drafts and Sent Items first, then the rest alphabetically), and whichever folder's messages on the right. Any folder with sub-folders can be expanded in place to show them."
+          "text": "An Outlook-style view of your Inbox: Inbox and its own sub-folders on the left, and whichever one's messages on the right. Any folder with sub-folders can be expanded in place to show them. Other mailbox folders (Drafts, Sent Items, Deleted Items, etc.) aren't shown here."
         },
         "type": "Text"
       },
@@ -2253,7 +2259,8 @@
               },
               "folders": {
                 "$state": "/m365-mail-read/list_mail_folders"
-              }
+              },
+              "rootPath": "Inbox"
             }
           },
           "placeholder": "Move to…",
@@ -3207,7 +3214,9 @@
       "subFolderIcon": {
         "props": {
           "name": "Folder",
-          "size": "sm",
+          "size": {
+            "$item": "subIconSize"
+          },
           "tone": "muted"
         },
         "type": "Icon",
@@ -3220,7 +3229,7 @@
       "title": {
         "props": {
           "level": "h2",
-          "text": "myOutlook"
+          "text": "Inbox Folders"
         },
         "type": "Heading"
       },
@@ -3265,5 +3274,5 @@
     "search",
     "productivity"
   ],
-  "title": "myOutlook"
+  "title": "Inbox Folders"
 }
