@@ -39,14 +39,14 @@ interface TileConfig {
   readLabel: string;
   sendLabel: string;
   account: RegExp;
-  // Inbox Folders (formerly myOutlook) scopes its left rail to Inbox and its
-  // own sub-folders (rootPath: "Inbox" on mail_folder_tree), so the
-  // synthetic "Admin" top-level folder in FOLDERS below is never shown or
-  // selectable there -- only Hotmail Inbox, which never sets rootPath,
-  // still renders it.
-  hasAdminFolder: boolean;
 }
 
+// Both tiles now scope their left rail to Inbox and its own sub-folders
+// (rootPath: "Inbox" on mail_folder_tree/move_destination_options), so
+// FOLDERS below has no second top-level folder for either config -- a
+// plain Inbox + one sub-folder is enough to cover badge correction across
+// a folder switch (see "keeps the corrected folder badge after switching
+// folders" below).
 const TILES: TileConfig[] = [
   {
     name: 'Inbox Folders',
@@ -56,7 +56,6 @@ const TILES: TileConfig[] = [
     readLabel: 'Outlook Mail',
     sendLabel: 'Outlook Mail (send)',
     account: /linked to different Microsoft 365 accounts/,
-    hasAdminFolder: false,
   },
   {
     name: 'Hotmail Inbox',
@@ -66,7 +65,6 @@ const TILES: TileConfig[] = [
     readLabel: 'Hotmail Mail',
     sendLabel: 'Hotmail Mail Send',
     account: /linked to different Microsoft accounts/,
-    hasAdminFolder: true,
   },
 ];
 
@@ -112,12 +110,12 @@ const message = (id: string, subject: string, isRead: boolean) => ({
   from: { emailAddress: { name: 'Client A', address: 'a@example.com' } },
 });
 const FOLDERS = [
-  { id: 'f-inbox', displayName: 'Inbox', path: 'Inbox', unreadItemCount: 2, childFolderCount: 0 },
-  { id: 'f-admin', displayName: 'Admin', path: 'Admin', unreadItemCount: 1, childFolderCount: 0 },
+  { id: 'f-inbox', displayName: 'Inbox', path: 'Inbox', unreadItemCount: 2, childFolderCount: 1 },
+  { id: 'f-admin', displayName: 'Admin', path: 'Inbox/Admin', unreadItemCount: 1, childFolderCount: 0 },
 ];
 const MAIL: Record<string, ReturnType<typeof message>[]> = {
   Inbox: [message('m1', 'BAS question', false), message('m2', 'Invoice paid', true), message('m3', 'Payroll query', false)],
-  Admin: [message('a1', 'Office lease', false)],
+  'Inbox/Admin': [message('a1', 'Office lease', false)],
 };
 const SEARCH = [message('m3', 'Payroll query', false), message('x9', 'Old thread', false)];
 
@@ -212,8 +210,13 @@ function rows(tile: Tile, rowKey = 'messageRow', subjectKey = 'messageSubject') 
   }));
 }
 
+// A sub-folder's rendered name is prefixed with "↳ " (mail_folder_tree's
+// depth-cue glyph, confirmed live) -- stripped here so callers can assert
+// on the plain folder name regardless of nesting depth.
 function badges(tile: Tile): Record<string, string | null> {
-  return Object.fromEntries(all(tile, 'folderRow').map((row) => [textOf(row, 'folderName')?.trim(), textOf(row, 'folderUnreadBadge')]));
+  return Object.fromEntries(
+    all(tile, 'folderRow').map((row) => [textOf(row, 'folderName')?.trim().replace(/^↳\s*/, ''), textOf(row, 'folderUnreadBadge')]),
+  );
 }
 
 async function click(node: HTMLElement | undefined) {
@@ -276,7 +279,11 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
 
   // Admin only ever shows for a tile that doesn't scope its rail to Inbox
   // (see hasAdminFolder on TileConfig above).
-  const expectedBadges = (inbox: string): Record<string, string> => (cfg.hasAdminFolder ? { Inbox: inbox, Admin: '1' } : { Inbox: inbox });
+  // Admin is a sub-folder of Inbox, collapsed by default -- these tests never
+  // expand Inbox, so Admin's row (and badge) never renders for them. Only
+  // "keeps the corrected folder badge after switching folders" below expands
+  // Inbox first and asserts Admin's badge directly.
+  const expectedBadges = (inbox: string): Record<string, string> => ({ Inbox: inbox });
 
   it('loads the Inbox with its unread state', async () => {
     const tile = await mount();
@@ -303,13 +310,14 @@ describe.each(TILES)('$name marks a message read when it is opened', (cfg) => {
     expect(textOf(tile.container, 'markReadError')).toBeNull();
   });
 
-  // Only meaningful for a tile that actually renders a second top-level
-  // folder to switch to -- Inbox Folders scopes its rail to Inbox and its
-  // own sub-folders, so Admin is never shown or selectable there.
-  it.skipIf(!cfg.hasAdminFolder)('keeps the corrected folder badge after switching folders', async () => {
+  it('keeps the corrected folder badge after switching folders', async () => {
     const tile = await mount();
     await openMessage(tile, 'BAS question');
-    await click(all(tile, 'folderRow').find((r) => textOf(r, 'folderName')?.trim() === 'Admin'));
+    // Admin is a sub-folder of Inbox now (both tiles scope to Inbox + its
+    // own sub-folders) -- clicking the already-selected Inbox row expands
+    // it in place, same as a real click would, before Admin is reachable.
+    await click(all(tile, 'folderRow').find((r) => textOf(r, 'folderName')?.trim() === 'Inbox'));
+    await click(all(tile, 'folderRow').find((r) => textOf(r, 'folderName')?.trim() === '↳ Admin'));
 
     expect(rows(tile).map((r) => r.subject)).toEqual(['Office lease']);
     expect(badges(tile)).toEqual({ Inbox: '1', Admin: '1' });
