@@ -429,7 +429,15 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * unreadAdjust?: Record<string, number> }
  */
 const mail_folder_tree = (args) => {
-    const items = Array.isArray(args.items) ? args.items : [];
+    const allItems = Array.isArray(args.items) ? args.items : [];
+    // Scoped to Inbox and its own sub-folders only -- Drafts, Sent Items,
+    // Deleted Items, Junk Email, Archive and every other top-level folder are
+    // deliberately left out of the left rail, matching the renamed tile's
+    // narrower "Inbox Folders" scope.
+    const items = allItems.filter((it) => {
+        const path = String(it.path ?? '');
+        return path === 'Inbox' || path.startsWith('Inbox/');
+    });
     const selectedPath = String(args.selectedPath ?? '');
     const expanded = new Set(Array.isArray(args.expandedPaths) ? args.expandedPaths.map(String) : []);
     const unreadAdjust = isRecord(args.unreadAdjust) ? args.unreadAdjust : {};
@@ -480,7 +488,23 @@ const mail_folder_tree = (args) => {
                 hasChildren,
                 isExpanded,
                 isSelected: path === selectedPath,
-                indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+                // Real NBSP (not a plain space, which HTML collapses to one
+                // regardless of count -- confirmed live: this is why depth 2 and
+                // depth 3 used to look almost equally indented) stepped up per
+                // level, plus a "nested under" arrow on every non-top-level row so
+                // depth reads from the glyph as well as the indent.
+                indentedName: depth === 1
+                    ? String(it.displayName ?? '')
+                    : `${' '.repeat((depth - 1) * 3)}↳ ${String(it.displayName ?? '')}`,
+                // Depth 1 keeps the full-strength colored icon (folderIcon); depth 2
+                // and depth 3+ both use the muted folder icon (subFolderIcon), sized
+                // down a further step at depth 3+ so nesting reads as "smaller and
+                // quieter" the deeper it goes, not just more indented.
+                subIconSize: depth >= 3 ? 'xs' : 'sm',
+                // Same logic for the name text: depth 1 and 2 stay full-strength,
+                // depth 3+ steps down to muted so the two visual cues (icon + text)
+                // always agree rather than one carrying the meaning alone.
+                nameTone: depth >= 3 ? 'muted' : 'default',
             });
             if (isExpanded)
                 walk(path, depth + 1);
@@ -617,34 +641,26 @@ const folder_label_by_id = (args) => {
     return match ? String(match.path ?? '') : '';
 };
 /**
- * Outlook's own auto-generated system/sync folders -- never real places a
- * person files mail, so never useful "Move to" destinations. There's no
- * well-known-folder-type field in list_mail_folders' response to key off
- * (Graph's wellKnownName isn't requested), so this matches on path/name,
- * the only signal available. Exact matches for top-level noise, a prefix
- * match for "Sync Issues" since its three subfolders (Conflicts, Local
- * Failures, Server Failures) all nest under it.
- */
-const SYSTEM_FOLDER_EXCLUSIONS = ['Outbox', 'Snoozed', 'Conversation History'];
-const is_system_folder = (path) => SYSTEM_FOLDER_EXCLUSIONS.includes(path) || path === 'Sync Issues' || path.startsWith('Sync Issues/');
-/**
- * Select options for the per-message "Move to folder" picker: every folder
- * EXCEPT the one currently open (moving a message into the folder it's
- * already in is a no-op the picker shouldn't offer) and EXCEPT Outlook's
- * own system/sync noise (Sync Issues and its subfolders, Outbox, Snoozed,
- * Conversation History) -- never valid filing destinations, and a long
- * flat folder list makes the real options hard to find once a mailbox has
- * any sync history. Labeled by full path so a nested folder reads
- * unambiguously (e.g. "Inbox/Bills", not just "Bills"). `folders` is the
- * same list_mail_folders response mail_folder_tree also consumes.
+ * Select options for the per-message "Move to folder" picker: scoped to
+ * Inbox and its own sub-folders only, matching the left rail this tile
+ * actually shows (mail_folder_tree's same scoping) -- a message can't be
+ * offered a destination the tile doesn't display anywhere. Within that
+ * scope, EXCLUDES the folder currently open (moving a message into the
+ * folder it's already in is a no-op the picker shouldn't offer). Labeled
+ * by full path so a nested folder reads unambiguously (e.g.
+ * "Inbox/Bills", not just "Bills"). `folders` is the same
+ * list_mail_folders response mail_folder_tree also consumes.
  * Args: { folders: array, excludePath?: string }
  */
 const move_destination_options = (args) => {
     const folders = Array.isArray(args.folders) ? args.folders : [];
     const excludePath = String(args.excludePath ?? '');
     return folders
+        .filter((f) => {
+        const path = String(f.path ?? '');
+        return path === 'Inbox' || path.startsWith('Inbox/');
+    })
         .filter((f) => String(f.path ?? '') !== excludePath)
-        .filter((f) => !is_system_folder(String(f.path ?? '')))
         .map((f) => ({ value: String(f.id ?? ''), label: String(f.path ?? '') }))
         .sort((a, b) => a.label.localeCompare(b.label));
 };

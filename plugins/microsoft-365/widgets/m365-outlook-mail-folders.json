@@ -12,7 +12,7 @@
     },
     "tool": "list_mail_folders"
   },
-  "description": "Outlook-style two-pane mailbox browser: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details. Includes mailbox-wide search by keyword.",
+  "description": "Outlook-style two-pane view of the Inbox: Inbox and its own sub-folders on the left, that folder's messages on the right, click a message for full details. Includes mailbox-wide search by keyword.",
   "id": "m365-outlook-mail-folders",
   "keywords": [
     "outlook",
@@ -841,6 +841,9 @@
           "text": {
             "$item": "indentedName"
           },
+          "tone": {
+            "$item": "nameTone"
+          },
           "truncate": true,
           "weight": "medium"
         },
@@ -1117,7 +1120,7 @@
       "infoTitleText": {
         "props": {
           "level": "h2",
-          "text": "About myOutlook"
+          "text": "About Inbox Folders"
         },
         "type": "Heading"
       },
@@ -1132,7 +1135,7 @@
       "infoWhatText": {
         "props": {
           "size": "sm",
-          "text": "An Outlook-style view of your mailbox: your folders on the left (Inbox, Drafts and Sent Items first, then the rest alphabetically), and whichever folder's messages on the right. Any folder with sub-folders can be expanded in place to show them."
+          "text": "An Outlook-style view of your Inbox: Inbox and its own sub-folders on the left, and whichever one's messages on the right. Any folder with sub-folders can be expanded in place to show them. Other mailbox folders (Drafts, Sent Items, Deleted Items, etc.) aren't shown here."
         },
         "type": "Text"
       },
@@ -3207,7 +3210,9 @@
       "subFolderIcon": {
         "props": {
           "name": "Folder",
-          "size": "sm",
+          "size": {
+            "$item": "subIconSize"
+          },
           "tone": "muted"
         },
         "type": "Icon",
@@ -3220,7 +3225,7 @@
       "title": {
         "props": {
           "level": "h2",
-          "text": "myOutlook"
+          "text": "Inbox Folders"
         },
         "type": "Heading"
       },
@@ -3265,5 +3270,5 @@
     "search",
     "productivity"
   ],
-  "title": "myOutlook"
+  "title": "Inbox Folders"
 }
