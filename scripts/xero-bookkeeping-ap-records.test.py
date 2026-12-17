@@ -97,6 +97,26 @@ class FakeApi:
         raise AssertionError(f"Unexpected synthetic connector call: {server}/{tool}")
 
 
+def xero_400(reason=None):
+    """Xero's validation refusal as the platform passes it on: the body cut at 600 characters, then "…"."""
+    bill = {"Type": "ACCPAY", "InvoiceID": "3e3c1e3f-361f-414a-98e1-9e89acba0ee9", "Payments": [], "CreditNotes": [],
+            "HasErrors": True, "Contact": {"ContactID": "0672b6e1-27b5-408f-9cb2-675a402a382e", "HasValidationErrors": False},
+            "DateString": "2026-12-11T00:00:00", "DueDateString": "2027-01-10T00:00:00", "LineItems": [{"Description": "x" * 300}]}
+    if reason:
+        bill = {"Type": "ACCPAY", "ValidationErrors": [{"Message": reason}]}
+    body = json.dumps({"ErrorNumber": 10, "Type": "ValidationException", "Message": "A validation exception occurred",
+                       "Elements": [bill]}, separators=(",", ":"))
+    return "tool_error: xero-api.update_invoice failed (400): " + (body[:600] + "…" if len(body) > 600 else body)
+
+
+PRE_WRITE_READS = {"list_accounts", "list_tax_rates", "list_tracking_categories"}
+
+
+def effects(api):
+    """The calls that matter for writes and attachments, without the pre-write check's reads."""
+    return [call[1] for call in api.calls if call[1] not in PRE_WRITE_READS]
+
+
 class FakeApprovalApi:
     def __init__(self, scratch):
         self.row = {"source": "gmail", "xero_tenant_id": "xero-a", "document_artifact_id": "artifact-a",
@@ -118,6 +138,16 @@ class FakeApprovalApi:
         self.create_outcome = "ok"
         self.fail_id_save = False
         self.org_name, self.org_outcome = "Alpha Pty Ltd", "ok"
+        # What the pre-write check reads from Xero (an unreadable list is None: the read fails).
+        self.accounts = [{"Code": "400", "Name": "Advertising", "Type": "EXPENSE", "Class": "EXPENSE", "Status": "ACTIVE"},
+                         {"Code": "445", "Name": "Light, Power, Heating", "Type": "OVERHEADS", "Class": "EXPENSE", "Status": "ACTIVE"}]
+        self.tax_rates = [{"TaxType": "INPUT", "Name": "GST on Expenses", "Status": "ACTIVE",
+                           "CanApplyToExpenses": True, "CanApplyToRevenue": False}]
+        self.tracking = []
+        self.lock_date = None
+        # The bill already in Xero, for updates.
+        self.xero_lines, self.xero_date, self.xero_due = [], "2026-12-11T00:00:00", "2027-01-10T00:00:00"
+        self.update_error = None
 
     def download(self, *, artifact_id):
         self.artifact_reads.append(artifact_id)
@@ -164,6 +194,9 @@ class FakeApprovalApi:
                 raise RuntimeError("creation response lost after provider write")
             if self.create_outcome == "different":
                 return {"Invoices": [{**self.created_bill, "InvoiceNumber": "a-different-bill"}]}
+            if self.create_outcome == "refused":
+                self.created_bill = None
+                raise RuntimeError(xero_400("Account code '999' is not a valid code for this document."))
             return {"Invoices": [self.created_bill]}
         if tool == "upload_attachment":
             self.upload_started_after = self.row.get("xero_bill_id")
@@ -178,10 +211,21 @@ class FakeApprovalApi:
             assert args == {"xero_tenant_id": "xero-a"}, args
             if self.org_outcome == "fail":
                 raise RuntimeError("private provider error")
-            return {"Organisations": [{"Name": self.org_name, "OrganisationID": "org-a"}]}
+            return {"Organisations": [{"Name": self.org_name, "OrganisationID": "org-a", "EndOfYearLockDate": self.lock_date}]}
+        if tool in ("list_accounts", "list_tax_rates", "list_tracking_categories"):
+            assert args == {"xero_tenant_id": "xero-a"}, args
+            rows = {"list_accounts": ("Accounts", self.accounts), "list_tax_rates": ("TaxRates", self.tax_rates),
+                    "list_tracking_categories": ("TrackingCategories", self.tracking)}[tool]
+            if rows[1] is None:
+                raise RuntimeError("private provider error")
+            return {rows[0]: rows[1]}
+        if tool == "update_invoice" and self.update_error:
+            raise RuntimeError(self.update_error)
         if tool in ("get_invoice", "update_invoice"):
             return {"Invoices": [{"InvoiceID": args["invoiceId"], "UpdatedDateUTC": "2026-12-01T00:00:00Z",
-                                  "Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1"}]}
+                                  "Type": "ACCPAY", "Status": "DRAFT", "InvoiceNumber": "INV-1",
+                                  "DateString": self.xero_date, "DueDateString": self.xero_due,
+                                  "LineItems": [dict(line) for line in self.xero_lines]}]}
         raise AssertionError((server, tool, args))
 
 
@@ -426,7 +470,7 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertTrue(ns["written"], ns["result"])
                 self.assertEqual(ns["invoice_id"], "created-xero-bill")
                 self.assertIn("original supplier PDF is attached", ns["problems"])
-                self.assertEqual([call[1] for call in api.calls], ["list_invoices", "create_invoice", "upload_attachment"])
+                self.assertEqual(effects(api), ["list_invoices", "create_invoice", "upload_attachment"])
                 self.assertEqual(api.calls[-1], ("xero-api", "upload_attachment", {
                     "xero_tenant_id": "xero-a", "hostType": "Invoices", "hostId": "created-xero-bill",
                     "fileName": "Supplier-INV-1.pdf", "mimeType": "application/pdf",
@@ -444,8 +488,7 @@ class PackagedRecordCalls(unittest.TestCase):
                 api.upload_outcome = "lost" if provider_saved else "failed"
                 ns = self.run_approval_pdf(api)
                 self.assertTrue(ns["written"], ns["result"])
-                self.assertEqual([call[1] for call in api.calls],
-                                 ["list_invoices", "create_invoice", "upload_attachment", "get_attachment"])
+                self.assertEqual(effects(api), ["list_invoices", "create_invoice", "upload_attachment", "get_attachment"])
                 self.assertEqual(api.row.get("pdf_attached"), provider_saved or None)
                 if not provider_saved:
                     self.assertIn("attach the relevant PDF manually", ns["problems"])
@@ -505,8 +548,7 @@ class PackagedRecordCalls(unittest.TestCase):
                 ns = self.run_approval_pdf(api, internal=internal)
                 self.assertTrue(ns["written"], ns["result"])
                 self.assertIn("original supplier PDF is attached", ns["problems"])
-                self.assertEqual([call[1] for call in api.calls],
-                                 ["list_invoices", "create_invoice", "get_organisation", "upload_attachment"])
+                self.assertEqual(effects(api), ["list_invoices", "create_invoice", "get_organisation", "upload_attachment"])
                 self.assertEqual(api.updated[-1], {"data": {"pdf_attached": True}})
 
     def test_no_pdf_when_the_org_id_is_blank_and_xero_does_not_confirm_the_name(self):
@@ -528,6 +570,131 @@ class PackagedRecordCalls(unittest.TestCase):
                 self.assertIn("attach the relevant PDF manually", ns["problems"])
                 self.assertNotIn("private provider error", ns["problems"])
                 self.assertNotIn("pdf_attached", api.row)
+
+    def run_update(self, api, patch, *, internal=False, route=None):
+        api.row["xero_bill_id"] = "bill-x"
+        changes = {"action": "update", "invoice_id": "bill-x", "patch": patch, "expected_updated_utc": "2026-12-01T00:00:00Z"}
+        if route:
+            changes["route"] = route
+        return self.run_approval_pdf(api, internal=internal, params_changes=changes)
+
+    def test_lines_xero_would_refuse_are_never_sent(self):
+        line = {"LineItemID": "line-1", "Description": "Ads", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100,
+                "AccountCode": "445", "TaxType": "INPUT"}
+        for case, setup, patch, expected in (
+            ("archived-account", lambda api: api.accounts[0].update(Status="ARCHIVED"),
+             {"AccountCode": "400"}, "account 400 (Advertising) is archived in Xero"),
+            ("unknown-account", lambda api: None, {"AccountCode": "999"}, "account 999 isn't in this Xero organisation"),
+            ("bank-account", lambda api: api.accounts.append({"Code": "090", "Name": "Business Bank", "Type": "BANK",
+                                                              "Class": "ASSET", "Status": "ACTIVE"}),
+             {"AccountCode": "090"}, "090 (Business Bank) is a bank account"),
+            ("system-account", lambda api: api.accounts.append({"Code": "800", "Name": "Accounts Payable", "Type": "CURRLIAB",
+                                                                "Class": "LIABILITY", "Status": "ACTIVE", "SystemAccount": "CREDITORS"}),
+             {"AccountCode": "800"}, "800 (Accounts Payable) is a Xero system account"),
+            ("tax-for-income", lambda api: api.tax_rates.append({"TaxType": "OUTPUT", "Name": "GST on Income", "Status": "ACTIVE",
+                                                                 "CanApplyToExpenses": False, "CanApplyToRevenue": True}),
+             {"TaxType": "OUTPUT"}, "tax code OUTPUT (GST on Income) can't be used with account 445"),
+            ("deleted-tax", lambda api: api.tax_rates.append({"TaxType": "INPUT3", "Name": "Old GST", "Status": "DELETED"}),
+             {"TaxType": "INPUT3"}, "tax code INPUT3 (Old GST) is no longer active in Xero"),
+            ("inactive-option", lambda api: api.tracking.append({"TrackingCategoryID": "t1", "Name": "Region", "Status": "ACTIVE",
+                                                                 "Options": [{"TrackingOptionID": "o1", "Name": "North", "Status": "ACTIVE"},
+                                                                             {"TrackingOptionID": "o2", "Name": "South", "Status": "ARCHIVED"}]}),
+             {"Tracking": [{"Name": "Region", "Option": "South"}]}, "South isn't an active option of tracking category Region"),
+        ):
+            for internal in (False, True):
+                with self.subTest(case=case, internal=internal), tempfile.TemporaryDirectory() as scratch:
+                    api = FakeApprovalApi(scratch)
+                    api.xero_lines = [line]
+                    setup(api)
+                    ns = self.run_update(api, {"LineItems": [{"LineItemID": "line-1", **patch}]}, internal=internal)
+                    self.assertFalse(ns["written"])
+                    self.assertTrue(ns["refused"].startswith("xero_check: Xero would refuse this bill"), ns["refused"])
+                    self.assertIn(expected, ns["refused"])
+                    self.assertTrue(ns["result"].startswith("Nothing was sent to Xero."), ns["result"])
+                    self.assertNotIn("update_invoice", [call[1] for call in api.calls])
+                    # Refused before the claim, so the same approval isn't used up on the AP bill row.
+                    self.assertNotIn("xero_write_claims", api.row)
+
+    def test_approving_checks_accounts_due_date_and_the_year_end_lock(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.xero_lines = [{"LineItemID": "line-1", "Description": "Ads", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100}]
+            api.xero_date, api.xero_due, api.lock_date = "2026-06-15T00:00:00", None, "/Date(1782777600000+0000)/"
+            ns = self.run_update(api, {"Status": "AUTHORISED"}, route="bookkeeper")
+            self.assertFalse(ns["written"])
+            for expected in ("line 1 has no account", "the bill has no due date",
+                             "dated 2026-06-15, on or before Xero's end-of-year lock date (2026-06-30)"):
+                self.assertIn(expected, ns["refused"])
+            self.assertNotIn("update_invoice", [call[1] for call in api.calls])
+
+    def test_a_draft_correction_is_not_held_to_approval_rules(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.xero_lines = [{"LineItemID": "line-1", "Description": "Ads", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100}]
+            api.xero_due, api.lock_date = None, "2026-12-31T00:00:00"
+            ns = self.run_update(api, {"LineItems": [{"LineItemID": "line-1", "AccountCode": "400", "TaxType": "INPUT"}]})
+            self.assertTrue(ns["written"], ns["result"])
+            self.assertNotIn("get_organisation", [call[1] for call in api.calls])
+            sent = next(args["patch"] for server, tool, args in api.calls if tool == "update_invoice")
+            self.assertEqual(sent["LineItems"][0]["LineAmount"], 100)
+
+    def test_xero_refusing_an_update_returns_its_reason_instead_of_failing(self):
+        line = {"LineItemID": "line-1", "Description": "Ads", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100,
+                "AccountCode": "445", "TaxType": "INPUT"}
+        for case, error, expected in (
+            ("reason-cut-short", xero_400(), "its reason was cut short"),
+            ("reason-given", xero_400("The TaxType code 'INPUT' cannot be used with account code '445'."),
+             "Xero refused the change: The TaxType code 'INPUT' cannot be used with account code '445'."),
+        ):
+            for internal in (False, True):
+                with self.subTest(case=case, internal=internal), tempfile.TemporaryDirectory() as scratch:
+                    api = FakeApprovalApi(scratch)
+                    api.xero_lines, api.update_error = [line], error
+                    ns = self.run_update(api, {"LineItems": [{"LineItemID": "line-1", "AccountCode": "400"}]}, internal=internal)
+                    self.assertFalse(ns["written"])
+                    self.assertTrue(ns["refused"].startswith("xero_refused: "), ns["refused"])
+                    self.assertIn(expected, ns["refused"])
+                    self.assertTrue(ns["result"].startswith("Nothing changed in Xero."), ns["result"])
+                    self.assertNotIn("A validation exception occurred", ns["refused"])
+                    self.assertNotIn("xero_bill_id", [k for u in api.updated for k in u["data"]])
+
+    def test_an_unknown_outcome_still_fails_the_run(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.xero_lines = [{"LineItemID": "line-1", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100, "AccountCode": "445"}]
+            api.update_error = "tool_error: xero-api.update_invoice failed (503): Service Unavailable"
+            with self.assertRaises(RuntimeError):
+                self.run_update(api, {"LineItems": [{"LineItemID": "line-1", "AccountCode": "400"}]})
+
+    def test_an_unreadable_xero_list_does_not_block_an_approved_write(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.accounts = api.tax_rates = None
+            api.xero_lines = [{"LineItemID": "line-1", "Quantity": 1, "UnitAmount": 100, "LineAmount": 100, "AccountCode": "445"}]
+            ns = self.run_update(api, {"LineItems": [{"LineItemID": "line-1", "AccountCode": "999", "TaxType": "ANY"}]})
+            self.assertTrue(ns["written"], ns["result"])
+            self.assertIn("update_invoice", [call[1] for call in api.calls])
+
+    def test_xero_refusing_a_new_bill_returns_its_reason_and_creates_nothing(self):
+        for internal in (False, True):
+            with self.subTest(internal=internal), tempfile.TemporaryDirectory() as scratch:
+                api = FakeApprovalApi(scratch)
+                api.create_outcome = "refused"
+                ns = self.run_approval_pdf(api, internal=internal)
+                self.assertFalse(ns["written"])
+                self.assertEqual(ns["refused"], "xero_refused: Xero refused the change: Account code '999' is not a valid code for this document.")
+                self.assertEqual(effects(api), ["list_invoices", "create_invoice"])
+                self.assertNotIn("xero_bill_id", api.row)
+
+    def test_a_new_bill_with_an_archived_account_is_never_created(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            api = FakeApprovalApi(scratch)
+            api.accounts[0]["Status"] = "ARCHIVED"
+            ns = self.run_approval_pdf(api)
+            self.assertFalse(ns["written"])
+            self.assertIn("account 400 (Advertising) is archived in Xero", ns["refused"])
+            self.assertEqual(effects(api), ["list_invoices"])
+            self.assertNotIn("xero_write_claims", api.row)
 
     def gmail_intake(self):
         return next((doc, code) for doc, code in scripts() if doc["name"] == "AP: Read bill emails (Gmail)")
