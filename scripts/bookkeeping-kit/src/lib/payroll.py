@@ -1,5 +1,5 @@
 # ── bookkeeping kit: payroll adapter (inlined into payroll nodes by gen-ext.js) ──
-# Xero Payroll AU through xero-payroll-au (reads take xero_tenant_id, so each call lands in the client's own
+# Xero Payroll AU through xero-payroll-au-api (reads take xero_tenant_id, so each call lands in the client's own
 # organisation) and Deputy through deputy. Read-only: the checks list corrections, the payroll officer makes them.
 import csv
 import io
@@ -9,7 +9,7 @@ from openpyxl import Workbook, load_workbook
 BK_PAYROLL = "Bookkeeping/Payroll"
 BK_PAYRUNS = "Bookkeeping/PayRuns"
 BK_PAYROLL_FILES = "Bookkeeping Payroll"
-PAYROLL = "xero-payroll-au"
+PAYROLL = "xero-payroll-au-api"
 DEPUTY = "deputy"
 PAY_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 PAY_BANDS = ["ordinary", "early", "late", "saturday", "sunday", "public_holiday", "ot_first", "ot_after"]
