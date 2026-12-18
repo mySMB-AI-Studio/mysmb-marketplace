@@ -6,6 +6,9 @@ Packaged from a MyHub workspace via the /developer Plugins page.
 
 ## What's in the box
 
+- **Processes:** Look up a customer's bookings
+- **Capabilities:** Read SimplyBook bookings, Search SimplyBook clients
+- **Skills:** 1
 - **Agents:** 1
 
 ## Configuration
