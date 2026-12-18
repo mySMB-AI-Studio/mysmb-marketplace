@@ -366,6 +366,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const AUTOMATION_SUMMARY_MAX = 300;
+
+/** The steps of an automation's Flow IR (a flat list; branches refer to them by id). */
+function flowNodes(flowIr: unknown): Record<string, unknown>[] {
+  if (!isRecord(flowIr) || !Array.isArray(flowIr.nodes)) return [];
+  return flowIr.nodes.filter(isRecord);
+}
+
 function validateContent(pluginDirName: string, content: unknown) {
   if (!isRecord(content)) {
     fail(`plugins/${pluginDirName}: plugin.json content section must be an object`);
@@ -472,6 +480,15 @@ function validateContent(pluginDirName: string, content: unknown) {
   // broken on install.
   const allKeys = new Set<string>([...bundledByKind.values()].flatMap((s) => [...s]));
   for (const { entry, payload } of automationPayloads) {
+    // The workspace's Flow IR schema caps a node's summary at 300 characters
+    // (myHubV2 automations/ir-schema.ts); a longer one fails the install.
+    for (const node of flowNodes(payload.flowIr)) {
+      if (typeof node.summary === "string" && node.summary.length > AUTOMATION_SUMMARY_MAX) {
+        fail(
+          `plugins/${pluginDirName}: ${entry} automation step "${String(node.id ?? "?")}" summary is ${node.summary.length} characters; the workspace refuses more than ${AUTOMATION_SUMMARY_MAX} and the install fails`,
+        );
+      }
+    }
     if (!Array.isArray(payload.dependencies)) continue;
     for (const dep of payload.dependencies) {
       if (!isRecord(dep) || typeof dep.originKey !== "string") continue;
