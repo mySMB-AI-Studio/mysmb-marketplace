@@ -6,7 +6,12 @@ Supplier bills and sales invoices from email or PDF into Xero, for bookkeeping p
 
 ## What's in the box
 
-- **Connectors:** `xero-accounting` (the mySMB Xero connector, the only one everyone needs), and `m365-mail-shared` for reading a shared Outlook mailbox. Email intake otherwise uses `m365-mail-read` or, for a personal Hotmail / Outlook.com inbox, `hotmail-mail` (both in the Microsoft 365 extension), or `google-workspace-gmail` (Google Workspace extension). Only the mailbox you choose needs connecting: the others are optional (see *Which mailbox* below).
+<!-- >>> payroll -->
+- **Connectors:** `xero-api` and `xero-payroll-au-api` (the Xero API connectors in the Xero Official extension; `xero-api` is the only one everyone needs, and the automations call Xero through them), `xero-accounting` (used only by the Bookkeeping Coordinator agent's lookups, optional), and `m365-mail-shared` for reading a shared Outlook mailbox. Email intake otherwise uses `m365-mail-read` or, for a personal Hotmail / Outlook.com inbox, `hotmail-mail` (both in the Microsoft 365 extension), or `google-workspace-gmail` (Google Workspace extension). Only the mailbox you choose needs connecting: the others are optional (see *Which mailbox* below).
+<!-- <<< payroll -->
+<!-- >>> no-payroll -->
+- **Connectors:** `xero-api` (the Xero API connector in the Xero Official extension, the only one everyone needs; the automations call Xero through it), `xero-accounting` (used only by the Bookkeeping Coordinator agent's lookups, optional), and `m365-mail-shared` for reading a shared Outlook mailbox. Email intake otherwise uses `m365-mail-read` or, for a personal Hotmail / Outlook.com inbox, `hotmail-mail` (both in the Microsoft 365 extension), or `google-workspace-gmail` (Google Workspace extension). Only the mailbox you choose needs connecting: the others are optional (see *Which mailbox* below).
+<!-- <<< no-payroll -->
 <!-- >>> payroll -->
 - **Automations (19):**
 <!-- <<< payroll -->

@@ -91,7 +91,7 @@ export const AUTOMATIONS = [
       payrollOnly({ kind: 'event', eventType: 'form.response_submitted', filter: { form_id: '@form:payroll-settings' } }),
     ],
     params: [],
-    scopes: ['workq:write', 'files:read', 'files:write', 'connectors:xero-accounting'],
+    scopes: ['workq:write', 'files:read', 'files:write', 'connectors:xero-api'],
     forms: ['setup', 'client-settings', 'client-choice', 'payroll-settings'],
     nodes: [
       node('apply_setup', 'Save the settings', 'Saves the setup, client or payroll settings answers to Knowledge, matches the client to a Xero organisation, and comments on the setup item with the next steps. A Which client is this for? answer files the bill under the chosen client.', ['util', 'xero', 'route', 'payroll'],
@@ -130,7 +130,7 @@ export const AUTOMATIONS = [
         value: '',
       },
     ],
-    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-accounting'],
+    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-api'],
     forms: ['bill-review', 'invoice-review', 'client-choice'],
     nodes: [
       node('resolve_file', 'Is this a bill or invoice?', 'Checks the new file is a PDF or a photo (JPG, PNG, WebP, GIF or TIFF; it becomes a PDF) in Bookkeeping Inbox. One in the inbox itself is matched to its client, or moves to Bookkeeping Failed/unmatched with a WorkQ item; filing it under a client later teaches the name it was addressed to.', ['util', 'route'],
@@ -201,7 +201,7 @@ export const AUTOMATIONS = [
       { kind: 'event', eventType: 'form.response_submitted', filter: { form_id: '@form:client-bill-approval' } },
     ],
     params: [],
-    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-accounting'],
+    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-api'],
     forms: ['bill-review', 'client-bill-approval', 'invoice-review', 'invoice-send-review'],
     nodes: [
       node('load_review', 'Load the bill', 'Loads the bill record for the item and reads the decision from the form.', ['util'],
@@ -263,7 +263,7 @@ export const AUTOMATIONS = [
       { name: 'request_text', type: 'str', control: 'text', label: 'What to invoice (manual runs only)', required: false, value: '',
         description: 'For example: Please invoice Bayview Hospitality for 6 hours of plumbing labour in September.' },
     ],
-    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-accounting'],
+    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-api'],
     forms: ['invoice-send-review'],
     nodes: [
       node('load_request', 'Is this an invoice request?', 'Reads the request filed by Email intake, or the one typed in, and loads the client’s settings.', ['util'],
@@ -295,7 +295,7 @@ export const AUTOMATIONS = [
       'Every Monday morning, summarises each client’s bills from Xero (drafts, awaiting approval, due in the next 14 days, overdue) and the open review and exception items, saves it as an HTML artifact, and notifies the digest recipients.',
     triggers: [{ kind: 'schedule', cron: '0 8 * * 1', timezone: 'Australia/Sydney' }, { kind: 'manual' }],
     params: [],
-    scopes: ['files:read', 'workq:read', 'ai:generate', 'artifacts:write', 'notify:send', 'connectors:xero-accounting'],
+    scopes: ['files:read', 'workq:read', 'ai:generate', 'artifacts:write', 'notify:send', 'connectors:xero-api'],
     forms: [],
     nodes: [
       node('gather_ap', 'Gather bills', 'Reads each client’s open bills from Xero and counts the open bookkeeping items.', ['util', 'xero'], [],
@@ -326,7 +326,7 @@ export const AUTOMATIONS = [
       { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only: checks it now)', required: false, value: '' },
       { name: 'look_back_months', type: 'str', control: 'text', label: 'Look back this many months (manual runs with a client only, for a test company; 0 to stop)', required: false, value: '' },
     ],
-    scopes: ['files:read', 'files:write', 'workq:read', 'workq:write', 'artifacts:write', 'notify:send', 'connectors:xero-accounting',
+    scopes: ['files:read', 'files:write', 'workq:read', 'workq:write', 'artifacts:write', 'notify:send', 'connectors:xero-api',
       // The findings table, where the Ledger Health extension installs it (the checks skip it otherwise).
       'records:ledger_check_finding:write'],
     forms: ['check-findings'],
@@ -434,7 +434,7 @@ export const AUTOMATIONS = [
     params: [
       { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only: opens its pay run now)', required: false, value: '' },
     ],
-    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-payroll-au'],
+    scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'connectors:xero-payroll-au-api'],
     forms: ['payrun'],
     nodes: [
       node('start_runs', 'Open pay runs and watch for timesheets', 'Opens each client’s pay run item on its preparation day, notes when timesheets are in Xero Payroll and drafts a chase when they’re late.', ['util', 'payroll'],
@@ -444,7 +444,7 @@ export const AUTOMATIONS = [
     ],
     rootOrder: ['start_runs'],
   },
-  ...[['deputy', 'Xero Payroll + Deputy', ['connectors:xero-payroll-au', 'connectors:deputy']], ['xero', 'Xero Payroll', ['connectors:xero-payroll-au']]].map(
+  ...[['deputy', 'Xero Payroll + Deputy', ['connectors:xero-payroll-au-api', 'connectors:deputy']], ['xero', 'Xero Payroll', ['connectors:xero-payroll-au-api']]].map(
     ([provider, label, connectors]) => ({
       payrollOnly: true,
       key: `payroll-check-${provider}`,
@@ -464,7 +464,7 @@ export const AUTOMATIONS = [
       params: [
         { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only)', required: false, value: '' },
       ],
-      scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'artifacts:write', ...connectors, 'connectors:xero-accounting'],
+      scopes: ['files:read', 'files:write', 'workq:write', 'ai:generate', 'artifacts:write', ...connectors, 'connectors:xero-api'],
       forms: ['payrun'],
       nodes: [
         node('load_run', 'Find the pay run', 'Finds the pay run for the item (or the client’s open one), records the officer’s notes, and handles Cancel.', ['util', 'payroll'],
@@ -501,7 +501,7 @@ export const AUTOMATIONS = [
     params: [
       { name: 'client_name', type: 'str', control: 'text', label: 'Client business (manual runs only)', required: false, value: '' },
     ],
-    scopes: ['files:read', 'files:write', 'workq:write', 'artifacts:write', 'connectors:xero-payroll-au'],
+    scopes: ['files:read', 'files:write', 'workq:write', 'artifacts:write', 'connectors:xero-payroll-au-api'],
     forms: ['payrun', 'payroll-review'],
     nodes: [
       node('build_pack', 'Build the review pack', 'Builds the review pack from the draft pay run and sends it to the internal reviewer.', ['util', 'payroll'],
