@@ -1,0 +1,286 @@
+{
+  "contentHash": "47a285067d48ae0ac2ace8360612b1c0ecb9b766b225d216bacaa6530b0b3b02",
+  "definition": {
+    "color": null,
+    "description": "One row per client and ledger, written by the Bookkeeping Ledger checks on every run: a red, amber, green or grey status, open findings by severity, $ at risk, the top findings and when the client was last checked. Don't edit rows by hand: the next run overwrites them.",
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "client_ledger",
+        "kind": "text",
+        "label": "Client",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "client",
+        "kind": "text",
+        "label": "Client name",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "ledger",
+        "kind": "text",
+        "label": "Ledger",
+        "position": 2,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "red",
+              "label": "Red: needs attention"
+            },
+            {
+              "key": "amber",
+              "label": "Amber: check soon"
+            },
+            {
+              "key": "green",
+              "label": "Green: no issues found by automated checks"
+            },
+            {
+              "key": "grey",
+              "label": "Grey: not checked"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "status",
+        "kind": "select",
+        "label": "Status",
+        "position": 3,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "status_reason",
+        "kind": "text",
+        "label": "Why",
+        "position": 4,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "open_high",
+        "kind": "number",
+        "label": "Open High",
+        "position": 5,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "open_medium",
+        "kind": "number",
+        "label": "Open Medium",
+        "position": 6,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "open_low",
+        "kind": "number",
+        "label": "Open Low",
+        "position": 7,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "The total of the open findings' amounts. Findings can overlap, so treat it as a size, not a sum owed."
+        },
+        "groupLabel": null,
+        "key": "at_risk",
+        "kind": "money",
+        "label": "$ at risk",
+        "position": 8,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "Above this, $ at risk makes the client amber. $2,000 unless the client has its own."
+        },
+        "groupLabel": null,
+        "key": "risk_threshold",
+        "kind": "money",
+        "label": "$ threshold",
+        "position": 9,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "top_findings",
+        "kind": "long_text",
+        "label": "Top findings",
+        "position": 10,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Bank transactions up to the end of last month that aren't reconciled (check CHK-022)."
+        },
+        "groupLabel": null,
+        "key": "unreconciled",
+        "kind": "money",
+        "label": "Unreconciled last month",
+        "position": 11,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "snoozed",
+        "kind": "number",
+        "label": "Snoozed",
+        "position": 12,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "dismissed",
+        "kind": "number",
+        "label": "Not an issue",
+        "position": 13,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "last_checked",
+        "kind": "date",
+        "label": "Last checked",
+        "position": 14,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "last_weekly",
+        "kind": "date",
+        "label": "Last full check",
+        "position": 15,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "last_error",
+        "kind": "long_text",
+        "label": "Last error",
+        "position": 16,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "checks_owner",
+        "kind": "user",
+        "label": "Follows up",
+        "position": 17,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": "System",
+        "key": "checks_item_id",
+        "kind": "text",
+        "label": "Checks WorkQ item",
+        "position": 18,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "System",
+        "key": "client_slug",
+        "kind": "text",
+        "label": "Client key",
+        "position": 19,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Set by the checks; don't edit."
+        },
+        "groupLabel": "System",
+        "key": "health_key",
+        "kind": "text",
+        "label": "Health key",
+        "position": 20,
+        "required": true,
+        "rules": [
+          {
+            "kind": "unique_within_type"
+          }
+        ],
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      }
+    ],
+    "icon": "activity",
+    "labelPlural": "Client ledger health",
+    "labelSingular": "Client ledger health",
+    "slug": "ledger_client_health",
+    "titleFieldKey": "client_ledger"
+  },
+  "kind": "record_type",
+  "name": "Client ledger health",
+  "originKey": "7c3e9a41-5d2b-4f8e-9b16-0a4d8e2c71f5"
+}
