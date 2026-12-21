@@ -21,5 +21,6 @@ describe("packaged Accounts Payable record calls", () => {
     const result = spawnSync(process.platform === "win32" ? "python" : "python3", ["scripts/xero-bookkeeping-ap-records.test.py"], { encoding: "utf8" });
     expect(result.error).toBeUndefined();
     expect(result.status, result.stdout + result.stderr).toBe(0);
-  });
+    // A cold Python start on a busy runner can pass the 5 s default.
+  }, 30_000);
 });

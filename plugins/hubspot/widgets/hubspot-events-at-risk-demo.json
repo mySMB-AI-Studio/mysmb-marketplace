@@ -1,143 +1,458 @@
 {
-  "id": "hubspot-events-at-risk-demo",
-  "title": "Top 3 Events at Risk",
-  "description": "The 3 upcoming events with the lowest registered attendance — surfaces which events need the most attention before they happen. Demo version with static data (the connected HubSpot Enterprise dev account needed to exercise the live `hubspot-events-at-risk` tile against a real Events custom object is currently expired).",
   "category": "crm",
-  "tags": ["hubspot", "crm", "events", "custom-object", "attendance", "at-risk", "demo"],
-  "keywords": ["events", "at risk", "attendance", "low attendance", "engagement", "event management", "custom object", "demo"],
-  "connectorsUsed": ["hubspot"],
+  "connectorsUsed": [
+    "hubspot"
+  ],
+  "description": "The 3 upcoming events with the lowest registered attendance — surfaces which events need the most attention before they happen. Demo version with static data (the connected HubSpot Enterprise dev account needed to exercise the live `hubspot-events-at-risk` tile against a real Events custom object is currently expired).",
+  "id": "hubspot-events-at-risk-demo",
+  "keywords": [
+    "events",
+    "at risk",
+    "attendance",
+    "low attendance",
+    "engagement",
+    "event management",
+    "custom object",
+    "demo"
+  ],
+  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAbFBMVEX/SAD49e7/RQD4+/X/PwD4+fL/NwD/OwD4/vj/MAD48un3//v49/H6xLP46uD8mX7608X9fVv+Wij53M/7uqf/VB36ybj8noX9gmL+bET7v637tqP9iWv+YDL/TgX+aD/7qZT55Nn7sJv8k3dh7eeXAAACdUlEQVRYhe1W2ZKqMBQkyclCCMiiiAIq8v//eJOwCU5hMj7e6Seq4HS6zxaC4A9/eAPG34Wz2x2z33NAW0RClLefGDBnHD6d31KFECLJDz4gP6ZxxvYJWGHiNcORv8VXgiga1bsM+CRsPFLJ9jscUPsmyvZc4HYkQCLcCjgQ+4KWb9pWoCOB3KYLHgOBKnY9sJiMHuR9fRI0gzh63VWAcUIUUppFkX7tgkmbX3Hf7xEMz0QW50RbEfGqn3CeaAZV7adAQ3cL40GqRZDu9JoI0CUihw99MB8XPrVlSquX73FuCD614gxWUWPjGc42PAm04s7YKIIpxJdAz2VsbMjLmDa4aYLea1DD3tRUnE09OVRHimjan3wo+F2aRJScQ42E6VJKSNl+rOQCgFSY6W7k2KGGQzwca2mA2SNCtjVfIMrtqO2BZUukmhiuHhp0IsZBFrSTYhhX0XiUk5X2YFJkIQvb68Am3SXg3IaIOjSHYlbZsSa9s4Rhk6g5b8yuJpo6S2CpsS3yuX1YYi25T5VdA91SOF5vGD8gtPUrF8VwNh7ExZlAbiz7ErDOWJaLhaGs7hZ4bCyTuXPwjfo1wrjP5bhYcJgaATR2H0mQtpGTlgEAx6ntq8g5BVPS9ESWfdbUyBpQqcc8Yj7ed4oQMj7Sk7sAjLtpipeFsHtFb+PNLTWdPCihmWsGMUDQUb1H7sdoolCiyF3PZ5dDZeNbYO1VCp0DgdIsdO7BUocoG29Sydumby7AnO3zevgjkC3MhsDnWoHBM+k9roEVhp5H5OGxP1cYN4+ofksAfWSXsc8VsJHQy0jEwRf/3sBu8MV/t8F30X/4v/APeCwZ2Ivm9jMAAAAASUVORK5CYII=",
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 7, "rowSpan": 4 },
-    "min": { "colSpan": 5, "rowSpan": 3 },
-    "max": { "colSpan": 10, "rowSpan": 8 }
-  },
-  "spec": {
-    "root": "card",
-    "elements": {
-      "card": { "type": "Card", "props": {}, "children": ["header", "headerDivider", "body"] },
-      "header": { "type": "Header", "props": {}, "children": ["titleGroup"] },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "tone": "warning", "variant": "soft", "size": "sm" } },
-      "titleStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["title", "subtitle"]
-      },
-      "title": { "type": "Heading", "props": { "text": "Top 3 Events at Risk", "level": "h2" } },
-      "subtitle": { "type": "Eyebrow", "props": { "text": "Lowest registered attendance" } },
-      "headerDivider": { "type": "Divider", "props": {} },
-      "body": {
-        "type": "Body",
-        "props": { "padding": "md" },
-        "children": ["boxRow"]
-      },
-      "boxRow": {
-        "type": "Row",
-        "props": { "template": "1fr 1fr 1fr", "gap": "md", "align": "stretch" },
-        "children": ["box1", "box2", "box3"]
-      },
-
-      "box1": {
-        "type": "Stack",
-        "props": { "gap": "sm", "padding": "md", "rounded": "lg", "tone": "destructive", "variant": "soft" },
-        "children": ["rank1Badge", "event1Name", "event1LocationRow", "event1Divider", "event1AttendeeStack"]
-      },
-      "rank1Badge": { "type": "Badge", "props": { "text": "#1 At Risk", "tone": "destructive", "variant": "solid" } },
-      "event1Name": {
-        "type": "Text",
-        "props": { "text": "Emerging Practitioners Workshop", "size": "sm", "weight": "semibold", "truncate": true }
-      },
-      "event1LocationRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["event1LocationIcon", "event1Location"]
-      },
-      "event1LocationIcon": { "type": "Icon", "props": { "name": "MapPin", "size": "xs", "tone": "muted" } },
-      "event1Location": { "type": "Caption", "props": { "text": "Brisbane", "tone": "muted" } },
-      "event1Divider": { "type": "Divider", "props": {} },
-      "event1AttendeeStack": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["event1AttendeeIcon", "event1AttendeeTextStack"]
-      },
-      "event1AttendeeIcon": { "type": "Icon", "props": { "name": "Users", "size": "sm", "tone": "destructive" } },
-      "event1AttendeeTextStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["event1AttendeeCount", "event1AttendeeLabel"]
-      },
-      "event1AttendeeCount": { "type": "Stat", "props": { "value": 22, "size": "md", "tone": "destructive" } },
-      "event1AttendeeLabel": { "type": "Caption", "props": { "text": "attendees registered", "tone": "muted" } },
-
-      "box2": {
-        "type": "Stack",
-        "props": { "gap": "sm", "padding": "md", "rounded": "lg", "tone": "warning", "variant": "soft" },
-        "children": ["rank2Badge", "event2Name", "event2LocationRow", "event2Divider", "event2AttendeeStack"]
-      },
-      "rank2Badge": { "type": "Badge", "props": { "text": "#2 At Risk", "tone": "warning", "variant": "solid" } },
-      "event2Name": {
-        "type": "Text",
-        "props": { "text": "Melbourne Regional Meetup", "size": "sm", "weight": "semibold", "truncate": true }
-      },
-      "event2LocationRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["event2LocationIcon", "event2Location"]
-      },
-      "event2LocationIcon": { "type": "Icon", "props": { "name": "MapPin", "size": "xs", "tone": "muted" } },
-      "event2Location": { "type": "Caption", "props": { "text": "Melbourne", "tone": "muted" } },
-      "event2Divider": { "type": "Divider", "props": {} },
-      "event2AttendeeStack": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["event2AttendeeIcon", "event2AttendeeTextStack"]
-      },
-      "event2AttendeeIcon": { "type": "Icon", "props": { "name": "Users", "size": "sm", "tone": "warning" } },
-      "event2AttendeeTextStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["event2AttendeeCount", "event2AttendeeLabel"]
-      },
-      "event2AttendeeCount": { "type": "Stat", "props": { "value": 58, "size": "md", "tone": "warning" } },
-      "event2AttendeeLabel": { "type": "Caption", "props": { "text": "attendees registered", "tone": "muted" } },
-
-      "box3": {
-        "type": "Stack",
-        "props": { "gap": "sm", "padding": "md", "rounded": "lg", "tone": "muted", "variant": "soft" },
-        "children": ["rank3Badge", "event3Name", "event3LocationRow", "event3Divider", "event3AttendeeStack"]
-      },
-      "rank3Badge": { "type": "Badge", "props": { "text": "#3 At Risk", "tone": "muted", "variant": "solid" } },
-      "event3Name": {
-        "type": "Text",
-        "props": { "text": "Sydney Chapter Networking Night", "size": "sm", "weight": "semibold", "truncate": true }
-      },
-      "event3LocationRow": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["event3LocationIcon", "event3Location"]
-      },
-      "event3LocationIcon": { "type": "Icon", "props": { "name": "MapPin", "size": "xs", "tone": "muted" } },
-      "event3Location": { "type": "Caption", "props": { "text": "Sydney", "tone": "muted" } },
-      "event3Divider": { "type": "Divider", "props": {} },
-      "event3AttendeeStack": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["event3AttendeeIcon", "event3AttendeeTextStack"]
-      },
-      "event3AttendeeIcon": { "type": "Icon", "props": { "name": "Users", "size": "sm", "tone": "muted" } },
-      "event3AttendeeTextStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["event3AttendeeCount", "event3AttendeeLabel"]
-      },
-      "event3AttendeeCount": { "type": "Stat", "props": { "value": 142, "size": "md", "tone": "muted" } },
-      "event3AttendeeLabel": { "type": "Caption", "props": { "text": "attendees registered", "tone": "muted" } }
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 8
+    },
+    "min": {
+      "colSpan": 5,
+      "rowSpan": 3
+    },
+    "preferred": {
+      "colSpan": 7,
+      "rowSpan": 4
     }
   },
-  "status": "published"
+  "spec": {
+    "elements": {
+      "body": {
+        "children": [
+          "boxRow"
+        ],
+        "props": {
+          "padding": "md"
+        },
+        "type": "Body"
+      },
+      "box1": {
+        "children": [
+          "rank1Badge",
+          "event1Name",
+          "event1LocationRow",
+          "event1Divider",
+          "event1AttendeeStack"
+        ],
+        "props": {
+          "gap": "sm",
+          "padding": "md",
+          "rounded": "lg",
+          "tone": "destructive",
+          "variant": "soft"
+        },
+        "type": "Stack"
+      },
+      "box2": {
+        "children": [
+          "rank2Badge",
+          "event2Name",
+          "event2LocationRow",
+          "event2Divider",
+          "event2AttendeeStack"
+        ],
+        "props": {
+          "gap": "sm",
+          "padding": "md",
+          "rounded": "lg",
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Stack"
+      },
+      "box3": {
+        "children": [
+          "rank3Badge",
+          "event3Name",
+          "event3LocationRow",
+          "event3Divider",
+          "event3AttendeeStack"
+        ],
+        "props": {
+          "gap": "sm",
+          "padding": "md",
+          "rounded": "lg",
+          "tone": "muted",
+          "variant": "soft"
+        },
+        "type": "Stack"
+      },
+      "boxRow": {
+        "children": [
+          "box1",
+          "box2",
+          "box3"
+        ],
+        "props": {
+          "align": "stretch",
+          "gap": "md",
+          "template": "1fr 1fr 1fr"
+        },
+        "type": "Row"
+      },
+      "card": {
+        "children": [
+          "header",
+          "headerDivider",
+          "body"
+        ],
+        "props": {},
+        "type": "Card"
+      },
+      "event1AttendeeCount": {
+        "props": {
+          "size": "md",
+          "tone": "destructive",
+          "value": 22
+        },
+        "type": "Stat"
+      },
+      "event1AttendeeIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "destructive"
+        },
+        "type": "Icon"
+      },
+      "event1AttendeeLabel": {
+        "props": {
+          "text": "attendees registered",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event1AttendeeStack": {
+        "children": [
+          "event1AttendeeIcon",
+          "event1AttendeeTextStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "event1AttendeeTextStack": {
+        "children": [
+          "event1AttendeeCount",
+          "event1AttendeeLabel"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "event1Divider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "event1Location": {
+        "props": {
+          "text": "Brisbane",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event1LocationIcon": {
+        "props": {
+          "name": "MapPin",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "event1LocationRow": {
+        "children": [
+          "event1LocationIcon",
+          "event1Location"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "event1Name": {
+        "props": {
+          "size": "sm",
+          "text": "Emerging Practitioners Workshop",
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "event2AttendeeCount": {
+        "props": {
+          "size": "md",
+          "tone": "warning",
+          "value": 58
+        },
+        "type": "Stat"
+      },
+      "event2AttendeeIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Icon"
+      },
+      "event2AttendeeLabel": {
+        "props": {
+          "text": "attendees registered",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event2AttendeeStack": {
+        "children": [
+          "event2AttendeeIcon",
+          "event2AttendeeTextStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "event2AttendeeTextStack": {
+        "children": [
+          "event2AttendeeCount",
+          "event2AttendeeLabel"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "event2Divider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "event2Location": {
+        "props": {
+          "text": "Melbourne",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event2LocationIcon": {
+        "props": {
+          "name": "MapPin",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "event2LocationRow": {
+        "children": [
+          "event2LocationIcon",
+          "event2Location"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "event2Name": {
+        "props": {
+          "size": "sm",
+          "text": "Melbourne Regional Meetup",
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "event3AttendeeCount": {
+        "props": {
+          "size": "md",
+          "tone": "muted",
+          "value": 142
+        },
+        "type": "Stat"
+      },
+      "event3AttendeeIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "event3AttendeeLabel": {
+        "props": {
+          "text": "attendees registered",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event3AttendeeStack": {
+        "children": [
+          "event3AttendeeIcon",
+          "event3AttendeeTextStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "event3AttendeeTextStack": {
+        "children": [
+          "event3AttendeeCount",
+          "event3AttendeeLabel"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      },
+      "event3Divider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "event3Location": {
+        "props": {
+          "text": "Sydney",
+          "tone": "muted"
+        },
+        "type": "Caption"
+      },
+      "event3LocationIcon": {
+        "props": {
+          "name": "MapPin",
+          "size": "xs",
+          "tone": "muted"
+        },
+        "type": "Icon"
+      },
+      "event3LocationRow": {
+        "children": [
+          "event3LocationIcon",
+          "event3Location"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "event3Name": {
+        "props": {
+          "size": "sm",
+          "text": "Sydney Chapter Networking Night",
+          "truncate": true,
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "props": {},
+        "type": "Header"
+      },
+      "headerDivider": {
+        "props": {},
+        "type": "Divider"
+      },
+      "rank1Badge": {
+        "props": {
+          "text": "#1 At Risk",
+          "tone": "destructive",
+          "variant": "solid"
+        },
+        "type": "Badge"
+      },
+      "rank2Badge": {
+        "props": {
+          "text": "#2 At Risk",
+          "tone": "warning",
+          "variant": "solid"
+        },
+        "type": "Badge"
+      },
+      "rank3Badge": {
+        "props": {
+          "text": "#3 At Risk",
+          "tone": "muted",
+          "variant": "solid"
+        },
+        "type": "Badge"
+      },
+      "subtitle": {
+        "props": {
+          "text": "Lowest registered attendance"
+        },
+        "type": "Eyebrow"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Top 3 Events at Risk"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "AlertTriangle",
+          "size": "sm",
+          "tone": "warning",
+          "variant": "soft"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
+      }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "hubspot",
+    "crm",
+    "events",
+    "custom-object",
+    "attendance",
+    "at-risk",
+    "demo"
+  ],
+  "title": "Top 3 Events at Risk"
 }

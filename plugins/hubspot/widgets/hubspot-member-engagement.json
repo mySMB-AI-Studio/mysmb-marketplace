@@ -1,270 +1,492 @@
 {
-  "id": "hubspot-member-engagement",
-  "title": "Member Engagement",
-  "description": "Engagement breakdown of members using an `engagement_level` property on a HubSpot custom object for association-management customers. Automatically finds the portal's custom object whose name/label matches \"member\" -- no manual configuration needed. Shows the percentage of highly engaged members and a count per engagement tier (Engaged, Less Engaged, Does Not Engage). Requires the connected portal to be on HubSpot Enterprise tier on at least one Hub, and that a member-named custom object with an `engagement_level` property has been created there.",
   "category": "crm",
-  "tags": ["hubspot", "membership", "engagement", "custom-object", "association"],
-  "keywords": ["engagement", "member engagement", "engaged", "less engaged", "active members", "participation"],
-  "connectorsUsed": ["hubspot"],
-  "popularity": 0,
-  "sizing": {
-    "preferred": { "colSpan": 3, "rowSpan": 4 },
-    "min": { "colSpan": 2, "rowSpan": 3 },
-    "max": { "colSpan": 6, "rowSpan": 8 }
-  },
+  "connectorsUsed": [
+    "hubspot"
+  ],
   "dataProvider": {
+    "kind": "tool",
     "mcp": "hubspot",
-    "tool": "count_objects_by_property",
     "params": {
       "objectTypeHint": "member",
       "propertyName": "engagement_level"
+    },
+    "tool": "count_objects_by_property"
+  },
+  "description": "Engagement breakdown of members using an `engagement_level` property on a HubSpot custom object for association-management customers. Automatically finds the portal's custom object whose name/label matches \"member\" -- no manual configuration needed. Shows the percentage of highly engaged members and a count per engagement tier (Engaged, Less Engaged, Does Not Engage). Requires the connected portal to be on HubSpot Enterprise tier on at least one Hub, and that a member-named custom object with an `engagement_level` property has been created there.",
+  "id": "hubspot-member-engagement",
+  "keywords": [
+    "engagement",
+    "member engagement",
+    "engaged",
+    "less engaged",
+    "active members",
+    "participation"
+  ],
+  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAbFBMVEX/SAD49e7/RQD4+/X/PwD4+fL/NwD/OwD4/vj/MAD48un3//v49/H6xLP46uD8mX7608X9fVv+Wij53M/7uqf/VB36ybj8noX9gmL+bET7v637tqP9iWv+YDL/TgX+aD/7qZT55Nn7sJv8k3dh7eeXAAACdUlEQVRYhe1W2ZKqMBQkyclCCMiiiAIq8v//eJOwCU5hMj7e6Seq4HS6zxaC4A9/eAPG34Wz2x2z33NAW0RClLefGDBnHD6d31KFECLJDz4gP6ZxxvYJWGHiNcORv8VXgiga1bsM+CRsPFLJ9jscUPsmyvZc4HYkQCLcCjgQ+4KWb9pWoCOB3KYLHgOBKnY9sJiMHuR9fRI0gzh63VWAcUIUUppFkX7tgkmbX3Hf7xEMz0QW50RbEfGqn3CeaAZV7adAQ3cL40GqRZDu9JoI0CUihw99MB8XPrVlSquX73FuCD614gxWUWPjGc42PAm04s7YKIIpxJdAz2VsbMjLmDa4aYLea1DD3tRUnE09OVRHimjan3wo+F2aRJScQ42E6VJKSNl+rOQCgFSY6W7k2KGGQzwca2mA2SNCtjVfIMrtqO2BZUukmhiuHhp0IsZBFrSTYhhX0XiUk5X2YFJkIQvb68Am3SXg3IaIOjSHYlbZsSa9s4Rhk6g5b8yuJpo6S2CpsS3yuX1YYi25T5VdA91SOF5vGD8gtPUrF8VwNh7ExZlAbiz7ErDOWJaLhaGs7hZ4bCyTuXPwjfo1wrjP5bhYcJgaATR2H0mQtpGTlgEAx6ntq8g5BVPS9ESWfdbUyBpQqcc8Yj7ed4oQMj7Sk7sAjLtpipeFsHtFb+PNLTWdPCihmWsGMUDQUb1H7sdoolCiyF3PZ5dDZeNbYO1VCp0DgdIsdO7BUocoG29Sydumby7AnO3zevgjkC3MhsDnWoHBM+k9roEVhp5H5OGxP1cYN4+ofksAfWSXsc8VsJHQy0jEwRf/3sBu8MV/t8F30X/4v/APeCwZ2Ivm9jMAAAAASUVORK5CYII=",
+  "popularity": 0,
+  "sizing": {
+    "max": {
+      "colSpan": 6,
+      "rowSpan": 8
+    },
+    "min": {
+      "colSpan": 2,
+      "rowSpan": 3
+    },
+    "preferred": {
+      "colSpan": 3,
+      "rowSpan": 4
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "children": ["header", "body"]
-      },
-      "header": {
-        "type": "Header",
-        "children": ["titleGroup"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "Users", "tone": "accent", "size": "sm" }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["title", "subtitle"]
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "Member Engagement", "level": "h2" }
-      },
-      "subtitle": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{total} active members",
-              "total": { "$state": "/hubspot/count_objects_by_property/total" }
-            }
-          }
-        }
-      },
       "body": {
-        "type": "Body",
-        "children": ["loading", "empty", "contentStack", "misconfigured"]
+        "children": [
+          "loading",
+          "empty",
+          "contentStack",
+          "misconfigured"
+        ],
+        "type": "Body"
       },
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3", "sk4"],
-        "visible": { "$state": "/_loading/hubspot.count_objects_by_property" }
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "3rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "1.5rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "1.5rem", "rounded": "md" } },
-      "sk4": { "type": "Skeleton", "props": { "height": "1.5rem", "rounded": "md" } },
-      "empty": {
-        "type": "Empty",
-        "props": {
-          "message": "No engagement data found. Make sure a custom object with \"member\" in its name exists on this HubSpot portal with an `engagement_level` property (Enterprise tier required for custom objects), and that it has records."
-        },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0", "not": true }
-          ]
-        }
-      },
-      "misconfigured": {
-        "type": "Empty",
-        "props": {
-          "message": "Every member is showing under \"(not set)\" -- this usually means the engagement-level property on this HubSpot portal isn't named exactly `engagement_level`. Rename the property (or add one named `engagement_level`) to see the real breakdown; check the exact internal name via list_properties if unsure."
-        },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" },
-            { "$state": "/hubspot/count_objects_by_property/counts/1", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0/value", "eq": "(not set)" }
-          ]
-        }
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
       },
       "contentStack": {
+        "children": [
+          "pctStack",
+          "engagementDivider",
+          "engagementList"
+        ],
+        "props": {
+          "gap": "md"
+        },
         "type": "Stack",
-        "props": { "gap": "md" },
-        "children": ["pctStack", "engagementDivider", "engagementList"],
         "visible": {
           "$and": [
-            { "$state": "/_loading/hubspot.count_objects_by_property", "not": true },
-            { "$state": "/hubspot/count_objects_by_property/counts/0" },
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            },
             {
               "$or": [
-                { "$state": "/hubspot/count_objects_by_property/counts/1" },
-                { "$state": "/hubspot/count_objects_by_property/counts/0/value", "eq": "(not set)", "not": true }
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/1"
+                },
+                {
+                  "$state": "/hubspot/count_objects_by_property/counts/0/value",
+                  "eq": "(not set)",
+                  "not": true
+                }
               ]
             }
           ]
         }
       },
-      "pctStack": {
+      "empty": {
+        "props": {
+          "message": "No engagement data found. Make sure a custom object with \"member\" in its name exists on this HubSpot portal with an `engagement_level` property (Enterprise tier required for custom objects), and that it has records."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "engagedCount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "sum",
+            "args": {
+              "field": "count",
+              "value": {
+                "$computed": "filter_by",
+                "args": {
+                  "equals": "Engaged",
+                  "field": "value",
+                  "value": {
+                    "$state": "/hubspot/count_objects_by_property/counts"
+                  }
+                }
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "engagedDot": {
+        "props": {
+          "size": "sm",
+          "tone": "success"
+        },
+        "type": "Dot"
+      },
+      "engagedLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Engaged"
+        },
+        "type": "Text"
+      },
+      "engagedLeft": {
+        "children": [
+          "engagedDot",
+          "engagedLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "engagedRow": {
+        "children": [
+          "engagedLeft",
+          "engagedCount"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "engagementDivider": {
+        "type": "Divider"
+      },
+      "engagementList": {
+        "children": [
+          "engagedRow",
+          "lessEngagedRow",
+          "noEngageRow"
+        ],
+        "props": {
+          "gap": "sm"
+        },
+        "type": "Stack"
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "type": "Header"
+      },
+      "lessEngagedCount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "sum",
+            "args": {
+              "field": "count",
+              "value": {
+                "$computed": "filter_by",
+                "args": {
+                  "equals": "Less Engaged",
+                  "field": "value",
+                  "value": {
+                    "$state": "/hubspot/count_objects_by_property/counts"
+                  }
+                }
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "lessEngagedDot": {
+        "props": {
+          "size": "sm",
+          "tone": "warning"
+        },
+        "type": "Dot"
+      },
+      "lessEngagedLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Less Engaged"
+        },
+        "type": "Text"
+      },
+      "lessEngagedLeft": {
+        "children": [
+          "lessEngagedDot",
+          "lessEngagedLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "lessEngagedRow": {
+        "children": [
+          "lessEngagedLeft",
+          "lessEngagedCount"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
+        "props": {
+          "gap": "sm"
+        },
         "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["pctValue", "pctCaption"]
+        "visible": {
+          "$state": "/_loading/hubspot.count_objects_by_property"
+        }
+      },
+      "misconfigured": {
+        "props": {
+          "message": "Every member is showing under \"(not set)\" -- this usually means the engagement-level property on this HubSpot portal isn't named exactly `engagement_level`. Rename the property (or add one named `engagement_level`) to see the real breakdown; check the exact internal name via list_properties if unsure."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.count_objects_by_property",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0"
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/1",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/count_objects_by_property/counts/0/value",
+              "eq": "(not set)"
+            }
+          ]
+        }
+      },
+      "noEngageCount": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$computed": "sum",
+            "args": {
+              "field": "count",
+              "value": {
+                "$computed": "filter_by",
+                "args": {
+                  "equals": "Does Not Engage",
+                  "field": "value",
+                  "value": {
+                    "$state": "/hubspot/count_objects_by_property/counts"
+                  }
+                }
+              }
+            }
+          },
+          "weight": "semibold"
+        },
+        "type": "Text"
+      },
+      "noEngageDot": {
+        "props": {
+          "size": "sm",
+          "tone": "muted"
+        },
+        "type": "Dot"
+      },
+      "noEngageLabel": {
+        "props": {
+          "size": "sm",
+          "text": "Does Not Engage"
+        },
+        "type": "Text"
+      },
+      "noEngageLeft": {
+        "children": [
+          "noEngageDot",
+          "noEngageLabel"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "xs"
+        },
+        "type": "Row"
+      },
+      "noEngageRow": {
+        "children": [
+          "noEngageLeft",
+          "noEngageCount"
+        ],
+        "props": {
+          "align": "center",
+          "gap": "sm",
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "pctCaption": {
+        "props": {
+          "text": "of members are highly engaged"
+        },
+        "type": "Caption"
+      },
+      "pctStack": {
+        "children": [
+          "pctValue",
+          "pctCaption"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       },
       "pctValue": {
-        "type": "Stat",
         "props": {
+          "size": "lg",
           "value": {
             "$computed": "fmt",
             "args": {
-              "pattern": "{n}%",
               "n": {
                 "$computed": "pct",
                 "args": {
                   "part": {
                     "$computed": "sum",
                     "args": {
+                      "field": "count",
                       "value": {
                         "$computed": "filter_by",
                         "args": {
-                          "value": { "$state": "/hubspot/count_objects_by_property/counts" },
+                          "equals": "Engaged",
                           "field": "value",
-                          "equals": "Engaged"
+                          "value": {
+                            "$state": "/hubspot/count_objects_by_property/counts"
+                          }
                         }
-                      },
-                      "field": "count"
+                      }
                     }
                   },
-                  "whole": { "$state": "/hubspot/count_objects_by_property/total" }
+                  "whole": {
+                    "$state": "/hubspot/count_objects_by_property/total"
+                  }
                 }
+              },
+              "pattern": "{n}%"
+            }
+          }
+        },
+        "type": "Stat"
+      },
+      "sk1": {
+        "props": {
+          "height": "3rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "1.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "1.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "1.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "subtitle": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{total} active members",
+              "total": {
+                "$state": "/hubspot/count_objects_by_property/total"
               }
             }
-          },
-          "size": "lg"
-        }
+          }
+        },
+        "type": "Eyebrow"
       },
-      "pctCaption": {
-        "type": "Caption",
-        "props": { "text": "of members are highly engaged" }
-      },
-      "engagementDivider": { "type": "Divider" },
-      "engagementList": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["engagedRow", "lessEngagedRow", "noEngageRow"]
-      },
-      "engagedRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["engagedLeft", "engagedCount"]
-      },
-      "engagedLeft": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["engagedDot", "engagedLabel"]
-      },
-      "engagedDot": { "type": "Dot", "props": { "tone": "success", "size": "sm" } },
-      "engagedLabel": { "type": "Text", "props": { "text": "Engaged", "size": "sm" } },
-      "engagedCount": {
-        "type": "Text",
+      "title": {
         "props": {
-          "text": {
-            "$computed": "sum",
-            "args": {
-              "value": {
-                "$computed": "filter_by",
-                "args": {
-                  "value": { "$state": "/hubspot/count_objects_by_property/counts" },
-                  "field": "value",
-                  "equals": "Engaged"
-                }
-              },
-              "field": "count"
-            }
-          },
-          "size": "sm",
-          "weight": "semibold"
-        }
+          "level": "h2",
+          "text": "Member Engagement"
+        },
+        "type": "Heading"
       },
-      "lessEngagedRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["lessEngagedLeft", "lessEngagedCount"]
-      },
-      "lessEngagedLeft": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["lessEngagedDot", "lessEngagedLabel"]
-      },
-      "lessEngagedDot": { "type": "Dot", "props": { "tone": "warning", "size": "sm" } },
-      "lessEngagedLabel": { "type": "Text", "props": { "text": "Less Engaged", "size": "sm" } },
-      "lessEngagedCount": {
-        "type": "Text",
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
         "props": {
-          "text": {
-            "$computed": "sum",
-            "args": {
-              "value": {
-                "$computed": "filter_by",
-                "args": {
-                  "value": { "$state": "/hubspot/count_objects_by_property/counts" },
-                  "field": "value",
-                  "equals": "Less Engaged"
-                }
-              },
-              "field": "count"
-            }
-          },
-          "size": "sm",
-          "weight": "semibold"
-        }
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
       },
-      "noEngageRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between" },
-        "children": ["noEngageLeft", "noEngageCount"]
-      },
-      "noEngageLeft": {
-        "type": "Row",
-        "props": { "gap": "xs", "align": "center" },
-        "children": ["noEngageDot", "noEngageLabel"]
-      },
-      "noEngageDot": { "type": "Dot", "props": { "tone": "muted", "size": "sm" } },
-      "noEngageLabel": { "type": "Text", "props": { "text": "Does Not Engage", "size": "sm" } },
-      "noEngageCount": {
-        "type": "Text",
+      "titleIcon": {
         "props": {
-          "text": {
-            "$computed": "sum",
-            "args": {
-              "value": {
-                "$computed": "filter_by",
-                "args": {
-                  "value": { "$state": "/hubspot/count_objects_by_property/counts" },
-                  "field": "value",
-                  "equals": "Does Not Engage"
-                }
-              },
-              "field": "count"
-            }
-          },
+          "name": "Users",
           "size": "sm",
-          "weight": "semibold"
-        }
+          "tone": "accent"
+        },
+        "type": "Icon"
+      },
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
+        "props": {
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
+    },
+    "root": "card"
   },
-  "status": "published"
+  "tags": [
+    "hubspot",
+    "membership",
+    "engagement",
+    "custom-object",
+    "association"
+  ],
+  "title": "Member Engagement"
 }

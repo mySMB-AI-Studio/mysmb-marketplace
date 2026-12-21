@@ -1,244 +1,430 @@
 {
-  "id": "hubspot-support-tickets",
-  "title": "Support Tickets",
-  "description": "Recent HubSpot support tickets with subject, pipeline stage, and a colour-coded priority badge. Click a ticket to expand it and see its description, ticket ID, owner, and created date.",
   "category": "support",
-  "tags": ["hubspot", "tickets", "support", "helpdesk"],
-  "keywords": ["tickets", "support", "helpdesk", "open tickets", "priority", "queue"],
-  "connectorsUsed": ["hubspot"],
+  "connectorsUsed": [
+    "hubspot"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "hubspot",
+    "params": {
+      "limit": 20,
+      "properties": [
+        "subject",
+        "content",
+        "hs_pipeline_stage",
+        "hs_ticket_priority",
+        "createdate",
+        "hubspot_owner_id"
+      ],
+      "sorts": [
+        "createdate DESC"
+      ]
+    },
+    "tool": "search_tickets"
+  },
+  "description": "Recent HubSpot support tickets with subject, pipeline stage, and a colour-coded priority badge. Click a ticket to expand it and see its description, ticket ID, owner, and created date.",
+  "id": "hubspot-support-tickets",
+  "keywords": [
+    "tickets",
+    "support",
+    "helpdesk",
+    "open tickets",
+    "priority",
+    "queue"
+  ],
+  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAbFBMVEX/SAD49e7/RQD4+/X/PwD4+fL/NwD/OwD4/vj/MAD48un3//v49/H6xLP46uD8mX7608X9fVv+Wij53M/7uqf/VB36ybj8noX9gmL+bET7v637tqP9iWv+YDL/TgX+aD/7qZT55Nn7sJv8k3dh7eeXAAACdUlEQVRYhe1W2ZKqMBQkyclCCMiiiAIq8v//eJOwCU5hMj7e6Seq4HS6zxaC4A9/eAPG34Wz2x2z33NAW0RClLefGDBnHD6d31KFECLJDz4gP6ZxxvYJWGHiNcORv8VXgiga1bsM+CRsPFLJ9jscUPsmyvZc4HYkQCLcCjgQ+4KWb9pWoCOB3KYLHgOBKnY9sJiMHuR9fRI0gzh63VWAcUIUUppFkX7tgkmbX3Hf7xEMz0QW50RbEfGqn3CeaAZV7adAQ3cL40GqRZDu9JoI0CUihw99MB8XPrVlSquX73FuCD614gxWUWPjGc42PAm04s7YKIIpxJdAz2VsbMjLmDa4aYLea1DD3tRUnE09OVRHimjan3wo+F2aRJScQ42E6VJKSNl+rOQCgFSY6W7k2KGGQzwca2mA2SNCtjVfIMrtqO2BZUukmhiuHhp0IsZBFrSTYhhX0XiUk5X2YFJkIQvb68Am3SXg3IaIOjSHYlbZsSa9s4Rhk6g5b8yuJpo6S2CpsS3yuX1YYi25T5VdA91SOF5vGD8gtPUrF8VwNh7ExZlAbiz7ErDOWJaLhaGs7hZ4bCyTuXPwjfo1wrjP5bhYcJgaATR2H0mQtpGTlgEAx6ntq8g5BVPS9ESWfdbUyBpQqcc8Yj7ed4oQMj7Sk7sAjLtpipeFsHtFb+PNLTWdPCihmWsGMUDQUb1H7sdoolCiyF3PZ5dDZeNbYO1VCp0DgdIsdO7BUocoG29Sydumby7AnO3zevgjkC3MhsDnWoHBM+k9roEVhp5H5OGxP1cYN4+ofksAfWSXsc8VsJHQy0jEwRf/3sBu8MV/t8F30X/4v/APeCwZ2Ivm9jMAAAAASUVORK5CYII=",
   "popularity": 60,
   "sizing": {
-    "preferred": { "colSpan": 5, "rowSpan": 5 },
-    "min": { "colSpan": 3, "rowSpan": 4 },
-    "max": { "colSpan": 12, "rowSpan": 10 }
-  },
-  "dataProvider": {
-    "mcp": "hubspot",
-    "tool": "search_tickets",
-    "params": {
-      "properties": ["subject", "content", "hs_pipeline_stage", "hs_ticket_priority", "createdate", "hubspot_owner_id"],
-      "sorts": ["createdate DESC"],
-      "limit": 20
+    "max": {
+      "colSpan": 12,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 5,
+      "rowSpan": 5
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
+      "body": {
+        "children": [
+          "loading",
+          "empty",
+          "ticketList"
+        ],
+        "type": "Body"
+      },
       "card": {
+        "children": [
+          "header",
+          "body"
+        ],
         "type": "Card",
-        "children": ["header", "body"],
         "watch": {
           "/hubspot/search_tickets/items": {
             "action": "hubspot.list_owners",
-            "params": { "limit": 100 }
-          }
-        }
-      },
-      "header": {
-        "type": "Header",
-        "children": ["titleGroup"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "LifeBuoy", "tone": "accent", "size": "sm" }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["title", "subtitle"]
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "Support Tickets", "level": "h2" }
-      },
-      "subtitle": {
-        "type": "Eyebrow",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} recent tickets",
-              "n": {
-                "$computed": "count",
-                "args": {
-                  "value": { "$state": "/hubspot/search_tickets/items" }
-                }
-              }
+            "params": {
+              "limit": 100
             }
           }
         }
       },
-      "body": {
-        "type": "Body",
-        "children": ["loading", "empty", "ticketList"]
+      "empty": {
+        "props": {
+          "message": "No tickets found in HubSpot."
+        },
+        "type": "Empty",
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/hubspot.search_tickets",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/search_tickets/items/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "type": "Header"
       },
       "loading": {
+        "children": [
+          "sk1",
+          "sk2",
+          "sk3",
+          "sk4"
+        ],
+        "props": {
+          "gap": "sm"
+        },
         "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["sk1", "sk2", "sk3", "sk4"],
-        "visible": { "$state": "/_loading/hubspot.search_tickets" }
-      },
-      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "sk4": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No tickets found in HubSpot." },
         "visible": {
-          "$and": [
-            { "$state": "/_loading/hubspot.search_tickets", "not": true },
-            { "$state": "/hubspot/search_tickets/items/0", "not": true }
-          ]
+          "$state": "/_loading/hubspot.search_tickets"
         }
+      },
+      "priorityBadge": {
+        "props": {
+          "text": {
+            "$computed": "hubspot_ticket_priority_label",
+            "args": {
+              "value": {
+                "$item": "properties/hs_ticket_priority"
+              }
+            }
+          },
+          "tone": {
+            "$computed": "hubspot_ticket_priority_tone",
+            "args": {
+              "value": {
+                "$item": "properties/hs_ticket_priority"
+              }
+            }
+          }
+        },
+        "type": "Badge"
+      },
+      "sk1": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk2": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk3": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "sk4": {
+        "props": {
+          "height": "2.5rem",
+          "rounded": "md"
+        },
+        "type": "Skeleton"
+      },
+      "subtitle": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "n": {
+                "$computed": "count",
+                "args": {
+                  "value": {
+                    "$state": "/hubspot/search_tickets/items"
+                  }
+                }
+              },
+              "pattern": "{n} recent tickets"
+            }
+          }
+        },
+        "type": "Eyebrow"
+      },
+      "ticketDetail": {
+        "children": [
+          "ticketDetailMeta",
+          "ticketDetailText"
+        ],
+        "props": {
+          "variant": "muted"
+        },
+        "type": "Section",
+        "visible": {
+          "$item": "id",
+          "eq": {
+            "$state": "/ui/selectedTicketId"
+          }
+        }
+      },
+      "ticketDetailCreated": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "date": {
+                "$computed": "hubspot_format_date",
+                "args": {
+                  "value": {
+                    "$item": "properties/createdate"
+                  }
+                }
+              },
+              "pattern": "Created: {date}"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "ticketDetailId": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "id": {
+                "$item": "id"
+              },
+              "pattern": "Ticket ID: {id}"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "ticketDetailMeta": {
+        "children": [
+          "ticketDetailId",
+          "ticketDetailOwner",
+          "ticketDetailCreated"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "ticketDetailOwner": {
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "name": {
+                "$computed": "hubspot_ticket_owner_name",
+                "args": {
+                  "ownerId": {
+                    "$item": "properties/hubspot_owner_id"
+                  },
+                  "owners": {
+                    "$state": "/hubspot/list_owners/items"
+                  }
+                }
+              },
+              "pattern": "Owner: {name}"
+            }
+          }
+        },
+        "type": "Caption"
+      },
+      "ticketDetailText": {
+        "props": {
+          "preserveLines": true,
+          "size": "sm",
+          "text": {
+            "$computed": "hubspot_ticket_content_or_fallback",
+            "args": {
+              "value": {
+                "$item": "properties/content"
+              }
+            }
+          },
+          "tone": "muted"
+        },
+        "type": "Text"
+      },
+      "ticketLeft": {
+        "children": [
+          "ticketSubject",
+          "ticketMeta"
+        ],
+        "props": {
+          "gap": "none",
+          "grow": true
+        },
+        "type": "Stack"
       },
       "ticketList": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["ticketRow"],
-        "repeat": {
-          "statePath": "/hubspot/search_tickets/items",
-          "key": "id"
+        "children": [
+          "ticketRow"
+        ],
+        "props": {
+          "gap": "xs"
         },
+        "repeat": {
+          "key": "id",
+          "statePath": "/hubspot/search_tickets/items"
+        },
+        "type": "Stack",
         "visible": {
           "$and": [
-            { "$state": "/_loading/hubspot.search_tickets", "not": true },
-            { "$state": "/hubspot/search_tickets/items/0" }
+            {
+              "$state": "/_loading/hubspot.search_tickets",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/search_tickets/items/0"
+            }
           ]
         }
       },
+      "ticketMeta": {
+        "props": {
+          "text": {
+            "$computed": "hubspot_ticket_stage_label",
+            "args": {
+              "value": {
+                "$item": "properties/hs_pipeline_stage"
+              }
+            }
+          }
+        },
+        "type": "Caption"
+      },
       "ticketRow": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["ticketTopRow", "ticketDetail"]
+        "children": [
+          "ticketTopRow",
+          "ticketDetail"
+        ],
+        "props": {
+          "gap": "xs"
+        },
+        "type": "Stack"
+      },
+      "ticketSubject": {
+        "props": {
+          "size": "sm",
+          "text": {
+            "$item": "properties/subject"
+          },
+          "truncate": true,
+          "weight": "medium"
+        },
+        "type": "Text"
       },
       "ticketTopRow": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["ticketLeft", "priorityBadge"],
+        "children": [
+          "ticketLeft",
+          "priorityBadge"
+        ],
         "on": {
           "click": {
             "action": "setState",
             "params": {
               "statePath": "/ui/selectedTicketId",
               "value": {
-                "$cond": { "$item": "id", "eq": { "$state": "/ui/selectedTicketId" } },
-                "$then": "",
-                "$else": { "$item": "id" }
+                "$cond": {
+                  "$item": "id",
+                  "eq": {
+                    "$state": "/ui/selectedTicketId"
+                  }
+                },
+                "$else": {
+                  "$item": "id"
+                },
+                "$then": ""
               }
             }
           }
-        }
-      },
-      "ticketLeft": {
-        "type": "Stack",
-        "props": { "gap": "none", "grow": true },
-        "children": ["ticketSubject", "ticketMeta"]
-      },
-      "ticketSubject": {
-        "type": "Text",
+        },
         "props": {
-          "text": { "$item": "properties/subject" },
+          "align": "center",
+          "clickable": true,
+          "gap": "sm",
+          "hover": true,
+          "justify": "between"
+        },
+        "type": "Row"
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Support Tickets"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "LifeBuoy",
           "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
+          "tone": "accent"
+        },
+        "type": "Icon"
       },
-      "ticketMeta": {
-        "type": "Caption",
+      "titleStack": {
+        "children": [
+          "title",
+          "subtitle"
+        ],
         "props": {
-          "text": {
-            "$computed": "hubspot_ticket_stage_label",
-            "args": { "value": { "$item": "properties/hs_pipeline_stage" } }
-          }
-        }
-      },
-      "priorityBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$computed": "hubspot_ticket_priority_label",
-            "args": { "value": { "$item": "properties/hs_ticket_priority" } }
-          },
-          "tone": {
-            "$computed": "hubspot_ticket_priority_tone",
-            "args": { "value": { "$item": "properties/hs_ticket_priority" } }
-          }
-        }
-      },
-      "ticketDetail": {
-        "type": "Section",
-        "props": { "variant": "muted" },
-        "visible": { "$item": "id", "eq": { "$state": "/ui/selectedTicketId" } },
-        "children": ["ticketDetailMeta", "ticketDetailText"]
-      },
-      "ticketDetailMeta": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["ticketDetailId", "ticketDetailOwner", "ticketDetailCreated"]
-      },
-      "ticketDetailId": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Ticket ID: {id}",
-              "id": { "$item": "id" }
-            }
-          }
-        }
-      },
-      "ticketDetailOwner": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Owner: {name}",
-              "name": {
-                "$computed": "hubspot_ticket_owner_name",
-                "args": {
-                  "ownerId": { "$item": "properties/hubspot_owner_id" },
-                  "owners": { "$state": "/hubspot/list_owners/items" }
-                }
-              }
-            }
-          }
-        }
-      },
-      "ticketDetailCreated": {
-        "type": "Caption",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "Created: {date}",
-              "date": {
-                "$computed": "hubspot_format_date",
-                "args": { "value": { "$item": "properties/createdate" } }
-              }
-            }
-          }
-        }
-      },
-      "ticketDetailText": {
-        "type": "Text",
-        "props": {
-          "text": {
-            "$computed": "hubspot_ticket_content_or_fallback",
-            "args": { "value": { "$item": "properties/content" } }
-          },
-          "size": "sm",
-          "tone": "muted",
-          "preserveLines": true
-        }
+          "gap": "none"
+        },
+        "type": "Stack"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "hubspot",
+    "tickets",
+    "support",
+    "helpdesk"
+  ],
+  "title": "Support Tickets"
 }

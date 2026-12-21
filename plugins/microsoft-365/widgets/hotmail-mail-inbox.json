@@ -12,7 +12,7 @@
     },
     "tool": "list_mail_folders"
   },
-  "description": "Outlook-style two-pane view of a personal Hotmail/Outlook.com/Live.com mailbox: folders on the left (Inbox, Drafts and Sent Items pinned, then alphabetical), that folder's messages on the right, click a message for full details and reply, or compose a new message. Includes mailbox-wide search, a filter bar (unread, has attachment, date range), and move/delete on folder messages.",
+  "description": "Outlook-style two-pane view of a personal Hotmail/Outlook.com/Live.com mailbox: Inbox and its own sub-folders on the left, that folder's messages on the right, click a message for full details and reply, or compose a new message. Includes mailbox-wide search, a filter bar (unread, has attachment, date range), and move/delete on folder messages.",
   "id": "hotmail-mail-inbox",
   "keywords": [
     "hotmail",
@@ -548,6 +548,7 @@
                   "args": {
                     "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
                     "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "rootPath": "Inbox",
                     "selectedPath": { "$state": "/ui/selectedFolderPath" },
                     "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
                   }
@@ -565,6 +566,7 @@
                   "args": {
                     "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
                     "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "rootPath": "Inbox",
                     "selectedPath": { "$state": "/ui/selectedFolderPath" },
                     "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
                   }
@@ -582,6 +584,7 @@
                   "args": {
                     "expandedPaths": { "$state": "/ui/expandedFolderPaths" },
                     "items": { "$state": "/hotmail-mail/list_mail_folders" },
+                    "rootPath": "Inbox",
                     "selectedPath": { "$state": "/ui/selectedFolderPath" },
                     "unreadAdjust": { "$state": "/ui/folderReadAdjust" }
                   }
@@ -706,7 +709,7 @@
       "infoHowText": {
         "props": {
           "size": "sm",
-          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it, indented and shown with a plain folder icon — click it again to collapse. Click a message to read it in full and reply. Compose, at the top, opens a new message. The folder icon on a message lets you move it: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all."
+          "text": "Click a folder to see its messages. If it has sub-folders, the same click also expands them inline underneath it — click it again to collapse. A sub-folder is indented under its parent with a \"↳\", and nests one step further and a touch quieter the deeper it's filed, so you can tell at a glance how many levels deep you are. Click a message to read it in full and reply. Compose, at the top, opens a new message. The folder icon on a message lets you move it to Inbox or one of its sub-folders: pick a destination, then confirm a second time on \"Move to <folder>?\" — the list refreshes right after, so the message visibly leaves this folder. The trash icon asks you to confirm before deleting it. Reply, delete, move and Compose all act on your real mailbox — there's no undo for sending, though a deleted message can still be recovered from Deleted Items. The search bar searches your whole mailbox for a word or phrase, not just the open folder — click a result to read it the same way; search results don't support move or delete, and the unread dot isn't shown on them. Below that, the filter bar narrows whichever list is showing — folder or search results — by Unread, Has attachment, and a received-date range; combine as many as you like, and click the X once any are set to clear them all."
         },
         "type": "Text"
       },
@@ -739,7 +742,7 @@
       "infoWhatText": {
         "props": {
           "size": "sm",
-          "text": "An Outlook-style view of a personal Hotmail, Outlook.com or Live.com mailbox: your folders on the left (Inbox, Drafts and Sent Items first, then the rest alphabetically), and whichever folder's messages on the right. Any folder with sub-folders can be expanded in place to show them. Junk/Spam is excluded by default."
+          "text": "An Outlook-style view of a personal Hotmail, Outlook.com or Live.com mailbox: Inbox and its own sub-folders on the left, and whichever one's messages on the right. Any folder with sub-folders can be expanded in place to show them. Other mailbox folders (Drafts, Sent Items, Deleted Items, etc.) aren't shown here. Junk/Spam messages are also excluded by default."
         },
         "type": "Text"
       },
@@ -1342,7 +1345,7 @@
         "props": {
           "options": {
             "$computed": "microsoft-365_move_destination_options",
-            "args": { "excludePath": { "$state": "/ui/selectedFolderPath" }, "folders": { "$state": "/hotmail-mail/list_mail_folders" } }
+            "args": { "excludePath": { "$state": "/ui/selectedFolderPath" }, "folders": { "$state": "/hotmail-mail/list_mail_folders" }, "rootPath": "Inbox" }
           },
           "placeholder": "Move to…",
           "size": "sm",

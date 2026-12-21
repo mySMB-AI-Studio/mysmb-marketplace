@@ -1,0 +1,38 @@
+{
+  "content": {
+    "agents": [
+      "content/agents/08d66701-f132-4839-856d-87642a809680.json"
+    ],
+    "automations": [],
+    "capabilities": [
+      "content/capabilities/2ce13969-5f7a-412b-bc9d-4bf14f91dac7.json",
+      "content/capabilities/aa3d770b-44ff-482e-9a47-b7742e4e7398.json"
+    ],
+    "formTemplates": [],
+    "forms": [],
+    "processes": [
+      "content/processes/4d5b9721-f113-4bed-800f-11f3870842dc.json",
+      "content/processes/1d51fef9-bf61-40e4-b2d3-1e5fee5687bc.json",
+      "content/processes/780e1956-dba4-4132-90c8-1f71fa343072.json",
+      "content/processes/2c083dd0-52fb-44ce-a8c1-fad83a8d4baf.json"
+    ],
+    "workqTemplates": []
+  },
+  "description": "An internal knowledge assistant for InStitchu's customer service and sales team. It answers questions only from the approved \"Knowledge Base\" folder in the agent's Files (rules, promotions, process guides, escalation contacts and reply templates), names the file each answer comes from, flags rules that are not yet confirmed, and points to the right contact when the answer is not there. Read-only: it changes nothing and sends nothing.",
+  "listing": {
+    "agent": {
+      "outcomes": [
+        "Answers staff questions from the approved Knowledge Base folder, naming the file each answer comes from",
+        "Flags any rule marked unconfirmed or draft before it reaches a customer",
+        "Drafts customer replies from the approved templates",
+        "Says when the answer is not in the knowledge base and names the right contact"
+      ],
+      "processes": [],
+      "requiredCapabilities": [],
+      "role": "Answers InStitchu staff questions from the approved knowledge base in its Files",
+      "setupEffort": "minutes"
+    }
+  },
+  "name": "institchu-knowledge-base",
+  "version": "0.0.0"
+}

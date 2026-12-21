@@ -8,20 +8,7 @@ Covers contacts, companies, deals, tickets, custom objects, and the Associations
 
 ## Configuration
 
-No environment variables required. Click **Connect** and sign in to your HubSpot account; the workspace completes the OAuth exchange and stores your session securely.
-
-Scopes requested during Connect:
-
-| Scope | Grants |
-|---|---|
-| `crm.objects.contacts.read` / `.write` | Read and write contacts |
-| `crm.objects.companies.read` / `.write` | Read and write companies |
-| `crm.objects.deals.read` / `.write` | Read and write deals |
-| `tickets` | Read and write tickets |
-| `crm.objects.custom.read` / `.write` | Read and write custom object records (e.g. a `Members` object) |
-| `crm.schemas.custom.read` | List custom object schemas (`objectTypeId`s) |
-
-> **Known limitation — custom objects require HubSpot Enterprise tier.** The six custom-object tools (`list_object_schemas`, `list_custom_objects`, `get_custom_object`, `search_custom_objects`, `create_custom_object`, `update_custom_object`) only return data if the connected HubSpot portal is on **Enterprise tier on at least one Hub**. On lower tiers, `list_object_schemas` returns an empty list and the other custom-object tools return empty results — not an error. Contacts/companies/deals/tickets tools work regardless of tier.
+No configuration variables are required.
 
 ## Tool categories
 

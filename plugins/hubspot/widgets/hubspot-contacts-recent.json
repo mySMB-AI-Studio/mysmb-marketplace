@@ -1,87 +1,183 @@
 {
-  "id": "hubspot-contacts-recent",
-  "title": "Recent Contacts",
-  "description": "The most recently created HubSpot contacts, in a table layout matching HubSpot's own Contacts view — name, email, phone, and create date.",
   "category": "crm",
-  "tags": ["hubspot", "crm", "contacts", "leads"],
-  "keywords": ["contacts", "leads", "recent", "new", "table"],
-  "connectorsUsed": ["hubspot"],
+  "connectorsUsed": [
+    "hubspot"
+  ],
+  "dataProvider": {
+    "kind": "tool",
+    "mcp": "hubspot",
+    "params": {
+      "limit": 20,
+      "properties": [
+        "firstname",
+        "lastname",
+        "email",
+        "phone",
+        "createdate"
+      ],
+      "sorts": [
+        "createdate DESC"
+      ]
+    },
+    "tool": "search_contacts"
+  },
+  "description": "The most recently created HubSpot contacts, in a table layout matching HubSpot's own Contacts view — name, email, phone, and create date.",
+  "id": "hubspot-contacts-recent",
+  "keywords": [
+    "contacts",
+    "leads",
+    "recent",
+    "new",
+    "table"
+  ],
+  "pluginIcon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAbFBMVEX/SAD49e7/RQD4+/X/PwD4+fL/NwD/OwD4/vj/MAD48un3//v49/H6xLP46uD8mX7608X9fVv+Wij53M/7uqf/VB36ybj8noX9gmL+bET7v637tqP9iWv+YDL/TgX+aD/7qZT55Nn7sJv8k3dh7eeXAAACdUlEQVRYhe1W2ZKqMBQkyclCCMiiiAIq8v//eJOwCU5hMj7e6Seq4HS6zxaC4A9/eAPG34Wz2x2z33NAW0RClLefGDBnHD6d31KFECLJDz4gP6ZxxvYJWGHiNcORv8VXgiga1bsM+CRsPFLJ9jscUPsmyvZc4HYkQCLcCjgQ+4KWb9pWoCOB3KYLHgOBKnY9sJiMHuR9fRI0gzh63VWAcUIUUppFkX7tgkmbX3Hf7xEMz0QW50RbEfGqn3CeaAZV7adAQ3cL40GqRZDu9JoI0CUihw99MB8XPrVlSquX73FuCD614gxWUWPjGc42PAm04s7YKIIpxJdAz2VsbMjLmDa4aYLea1DD3tRUnE09OVRHimjan3wo+F2aRJScQ42E6VJKSNl+rOQCgFSY6W7k2KGGQzwca2mA2SNCtjVfIMrtqO2BZUukmhiuHhp0IsZBFrSTYhhX0XiUk5X2YFJkIQvb68Am3SXg3IaIOjSHYlbZsSa9s4Rhk6g5b8yuJpo6S2CpsS3yuX1YYi25T5VdA91SOF5vGD8gtPUrF8VwNh7ExZlAbiz7ErDOWJaLhaGs7hZ4bCyTuXPwjfo1wrjP5bhYcJgaATR2H0mQtpGTlgEAx6ntq8g5BVPS9ESWfdbUyBpQqcc8Yj7ed4oQMj7Sk7sAjLtpipeFsHtFb+PNLTWdPCihmWsGMUDQUb1H7sdoolCiyF3PZ5dDZeNbYO1VCp0DgdIsdO7BUocoG29Sydumby7AnO3zevgjkC3MhsDnWoHBM+k9roEVhp5H5OGxP1cYN4+ofksAfWSXsc8VsJHQy0jEwRf/3sBu8MV/t8F30X/4v/APeCwZ2Ivm9jMAAAAASUVORK5CYII=",
   "popularity": 65,
   "sizing": {
-    "preferred": { "colSpan": 5, "rowSpan": 5 },
-    "min": { "colSpan": 3, "rowSpan": 4 },
-    "max": { "colSpan": 10, "rowSpan": 10 }
-  },
-  "dataProvider": {
-    "mcp": "hubspot",
-    "tool": "search_contacts",
-    "params": {
-      "properties": ["firstname", "lastname", "email", "phone", "createdate"],
-      "sorts": ["createdate DESC"],
-      "limit": 20
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 10
+    },
+    "min": {
+      "colSpan": 3,
+      "rowSpan": 4
+    },
+    "preferred": {
+      "colSpan": 5,
+      "rowSpan": 5
     }
   },
   "spec": {
-    "root": "card",
     "elements": {
-      "card": {
-        "type": "Card",
-        "children": ["header", "body"]
-      },
-      "header": {
-        "type": "Header",
-        "children": ["titleGroup"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "start" },
-        "children": ["titleIcon", "title"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "Users", "tone": "accent", "size": "sm" }
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "Recent Contacts", "level": "h2" }
-      },
       "body": {
-        "type": "Body",
-        "children": ["empty", "table"]
+        "children": [
+          "empty",
+          "table"
+        ],
+        "type": "Body"
+      },
+      "card": {
+        "children": [
+          "header",
+          "body"
+        ],
+        "type": "Card"
       },
       "empty": {
+        "props": {
+          "message": "No contacts found in HubSpot."
+        },
         "type": "Empty",
-        "props": { "message": "No contacts found in HubSpot." },
         "visible": {
           "$and": [
-            { "$state": "/_loading/hubspot.search_contacts", "not": true },
-            { "$state": "/hubspot/search_contacts/items/0", "not": true }
+            {
+              "$state": "/_loading/hubspot.search_contacts",
+              "not": true
+            },
+            {
+              "$state": "/hubspot/search_contacts/items/0",
+              "not": true
+            }
           ]
         }
       },
+      "header": {
+        "children": [
+          "titleGroup"
+        ],
+        "type": "Header"
+      },
       "table": {
-        "type": "Table",
         "props": {
-          "loading": { "$state": "/_loading/hubspot.search_contacts" },
-          "skeletonRows": 6,
+          "columns": [
+            {
+              "field": "properties.full_name",
+              "header": "Name",
+              "id": "name",
+              "priority": 1,
+              "width": 120
+            },
+            {
+              "field": "properties.email",
+              "header": "Email",
+              "id": "email",
+              "priority": 1,
+              "width": 150
+            },
+            {
+              "field": "properties.phone",
+              "header": "Phone",
+              "id": "phone",
+              "priority": 2,
+              "width": 90
+            },
+            {
+              "field": "properties.createdate",
+              "format": "dd_mmm_yy",
+              "header": "Created",
+              "id": "created",
+              "priority": 2,
+              "width": 80
+            }
+          ],
+          "loading": {
+            "$state": "/_loading/hubspot.search_contacts"
+          },
           "rows": {
             "$computed": "hubspot_contacts_with_full_name",
-            "args": { "items": { "$state": "/hubspot/search_contacts/items" } }
+            "args": {
+              "items": {
+                "$state": "/hubspot/search_contacts/items"
+              }
+            }
           },
-          "columns": [
-            { "id": "name", "header": "Name", "field": "properties.full_name", "width": 120, "priority": 1 },
-            { "id": "email", "header": "Email", "field": "properties.email", "width": 150, "priority": 1 },
-            { "id": "phone", "header": "Phone", "field": "properties.phone", "width": 90, "priority": 2 },
-            { "id": "created", "header": "Created", "field": "properties.createdate", "width": 80, "priority": 2, "format": "dd_mmm_yy" }
-          ]
+          "skeletonRows": 6
         },
+        "type": "Table",
         "visible": {
           "$or": [
-            { "$state": "/_loading/hubspot.search_contacts" },
-            { "$state": "/hubspot/search_contacts/items/0" }
+            {
+              "$state": "/_loading/hubspot.search_contacts"
+            },
+            {
+              "$state": "/hubspot/search_contacts/items/0"
+            }
           ]
         }
+      },
+      "title": {
+        "props": {
+          "level": "h2",
+          "text": "Recent Contacts"
+        },
+        "type": "Heading"
+      },
+      "titleGroup": {
+        "children": [
+          "titleIcon",
+          "title"
+        ],
+        "props": {
+          "align": "start",
+          "gap": "sm"
+        },
+        "type": "Row"
+      },
+      "titleIcon": {
+        "props": {
+          "name": "Users",
+          "size": "sm",
+          "tone": "accent"
+        },
+        "type": "Icon"
       }
-    }
-  }
+    },
+    "root": "card"
+  },
+  "tags": [
+    "hubspot",
+    "crm",
+    "contacts",
+    "leads"
+  ],
+  "title": "Recent Contacts"
 }

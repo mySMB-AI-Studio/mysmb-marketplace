@@ -1,0 +1,49 @@
+{
+  "contentHash": "7bf1da4e43013dd6b5e9847510f52952857f59cd74e488f5c3d0f0852842370c",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "limit": "limit",
+          "search": "search"
+        },
+        "server": "simplybook",
+        "tool": "search_clients"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "type": "number"
+        },
+        "search": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "search"
+      ],
+      "type": "object"
+    },
+    "key": "simplybook.clients.search",
+    "kind": "capability",
+    "originKey": "aa3d770b-44ff-482e-9a47-b7742e4e7398",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:simplybook"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Search SimplyBook clients"
+  },
+  "kind": "capability",
+  "name": "Search SimplyBook clients",
+  "originKey": "aa3d770b-44ff-482e-9a47-b7742e4e7398"
+}
