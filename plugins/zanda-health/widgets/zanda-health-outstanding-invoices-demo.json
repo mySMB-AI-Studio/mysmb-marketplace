@@ -1,0 +1,160 @@
+{
+  "id": "zanda-health-outstanding-invoices-demo",
+  "title": "Outstanding Invoices (Demo)",
+  "description": "Static demo of a Zanda Health billing widget — unpaid client invoices with amount and days overdue/due, bucketed by urgency. Dummy data only: Zanda Health's connector in this workspace is a browser-automation tool (cotlet.dev), not a typed billing API, so there is nothing to wire this to yet.",
+  "category": "finance",
+  "tags": ["zanda", "zanda-health", "allied-health", "billing", "invoices", "practice-management", "demo"],
+  "keywords": ["outstanding invoices", "unpaid", "overdue", "billing", "client invoices", "allied health", "zanda", "demo"],
+  "connectorsUsed": ["zanda-health"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 4, "rowSpan": 6 },
+    "min":       { "colSpan": 3, "rowSpan": 5 },
+    "max":       { "colSpan": 8, "rowSpan": 12 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["headerRow", "sub", "div0", "body", "div1", "footer"]
+      },
+
+      "headerRow": {
+        "type": "Row",
+        "props": { "justify": "between", "align": "center" },
+        "children": ["titleGroup"]
+      },
+      "titleGroup": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["titleIcon", "titleStack"]
+      },
+      "titleIcon": {
+        "type": "Icon",
+        "props": { "name": "Receipt", "tone": "accent", "size": "sm" }
+      },
+      "titleStack": {
+        "type": "Stack",
+        "props": { "gap": "none" },
+        "children": ["title", "eyebrow"]
+      },
+      "title": {
+        "type": "Heading",
+        "props": { "text": "Outstanding Invoices", "level": "h2" }
+      },
+      "eyebrow": {
+        "type": "Eyebrow",
+        "props": { "text": "6 unpaid · $1,365.00 total" }
+      },
+
+      "sub": {
+        "type": "Text",
+        "props": { "text": "Across all practitioners · sorted by urgency", "size": "xs", "tone": "muted" }
+      },
+
+      "div0": { "type": "Divider", "props": {} },
+
+      "body": {
+        "type": "Body",
+        "props": {},
+        "children": ["rows"]
+      },
+
+      "rows": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": [
+          "ir1", "rd1",
+          "ir2", "rd2",
+          "ir3", "rd3",
+          "ir4", "rd4",
+          "ir5", "rd5",
+          "ir6"
+        ]
+      },
+
+      "rd1": { "type": "Divider", "props": {} },
+      "rd2": { "type": "Divider", "props": {} },
+      "rd3": { "type": "Divider", "props": {} },
+      "rd4": { "type": "Divider", "props": {} },
+      "rd5": { "type": "Divider", "props": {} },
+
+      "ir1":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp1","iamt1"] },
+      "igrp1":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot1","ils1"] },
+      "idot1":{ "type": "Dot", "props": { "tone": "destructive" } },
+      "ils1": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk1","ist1"] },
+      "itk1": { "type": "Text", "props": { "text": "Chloe Nguyen", "size": "sm", "weight": "medium" } },
+      "ist1": { "type": "Text", "props": { "text": "INV-1036 · Overdue 34 days", "size": "xs", "tone": "muted" } },
+      "iamt1":{ "type": "Text", "props": { "text": "$220.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "ir2":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp2","iamt2"] },
+      "igrp2":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot2","ils2"] },
+      "idot2":{ "type": "Dot", "props": { "tone": "destructive" } },
+      "ils2": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk2","ist2"] },
+      "itk2": { "type": "Text", "props": { "text": "Liam Foster", "size": "sm", "weight": "medium" } },
+      "ist2": { "type": "Text", "props": { "text": "INV-1039 · Overdue 19 days", "size": "xs", "tone": "muted" } },
+      "iamt2":{ "type": "Text", "props": { "text": "$310.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "ir3":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp3","iamt3"] },
+      "igrp3":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot3","ils3"] },
+      "idot3":{ "type": "Dot", "props": { "tone": "warning" } },
+      "ils3": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk3","ist3"] },
+      "itk3": { "type": "Text", "props": { "text": "Olivia Bennett", "size": "sm", "weight": "medium" } },
+      "ist3": { "type": "Text", "props": { "text": "INV-1042 · Overdue 6 days", "size": "xs", "tone": "muted" } },
+      "iamt3":{ "type": "Text", "props": { "text": "$220.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "ir4":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp4","iamt4"] },
+      "igrp4":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot4","ils4"] },
+      "idot4":{ "type": "Dot", "props": { "tone": "warning" } },
+      "ils4": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk4","ist4"] },
+      "itk4": { "type": "Text", "props": { "text": "James Okafor", "size": "sm", "weight": "medium" } },
+      "ist4": { "type": "Text", "props": { "text": "INV-1051 · Due in 3 days", "size": "xs", "tone": "muted" } },
+      "iamt4":{ "type": "Text", "props": { "text": "$140.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "ir5":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp5","iamt5"] },
+      "igrp5":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot5","ils5"] },
+      "idot5":{ "type": "Dot", "props": { "tone": "info" } },
+      "ils5": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk5","ist5"] },
+      "itk5": { "type": "Text", "props": { "text": "Mia Tran", "size": "sm", "weight": "medium" } },
+      "ist5": { "type": "Text", "props": { "text": "INV-1058 · Sent · due in 14 days", "size": "xs", "tone": "muted" } },
+      "iamt5":{ "type": "Text", "props": { "text": "$310.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "ir6":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["igrp6","iamt6"] },
+      "igrp6":{ "type": "Row", "props": { "gap": "md", "align": "center" }, "children": ["idot6","ils6"] },
+      "idot6":{ "type": "Dot", "props": { "tone": "info" } },
+      "ils6": { "type": "Stack", "props": { "gap": "none" }, "children": ["itk6","ist6"] },
+      "itk6": { "type": "Text", "props": { "text": "Ethan Walsh", "size": "sm", "weight": "medium" } },
+      "ist6": { "type": "Text", "props": { "text": "INV-1063 · Sent · due in 21 days", "size": "xs", "tone": "muted" } },
+      "iamt6":{ "type": "Text", "props": { "text": "$165.00", "size": "sm", "weight": "semibold", "style": { "flexShrink": 0 } } },
+
+      "div1": { "type": "Divider", "props": {} },
+
+      "footer": {
+        "type": "Row",
+        "props": { "gap": "xs", "align": "center" },
+        "children": ["footerIcon", "footerWarning", "footerLink", "footerArrow"]
+      },
+      "footerIcon": {
+        "type": "Icon",
+        "props": { "name": "AlertTriangle", "tone": "warning", "size": "xs" }
+      },
+      "footerWarning": {
+        "type": "Text",
+        "props": { "text": "2 invoices overdue 14+ days", "size": "xs", "tone": "muted" }
+      },
+      "footerLink": {
+        "type": "Text",
+        "props": { "text": "Send reminders", "size": "xs", "tone": "accent" }
+      },
+      "footerArrow": {
+        "type": "Icon",
+        "props": { "name": "ArrowRight", "size": "xs", "tone": "accent" }
+      }
+
+    }
+  },
+  "status": "published"
+}

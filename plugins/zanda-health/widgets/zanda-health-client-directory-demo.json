@@ -1,0 +1,103 @@
+{
+  "id": "zanda-health-client-directory-demo",
+  "title": "Client Directory (Demo)",
+  "description": "Static demo of a Zanda Health client directory widget — active clients with referrer, last visit, next appointment and status. Dummy data only: Zanda Health's connector in this workspace is a browser-automation tool (cotlet.dev), not a typed client-records API, so there is nothing to wire this to yet.",
+  "category": "hr",
+  "tags": ["zanda", "zanda-health", "allied-health", "clients", "directory", "practice-management", "demo"],
+  "keywords": ["client directory", "clients", "referrer", "last visit", "next appointment", "allied health", "zanda", "demo"],
+  "connectorsUsed": ["zanda-health"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 7 },
+    "min":       { "colSpan": 4, "rowSpan": 5 },
+    "max":       { "colSpan": 8, "rowSpan": 12 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+
+      "card": { "type": "Card", "props": {}, "children": ["headerRow", "sub", "div0", "body", "div1", "footer"] },
+
+      "headerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["titleGroup"] },
+      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
+      "titleIcon": { "type": "Icon", "props": { "name": "Users", "tone": "accent", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Client Directory", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "48 active clients" } },
+
+      "sub": { "type": "Text", "props": { "text": "Referrer · last visit · next appointment", "size": "xs", "tone": "muted" } },
+
+      "div0": { "type": "Divider", "props": {} },
+
+      "body": { "type": "Body", "props": {}, "children": ["rows"] },
+      "rows": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": [
+          "cr1", "crd1",
+          "cr2", "crd2",
+          "cr3", "crd3",
+          "cr4", "crd4",
+          "cr5", "crd5",
+          "cr6"
+        ]
+      },
+
+      "crd1": { "type": "Divider", "props": {} },
+      "crd2": { "type": "Divider", "props": {} },
+      "crd3": { "type": "Divider", "props": {} },
+      "crd4": { "type": "Divider", "props": {} },
+      "crd5": { "type": "Divider", "props": {} },
+
+      "cr1":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls1","cbg1"] },
+      "cls1": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk1","cst1"] },
+      "ctk1": { "type": "Text", "props": { "text": "Olivia Bennett", "size": "sm", "weight": "medium" } },
+      "cst1": { "type": "Text", "props": { "text": "Dr. Patel (GP referral) · Last visit 14 Dec · Next 21 Dec", "size": "xs", "tone": "muted" } },
+      "cbg1": { "type": "Badge", "props": { "text": "Active", "tone": "success", "variant": "soft" } },
+
+      "cr2":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls2","cbg2"] },
+      "cls2": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk2","cst2"] },
+      "ctk2": { "type": "Text", "props": { "text": "James Okafor", "size": "sm", "weight": "medium" } },
+      "cst2": { "type": "Text", "props": { "text": "Self-referred · Last visit 18 Dec · Next 21 Dec", "size": "xs", "tone": "muted" } },
+      "cbg2": { "type": "Badge", "props": { "text": "Active", "tone": "success", "variant": "soft" } },
+
+      "cr3":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls3","cbg3"] },
+      "cls3": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk3","cst3"] },
+      "ctk3": { "type": "Text", "props": { "text": "Mia Tran", "size": "sm", "weight": "medium" } },
+      "cst3": { "type": "Text", "props": { "text": "Headspace (referral) · Last visit 9 Dec · Next 21 Dec", "size": "xs", "tone": "muted" } },
+      "cbg3": { "type": "Badge", "props": { "text": "Active", "tone": "success", "variant": "soft" } },
+
+      "cr4":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls4","cbg4"] },
+      "cls4": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk4","cst4"] },
+      "ctk4": { "type": "Text", "props": { "text": "Liam Foster", "size": "sm", "weight": "medium" } },
+      "cst4": { "type": "Text", "props": { "text": "Dr. Nguyen (GP referral) · Last visit 10 Dec · No appointment booked", "size": "xs", "tone": "muted" } },
+      "cbg4": { "type": "Badge", "props": { "text": "Needs booking", "tone": "warning", "variant": "soft" } },
+
+      "cr5":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls5","cbg5"] },
+      "cls5": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk5","cst5"] },
+      "ctk5": { "type": "Text", "props": { "text": "Chloe Nguyen", "size": "sm", "weight": "medium" } },
+      "cst5": { "type": "Text", "props": { "text": "Self-referred · Last visit 17 Nov · No appointment booked", "size": "xs", "tone": "muted" } },
+      "cbg5": { "type": "Badge", "props": { "text": "On hold", "tone": "muted", "variant": "soft" } },
+
+      "cr6":  { "type": "Row", "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["cls6","cbg6"] },
+      "cls6": { "type": "Stack", "props": { "gap": "none" }, "children": ["ctk6","cst6"] },
+      "ctk6": { "type": "Text", "props": { "text": "Ethan Walsh", "size": "sm", "weight": "medium" } },
+      "cst6": { "type": "Text", "props": { "text": "Dr. Patel (GP referral) · Last visit 16 Dec · Next 21 Dec", "size": "xs", "tone": "muted" } },
+      "cbg6": { "type": "Badge", "props": { "text": "Active", "tone": "success", "variant": "soft" } },
+
+      "div1": { "type": "Divider", "props": {} },
+
+      "footer": {
+        "type": "Row",
+        "props": { "gap": "xs", "align": "center" },
+        "children": ["footerIcon", "footerWarning", "footerLink", "footerArrow"]
+      },
+      "footerIcon": { "type": "Icon", "props": { "name": "AlertTriangle", "tone": "warning", "size": "xs" } },
+      "footerWarning": { "type": "Text", "props": { "text": "2 clients need a follow-up appointment booked", "size": "xs", "tone": "muted" } },
+      "footerLink": { "type": "Text", "props": { "text": "View all clients", "size": "xs", "tone": "accent" } },
+      "footerArrow": { "type": "Icon", "props": { "name": "ArrowRight", "size": "xs", "tone": "accent" } }
+
+    }
+  },
+  "status": "published"
+}

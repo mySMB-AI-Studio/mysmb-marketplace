@@ -1,0 +1,225 @@
+{
+  "id": "zanda-health-todays-schedule-demo",
+  "title": "Today's Schedule (Demo)",
+  "description": "Static demo of a Zanda Health daily schedule widget — 9 time-blocked appointments for a practitioner with client, appointment type, duration and status. Dummy data only: Zanda Health's connector in this workspace is a browser-automation tool (cotlet.dev), not a typed appointments API, so there is nothing to wire this to yet.",
+  "category": "scheduling",
+  "tags": ["zanda", "zanda-health", "allied-health", "schedule", "appointments", "practice-management", "demo"],
+  "keywords": ["today's schedule", "appointments", "daily schedule", "client", "telehealth", "no-show", "allied health", "zanda", "demo"],
+  "connectorsUsed": ["zanda-health"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 4, "rowSpan": 7 },
+    "min":       { "colSpan": 3, "rowSpan": 6 },
+    "max":       { "colSpan": 8, "rowSpan": 14 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+
+      "card": { "type": "Card", "props": {}, "children": ["headerRow", "div0", "body", "div1", "footer", "overlay"] },
+
+      "headerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["titleGroup"] },
+      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
+      "titleIcon": { "type": "Icon", "props": { "name": "Calendar", "tone": "accent", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Today's Schedule", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "Dr. Priya Nair · Mon 21 Dec" } },
+      "div0": { "type": "Divider", "props": {} },
+
+      "body": { "type": "Body", "props": {}, "children": ["rows"] },
+      "rows": { "type": "Stack", "props": { "gap": "xs" }, "children": ["r1","r2","r3","r4","r5","r6","r7","r8","r9"] },
+
+      "r1": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a1" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Initial Consultation" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "08:00" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "50m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Olivia Bennett" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Confirmed" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a1" } }
+      ]}, "children": ["cr1"] },
+      "cr1":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp1","d1"] },
+      "grp1": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t1","dot1","ls1"] },
+      "t1":   { "type": "Text",  "props": { "text": "08:00", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot1": { "type": "Dot",   "props": { "tone": "success" } },
+      "ls1":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk1","st1"] },
+      "tk1":  { "type": "Text",  "props": { "text": "Olivia Bennett", "size": "sm", "weight": "medium" } },
+      "st1":  { "type": "Text",  "props": { "text": "Initial Consultation · Confirmed", "size": "xs", "tone": "muted" } },
+      "d1":   { "type": "Text",  "props": { "text": "50m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r2": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a2" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Follow-up" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "09:00" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "30m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "James Okafor" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Arrived" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a2" } }
+      ]}, "children": ["cr2"] },
+      "cr2":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp2","d2"] },
+      "grp2": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t2","dot2","ls2"] },
+      "t2":   { "type": "Text",  "props": { "text": "09:00", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot2": { "type": "Dot",   "props": { "tone": "info" } },
+      "ls2":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk2","st2"] },
+      "tk2":  { "type": "Text",  "props": { "text": "James Okafor", "size": "sm", "weight": "medium" } },
+      "st2":  { "type": "Text",  "props": { "text": "Follow-up · Arrived", "size": "xs", "tone": "muted" } },
+      "d2":   { "type": "Text",  "props": { "text": "30m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r3": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a3" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Admin / case notes" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "09:30" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "30m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "" } }
+      ]}, "children": ["cr3"] },
+      "cr3":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp3","d3"] },
+      "grp3": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t3","dot3","tk3"] },
+      "t3":   { "type": "Text",  "props": { "text": "09:30", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot3": { "type": "Dot",   "props": { "tone": "muted" } },
+      "tk3":  { "type": "Text",  "props": { "text": "Admin / case notes", "size": "sm", "weight": "medium" } },
+      "d3":   { "type": "Text",  "props": { "text": "30m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r4": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a4" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Telehealth Session" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "10:00" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "45m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Mia Tran" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Confirmed" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a4" } }
+      ]}, "children": ["cr4"] },
+      "cr4":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp4","d4"] },
+      "grp4": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t4","dot4","ls4"] },
+      "t4":   { "type": "Text",  "props": { "text": "10:00", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot4": { "type": "Dot",   "props": { "tone": "success" } },
+      "ls4":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk4","st4"] },
+      "tk4":  { "type": "Text",  "props": { "text": "Mia Tran", "size": "sm", "weight": "medium" } },
+      "st4":  { "type": "Text",  "props": { "text": "Telehealth Session · Confirmed", "size": "xs", "tone": "muted" } },
+      "d4":   { "type": "Text",  "props": { "text": "45m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r5": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a5" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Follow-up" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "10:45" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "30m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Liam Foster" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Completed" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a5" } }
+      ]}, "children": ["cr5"] },
+      "cr5":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp5","d5"] },
+      "grp5": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t5","dot5","ls5"] },
+      "t5":   { "type": "Text",  "props": { "text": "10:45", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot5": { "type": "Dot",   "props": { "tone": "muted" } },
+      "ls5":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk5","st5"] },
+      "tk5":  { "type": "Text",  "props": { "text": "Liam Foster", "size": "sm", "weight": "medium" } },
+      "st5":  { "type": "Text",  "props": { "text": "Follow-up · Completed", "size": "xs", "tone": "muted" } },
+      "d5":   { "type": "Text",  "props": { "text": "30m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r6": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a6" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Initial Consultation" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "11:15" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "50m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Chloe Nguyen" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "No-show" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a6" } }
+      ]}, "children": ["cr6"] },
+      "cr6":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp6","d6"] },
+      "grp6": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t6","dot6","ls6"] },
+      "t6":   { "type": "Text",  "props": { "text": "11:15", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot6": { "type": "Dot",   "props": { "tone": "destructive" } },
+      "ls6":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk6","st6"] },
+      "tk6":  { "type": "Text",  "props": { "text": "Chloe Nguyen", "size": "sm", "weight": "medium" } },
+      "st6":  { "type": "Text",  "props": { "text": "Initial Consultation · No-show", "size": "xs", "tone": "muted" } },
+      "d6":   { "type": "Text",  "props": { "text": "50m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r7": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a7" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Lunch" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "12:15" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "45m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "" } }
+      ]}, "children": ["cr7"] },
+      "cr7":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp7","d7"] },
+      "grp7": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t7","dot7","tk7"] },
+      "t7":   { "type": "Text",  "props": { "text": "12:15", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot7": { "type": "Dot",   "props": { "tone": "muted" } },
+      "tk7":  { "type": "Text",  "props": { "text": "Lunch", "size": "sm", "weight": "medium" } },
+      "d7":   { "type": "Text",  "props": { "text": "45m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r8": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a8" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Review" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "13:00" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "30m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Ethan Walsh" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Confirmed" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a8" } }
+      ]}, "children": ["cr8"] },
+      "cr8":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp8","d8"] },
+      "grp8": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t8","dot8","ls8"] },
+      "t8":   { "type": "Text",  "props": { "text": "13:00", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot8": { "type": "Dot",   "props": { "tone": "success" } },
+      "ls8":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk8","st8"] },
+      "tk8":  { "type": "Text",  "props": { "text": "Ethan Walsh", "size": "sm", "weight": "medium" } },
+      "st8":  { "type": "Text",  "props": { "text": "Review · Confirmed", "size": "xs", "tone": "muted" } },
+      "d8":   { "type": "Text",  "props": { "text": "30m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "r9": { "type": "Section", "props": { "variant": "muted" }, "on": { "click": [
+        { "action": "setState", "params": { "statePath": "/ui/sch/key",    "value": "a9" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/title",  "value": "Telehealth Session" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/time",   "value": "13:30" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/dur",    "value": "45m" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/client", "value": "Ava Mitchell" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/status", "value": "Confirmed" } },
+        { "action": "setState", "params": { "statePath": "/ui/sch/url",    "value": "https://app.zandahealth.com/appointments/demo-a9" } }
+      ]}, "children": ["cr9"] },
+      "cr9":  { "type": "Row",   "props": { "justify": "between", "align": "center", "gap": "sm" }, "children": ["grp9","d9"] },
+      "grp9": { "type": "Row",   "props": { "gap": "md", "align": "center" }, "children": ["t9","dot9","ls9"] },
+      "t9":   { "type": "Text",  "props": { "text": "13:30", "size": "xs", "tone": "muted", "style": { "width": "40px", "flexShrink": 0, "textAlign": "right" } } },
+      "dot9": { "type": "Dot",   "props": { "tone": "success" } },
+      "ls9":  { "type": "Stack", "props": { "gap": "none" }, "children": ["tk9","st9"] },
+      "tk9":  { "type": "Text",  "props": { "text": "Ava Mitchell", "size": "sm", "weight": "medium" } },
+      "st9":  { "type": "Text",  "props": { "text": "Telehealth Session · Confirmed", "size": "xs", "tone": "muted" } },
+      "d9":   { "type": "Text",  "props": { "text": "45m", "size": "xs", "tone": "muted", "style": { "flexShrink": 0 } } },
+
+      "div1": { "type": "Divider", "props": {} },
+
+      "footer": { "type": "Stack", "props": { "gap": "xs" }, "children": ["footerRow","footerBarRow","footerHint"] },
+      "footerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["footerLabel","footerStat"] },
+      "footerLabel": { "type": "Text", "props": { "text": "Booked today", "size": "xs", "tone": "muted" } },
+      "footerStat": { "type": "Text", "props": { "text": "7 clients · 1 no-show", "size": "sm", "weight": "semibold" } },
+      "footerBarRow": { "type": "Row", "props": { "align": "center" }, "children": ["footerBar"] },
+      "footerBar": { "type": "ProgressBar", "props": { "value": 88, "tone": "success" } },
+      "footerHint": { "type": "Text", "props": { "text": "Dummy data — Zanda Health's connector is browser-automation only, no typed schedule API to wire to yet", "size": "xs", "tone": "accent" } },
+
+      "overlay": {
+        "type": "Overlay", "props": { "maxWidth": "28rem" },
+        "visible": { "$state": "/ui/sch/key" },
+        "on": { "backdropClick": { "action": "setState", "params": { "statePath": "/ui/sch/key", "value": "" } } },
+        "children": ["ovCard"]
+      },
+      "ovCard":   { "type": "Card",    "props": {}, "children": ["ovHeader","ovHR","ovBody"] },
+      "ovHeader": { "type": "Row",     "props": { "justify": "between", "align": "center" }, "children": ["ovTitle","ovClose"] },
+      "ovTitle":  { "type": "Heading", "props": { "text": { "$state": "/ui/sch/title" }, "level": "h3" } },
+      "ovClose":  { "type": "OverlayClose", "props": { "ariaLabel": "Close" },
+                    "on": { "click": { "action": "setState", "params": { "statePath": "/ui/sch/key", "value": "" } } } },
+      "ovHR":     { "type": "Divider", "props": {} },
+      "ovBody":   { "type": "Stack",   "props": { "gap": "sm" }, "children": ["ovMeta","ovClient","ovStatus","ovBtn"] },
+      "ovMeta":   { "type": "Text",    "props": { "text": { "$computed": "fmt", "args": { "template": "{time} · {dur}", "time": { "$state": "/ui/sch/time" }, "dur": { "$state": "/ui/sch/dur" } } }, "size": "sm", "tone": "muted" } },
+      "ovClient": { "type": "Text",    "props": { "text": { "$state": "/ui/sch/client" }, "size": "sm", "tone": "muted" },
+                    "visible": { "$state": "/ui/sch/client" } },
+      "ovStatus": { "type": "Text",    "props": { "text": { "$state": "/ui/sch/status" }, "size": "sm", "tone": "muted" },
+                    "visible": { "$state": "/ui/sch/status" } },
+      "ovBtn":    { "type": "Button",  "props": { "label": "Open in Zanda Health", "variant": "secondary", "size": "sm" },
+                    "visible": { "$state": "/ui/sch/url" },
+                    "on": { "click": { "action": "open_url", "params": { "url": { "$state": "/ui/sch/url" }, "target": "_blank" } } } }
+
+    }
+  },
+  "status": "published"
+}
