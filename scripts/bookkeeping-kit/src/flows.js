@@ -328,7 +328,7 @@ export const AUTOMATIONS = [
     ],
     scopes: ['files:read', 'files:write', 'workq:read', 'workq:write', 'artifacts:write', 'notify:send', 'connectors:xero-api',
       // The findings table, where the Ledger Health extension installs it (the checks skip it otherwise).
-      'records:ledger_check_finding:write'],
+      'records:ledger_check_finding:write', 'records:ledger_client_health:write'],
     forms: ['check-findings'],
     nodes: [
       node('apply_findings', 'Apply the Check findings form', 'For a submitted Check findings form: dismisses or snoozes the findings named by their refs (and any ticked lines), and moves the checklist to a fresh item so the form can be used again. Otherwise picks which clients to check.', ['util', 'checks'],
