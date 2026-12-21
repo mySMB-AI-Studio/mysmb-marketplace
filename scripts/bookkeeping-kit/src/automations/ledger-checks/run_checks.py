@@ -102,9 +102,11 @@ else:
             # A copy for the findings table, where it's installed; Knowledge stays the checks' own record.
             # A manual run for named clients writes every row again, to refill a reinstalled or hand-edited table.
             rows = ck_publish(client, state, where, today, gone, resync=bool(only))
+            health = ck_health(client, settings, state, where, resync=bool(only))
             bk_write_json(path, state)
             summary["checked"].append({"client": client["name"], "weekly": weekly, "open": len(ck_open(state)),
-                                       "new": len(new), "resolved": len(resolved), "item": what, "table_rows": rows})
+                                       "new": len(new), "resolved": len(resolved), "item": what, "table_rows": rows,
+                                       "health_row": health})
         except Exception as exc:
             error = str(exc)[:300]
             summary["errors"].append(str(client.get("name")) + ": " + error)
@@ -114,6 +116,9 @@ else:
                 before = fresh.get("failed") or {}
                 tries = before.get("tries", 0) if before.get("on") == str(today) else 0
                 fresh["failed"] = {"on": str(today), "tries": tries + 1, "error": error}
+                # The health row turns grey with the error (only where a run has already recorded the client's ledger).
+                if fresh.get("ledger"):
+                    ck_health(client, settings, fresh, fresh["ledger"], error=error)
                 bk_write_json(path, fresh)
             except Exception:
                 pass
@@ -123,4 +128,8 @@ else:
         summary["findings_table"] = "skipped: " + CK_TABLE_OFF["why"]
     if CK_TABLE_OFF["rows"]:
         summary["findings_table_rows_failed"] = CK_TABLE_OFF["rows"][:20]
+    if CK_HEALTH_OFF["why"]:
+        summary["health_table"] = "skipped: " + CK_HEALTH_OFF["why"]
+    if CK_HEALTH_OFF["rows"]:
+        summary["health_table_rows_failed"] = CK_HEALTH_OFF["rows"][:20]
     summary["report_due"] = bool(not only and not summary["left"] and clients and (not last or (today - last).days >= 7))

@@ -1374,6 +1374,102 @@ def ck_publish(client, state, where, today, gone=(), resync=False):
         return None
 
 
+
+# ── the client health table ──
+# One row per client per ledger in the ledger_client_health custom table (Ledger Health extension): a status, open
+# counts, $ at risk and the top findings, for the practice-wide view. Written after the findings rows, with the same
+# rules: skipped where the table isn't installed, and only when something changed.
+CK_HEALTH = "ledger_client_health"
+CK_HEALTH_KEY = "health_key"
+CK_HEALTH_OFF = {"why": "", "rows": []}
+# Status rule v2 (decision D6; the checks content owner signs off the wording before it ships). $ at risk over the
+# client's threshold makes it amber; the threshold is $2,000 until the client settings give each client its own.
+CK_RISK_THRESHOLD = 2000.0
+CK_HEALTH_TOP = 3
+
+
+def ck_health_key(slug, where):
+    return slug + ":" + str(where or "Xero").lower()
+
+
+def ck_cents(amount):
+    return int(round(amount * 100)) if amount is not None else None
+
+
+def ck_health_row(client, settings, state, where, error=None):
+    """The client's ledger_client_health record. error: the last check failed, so the row turns grey and keeps the
+    rest of what it showed (an upsert only changes the fields it's given)."""
+    where = where or "Xero"
+    name = str(client.get("name") or client["slug"])
+    title = name + " · " + where
+    data = {CK_HEALTH_KEY: ck_health_key(client["slug"], where), "client": name, "client_slug": client["slug"], "ledger": where}
+    if error:
+        data.update({"status": "grey", "status_reason": "The last check failed", "last_error": str(error)[:500]})
+        return {"title": title, "data": data}
+    rows = ck_open(state)
+    count = {sev: sum(1 for f in rows if f["severity"] == sev) for sev in ("High", "Medium", "Low")}
+    at_risk = round(sum(f.get("amount") or 0 for f in rows), 2)
+    threshold = float(client.get("risk_threshold") or CK_RISK_THRESHOLD)
+    if count["High"]:
+        status, why = "red", str(count["High"]) + " open High"
+    elif count["Medium"]:
+        status, why = "amber", str(count["Medium"]) + " open Medium"
+    elif at_risk > threshold:
+        status, why = "amber", ck_money(at_risk) + " at risk, over " + ck_money(threshold)
+    else:
+        status, why = "green", (str(count["Low"]) + " open Low" if count["Low"] else "Nothing open")
+    top = sorted(rows, key=lambda f: (CK_SEVERITY_RANK.get(f["severity"], 9), -(f.get("amount") or 0), f["key"]))[:CK_HEALTH_TOP]
+    findings = (state.get("findings") or {}).values()
+    loose = next((f for f in findings if f["check"] == "CHK-022"), None)
+    data.update({
+        "status": status,
+        "status_reason": why,
+        "open_high": count["High"],
+        "open_medium": count["Medium"],
+        "open_low": count["Low"],
+        "at_risk": ck_cents(at_risk),
+        "risk_threshold": ck_cents(threshold),
+        "top_findings": "\n".join(f["severity"] + " · " + f["check"] + " " + f["name"]
+                                  + (" · " + ck_money(f["amount"]) if f.get("amount") is not None else "") for f in top) or None,
+        "unreconciled": ck_cents(loose.get("amount")) if loose else None,
+        "snoozed": sum(1 for f in findings if f.get("status") == "snoozed"),
+        "dismissed": sum(1 for f in findings if f.get("status") == "dismissed"),
+        "last_checked": state.get("last_daily") or None,
+        "last_weekly": state.get("last_weekly") or None,
+        "last_error": None,
+        "checks_owner": bk_checks_owner(settings, client) or None,
+        "checks_item_id": state.get("todo_id") or None,
+    })
+    return {"title": title, "data": data}
+
+
+def ck_health(client, settings, state, where, resync=False, error=None):
+    """Write the client's health row when it changed. Never raises. Returns True (written), False (unchanged) or None
+    (skipped: the table is out of reach, or the table refused the row)."""
+    if CK_HEALTH_OFF["why"]:
+        return None
+    try:
+        row = ck_health_row(client, settings, state, where, error)
+        digest = hashlib.sha256(json.dumps(row, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+        if not resync and state.get("health_published") == digest:
+            return False
+        try:
+            api.records.upsert(type_slug=CK_HEALTH, key={"field": CK_HEALTH_KEY, "value": row["data"][CK_HEALTH_KEY]},
+                               record=row)
+        except Exception as exc:
+            why = (str(exc) or exc.__class__.__name__)[:200]
+            if ck_table_wide(exc):
+                CK_HEALTH_OFF["why"] = why
+            else:
+                CK_HEALTH_OFF["rows"].append(str(client.get("name") or client["slug"]) + ": " + why)
+            return None
+        state["health_published"] = digest
+        return True
+    except Exception as exc:  # a bug here mustn't cost the client its check
+        CK_HEALTH_OFF["rows"].append(str(client.get("name") or client.get("slug")) + ": " + (str(exc) or exc.__class__.__name__)[:200])
+        return None
+
+
 def ck_open(state):
     rows = [f for f in (state.get("findings") or {}).values() if f.get("status") == "open"]
     rows.sort(key=lambda f: (CK_CATEGORIES.index(f["category"]) if f["category"] in CK_CATEGORIES else 9,

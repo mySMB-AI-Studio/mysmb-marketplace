@@ -70,6 +70,7 @@ if form_id:
         # clients don't get rows under "Xero".
         if state.get("ledger"):
             ck_publish(client, state, state["ledger"], today)
+            ck_health(client, settings, state, state["ledger"])
         bk_write_json(BK_CHECKS + "/" + slug + ".json", state)
         summary = "; ".join(done) or "applied"
 elif params.get("client_name"):

@@ -281,7 +281,8 @@ class Checks(unittest.TestCase):
         return self.w.tables["ledger_check_finding"]
 
     def upserts(self):
-        return [c for c in self.w.calls if c[:2] == ("records", "upsert")]
+        """Writes to the findings table (the health table has its own, below)."""
+        return [c for c in self.w.calls if c[:2] == ("records", "upsert") and c[2]["type_slug"] == "ledger_check_finding"]
 
     def test_without_the_findings_table_the_checks_carry_on(self):
         self.duplicate_bills()
@@ -371,6 +372,111 @@ class Checks(unittest.TestCase):
         self.assertEqual(summary["findings_table"], "skipped: requires records:ledger_check_finding:create")
         self.assertEqual(len(self.upserts()), 1)
         self.assertIn("CHK-055", self.open_item()["description"], "the checks carry on")
+
+    # ── the client health table (Ledger Health extension) ──
+    def health(self):
+        rows = list(self.w.tables["ledger_client_health"].values())
+        self.assertEqual(len(rows), 1, "one row per client per ledger")
+        return rows[0]
+
+    def health_upserts(self):
+        return [c for c in self.w.calls if c[:2] == ("records", "upsert") and c[2]["type_slug"] == "ledger_client_health"]
+
+    def test_without_the_health_table_the_checks_carry_on(self):
+        self.w.tables = {"ledger_check_finding": {}}
+        self.duplicate_bills()
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertEqual(summary["errors"], [])
+        self.assertTrue(summary["health_table"].startswith("skipped: "), summary)
+        self.assertNotIn("findings_table", summary, "the findings table is still written")
+        self.assertIn("CHK-055", self.open_item()["description"])
+
+    def test_each_client_gets_one_health_row_that_follows_its_findings(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
+        self.duplicate_bills()
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertNotIn("health_table", summary)
+        self.assertIs(summary["checked"][0]["health_row"], True)
+        row = self.health()
+        self.assertEqual(row["title"], "Acme Plumbing · Xero")
+        data = row["data"]
+        self.assertEqual(data["health_key"], "acme-plumbing:xero")
+        self.assertEqual((data["status"], data["status_reason"]), ("amber", "1 open Medium"))
+        self.assertEqual((data["open_high"], data["open_medium"], data["open_low"]), (0, 1, 0))
+        self.assertEqual(data["at_risk"], 44000, "money in cents")
+        self.assertEqual(data["risk_threshold"], 200000)
+        self.assertEqual(data["top_findings"], "Medium · CHK-055 Possible Duplicate Bill · $440.00")
+        self.assertEqual((data["last_checked"], data["last_weekly"]), (str(TODAY), str(TODAY)))
+        self.assertEqual(data["checks_owner"], OWNER)
+        self.assertEqual(data["checks_item_id"], self.open_item()["id"])
+        self.assertIsNone(data["last_error"])
+        # Dismissing the finding turns the client green straight away, with the dismissal counted.
+        item = self.open_item()
+        self.submit(item["id"], {"q_refs": "all", "q_action": "Not an issue: hide until their details change"})
+        data = self.health()["data"]
+        self.assertEqual((data["status"], data["status_reason"], data["open_medium"]), ("green", "Nothing open", 0))
+        self.assertGreaterEqual(data["dismissed"], 1)
+        self.assertEqual(data["at_risk"], 0)
+        # A run that changes nothing doesn't write; a manual check of the client rewrites its row.
+        before = len(self.health_upserts())
+        self.overnight()
+        self.assertEqual(len(self.health_upserts()), before, "nothing changed")
+        self.check_now("Acme Plumbing")
+        self.assertEqual(len(self.health_upserts()), before + 1, "a manual check rewrites the row")
+        self.assertEqual(len(self.w.tables["ledger_client_health"]), 1)
+        self.assertEqual(self.health()["data"]["status"], "green")
+
+    def test_an_open_high_makes_the_client_red(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
+        sparky = self.add(contact("c-sparky", "Sparky Electrical Pty Ltd", "53004085616", "062000 12345678"))
+        self.org["invoices"].append(doc("b9", "INV-9", sparky, day(3), 1200.0, due=day(-5)))
+        self.overnight()
+        sparky["BankAccountDetails"] = "063999 87654321"
+        self.overnight()
+        data = self.health()["data"]
+        self.assertEqual(data["status"], "red")
+        self.assertTrue(data["status_reason"].endswith("open High"), data["status_reason"])
+        self.assertTrue(data["top_findings"].startswith("High · "), data["top_findings"])
+        self.assertIn("High · CHK-017 Contact Bank Account Changed", data["top_findings"])
+        self.assertNotIn("87654321", json.dumps(self.w.tables["ledger_client_health"]))
+
+    def test_dollars_at_risk_over_the_threshold_make_the_client_amber(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
+        # Only a Low finding (CHK-022, $2,500 unreconciled): green under the default $2,000? No: over it, so amber.
+        self.org["BankTransactions"] = [spend("s1", self.supplies, last_month_day(), 2500.0, reconciled=False)]
+        self.overnight()
+        data = self.health()["data"]
+        self.assertEqual((data["open_high"], data["open_medium"], data["open_low"]), (0, 0, 1))
+        self.assertEqual((data["status"], data["status_reason"]), ("amber", "$2,500.00 at risk, over $2,000.00"))
+        self.assertEqual(data["unreconciled"], 250000)
+        # The client's own threshold wins: raised above the amount, the same file is green.
+        self.client["risk_threshold"] = 5000
+        self.save_client()
+        self.overnight()
+        data = self.health()["data"]
+        self.assertEqual((data["status"], data["status_reason"], data["risk_threshold"]), ("green", "1 open Low", 500000))
+
+    def test_a_failed_check_turns_the_health_row_grey(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
+        self.duplicate_bills()
+        self.overnight()
+        self.client["xero_tenant_id"] = "tenant-gone"
+        self.save_client()
+        steps = self.overnight()
+        self.assertEqual(len(steps["run_checks"]["outputs"]["summary"]["errors"]), 1)
+        data = self.health()["data"]
+        self.assertEqual((data["status"], data["status_reason"]), ("grey", "The last check failed"))
+        self.assertTrue(data["last_error"])
+        self.assertEqual(data["open_medium"], 1, "the rest of the row stays as last seen")
+        # Once the file is reachable again the row recovers.
+        self.client["xero_tenant_id"] = T
+        self.save_client()
+        self.overnight()
+        data = self.health()["data"]
+        self.assertEqual(data["status"], "amber")
+        self.assertIsNone(data["last_error"])
 
     def test_bank_numbers_never_reach_the_findings_table(self):
         self.w.tables = {"ledger_check_finding": {}}
