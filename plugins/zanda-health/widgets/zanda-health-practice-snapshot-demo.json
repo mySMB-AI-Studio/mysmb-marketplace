@@ -1,0 +1,74 @@
+{
+  "id": "zanda-health-practice-snapshot-demo",
+  "title": "Practice Snapshot (Demo)",
+  "description": "Static demo of a Zanda Health practice analytics widget — sessions, new clients, no-show rate and billed revenue for the week, as a 4-stat KPI grid. Dummy data only: Zanda Health's connector in this workspace is a browser-automation tool (cotlet.dev), not a typed reporting API, so there is nothing to wire this to yet.",
+  "category": "productivity",
+  "tags": ["zanda", "zanda-health", "allied-health", "analytics", "kpi", "practice-management", "demo"],
+  "keywords": ["practice snapshot", "sessions", "no-show rate", "revenue", "new clients", "reporting", "allied health", "zanda", "demo"],
+  "connectorsUsed": ["zanda-health"],
+  "popularity": 0,
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 5 },
+    "min":       { "colSpan": 4, "rowSpan": 4 },
+    "max":       { "colSpan": 8, "rowSpan": 8 }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+
+      "card": { "type": "Card", "props": {}, "children": ["headerRow", "div0", "body", "div1", "footer"] },
+
+      "headerRow": { "type": "Row", "props": { "justify": "between", "align": "center" }, "children": ["titleGroup"] },
+      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "center" }, "children": ["titleIcon", "titleStack"] },
+      "titleIcon": { "type": "Icon", "props": { "name": "BarChart3", "tone": "accent", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Practice Snapshot", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "This week · 15–21 Dec" } },
+      "div0": { "type": "Divider", "props": {} },
+
+      "body": { "type": "Body", "props": {}, "children": ["grid"] },
+      "grid": {
+        "type": "Grid",
+        "props": { "cols": 4, "gap": "sm" },
+        "children": ["cardSessions", "cardNewClients", "cardNoShow", "cardRevenue"]
+      },
+
+      "cardSessions": { "type": "Section", "props": { "variant": "muted" }, "children": ["cardSessionsStack"] },
+      "cardSessionsStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["cardSessionsIcon", "cardSessionsStat", "cardSessionsLabel"] },
+      "cardSessionsIcon": { "type": "Icon", "props": { "name": "CalendarCheck", "size": "sm", "tone": "success" } },
+      "cardSessionsStat": { "type": "Stat", "props": { "size": "md", "value": 42 } },
+      "cardSessionsLabel": { "type": "Caption", "props": { "text": "Sessions", "tone": "muted" } },
+
+      "cardNewClients": { "type": "Section", "props": { "variant": "muted" }, "children": ["cardNewClientsStack"] },
+      "cardNewClientsStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["cardNewClientsIcon", "cardNewClientsStat", "cardNewClientsLabel"] },
+      "cardNewClientsIcon": { "type": "Icon", "props": { "name": "UserPlus", "size": "sm", "tone": "info" } },
+      "cardNewClientsStat": { "type": "Stat", "props": { "size": "md", "value": 5 } },
+      "cardNewClientsLabel": { "type": "Caption", "props": { "text": "New clients", "tone": "muted" } },
+
+      "cardNoShow": { "type": "Section", "props": { "variant": "muted" }, "children": ["cardNoShowStack"] },
+      "cardNoShowStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["cardNoShowIcon", "cardNoShowStat", "cardNoShowLabel"] },
+      "cardNoShowIcon": { "type": "Icon", "props": { "name": "UserX", "size": "sm", "tone": "warning" } },
+      "cardNoShowStat": { "type": "Stat", "props": { "size": "md", "value": "8%" } },
+      "cardNoShowLabel": { "type": "Caption", "props": { "text": "No-show rate", "tone": "muted" } },
+
+      "cardRevenue": { "type": "Section", "props": { "variant": "muted" }, "children": ["cardRevenueStack"] },
+      "cardRevenueStack": { "type": "Stack", "props": { "gap": "xs", "align": "center" }, "children": ["cardRevenueIcon", "cardRevenueStat", "cardRevenueLabel"] },
+      "cardRevenueIcon": { "type": "Icon", "props": { "name": "DollarSign", "size": "sm", "tone": "brand" } },
+      "cardRevenueStat": { "type": "Stat", "props": { "size": "md", "value": "$6,230" } },
+      "cardRevenueLabel": { "type": "Caption", "props": { "text": "Billed", "tone": "muted" } },
+
+      "div1": { "type": "Divider", "props": {} },
+
+      "footer": {
+        "type": "Row",
+        "props": { "gap": "xs", "align": "center" },
+        "children": ["footerIcon", "footerTrend", "footerHint"]
+      },
+      "footerIcon": { "type": "Icon", "props": { "name": "TrendingUp", "tone": "success", "size": "xs" } },
+      "footerTrend": { "type": "Text", "props": { "text": "+12% sessions vs last week", "size": "xs", "weight": "medium", "tone": "success" } },
+      "footerHint": { "type": "Text", "props": { "text": "Demo data", "size": "xs", "tone": "muted", "style": { "marginLeft": "auto" } } }
+
+    }
+  },
+  "status": "published"
+}
