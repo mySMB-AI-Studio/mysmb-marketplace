@@ -1395,6 +1395,109 @@ def ck_cents(amount):
     return int(round(amount * 100)) if amount is not None else None
 
 
+# ── BAS due dates (decision D4) ──
+# Standard ATO due dates by default; the agent dates when a tax or BAS agent lodges; the client's own dates (its settings)
+# override both. A due date on a weekend moves to the Monday (public holidays aren't known). There's no ATO lodgement
+# connector, so whether a BAS was lodged isn't known: "next BAS due" is the next due date from today.
+# TO CONFIRM (the checks content owner): the agent dates below are the ATO lodgement program's usual electronic
+# lodgement dates for quarterly BAS (Q1 25 Nov, Q2 28 Feb, Q3 26 May, Q4 25 Aug); monthly BAS has no agent concession
+# (21st of the next month; December's is due 21 February); annual GST is 31 October for both until confirmed.
+CK_BAS_QUARTER = {9: (10, 28), 12: (2, 28), 3: (4, 28), 6: (7, 28)}  # quarter's last month: (due month, day)
+CK_BAS_QUARTER_AGENT = {9: (11, 25), 12: (2, 28), 3: (5, 26), 6: (8, 25)}
+CK_BAS_CYCLES = {"monthly": "Monthly", "quarterly": "Quarterly", "annual": "Annual"}
+
+
+def ck_weekday(d):
+    """A due date on a Saturday or Sunday moves to the Monday."""
+    return d + datetime.timedelta(days=(7 - d.weekday()) % 7) if d.weekday() >= 5 else d
+
+
+def ck_bas_dues(period, agent, today):
+    """The standard (or agent) BAS due dates for the periods ending from about a year before today to a year after."""
+    out = []
+    for year in (today.year - 1, today.year, today.year + 1):
+        for month in range(1, 13):
+            if period == "monthly":
+                due = (year + 1, 2, 21) if month == 12 else (year + (month // 12), month % 12 + 1, 21)
+            elif period == "quarterly" and month in CK_BAS_QUARTER:
+                m, d = (CK_BAS_QUARTER_AGENT if agent else CK_BAS_QUARTER)[month]
+                due = (year + (1 if m < month else 0), m, d)
+            elif period == "annual" and month == 6:
+                due = (year, 10, 31)
+            else:
+                continue
+            out.append(ck_weekday(datetime.date(due[0], due[1], due[2])))
+    return sorted(out)
+
+
+def ck_next_bas(client, today):
+    """(the next BAS due date or None, a short description of where it comes from)."""
+    if not client.get("gst_registered"):
+        return None, "Not registered for GST"
+    period = str(client.get("gst_period") or "")
+    own = sorted(d for d in (ck_day(x) for x in client.get("bas_due_dates") or []) if d and d >= today)
+    if own:
+        return own[0], (CK_BAS_CYCLES.get(period, "BAS") + ", the client's own dates")
+    if period not in CK_BAS_CYCLES:
+        return None, "BAS period not set in the client's settings"
+    agent = bool(client.get("bas_agent"))
+    dues = [d for d in ck_bas_dues(period, agent, today) if d >= today]
+    return (dues[0] if dues else None), (CK_BAS_CYCLES[period] + (", agent dates" if agent and period == "quarterly" else ""))
+
+
+# ── Bank figures for the health row ──
+def ck_bank_figures(ledger, state, today, weekly):
+    """Keep the client's unreconciled count and oldest date (CHK-022's rule: up to the end of last month; only a weekly
+    run reads far enough back to know) and the date of its latest bank transaction (spend or receive money) in state."""
+    rows = [s for s in ledger.get("bank") or [] if s.get("date")]
+    bank = state.setdefault("bank", {})
+    latest = max((s["date"] for s in rows if s["date"] <= str(today)), default=None)
+    if latest and latest > str(bank.get("last_txn") or ""):
+        bank["last_txn"] = latest
+    if weekly:
+        lm_end = today.replace(day=1) - datetime.timedelta(days=1)
+        loose = sorted(s["date"] for s in rows if not s.get("reconciled") and s["date"] <= str(lm_end))
+        bank["unreconciled_count"] = len(loose)
+        bank["oldest_unreconciled"] = loose[0] if loose else None
+    return bank
+
+
+# ── Weekly snapshot (one row per client per ledger per week, for trends) ──
+CK_SNAPSHOT = "ledger_health_snapshot"
+CK_SNAPSHOT_KEY = "snapshot_key"
+CK_SNAPSHOT_OFF = {"why": "", "rows": []}
+
+
+def ck_week_of(today):
+    """The Monday of today's week."""
+    return today - datetime.timedelta(days=today.weekday())
+
+
+def ck_snapshot(client, health, where, today):
+    """Upsert this week's snapshot from the health row just written. Never raises; the week's last write wins."""
+    if CK_SNAPSHOT_OFF["why"] or not health or health["data"].get("status") == "grey":
+        return None
+    week = str(ck_week_of(today))
+    data = health["data"]
+    row = {"title": health["title"] + " · week of " + week,
+           "data": {CK_SNAPSHOT_KEY: data[CK_HEALTH_KEY] + ":" + week, "client": data.get("client"), "ledger": where,
+                    "client_slug": client["slug"], "week_of": week, "status": data.get("status"),
+                    "status_reason": data.get("status_reason"), "open_high": data.get("open_high"),
+                    "open_medium": data.get("open_medium"), "open_low": data.get("open_low"),
+                    "at_risk": data.get("at_risk"), "unreconciled": data.get("unreconciled")}}
+    try:
+        api.records.upsert(type_slug=CK_SNAPSHOT, key={"field": CK_SNAPSHOT_KEY, "value": row["data"][CK_SNAPSHOT_KEY]},
+                           record=row)
+        return True
+    except Exception as exc:
+        why = (str(exc) or exc.__class__.__name__)[:200]
+        if ck_table_wide(exc):
+            CK_SNAPSHOT_OFF["why"] = why
+        else:
+            CK_SNAPSHOT_OFF["rows"].append(str(client.get("name") or client["slug"]) + ": " + why)
+        return None
+
+
 def ck_health_row(client, settings, state, where, error=None):
     """The client's ledger_client_health record. error: the last check failed, so the row turns grey and keeps the
     rest of what it showed (an upsert only changes the fields it's given)."""
@@ -1439,6 +1542,17 @@ def ck_health_row(client, settings, state, where, error=None):
         "checks_owner": bk_checks_owner(settings, client) or None,
         "checks_item_id": state.get("todo_id") or None,
     })
+    today = bk_today(settings)
+    due, cycle = ck_next_bas(client, today)
+    bank = state.get("bank") or {}
+    data.update({
+        "next_bas_due": str(due) if due else None,
+        "bas_due_soon": bool(due and (due - today).days <= bk_due_soon_days(settings)),
+        "bas_cycle": cycle,
+        "unreconciled_count": bank.get("unreconciled_count"),
+        "oldest_unreconciled": bank.get("oldest_unreconciled"),
+        "last_bank_txn": bank.get("last_txn"),
+    })
     return {"title": title, "data": data}
 
 
@@ -1463,6 +1577,8 @@ def ck_health(client, settings, state, where, resync=False, error=None):
                 CK_HEALTH_OFF["rows"].append(str(client.get("name") or client["slug"]) + ": " + why)
             return None
         state["health_published"] = digest
+        # This week's snapshot follows the health row (the week's last write wins; a failed check writes none).
+        ck_snapshot(client, row, where, bk_today(settings))
         return True
     except Exception as exc:  # a bug here mustn't cost the client its check
         CK_HEALTH_OFF["rows"].append(str(client.get("name") or client.get("slug")) + ": " + (str(exc) or exc.__class__.__name__)[:200])

@@ -466,6 +466,76 @@ class Checks(unittest.TestCase):
         data = self.health()["data"]
         self.assertEqual((data["status"], data["status_reason"], data["risk_threshold"]), ("green", "1 open Low", 500000))
 
+    def test_bas_due_dates_follow_the_period_the_agent_and_the_clients_own_dates(self):
+        lib = {}
+        for name in ("util", "checks"):
+            with open(os.path.join(os.path.dirname(__file__), "..", "src", "lib", name + ".py"), encoding="utf-8") as fh:
+                exec(fh.read(), lib)
+        nxt = lib["ck_next_bas"]
+        d = datetime.date
+        q = {"gst_registered": True, "gst_period": "quarterly"}
+        # Quarterly: 28 Oct, 28 Feb, 28 Apr, 28 Jul; a weekend moves to the Monday (28 Feb 2027 is a Sunday).
+        self.assertEqual(nxt(q, d(2026, 10, 1)), (d(2026, 10, 28), "Quarterly"))
+        self.assertEqual(nxt(q, d(2026, 12, 23)), (d(2027, 3, 1), "Quarterly"))
+        self.assertEqual(nxt(q, d(2027, 3, 2))[0], d(2027, 4, 28))
+        self.assertEqual(nxt(q, d(2027, 5, 1))[0], d(2027, 7, 28))
+        # Lodged by an agent: 25 Nov, 28 Feb, 26 May, 25 Aug.
+        qa = dict(q, bas_agent=True)
+        self.assertEqual(nxt(qa, d(2026, 10, 1)), (d(2026, 11, 25), "Quarterly, agent dates"))
+        self.assertEqual(nxt(qa, d(2027, 3, 2))[0], d(2027, 5, 26))
+        self.assertEqual(nxt(qa, d(2027, 6, 1))[0], d(2027, 8, 25))
+        # Monthly: the 21st of the next month, December's on 21 February (both Sundays here, so the Monday).
+        m = {"gst_registered": True, "gst_period": "monthly"}
+        self.assertEqual(nxt(m, d(2026, 12, 23))[0], d(2027, 2, 22))
+        self.assertEqual(nxt(m, d(2027, 3, 1))[0], d(2027, 3, 22))
+        self.assertEqual(nxt(m, d(2027, 4, 2))[0], d(2027, 4, 21))
+        # Annual: 31 October (a Sunday in 2027).
+        self.assertEqual(nxt({"gst_registered": True, "gst_period": "annual"}, d(2026, 12, 23))[0], d(2027, 11, 1))
+        # The client's own dates win while one is still ahead; then the standard dates again.
+        own = dict(q, bas_due_dates=["2026-11-02", "2027-01-15"])
+        self.assertEqual(nxt(own, d(2026, 12, 23)), (d(2027, 1, 15), "Quarterly, the client's own dates"))
+        self.assertEqual(nxt(own, d(2027, 1, 16))[0], d(2027, 3, 1))
+        self.assertEqual(nxt({"gst_registered": False, "gst_period": "quarterly"}, d(2026, 12, 23)), (None, "Not registered for GST"))
+        self.assertEqual(nxt({"gst_registered": True}, d(2026, 12, 23))[0], None)
+
+    def test_the_health_row_shows_the_next_bas_and_the_bank_and_a_weekly_snapshot_is_kept(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}, "ledger_health_snapshot": {}}
+        self.client.update({"gst_period": "quarterly"})
+        self.save_client()
+        self.org["BankTransactions"] = [spend("s1", self.supplies, last_month_day(), 120.0, reconciled=False),
+                                        spend("s2", self.supplies, day(2), 80.0)]
+        self.duplicate_bills()
+        self.overnight()
+        data = self.health()["data"]
+        due = datetime.date.fromisoformat(data["next_bas_due"])
+        self.assertTrue(TODAY <= due <= TODAY + datetime.timedelta(days=125), due)
+        self.assertEqual(data["bas_due_soon"], (due - TODAY).days <= 21)
+        self.assertEqual(data["bas_cycle"], "Quarterly")
+        self.assertEqual((data["unreconciled_count"], data["oldest_unreconciled"], data["last_bank_txn"]),
+                         (1, last_month_day(), day(2)))
+        snaps = list(self.w.tables["ledger_health_snapshot"].values())
+        week = str(TODAY - datetime.timedelta(days=TODAY.weekday()))
+        self.assertEqual(len(snaps), 1)
+        self.assertEqual(snaps[0]["title"], "Acme Plumbing · Xero · week of " + week)
+        self.assertEqual((snaps[0]["data"]["snapshot_key"], snaps[0]["data"]["status"], snaps[0]["data"]["open_medium"]),
+                         ("acme-plumbing:xero:" + week, "amber", 1))
+        # A failed check turns the health row grey but leaves the week's snapshot as it was.
+        self.client["xero_tenant_id"] = "tenant-gone"
+        self.save_client()
+        self.overnight()
+        self.assertEqual(self.health()["data"]["status"], "grey")
+        self.assertEqual([r["data"]["status"] for r in self.w.tables["ledger_health_snapshot"].values()], ["amber"])
+
+    def test_without_the_snapshot_table_the_health_row_is_still_written(self):
+        self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
+        self.duplicate_bills()
+        steps = self.overnight()
+        summary = steps["run_checks"]["outputs"]["summary"]
+        self.assertTrue(summary["snapshot_table"].startswith("skipped: "), summary)
+        self.assertNotIn("health_table", summary)
+        self.assertEqual(self.health()["data"]["status"], "amber")
+        self.assertEqual(self.health()["data"]["bas_cycle"], "BAS period not set in the client's settings")
+
     def test_a_failed_check_turns_the_health_row_grey(self):
         self.w.tables = {"ledger_check_finding": {}, "ledger_client_health": {}}
         self.duplicate_bills()

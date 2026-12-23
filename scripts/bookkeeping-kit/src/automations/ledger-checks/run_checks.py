@@ -88,6 +88,7 @@ else:
             before = dict(state.get("findings") or {})
             new, resolved = ck_reconcile(state, found, evaluated, ticked, today)
             gone = [f for k, f in before.items() if k not in (state.get("findings") or {})]
+            ck_bank_figures(ledger, state, today, weekly)
             state["last_daily"] = str(today)
             if weekly:
                 state["last_weekly"] = str(today)
@@ -132,4 +133,8 @@ else:
         summary["health_table"] = "skipped: " + CK_HEALTH_OFF["why"]
     if CK_HEALTH_OFF["rows"]:
         summary["health_table_rows_failed"] = CK_HEALTH_OFF["rows"][:20]
+    if CK_SNAPSHOT_OFF["why"]:
+        summary["snapshot_table"] = "skipped: " + CK_SNAPSHOT_OFF["why"]
+    if CK_SNAPSHOT_OFF["rows"]:
+        summary["snapshot_table_rows_failed"] = CK_SNAPSHOT_OFF["rows"][:20]
     summary["report_due"] = bool(not only and not summary["left"] and clients and (not last or (today - last).days >= 7))

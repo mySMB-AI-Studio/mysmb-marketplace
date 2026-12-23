@@ -10,13 +10,20 @@ A practice-wide view of every client's ledger health, built on the Bookkeeping L
   - **Amber: check soon**: an open Medium finding, or $ at risk over the client's threshold ($2,000 unless set).
   - **Green: no issues found by automated checks**: nothing open above Low.
   - **Grey: not checked**: the last check failed (the row's *Last error* says why).
+  Each row also shows the client's **next BAS due** date (from its BAS period in the Bookkeeping client settings: the
+  standard ATO dates, the agent dates when an agent lodges, or its own dates), whether it's **due soon**, the number
+  and oldest date of **unreconciled** bank transactions up to the end of last month, and its **last bank transaction**.
+  Whether a BAS was lodged isn't known (there's no ATO lodgement connection), and neither is bank feed status.
+- **Custom table** *Ledger health snapshots*: one row per client, ledger and week with its status, open findings by
+  severity and $ at risk, for trends.
 - **Custom table** *Ledger check findings*: one row per finding from the Bookkeeping Ledger checks, for every client and
   ledger: the check, severity, amount, status (open, snoozed, not an issue, resolved), when it was first seen and, for a
   dismissed or snoozed finding, who changed it and why.
 
 ## How it works
 
-- **The Bookkeeping Ledger checks fill both tables.** Each night they write every client's health row and copy its
+- **The Bookkeeping Ledger checks fill the tables.** Each night they write every client's health row (and this
+  week's snapshot) and copy its
   findings here, then only what changed. A finding that's fixed closes as *Resolved* and keeps no details. Nothing is
   ever written to your ledgers.
 - **Without this extension the checks carry on as before.** Bookkeeping doesn't need it, and doesn't need Records.
@@ -31,11 +38,12 @@ A practice-wide view of every client's ledger health, built on the Bookkeeping L
 ## Setting it up
 
 1. **Records must be on** in the workspace (Admin › Features). The extension can't be installed without it.
-2. **Install Ledger Health**, then **publish** both tables: *Client ledger health* and *Ledger check findings*.
+2. **Install Ledger Health**, then **publish** the tables: *Client ledger health*, *Ledger health snapshots* and
+   *Ledger check findings*.
 3. **Who can see them:** on each table's Permissions tab, give **View** to *Everyone in the workspace* (or the groups
    that should see it). Leave Create, Edit and Delete off, so rows only change through the checks: admins can always
    write, and the checks write as the owner of the Ledger checks automation.
-4. **The owner of each Bookkeeping Ledger checks automation must be an admin**, or have Create and Edit on both tables.
+4. **The owner of each Bookkeeping Ledger checks automation must be an admin**, or have Create and Edit on the tables.
    Otherwise the checks skip the table (the run summary says why).
 5. **Re-publish Bookkeeping: Ledger checks** (Automations) after updating Bookkeeping, and approve its access to the
    tables. Until then the previous version keeps running and writes nothing new here.
