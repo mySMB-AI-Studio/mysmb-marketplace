@@ -1,0 +1,149 @@
+{
+  "id": "shiftcare-todays-shifts",
+  "title": "ShiftCare — Today's Shifts",
+  "description": "Every rostered shift scheduled for today in your connected ShiftCare account, with the client(s) and assigned staff. Reached through ShiftCare's own hosted remote MCP server via its generic call_read_tool dispatcher (name: \"list_shifts\", with include_staff and include_clients both true). Scoped to a single day rather than a week: list_shifts filters on the shift's full start_at datetime, and this plugin has no local way to verify how the platform's week-range date tokens resolve against ShiftCare's day-boundary parsing, so it uses the single-day $today_date token instead of risking a boundary mismatch like the one found in the Deputy Employee Shifts tile.",
+  "category": "hr",
+  "tags": ["shiftcare", "ndis", "aged-care", "shifts", "roster", "schedule", "hr"],
+  "keywords": ["shifts", "roster", "schedule", "rostered", "today", "ndis", "shiftcare"],
+  "connectorsUsed": ["shiftcare-mcp"],
+  "popularity": 0,
+  "branding": { "color": "#2F6FED" },
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 7 },
+    "min": { "colSpan": 4, "rowSpan": 5 },
+    "max": { "colSpan": 8, "rowSpan": 10 }
+  },
+  "dataProvider": {
+    "mcp": "shiftcare-mcp",
+    "tool": "call_read_tool",
+    "params": {
+      "name": "list_shifts",
+      "arguments": {
+        "from_date": "$today_date",
+        "to_date": "$today_date",
+        "include_staff": true,
+        "include_clients": true,
+        "per_page": 20
+      }
+    }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "body"],
+        "watch": {
+          "/shiftcare-mcp/call_read_tool/shifts": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/rows",
+                "value": {
+                  "$computed": "shiftcare-mcp_shift_rows",
+                  "args": { "shifts": { "$state": "/shiftcare-mcp/call_read_tool/shifts" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "header": { "type": "Header", "props": {}, "children": ["headerRow"] },
+      "headerRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["titleIcon", "titleStack"]
+      },
+      "titleIcon": { "type": "Icon", "props": { "name": "CalendarClock", "tone": "brand", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Today's Shifts", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "ShiftCare · today" } },
+
+      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "empty", "rowsList"] },
+
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "visible": { "$state": "/_loading/shiftcare-mcp.call_read_tool" },
+        "children": ["sk1", "sk2", "sk3"]
+      },
+      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load shifts: ${/_errors/shiftcare-mcp.call_read_tool}" },
+          "tone": "destructive"
+        },
+        "visible": { "$state": "/_errors/shiftcare-mcp.call_read_tool" }
+      },
+
+      "empty": {
+        "type": "Empty",
+        "props": { "message": "No shifts scheduled for today." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/_errors/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+
+      "rowsList": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": ["row"],
+        "repeat": { "statePath": "/ui/rows", "key": "id" },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/ui/rows/0" }
+          ]
+        }
+      },
+      "row": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center", "justify": "between" },
+        "children": ["rowLeft", "rowRight"]
+      },
+      "rowLeft": {
+        "type": "Stack",
+        "props": { "gap": "none", "grow": true },
+        "children": ["rowTime", "rowClient", "rowStaff"]
+      },
+      "rowTime": {
+        "type": "Text",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{from} – {to}",
+              "from": { "$computed": "format_time", "args": { "value": { "$item": "start" } } },
+              "to": { "$computed": "format_time", "args": { "value": { "$item": "end" } } }
+            }
+          },
+          "size": "sm",
+          "weight": "medium"
+        }
+      },
+      "rowClient": {
+        "type": "Caption",
+        "props": { "text": { "$item": "clientNames" }, "tone": "muted" }
+      },
+      "rowStaff": {
+        "type": "Caption",
+        "props": { "text": { "$item": "staffNames" }, "tone": "muted" }
+      },
+      "rowRight": {
+        "type": "Badge",
+        "props": { "text": "Cancelled", "tone": "destructive", "variant": "soft" },
+        "visible": { "$item": "cancelled" }
+      }
+    }
+  }
+}

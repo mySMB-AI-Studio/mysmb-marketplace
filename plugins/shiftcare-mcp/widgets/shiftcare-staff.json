@@ -1,0 +1,138 @@
+{
+  "id": "shiftcare-staff",
+  "title": "ShiftCare — Staff",
+  "description": "Every staff member (support worker) in your connected ShiftCare account, with their role, employment type and contact detail. Reached through ShiftCare's own hosted remote MCP server via its generic call_read_tool dispatcher (name: \"list_staff\").",
+  "category": "hr",
+  "tags": ["shiftcare", "ndis", "aged-care", "staff", "support-workers", "hr"],
+  "keywords": ["staff", "support workers", "carers", "workforce", "ndis", "shiftcare"],
+  "connectorsUsed": ["shiftcare-mcp"],
+  "popularity": 0,
+  "branding": { "color": "#2F6FED" },
+  "sizing": {
+    "preferred": { "colSpan": 6, "rowSpan": 7 },
+    "min": { "colSpan": 4, "rowSpan": 4 },
+    "max": { "colSpan": 10, "rowSpan": 10 }
+  },
+  "dataProvider": {
+    "mcp": "shiftcare-mcp",
+    "tool": "call_read_tool",
+    "params": { "name": "list_staff", "arguments": { "per_page": 20 } }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "divider0", "body", "footer"],
+        "watch": {
+          "/shiftcare-mcp/call_read_tool/staff": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/rows",
+                "value": {
+                  "$computed": "shiftcare-mcp_staff_rows",
+                  "args": { "staff": { "$state": "/shiftcare-mcp/call_read_tool/staff" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "header": { "type": "Header", "props": {}, "children": ["headerRow"] },
+      "headerRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "center" },
+        "children": ["titleIcon", "titleStack"]
+      },
+      "titleIcon": { "type": "Icon", "props": { "name": "Contact", "tone": "brand", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "subtitle"] },
+      "title": { "type": "Heading", "props": { "text": "Staff", "level": "h2" } },
+      "subtitle": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$computed": "fmt",
+            "args": { "pattern": "ShiftCare · {n} staff", "n": { "$computed": "count", "args": { "value": { "$state": "/ui/rows" } } } }
+          }
+        },
+        "visible": { "$state": "/ui/rows/0" }
+      },
+
+      "divider0": { "type": "Divider", "props": {} },
+
+      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "empty", "table"] },
+
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "xs" },
+        "children": ["sk1", "sk2", "sk3", "sk4"],
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool" },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk4": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load staff: ${/_errors/shiftcare-mcp.call_read_tool}" },
+          "tone": "destructive"
+        },
+        "visible": { "$state": "/_errors/shiftcare-mcp.call_read_tool" }
+      },
+
+      "empty": {
+        "type": "Empty",
+        "props": { "message": "No staff found in this ShiftCare account." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/_errors/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+
+      "table": {
+        "type": "Table",
+        "props": {
+          "loading": { "$state": "/_loading/shiftcare-mcp.call_read_tool" },
+          "skeletonRows": 4,
+          "rows": { "$state": "/ui/rows" },
+          "columns": [
+            { "id": "name", "header": "Name", "field": "name", "priority": 1 },
+            { "id": "role", "header": "Role", "field": "role", "width": 100, "priority": 3 },
+            { "id": "employmentType", "header": "Employment", "field": "employmentType", "width": 110, "priority": 4 },
+            { "id": "contact", "header": "Contact", "field": "contact", "priority": 2 }
+          ]
+        },
+        "visible": { "$state": "/ui/rows/0" }
+      },
+
+      "footer": {
+        "type": "Row",
+        "props": { "justify": "end" },
+        "children": ["openShiftCareBtn"]
+      },
+      "openShiftCareBtn": {
+        "type": "Button",
+        "props": { "label": "Open in ShiftCare", "tone": "brand", "variant": "primary", "size": "sm", "leadingIcon": "ExternalLink" },
+        "on": {
+          "click": {
+            "action": "open_url",
+            "params": { "url": "https://app.shiftcare.com/", "target": "_blank" }
+          }
+        }
+      }
+    }
+  }
+}
