@@ -1,5 +1,5 @@
 {
-  "contentHash": "47a285067d48ae0ac2ace8360612b1c0ecb9b766b225d216bacaa6530b0b3b02",
+  "contentHash": "6bdffe49e06f4cad0be03b19760129edb2df30e0db25ae267ff6b0e0fd61ddbf",
   "definition": {
     "color": null,
     "description": "One row per client and ledger, written by the Bookkeeping Ledger checks on every run: a red, amber, green or grey status, open findings by severity, $ at risk, the top findings and when the client was last checked. Don't edit rows by hand: the next run overwrites them.",
@@ -269,6 +269,84 @@
             "kind": "unique_within_type"
           }
         ],
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "From the client's BAS period: the standard ATO dates, the agent dates when an agent lodges, or the client's own dates. Whether it was lodged isn't known."
+        },
+        "groupLabel": "BAS and bank",
+        "key": "next_bas_due",
+        "kind": "date",
+        "label": "Next BAS due",
+        "position": 21,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "The next BAS is due within the practice's due-soon window (21 days unless set)."
+        },
+        "groupLabel": "BAS and bank",
+        "key": "bas_due_soon",
+        "kind": "boolean",
+        "label": "BAS due soon",
+        "position": 22,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "BAS and bank",
+        "key": "bas_cycle",
+        "kind": "text",
+        "label": "BAS dates from",
+        "position": 23,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Bank transactions up to the end of last month that aren't reconciled, as of the last full check."
+        },
+        "groupLabel": "BAS and bank",
+        "key": "unreconciled_count",
+        "kind": "number",
+        "label": "Unreconciled transactions",
+        "position": 24,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "BAS and bank",
+        "key": "oldest_unreconciled",
+        "kind": "date",
+        "label": "Oldest unreconciled",
+        "position": 25,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "The latest spend or receive money transaction the checks have seen. Bank feed status isn't available to the checks."
+        },
+        "groupLabel": "BAS and bank",
+        "key": "last_bank_txn",
+        "kind": "date",
+        "label": "Last bank transaction",
+        "position": 26,
+        "required": false,
         "searchable": false,
         "showInDetail": true,
         "showInList": false
