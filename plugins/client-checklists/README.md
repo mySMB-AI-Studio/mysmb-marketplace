@@ -8,13 +8,13 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 
 1. Make sure **Records** is turned on for the workspace. The extension can't be installed without it.
 2. Install **Client Checklists** from Extensions, then publish its two tables (*Client checklists* and *Client checklist tasks*) and its three automations.
-3. Recommended: make **Reason** required when a task is being removed. Open *Client checklist tasks* › **Edit fields** › **Reason** › add the rule **Required when… Decision for this client is one of Remove, Request removal**, then publish the table. Saving a removal without a reason is then refused on the form itself. Without the rule, the removal is still blocked, but only after saving, with a notification.
+3. Give **Reason** clear help text (optional): in the admin Record Designer, open *Client checklist tasks* › **Reason** and set its help text to "Fill this in before setting Decision to Remove." Don't switch on *Required* for Reason: that would block saving every task, including the ones you keep.
 
 **Day-to-day use:**
 
 1. **Make a master.** In Activity Templates, create your standard checklist (for example "Monthly bookkeeping"). Start a step's title with `[required]` if it can't be skipped without approval. Publish it.
 2. **Give a client their copy.** In Automations, open *Client checklists: Add a checklist to a client*, click **Run now**, choose the client and the master, and how often it repeats. You can leave *Assigned to* and *Approver* empty: both default to you.
-3. **Tailor the client's copy.** Under **Client Checklists** › *Client checklist tasks* in the sidebar, open a task and set **Decision for this client**: *Change for this client* (after filling in *Task name for this client*), *Remove* (fill in *Reason* first), or *Keep*. The status updates a few seconds after you save; reload the list to see it.
+3. **Tailor the client's copy.** Under **Client Checklists** › *Client checklist tasks* in the sidebar, open a task and set **Decision for this client**: *Change for this client* (after filling in *Task name for this client*), *Remove* (fill in *Reason* first), or *Keep*. Use **Remove** for any removal: it removes an optional task straight away and sends a required one to the approver. (*Request removal* also sends a task for approval, even an optional one.) The status updates a few seconds after you save; reload the list to see it.
 4. **Each period's work appears in WorkQ** automatically every morning, one item per task the client keeps, linked to the client.
 
 ## What's in the box
@@ -58,7 +58,9 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 
 - A notification sent by an automation (such as "Add a reason to remove…") opens the automation's run page, not the task: a platform limit.
 - Assigning yourself an approval (when you are both requester and approver) sends no WorkQ notification; the item is still in your WorkQ.
-- The Reason rule in Getting started has to be added by hand: an extension update can't add a rule to an existing field.
+- Reason can't be made required only for removals yet (the platform has no editor for that rule), so a removal without a reason is blocked after saving, with a notification, not on the form.
+- A checklist's *Assigned to* and *Approver* can't be changed on its record page. To change them, run *Client checklists: Add a checklist to a client* again with the same client and master and the new people.
+- People without access to Automations can't open a notification sent by an automation; its text says what to do.
 - The approver is a person on the client checklist; if it's empty, the person the checklist is assigned to approves. With neither set, anyone can approve.
 - Masters made in an extension are overwritten when that extension updates. Use your own Activity templates as masters.
 
