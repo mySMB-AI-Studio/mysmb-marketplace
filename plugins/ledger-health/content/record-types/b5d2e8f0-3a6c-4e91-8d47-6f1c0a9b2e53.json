@@ -1,0 +1,193 @@
+{
+  "contentHash": "48c986ffa78da775189b9c867eba50e867997403ab500c33b83121250151cc4e",
+  "definition": {
+    "color": null,
+    "description": "One row per client, ledger and week: the status, open findings by severity and $ at risk as the Bookkeeping Ledger checks last saw them that week, for trends. Written by the checks; don't edit rows by hand.",
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "snapshot",
+        "kind": "text",
+        "label": "Snapshot",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "client",
+        "kind": "text",
+        "label": "Client name",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "ledger",
+        "kind": "text",
+        "label": "Ledger",
+        "position": 2,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "week_of",
+        "kind": "date",
+        "label": "Week of",
+        "position": 3,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "color": "#DC2626",
+              "key": "red",
+              "label": "Red: needs attention"
+            },
+            {
+              "color": "#D97706",
+              "key": "amber",
+              "label": "Amber: check soon"
+            },
+            {
+              "color": "#16A34A",
+              "key": "green",
+              "label": "Green: no issues found by automated checks"
+            },
+            {
+              "color": "#6B7280",
+              "key": "grey",
+              "label": "Grey: not checked"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "status",
+        "kind": "select",
+        "label": "Status",
+        "position": 4,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "status_reason",
+        "kind": "text",
+        "label": "Why",
+        "position": 5,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "open_high",
+        "kind": "number",
+        "label": "Open High",
+        "position": 6,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "open_medium",
+        "kind": "number",
+        "label": "Open Medium",
+        "position": 7,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "open_low",
+        "kind": "number",
+        "label": "Open Low",
+        "position": 8,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "at_risk",
+        "kind": "money",
+        "label": "$ at risk",
+        "position": 9,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "unreconciled",
+        "kind": "money",
+        "label": "Unreconciled last month",
+        "position": 10,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": "System",
+        "key": "client_slug",
+        "kind": "text",
+        "label": "Client key",
+        "position": 11,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Set by the checks; don't edit."
+        },
+        "groupLabel": "System",
+        "key": "snapshot_key",
+        "kind": "text",
+        "label": "Snapshot key",
+        "position": 12,
+        "required": true,
+        "rules": [
+          {
+            "kind": "unique_within_type"
+          }
+        ],
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      }
+    ],
+    "icon": "chart-line",
+    "labelPlural": "Ledger health snapshots",
+    "labelSingular": "Ledger health snapshot",
+    "slug": "ledger_health_snapshot",
+    "titleFieldKey": "snapshot"
+  },
+  "kind": "record_type",
+  "name": "Ledger health snapshots",
+  "originKey": "b5d2e8f0-3a6c-4e91-8d47-6f1c0a9b2e53"
+}
