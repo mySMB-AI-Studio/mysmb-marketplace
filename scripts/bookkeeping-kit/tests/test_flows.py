@@ -149,6 +149,38 @@ class SetupTests(Base):
         self.assertEqual(setup_item["status"], "done")
         self.assertIsNotNone(setup_item["formId"])
 
+    def test_bas_and_health_settings_are_saved_for_the_client_and_the_practice(self):
+        self.setup_practice()
+        acme = next(i for i in self.w.items.values() if i["title"] == "Bookkeeping settings for Acme Plumbing")
+        approver = {"id": "user-approver", "label": "Pat Payer"}
+        steps = self.submit("Bookkeeping: Apply setup (Xero)", "Client bookkeeping settings", acme["id"], {
+            "q_client_name": "Acme Plumbing", "q_xero_org": "Acme Plumbing Pty Ltd", "q_gst": True, "q_gst_period": "Quarterly",
+            "q_bas_agent": True, "q_bas_due": "2027-02-28\n26/05/2027\nsoon\n2027-02-28", "q_risk_threshold": "$5,000",
+            "q_payment_approver": approver})
+        self.assertEqual(steps["apply_setup"]["outputs"]["outcome"], "client_saved")
+        c = json.loads(self.w.files["Bookkeeping/Clients/acme-plumbing.json"])
+        self.assertEqual((c["gst_period"], c["bas_agent"], c["bas_due_dates"]), ("quarterly", True, ["2027-02-28", "2027-05-26"]))
+        self.assertEqual((c["risk_threshold"], c["payment_approver_id"], c["payment_approver_name"]), (5000.0, "user-approver", "Pat Payer"))
+        note = self.w.items[acme["id"]]["comments"][-1]
+        self.assertIn("BAS: quarterly, lodged by an agent", note)
+        self.assertIn("amber above", note)
+        self.assertIn("couldn't be read, so they were left out: soon", note)
+        # Not registered for GST: no BAS period, agent or dates are kept, whatever was picked.
+        self.submit("Bookkeeping: Apply setup (Xero)", "Client bookkeeping settings", acme["id"], {
+            "q_client_name": "Acme Plumbing", "q_xero_org": "Acme Plumbing Pty Ltd", "q_gst": False, "q_gst_period": "Monthly",
+            "q_bas_agent": True, "q_bas_due": "2027-02-28"})
+        c = json.loads(self.w.files["Bookkeeping/Clients/acme-plumbing.json"])
+        self.assertEqual((c["gst_period"], c["bas_agent"], c["bas_due_dates"], c["risk_threshold"]), ("", False, [], None))
+        # The practice defaults: blank means the built-in ones, and the setup form can set both.
+        s = json.loads(self.w.files["Bookkeeping/settings.json"])
+        self.assertEqual((s["risk_threshold"], s["due_soon_days"]), (None, None))
+        setup_item = next(i for i in self.w.items.values() if i["title"] == "Set up Bookkeeping for Xero")
+        self.submit("Bookkeeping: Apply setup (Xero)", "Bookkeeping setup", setup_item["id"], {
+            "q_mode": "Practice: we keep the books for many client businesses", "q_reviewer": REVIEWER,
+            "q_risk_threshold": "10000", "q_due_soon": "14"})
+        s = json.loads(self.w.files["Bookkeeping/settings.json"])
+        self.assertEqual((s["risk_threshold"], s["due_soon_days"]), (10000.0, 14))
+
     def test_unknown_xero_org_is_reported_and_item_left_open(self):
         self.setup_practice()
         beta = next(i for i in self.w.items.values() if i["title"] == "Bookkeeping settings for Beta Cafe")

@@ -63,6 +63,45 @@
             "maxLength": 200
           }
         ]
+      },
+      {
+        "id": "health",
+        "title": "BAS and ledger health",
+        "questions": [
+          {
+            "id": "q_gst_period",
+            "type": "single_choice",
+            "label": "How often does it lodge its BAS? (skip if it isn't registered for GST)",
+            "options": [
+              "Monthly",
+              "Quarterly",
+              "Annually"
+            ]
+          },
+          {
+            "id": "q_bas_agent",
+            "type": "yes_no",
+            "label": "Does a tax or BAS agent lodge its BAS? (the agent lodgement due dates apply)"
+          },
+          {
+            "id": "q_bas_due",
+            "type": "long_text",
+            "label": "Its own BAS due dates, only if they differ from the standard or agent dates (optional; one per line, e.g. 2027-02-28)",
+            "maxLength": 1000
+          },
+          {
+            "id": "q_risk_threshold",
+            "type": "short_text",
+            "label": "$ at risk in open findings before this business shows amber (leave blank to use the practice default)",
+            "maxLength": 20
+          },
+          {
+            "id": "q_payment_approver",
+            "type": "lookup",
+            "entity": "user",
+            "label": "Who approves supplier payments for this business? (optional)"
+          }
+        ]
       }
     ]
   }

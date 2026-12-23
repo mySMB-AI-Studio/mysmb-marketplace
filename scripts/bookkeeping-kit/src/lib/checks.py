@@ -1383,8 +1383,7 @@ CK_HEALTH = "ledger_client_health"
 CK_HEALTH_KEY = "health_key"
 CK_HEALTH_OFF = {"why": "", "rows": []}
 # Status rule v2 (decision D6; the checks content owner signs off the wording before it ships). $ at risk over the
-# client's threshold makes it amber; the threshold is $2,000 until the client settings give each client its own.
-CK_RISK_THRESHOLD = 2000.0
+# client's threshold makes it amber (bk_risk_threshold: the client's own, the practice default, then $2,000).
 CK_HEALTH_TOP = 3
 
 
@@ -1409,7 +1408,7 @@ def ck_health_row(client, settings, state, where, error=None):
     rows = ck_open(state)
     count = {sev: sum(1 for f in rows if f["severity"] == sev) for sev in ("High", "Medium", "Low")}
     at_risk = round(sum(f.get("amount") or 0 for f in rows), 2)
-    threshold = float(client.get("risk_threshold") or CK_RISK_THRESHOLD)
+    threshold = bk_risk_threshold(settings, client)
     if count["High"]:
         status, why = "red", str(count["High"]) + " open High"
     elif count["Medium"]:

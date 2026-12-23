@@ -119,6 +119,96 @@ def bk_lookup_label(value):
     return ""
 
 
+# Ledger health defaults (status rule v2, D4/D6): the practice can change both in its setup, a client its threshold.
+BK_DUE_SOON_DAYS = 21
+BK_RISK_THRESHOLD = 2000.0
+BK_GST_PERIODS = ("monthly", "quarterly", "annual")
+
+
+def bk_dates(text):
+    """Dates typed one per line (2027-02-28 or 28/02/2027): (sorted unique YYYY-MM-DD dates, the lines that aren't dates)."""
+    dates, bad = set(), []
+    for line in re.split(r"[\n,;]+", str(text or "")):
+        line = line.strip()
+        if not line:
+            continue
+        # No strptime: it imports _strptime, which automation nodes may not.
+        found = None
+        iso = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", line)
+        au = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", line)
+        parts = [int(iso.group(1)), int(iso.group(2)), int(iso.group(3))] if iso else (
+            [int(au.group(3)), int(au.group(2)), int(au.group(1))] if au else [])
+        if parts:
+            try:
+                found = datetime.date(parts[0], parts[1], parts[2])
+            except ValueError:
+                found = None
+        if found:
+            dates.add(str(found))
+        else:
+            bad.append(line[:40])
+    return sorted(dates), bad
+
+
+def bk_bas_answers(responses, gst_registered):
+    """A client's BAS and health-status answers, as client settings fields, plus the due dates that couldn't be read."""
+    period = str(bk_answer(responses, "q_gst_period") or "").strip().lower()
+    period = next((p for p in BK_GST_PERIODS if period.startswith(p[:5])), "")
+    dates, bad = bk_dates(bk_answer(responses, "q_bas_due"))
+    approver = bk_answer(responses, "q_payment_approver")
+    return {
+        # Not registered for GST: no BAS period, whatever was picked.
+        "gst_period": period if gst_registered else "",
+        "bas_agent": bool(bk_answer(responses, "q_bas_agent")) if gst_registered else False,
+        "bas_due_dates": dates if gst_registered else [],
+        "risk_threshold": bk_money(bk_answer(responses, "q_risk_threshold")),
+        "payment_approver_id": bk_lookup_id(approver),
+        "payment_approver_name": bk_lookup_label(approver),
+    }, bad
+
+
+def bk_practice_health_answers(responses):
+    """The practice's ledger health defaults from a setup form: due-soon window (days) and $ at risk threshold."""
+    days = bk_money(bk_answer(responses, "q_due_soon"))
+    return {
+        "due_soon_days": int(days) if days is not None and days >= 0 else None,
+        "risk_threshold": bk_money(bk_answer(responses, "q_risk_threshold")),
+    }
+
+
+def bk_risk_threshold(settings, client):
+    """$ at risk above which a client shows amber: the client's own, the practice default, then $2,000."""
+    for value in ((client or {}).get("risk_threshold"), (settings or {}).get("risk_threshold")):
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+            return float(value)
+    return BK_RISK_THRESHOLD
+
+
+def bk_due_soon_days(settings):
+    value = (settings or {}).get("due_soon_days")
+    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 else BK_DUE_SOON_DAYS
+
+
+def bk_health_note(client, bad_dates):
+    """The line the save note adds about the BAS and health settings."""
+    period = client.get("gst_period") or ""
+    bits = []
+    if client.get("gst_registered"):
+        bits.append("BAS: " + ({"monthly": "monthly", "quarterly": "quarterly", "annual": "annual"}.get(period) or "period not set")
+                    + (", lodged by an agent" if client.get("bas_agent") else ""))
+        if client.get("bas_due_dates"):
+            bits.append("own due dates: " + ", ".join(client["bas_due_dates"][:6]) + (" …" if len(client["bas_due_dates"]) > 6 else ""))
+    if client.get("risk_threshold") is not None:
+        bits.append("amber above " + bk_fmt(client["risk_threshold"]) + " at risk")
+    if client.get("payment_approver_name"):
+        bits.append("payments approved by " + client["payment_approver_name"])
+    line = ("\n\nLedger health: " + "; ".join(bits) + ".") if bits else ""
+    if bad_dates:
+        line += ("\n\nThese due dates couldn't be read, so they were left out: " + ", ".join(bad_dates)
+                 + ". Type each as 2027-02-28 or 28/02/2027, one per line, and submit the form again.")
+    return line
+
+
 def bk_move(src, dst):
     """Move a knowledge file (binary-safe): copy through the run's scratch space, then delete the source."""
     local = api.files.get(file=src)

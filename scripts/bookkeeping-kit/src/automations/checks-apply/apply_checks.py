@@ -25,6 +25,7 @@ elif form_id == params["setup_form"]:
     settings["timezone"] = str(bk_answer(responses, "q_timezone") or "").strip() or settings.get("timezone") or "Australia/Sydney"
     settings["checks_owner_id"] = bk_lookup_id(owner)
     settings["checks_owner_name"] = bk_lookup_label(owner)
+    settings.update(bk_practice_health_answers(responses))
     settings["updated_by"] = actor
     settings["updated_at"] = bk_now_iso(settings)
     bk_write_json(BK_SETTINGS, settings)
@@ -81,7 +82,10 @@ elif form_id == params["client_form"]:
                 "updated_by": actor,
                 "updated_at": bk_now_iso(settings),
             })
+            health, bad_dates = bk_bas_answers(responses, client["gst_registered"])
+            client.update(health)
             bk_write_json(path, client)
             outcome = "client_saved"
             _note("Saved checks settings for **" + name + "** (" + where + ": " + match["name"] + "). The overnight *Ledger checks ("
-                  + where + ")* start on it; run it by hand with the business name to check it now. Settings file: `" + path + "`.")
+                  + where + ")* start on it; run it by hand with the business name to check it now. Settings file: `" + path + "`."
+                  + bk_health_note(client, bad_dates))

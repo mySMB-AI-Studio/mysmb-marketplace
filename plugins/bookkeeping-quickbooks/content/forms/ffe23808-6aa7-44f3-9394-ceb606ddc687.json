@@ -1,5 +1,5 @@
 {
-  "contentHash": "b4186a6bb76a29cb2fffd654d8be8441679351ef6114113a674ee227ade8061f",
+  "contentHash": "72bb665e5b46b4bcbf97ea1b76c0464a8b51851baaaa954da50fb1e18dc229ba",
   "kind": "form",
   "originKey": "ffe23808-6aa7-44f3-9394-ceb606ddc687",
   "schema": {
@@ -62,6 +62,45 @@
           }
         ],
         "title": "Ledger checks"
+      },
+      {
+        "id": "health",
+        "questions": [
+          {
+            "id": "q_gst_period",
+            "label": "How often does it lodge its BAS? (skip if it isn't registered for GST)",
+            "options": [
+              "Monthly",
+              "Quarterly",
+              "Annually"
+            ],
+            "type": "single_choice"
+          },
+          {
+            "id": "q_bas_agent",
+            "label": "Does a tax or BAS agent lodge its BAS? (the agent lodgement due dates apply)",
+            "type": "yes_no"
+          },
+          {
+            "id": "q_bas_due",
+            "label": "Its own BAS due dates, only if they differ from the standard or agent dates (optional; one per line, e.g. 2027-02-28)",
+            "maxLength": 1000,
+            "type": "long_text"
+          },
+          {
+            "id": "q_risk_threshold",
+            "label": "$ at risk in open findings before this business shows amber (leave blank to use the practice default)",
+            "maxLength": 20,
+            "type": "short_text"
+          },
+          {
+            "entity": "user",
+            "id": "q_payment_approver",
+            "label": "Who approves supplier payments for this business? (optional)",
+            "type": "lookup"
+          }
+        ],
+        "title": "BAS and ledger health"
       }
     ],
     "title": "Client checks settings (QuickBooks)",

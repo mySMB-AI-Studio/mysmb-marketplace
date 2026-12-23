@@ -451,7 +451,15 @@ class Checks(unittest.TestCase):
         self.assertEqual((data["open_high"], data["open_medium"], data["open_low"]), (0, 0, 1))
         self.assertEqual((data["status"], data["status_reason"]), ("amber", "$2,500.00 at risk, over $2,000.00"))
         self.assertEqual(data["unreconciled"], 250000)
-        # The client's own threshold wins: raised above the amount, the same file is green.
+        # The practice default comes next: raised above the amount, the same file is green.
+        settings = json.loads(self.w.files["Bookkeeping/settings.json"])
+        settings["risk_threshold"] = 3000.0
+        self.w.files["Bookkeeping/settings.json"] = json.dumps(settings)
+        self.check_now("Acme Plumbing")
+        self.assertEqual((self.health()["data"]["status"], self.health()["data"]["risk_threshold"]), ("green", 300000))
+        settings["risk_threshold"] = 100.0
+        self.w.files["Bookkeeping/settings.json"] = json.dumps(settings)
+        # The client's own threshold wins over it: raised above the amount, the same file is green again.
         self.client["risk_threshold"] = 5000
         self.save_client()
         self.overnight()

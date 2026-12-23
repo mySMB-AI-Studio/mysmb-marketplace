@@ -78,6 +78,7 @@ elif form_id == params["setup_form"]:
         },
         "updated_by": actor,
     }
+    settings.update(bk_practice_health_answers(responses))
     settings["updated_at"] = bk_now_iso(settings)
     bk_write_json(BK_SETTINGS, settings)
     outcome = "settings_saved"
@@ -206,6 +207,8 @@ elif form_id == params["client_form"]:
             "updated_by": actor,
             "updated_at": bk_now_iso(settings),
         }
+        health, bad_dates = bk_bas_answers(responses, client["gst_registered"])
+        client.update(health)
         bk_write_json(BK_CLIENTS + "/" + slug + ".json", client)
         if bk_read_json(BK_RULES + "/" + slug + ".json") is None:
             bk_write_json(BK_RULES + "/" + slug + ".json", {"suppliers": {}})
@@ -218,6 +221,7 @@ elif form_id == params["client_form"]:
         _note(
             "Saved settings for **" + name + "** (Xero: " + client["xero_org_name"] + ").\n\n"
             "Drop bill PDFs into `" + BK_INBOX + "/" + slug + "` in Knowledge. Settings file: `" + BK_CLIENTS + "/" + slug + ".json`."
+            + bk_health_note(client, bad_dates)
         )
 
 elif form_id == params["choice_form"]:
