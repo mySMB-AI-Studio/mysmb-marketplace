@@ -141,15 +141,26 @@ class Myob(PackBase):
         self.assertEqual((client["ledger"], client["myob_company_file_id"], client["myob_file_name"]), ("myob", "file-acme", "Acme Plumbing Pty Ltd"))
         self.assertTrue(client["checks_enabled"] and client["tpar"] and client["gst_registered"])
         self.assertEqual(client["suspense_codes"], ["9-9999"])
+        self.assertEqual((client["gst_period"], client["bas_agent"], client["risk_threshold"]), ("", False, None))
         self.assertEqual(self.w.items[item["id"]]["status"], "done")
+        # The BAS and health answers are saved too.
+        self.submit(apply, "Client checks settings (MYOB)", item["id"], {
+            "q_client_name": "Acme Plumbing", "q_file": "acme plumbing", "q_gst": True, "q_gst_period": "Monthly",
+            "q_bas_due": "28/02/2027", "q_risk_threshold": "750", "q_payment_approver": {"id": OWNER, "label": "Checks Owner"}})
+        client = json.loads(self.w.files["Bookkeeping/Clients/acme-plumbing.json"])
+        self.assertEqual((client["gst_period"], client["bas_due_dates"], client["risk_threshold"], client["payment_approver_id"]),
+                         ("monthly", ["2027-02-28"], 750.0, OWNER))
+        self.assertIn("BAS: monthly; own due dates: 2027-02-28; amber above", self.w.items[item["id"]]["comments"][-1])
         # The setup form only changes the checks' own settings.
         run_flow(self.w, self.auto("Start checks setup"), {"kind": "manual", "actor_user_id": BOOKKEEPER})
         self.w.files.pop("Bookkeeping/settings.json")
         run_flow(self.w, self.auto("Start checks setup"), {"kind": "manual", "actor_user_id": BOOKKEEPER})
         setup = next(i for i in self.w.items.values() if i["title"] == "Set up Bookkeeping checks for MYOB")
         self.w.files["Bookkeeping/settings.json"] = json.dumps({"version": 1, "reviewer_id": "user-reviewer", "approved_status": "SUBMITTED"})
-        self.submit(apply, "Bookkeeping checks setup", setup["id"], {"q_checks_owner": {"id": OWNER, "label": "Checks Owner"}})
+        self.submit(apply, "Bookkeeping checks setup", setup["id"], {"q_checks_owner": {"id": OWNER, "label": "Checks Owner"},
+                                                                     "q_risk_threshold": "3,500", "q_due_soon": "30"})
         settings = json.loads(self.w.files["Bookkeeping/settings.json"])
+        self.assertEqual((settings["risk_threshold"], settings["due_soon_days"]), (3500.0, 30))
         self.assertEqual((settings["checks_owner_id"], settings["reviewer_id"], settings["approved_status"]), (OWNER, "user-reviewer", "SUBMITTED"))
         self.assertIn("Ledger checks (MYOB)", self.w.items[setup["id"]]["comments"][-1])
 
