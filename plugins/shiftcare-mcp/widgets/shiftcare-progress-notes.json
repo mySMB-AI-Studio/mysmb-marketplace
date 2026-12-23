@@ -1,0 +1,193 @@
+{
+  "id": "shiftcare-progress-notes",
+  "title": "ShiftCare — Progress Notes",
+  "description": "Progress notes logged in your connected ShiftCare account over the last 30 days, newest first — who it's about, who wrote it, its category, and any follow-up still outstanding. Reached through ShiftCare's own hosted remote MCP server via its generic call_read_tool dispatcher (name: \"list_progress_notes\"). Unlike the other ShiftCare tiles, this tool requires an explicit time window (time_zone and created_from) rather than defaulting to one.",
+  "category": "compliance",
+  "tags": ["shiftcare", "ndis", "aged-care", "progress-notes", "care", "compliance"],
+  "keywords": ["progress notes", "shift notes", "client notes", "care notes", "incident", "injury", "shiftcare"],
+  "connectorsUsed": ["shiftcare-mcp"],
+  "popularity": 0,
+  "branding": { "color": "#2F6FED" },
+  "sizing": {
+    "preferred": { "colSpan": 5, "rowSpan": 8 },
+    "min": { "colSpan": 4, "rowSpan": 6 },
+    "max": { "colSpan": 8, "rowSpan": 12 }
+  },
+  "dataProvider": {
+    "mcp": "shiftcare-mcp",
+    "tool": "call_read_tool",
+    "params": {
+      "name": "list_progress_notes",
+      "arguments": {
+        "per_page": 20,
+        "time_zone": "account",
+        "created_from": "$days_ago_30",
+        "sort_by": "created_at",
+        "sort_type": "desc"
+      }
+    }
+  },
+  "spec": {
+    "root": "card",
+    "elements": {
+      "card": {
+        "type": "Card",
+        "props": {},
+        "children": ["header", "body"],
+        "watch": {
+          "/shiftcare-mcp/call_read_tool/progress_notes": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/rows",
+                "value": {
+                  "$computed": "shiftcare-mcp_progress_note_rows",
+                  "args": { "notes": { "$state": "/shiftcare-mcp/call_read_tool/progress_notes" } }
+                }
+              }
+            }
+          ]
+        }
+      },
+
+      "header": { "type": "Header", "props": {}, "children": ["titleRow"] },
+      "titleRow": {
+        "type": "Row",
+        "props": { "gap": "sm", "align": "start", "justify": "between" },
+        "children": ["titleGroup", "infoBtn"]
+      },
+      "titleGroup": { "type": "Row", "props": { "gap": "sm", "align": "start" }, "children": ["titleIcon", "titleStack"] },
+      "titleIcon": { "type": "Icon", "props": { "name": "NotebookPen", "tone": "brand", "size": "sm" } },
+      "titleStack": { "type": "Stack", "props": { "gap": "none" }, "children": ["title", "eyebrow"] },
+      "title": { "type": "Heading", "props": { "text": "Progress Notes", "level": "h2" } },
+      "eyebrow": { "type": "Eyebrow", "props": { "text": "ShiftCare · last 30 days" } },
+      "infoBtn": {
+        "type": "IconButton",
+        "props": { "icon": "Info", "size": "sm", "tone": "muted", "ariaLabel": "About this tile" },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": true } } }
+      },
+
+      "body": { "type": "Body", "props": {}, "children": ["loading", "errorBanner", "empty", "rowsList", "infoOverlay"] },
+
+      "loading": {
+        "type": "Stack",
+        "props": { "gap": "sm" },
+        "visible": { "$state": "/_loading/shiftcare-mcp.call_read_tool" },
+        "children": ["sk1", "sk2", "sk3"]
+      },
+      "sk1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+      "sk3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
+
+      "errorBanner": {
+        "type": "Caption",
+        "props": {
+          "text": { "$template": "Couldn't load progress notes: ${/_errors/shiftcare-mcp.call_read_tool}" },
+          "tone": "destructive"
+        },
+        "visible": { "$state": "/_errors/shiftcare-mcp.call_read_tool" }
+      },
+
+      "empty": {
+        "type": "Empty",
+        "props": { "message": "No progress notes logged in the last 30 days." },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/_errors/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/ui/rows/0", "not": true }
+          ]
+        }
+      },
+
+      "rowsList": {
+        "type": "Stack",
+        "props": { "gap": "none" },
+        "children": ["row"],
+        "repeat": { "statePath": "/ui/rows", "key": "id" },
+        "visible": {
+          "$and": [
+            { "$state": "/_loading/shiftcare-mcp.call_read_tool", "not": true },
+            { "$state": "/ui/rows/0" }
+          ]
+        }
+      },
+      "row": {
+        "type": "Stack",
+        "props": { "gap": "none" },
+        "children": ["rowActivity", "rowFollowUp", "rowDivider"]
+      },
+      "rowActivity": {
+        "type": "ActivityItem",
+        "props": {
+          "status": { "$item": "categoryStatus" },
+          "initials": { "$computed": "initials", "args": { "value": { "$item": "staffName" } } },
+          "title": { "$item": "clientName" },
+          "subtitle": {
+            "$computed": "fmt",
+            "args": {
+              "pattern": "{category} · {message}",
+              "category": { "$item": "categoryLabel" },
+              "message": { "$item": "message" }
+            }
+          },
+          "timestamp": { "$computed": "relative_time", "args": { "value": { "$item": "createdAt" } } }
+        }
+      },
+      "rowFollowUp": {
+        "type": "Caption",
+        "props": {
+          "text": { "$computed": "fmt", "args": { "pattern": "↳ Follow up: {text}", "text": { "$item": "followUp" } } },
+          "tone": "warning"
+        },
+        "visible": { "$item": "followUp" }
+      },
+      "rowDivider": { "type": "Divider", "props": {} },
+
+      "infoOverlay": {
+        "type": "Overlay",
+        "props": { "maxWidth": "28rem" },
+        "children": ["infoCard"],
+        "visible": { "$state": "/ui/showInfo" },
+        "on": {
+          "backdropClick": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } }
+        }
+      },
+      "infoCard": {
+        "type": "Card",
+        "props": {},
+        "children": ["infoCloseBtn", "infoTitleRow", "infoDivider", "infoBody"]
+      },
+      "infoCloseBtn": {
+        "type": "IconButton",
+        "props": { "icon": "X", "size": "sm", "tone": "muted", "ariaLabel": "Close", "floating": true },
+        "on": { "click": { "action": "setState", "params": { "statePath": "/ui/showInfo", "value": false } } }
+      },
+      "infoTitleRow": { "type": "Row", "props": { "align": "center", "gap": "sm" }, "children": ["infoTitleIcon", "infoTitleText"] },
+      "infoTitleIcon": { "type": "Icon", "props": { "name": "Info", "size": "sm", "tone": "info" } },
+      "infoTitleText": { "type": "Heading", "props": { "text": "How this tile works", "level": "h2" } },
+      "infoDivider": { "type": "Divider", "props": {} },
+      "infoBody": {
+        "type": "Stack",
+        "props": { "gap": "md" },
+        "children": ["infoWhatLabel", "infoWhatText", "infoCatLabel", "infoCatText"]
+      },
+      "infoWhatLabel": { "type": "Caption", "props": { "text": "What this is", "tone": "muted", "weight": "semibold" } },
+      "infoWhatText": {
+        "type": "Text",
+        "props": {
+          "text": "Every progress note logged against a shift in the last 30 days, newest first — what happened, who it's about, who wrote it, and any follow-up still outstanding.",
+          "size": "sm"
+        }
+      },
+      "infoCatLabel": { "type": "Caption", "props": { "text": "Reading the dot and avatar", "tone": "muted", "weight": "semibold" } },
+      "infoCatText": {
+        "type": "Text",
+        "props": {
+          "text": "The coloured dot shows urgency: incident and injury (red) are safety events worth a closer look; feedback and enquiry (amber) are client-raised items; a routine note shows a plain grey dot. The category itself is always named in the line below too, so colour is never the only signal. The avatar's colour and initials identify who wrote the note.",
+          "size": "sm"
+        }
+      }
+    }
+  }
+}
