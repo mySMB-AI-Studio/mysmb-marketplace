@@ -8,13 +8,14 @@ Give every client its own copy of your master checklists: monthly bookkeeping, q
 
 1. Make sure **Records** is turned on for the workspace. The extension can't be installed without it.
 2. Install **Client Checklists** from Extensions, then publish its two tables (*Client checklists* and *Client checklist tasks*) and its three automations.
-3. Give **Reason** clear help text (optional): in the admin Record Designer, open *Client checklist tasks* › **Reason** and set its help text to "Fill this in before setting Decision to Remove." Don't switch on *Required* for Reason: that would block saving every task, including the ones you keep.
+3. Rename two Decision choices so they're clear (recommended): in the admin Record Designer, open *Client checklist tasks* › **Decision for this client** › Edit, and under **Choices** change *Remove* to **Remove (asks the approver first if the task is required)** and *Request removal* to **Ask approver to remove**. Only retype the labels: don't delete a choice (the ✕), as the automation still uses every choice. An extension update can't change these labels, so do this once in each workspace.
+4. Don't switch on *Required* for **Reason**: that would block saving every task, including the ones you keep.
 
 **Day-to-day use:**
 
 1. **Make a master.** In Activity Templates, create your standard checklist (for example "Monthly bookkeeping"). Start a step's title with `[required]` if it can't be skipped without approval. Publish it.
 2. **Give a client their copy.** In Automations, open *Client checklists: Add a checklist to a client*, click **Run now**, choose the client and the master, and how often it repeats. You can leave *Assigned to* and *Approver* empty: both default to you.
-3. **Tailor the client's copy.** Under **Client Checklists** › *Client checklist tasks* in the sidebar, open a task and set **Decision for this client**: *Change for this client* (after filling in *Task name for this client*), *Remove* (fill in *Reason* first), or *Keep*. Use **Remove** for any removal: it removes an optional task straight away and sends a required one to the approver. (*Request removal* also sends a task for approval, even an optional one.) The status updates a few seconds after you save; reload the list to see it.
+3. **Tailor the client's copy.** Under **Client Checklists** › *Client checklist tasks* in the sidebar, open a task and set **Decision for this client**: *Change for this client* (after filling in *Task name for this client*), *Remove* (fill in *Reason* first), or *Keep*. Use **Remove** for any removal: it removes an optional task straight away and sends a required one to the approver, and the Decision then shows *Ask approver to remove* while it waits. (Picking *Ask approver to remove* yourself sends any task, even an optional one, for approval.) The approver picks **Remove** to approve or **Keep** to decline. The status updates a few seconds after you save; reload the list to see it.
 4. **Each period's work appears in WorkQ** automatically every morning, one item per task the client keeps, linked to the client.
 
 ## What's in the box
