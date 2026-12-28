@@ -3727,6 +3727,116 @@
       "version": "1.0.2",
       "displayName": "HubSpot Offical MCP",
       "source": "./plugins/hubspot-offical-mcp"
+    },
+    {
+      "name": "healthcare-practice-management",
+      "welcome": {
+        "schema": 1,
+        "audience": {
+          "anchor": "industry",
+          "industries": [
+            "health"
+          ],
+          "roles": [],
+          "requireRole": false,
+          "businessTypes": [
+            "sole_trader",
+            "micro"
+          ],
+          "needs": [
+            "save_time"
+          ]
+        },
+        "install": "suggest_only",
+        "cost": "free",
+        "auth": "api_key",
+        "credentials": "shared",
+        "dependencies": [],
+        "setup": {
+          "steps": [
+            {
+              "kind": "connect",
+              "title": "Connect Cliniko, email and Xero",
+              "detail": "Install and connect the five Cliniko extensions (with the practice's Cliniko API key), Microsoft 365 or Google Workspace, and Xero Accounting first. This extension reuses those connections."
+            },
+            {
+              "kind": "configure",
+              "title": "Turn on Automations and publish the setup automations",
+              "detail": "Publish Start practice setup and Apply practice setup; they install as drafts."
+            },
+            {
+              "kind": "configure",
+              "title": "Run Start practice setup",
+              "detail": "Fill in the Practice setup form: practice name, Cliniko business, email platform, Xero organisation name, timezone, cancellation window and reviewer."
+            },
+            {
+              "kind": "learn",
+              "title": "Check the Practice Manager Agent",
+              "detail": "Chat with it to confirm it can read Cliniko, email and Xero, and that anything needing approval becomes a WorkQ item."
+            }
+          ]
+        }
+      },
+      "source": "./plugins/healthcare-practice-management",
+      "displayName": "Healthcare Practice Management",
+      "description": "A Practice Manager Agent for sole-practitioner clinics on Cliniko: runs the inbox, diary, patient admin and money follow-ups, with approval in WorkQ before anything a patient sees or anything that changes the diary.",
+      "category": "health-wellness",
+      "version": "1.0.18",
+      "author": {
+        "name": "mySMB AI Studio"
+      },
+      "license": "MIT",
+      "keywords": [
+        "cliniko",
+        "practice management",
+        "healthcare",
+        "clinic",
+        "agent",
+        "scheduling",
+        "billing",
+        "xero"
+      ],
+      "tags": [
+        "healthcare",
+        "practice-management",
+        "cliniko"
+      ],
+      "branding": {
+        "logo": "assets/logo.svg",
+        "color": "#1D6B62",
+        "tagline": "A virtual practice manager for sole-practitioner clinics on Cliniko."
+      },
+      "listing": {
+        "longDescription": "The **Practice Manager Agent** plugs into Cliniko, the practitioner's own email and Xero to run the parts of a clinic that would otherwise need admin staff: the inbox, the diary, patient admin and money follow-ups.\n\nIt drafts replies, reschedule offers and follow-ups in the practitioner's own voice, but never sends an email or changes a Cliniko booking without approval in WorkQ first. It never gives clinical advice or interprets a result — clinical content is summarised only. Anything needing approval becomes a real WorkQ item, not just a promise in a chat reply.\n\nThis release wires the agent and its 14 MVP skills to the five existing Cliniko connectors, Microsoft 365 or Google Workspace, and Xero, plus the practice setup automations every later automation and report builds on. The domain automations and reports (reschedules, payment follow-ups, daily briefs and more) ship in later updates.",
+        "highlights": [
+          "A Practice Manager Agent with 14 purpose-built skills",
+          "Approval in WorkQ before any patient-facing send or diary change",
+          "No clinical advice — summaries only, by design",
+          "Reuses the existing Cliniko, email and Xero connectors"
+        ],
+        "publisher": {
+          "name": "mySMB AI Studio",
+          "url": "https://mysmb.com"
+        }
+      },
+      "onboarding": {
+        "pitch": "A virtual practice manager for sole practitioners with no admin staff.",
+        "firstStep": "Connect Cliniko, your email and Xero, then ask the Practice Manager Agent what needs attention today.",
+        "relevantTo": [
+          "healthcare",
+          "clinic",
+          "practice management"
+        ]
+      },
+      "content": {
+        "agents": [
+          "content/agents/17783e0c-10aa-49b3-92bc-c1303df28acc.json"
+        ],
+        "automations": [],
+        "formTemplates": [],
+        "forms": [],
+        "workqTemplates": []
+      }
     }
   ]
 }
