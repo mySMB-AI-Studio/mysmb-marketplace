@@ -1,10 +1,10 @@
 ---
 name: MYOB Sales Register
-description: MYOB Sales Register (M38) as a live, validated report in MYOB styling. Use when the user asks for a sales register, a list of sales invoices for a period, or invoices by status.
+description: MYOB Sales Register (M38) as a live, validated report in MYOB styling. Use when the user asks for a sales register, a list of sales invoices for a period, invoices by status, or customer sales, sales by customer or top customers (M35).
 ---
 # Sales Register (M38)
 
-Use when the user asks for a sales register, a list of sales invoices for a period, or invoices by status. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Sales Register**. Template: `myob-reporting-studio` / `sales-register` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `list_journal_transactions`, `get_profit_and_loss_3m`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for a sales register, a list of sales invoices for a period, invoices by status, or customer sales, sales by customer or top customers (M35). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Sales Register**. Template: `myob-reporting-studio` / `sales-register` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `list_journal_transactions`, `get_profit_and_loss_3m`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Sales → Sales register. Library: MYOB Reports Prompt Library v1.2 → Prompts → M38. Delivery: Wave 1 (P1, delivery order 10).
 
@@ -14,14 +14,14 @@ Call `list_invoices` once with `status` = `All`, `from_date` / `to_date` = the p
 
 ## Date defaults
 
-`from_date` / `to_date` = the period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `status` = `All`, `Open` or `Closed`. `as_at` is set by the kit. The view is display `v` (`register` | `customers`).
+`from_date` / `to_date` = the period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `status` = `All`, `Open` or `Closed`. `as_at` is set by the kit. The view is display `v` (`register` | `customers`). For customer sales (M35) set `v` = `customers`.
 
 ## Members
 
 | Member / view | How |
 |---|---|
 | Sales register | Date | Invoice No. | Customer PO No. | Customer name | Total amount | Amount due | Status, totals row |
-| Customer sales | Report = Customer sales (M35) |
+| Customer sales (M35) | Report = Customer sales: customer name | number | sale amount | tax | current balance, totals row, top-10 chart and the largest customer's share |
 | Quotes and orders | N/A — the connector reads invoices only |
 
 ## Validation checks (shown in the banner)
@@ -32,7 +32,7 @@ Call `list_invoices` once with `status` = `All`, `from_date` / `to_date` = the p
 
 ## Save as
 
-`fileName`: `myob-sales-register.html` · `tags`: ["myob","sales-register","M38","sales"]
+`fileName`: `myob-sales-register.html` · `tags`: ["myob","sales-register","M38","sales","customer-sales","M35"]
 
 ## QA test script (golden set)
 

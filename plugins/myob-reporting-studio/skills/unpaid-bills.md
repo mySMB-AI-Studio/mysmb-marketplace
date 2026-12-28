@@ -1,10 +1,10 @@
 ---
-name: MYOB Unpaid Bills
-description: MYOB Unpaid Bills (M40) as a live, validated report in MYOB styling. Use when the user asks for unpaid bills, what they owe suppliers, outstanding purchase bills, a payment run list, or payables by supplier with ageing.
+name: MYOB Aged Payables
+description: MYOB Aged Payables (M40) as a live, validated report in MYOB styling. Use when the user asks for aged payables, aged creditors, unpaid bills, what they owe suppliers, outstanding or overdue purchase bills by age, a payment run list, or payables by supplier.
 ---
-# Unpaid Bills (M40)
+# Aged Payables (M40)
 
-Use when the user asks for unpaid bills, what they owe suppliers, outstanding purchase bills, a payment run list, or payables by supplier with ageing. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Unpaid Bills**. Template: `myob-reporting-studio` / `unpaid-bills` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bills`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for aged payables, aged creditors, unpaid bills, what they owe suppliers, outstanding or overdue purchase bills by age, a payment run list, or payables by supplier. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Aged Payables**. Template: `myob-reporting-studio` / `unpaid-bills` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_bills`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Purchases → Unpaid bills. Library: MYOB Reports Prompt Library v1.2 → Prompts → M40. Delivery: Wave 2 (P2).
 
@@ -14,7 +14,7 @@ Call `list_bills` once with `status` = `Open`, and `list_company_files` once. Ex
 
 ## Date defaults
 
-Always as at today — MYOB's API gives today's open balances (the kit sets `as_at`; leave it). The ageing method is `method` (`Bill date` — MYOB's default — or `Due date`). The view is display `v` (`suppliers` | `bills`).
+Always as at today — MYOB's API gives today's open balances (the kit sets `as_at`; leave it). The ageing method is `method` (`Bill date` — MYOB's default — or `Due date`). The view is display `v` (`suppliers` | `bills`). For aged payables by days overdue (MYOB's former Aged Payables template) set `method` = `Due date`.
 
 ## Members
 
@@ -33,7 +33,7 @@ Always as at today — MYOB's API gives today's open balances (the kit sets `as_
 
 ## Save as
 
-`fileName`: `myob-unpaid-bills.html` · `tags`: ["myob","unpaid-bills","M40","payables"]
+`fileName`: `myob-aged-payables.html` · `tags`: ["myob","unpaid-bills","M40","payables","aged-payables","ageing"]
 
 ## QA test script (golden set)
 
@@ -161,7 +161,7 @@ Always as at today — MYOB's API gives today's open balances (the kit sets `as_
 
 ```js
 MK.app({
-  title: 'Unpaid Bills', primary: 'bs', files: 'company_files',
+  title: 'Aged Payables', primary: 'bs', files: 'company_files',
   // no as-at control: MYOB's API gives today's open balances, so the report is always as at today (as_at feeds the Balance Sheet tie)
   inputs: { companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { as_at: '2026-09-28', method: 'Bill date', company_file: '', persona: 'Bookkeeper',

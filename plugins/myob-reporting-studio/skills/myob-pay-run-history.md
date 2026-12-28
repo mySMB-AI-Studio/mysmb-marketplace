@@ -1,12 +1,12 @@
 ---
-name: MYOB Pay Run History
-description: MYOB Pay Run History (M23) as a live, validated report in MYOB styling. Use when the user asks for pay run history, pay runs, what was paid in each pay run, payroll totals by pay date, or wages, PAYG and super per pay run.
+name: MYOB Payroll Summary
+description: MYOB Payroll Summary (M23) as a live, validated report in MYOB styling. Use when the user asks for a payroll summary or payroll totals by category (M20), a payroll register (M21, M22), pay run history (M23), super accrual by fund (M25, M26), superannuation payments (M27), pay item transactions (M30), or wages, PAYG and super for a period.
 ---
-# Pay Run History (M23)
+# Payroll Summary (M23)
 
-Use when the user asks for pay run history, pay runs, what was paid in each pay run, payroll totals by pay date, or wages, PAYG and super per pay run. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Pay Run History**. Template: `myob-reporting-studio` / `myob-pay-run-history` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_payroll_advices`, `get_payroll_category_summary`, `list_journal_transactions`, `list_accounts`, `list_company_files`).
+Use when the user asks for a payroll summary or payroll totals by category (M20), a payroll register (M21, M22), pay run history (M23), super accrual by fund (M25, M26), superannuation payments (M27), pay item transactions (M30), or wages, PAYG and super for a period. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Payroll Summary**. Template: `myob-reporting-studio` / `myob-pay-run-history` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_payroll_advices`, `get_payroll_category_summary`, `list_journal_transactions`, `list_accounts`, `list_company_files`).
 
-MYOB location: Reporting → Reports → Payroll → Pay run history. Library: MYOB Reports Prompt Library v1.2 → Prompts → M23. Delivery: Wave 3 (P3).
+MYOB location: Reporting → Reports → Payroll (Pay run history, Payroll register, Payroll summary, Pay item transactions, Accrual by fund, Superannuation payments). Library: MYOB Reports Prompt Library v1.2 → Prompts → M23. Delivery: Wave 3 (P3).
 
 ## Discovery call
 
@@ -14,14 +14,19 @@ Call `list_payroll_advices` once (one advice per paycheque, all employees — `G
 
 ## Date defaults
 
-`from_date` / `to_date` = the period, by payment date (default: this financial year to date — display preset `p` = `this_fy_td`, or another preset / `custom`). `adv_from` / `adv_to` are derived by the kit — leave them. The view is display `v`: `runs` (default), `register`, `summary`, `fund` or `super`.
+`from_date` / `to_date` = the period, by payment date (default: this financial year to date — display preset `p` = `this_fy_td`, or another preset / `custom`). `adv_from` / `adv_to` are derived by the kit — leave them. The view is display `v`: `runs` (pay run history, the default), `register`, `summary`, `items`, `fund` or `super`.
 
 ## Members
 
 | Member / view | How |
 |---|---|
 | Pay run history | Per pay run: payment date, pay period, employees, gross, PAYG, deductions, net, super, hours |
-| Payroll register / summary / accrual by fund / superannuation payments | See those MYOB reports (the same data on other views) |
+| Payroll register (M21, M22) | Report = Payroll register: every paycheque — employee, payment date, period end, gross, PAYG, deductions, net, super, hours |
+| Payroll summary (M20) | Report = Payroll summary: totals by payroll category (wages, tax, deductions, super, entitlements, expenses) with hours and employees |
+| Pay item transactions (M30) | Report = Pay item transactions: one section per pay item with each employee's paycheque lines and a total per pay item |
+| Accrual by fund (M25, M26) | Report = Accrual by fund: super accrued per fund, and per fund and employee |
+| Superannuation payments (M27) | Report = Superannuation payments: payments from the super payable account, and super accrued vs paid |
+| Payments by fund from MYOB's Pay Superannuation | N/A — not in MYOB's API (approximated from the journals) |
 
 ## Validation checks (shown in the banner)
 
@@ -31,7 +36,7 @@ Call `list_payroll_advices` once (one advice per paycheque, all employees — `G
 
 ## Save as
 
-`fileName`: `myob-pay-run-history.html` · `tags`: ["myob","payroll","pay-runs","M23"]
+`fileName`: `myob-payroll-summary.html` · `tags`: ["myob","payroll","pay-runs","M23","pay-run-history","payroll-summary","M20","payroll-register","M21","M22","pay-items","M30","superannuation","M25","M26","M27"]
 
 ## QA test script (golden set)
 
@@ -199,11 +204,11 @@ Call `list_payroll_advices` once (one advice per paycheque, all employees — `G
 ## Report config ({{CFG}})
 
 ```js
-// Payroll — Pay Run History (M23), Payroll Register (M21, variant), Payroll Summary (M20, variant), Accrual by Fund (M25/M26, variant)
-// and Superannuation Payments (M27, variant), from MYOB's pay advices (list_payroll_advices). MYOB's API has no pay-run list, so a pay
+// Payroll Summary — the Pay Run History (M23), Payroll Register (M21), Payroll Summary (M20), Pay Item Transactions (M30), Accrual by
+// Fund (M25/M26) and Superannuation Payments (M27) views, from MYOB's pay advices (list_payroll_advices). MYOB's API has no pay-run list, so a pay
 // run is the paycheques sharing a payment date and pay period. Tie: wages and tax on the paycheques = MYOB's payroll category summary.
 MK.app({
-  title: 'Pay Run History', primary: 'adv', files: 'company_files', optional: ['cats', 'journals', 'accounts'],
+  title: 'Payroll Summary', primary: 'adv', files: 'company_files', optional: ['cats', 'journals', 'accounts'],
   inputs: { start: 'from_date', end: 'to_date', companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { from_date: '2026-07-01', to_date: '2026-09-28', adv_from: '2026-05-17', adv_to: '2026-11-12', company_file: '', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":0,"neg":"paren","red":0,"hdr":1,"ftr":1,"style":"myob","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"runs"}' },

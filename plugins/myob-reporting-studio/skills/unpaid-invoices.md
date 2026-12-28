@@ -1,10 +1,10 @@
 ---
-name: MYOB Unpaid Invoices
-description: MYOB Unpaid Invoices (M32) as a live, validated report in MYOB styling. Use when the user asks for unpaid invoices, who owes them money, outstanding sales invoices, a chase list, or receivables by customer with ageing.
+name: MYOB Aged Receivables
+description: MYOB Aged Receivables (M32) as a live, validated report in MYOB styling. Use when the user asks for aged receivables, aged debtors, unpaid invoices, who owes them money, outstanding or overdue sales invoices by age, a chase list, or receivables by customer.
 ---
-# Unpaid Invoices (M32)
+# Aged Receivables (M32)
 
-Use when the user asks for unpaid invoices, who owes them money, outstanding sales invoices, a chase list, or receivables by customer with ageing. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Unpaid Invoices**. Template: `myob-reporting-studio` / `unpaid-invoices` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for aged receivables, aged debtors, unpaid invoices, who owes them money, outstanding or overdue sales invoices by age, a chase list, or receivables by customer. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Aged Receivables**. Template: `myob-reporting-studio` / `unpaid-invoices` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Sales → Unpaid invoices. Library: MYOB Reports Prompt Library v1.2 → Prompts → M32. Delivery: Wave 1 (P1, delivery order 4).
 
@@ -14,7 +14,7 @@ Call `list_invoices` once with `status` = `Open`, and `list_company_files` once.
 
 ## Date defaults
 
-Always as at today — MYOB's API gives today's open balances (the kit sets `as_at`; leave it). The ageing method is `method` (`Invoice date` — MYOB's default — or `Due date`). The view is display `v` (`customers` | `invoices`).
+Always as at today — MYOB's API gives today's open balances (the kit sets `as_at`; leave it). The ageing method is `method` (`Invoice date` — MYOB's default — or `Due date`). The view is display `v` (`customers` | `invoices`). For aged receivables by days overdue (MYOB's former Aged Receivables template) set `method` = `Due date`.
 
 ## Members
 
@@ -33,7 +33,7 @@ Always as at today — MYOB's API gives today's open balances (the kit sets `as_
 
 ## Save as
 
-`fileName`: `myob-unpaid-invoices.html` · `tags`: ["myob","unpaid-invoices","M32","receivables"]
+`fileName`: `myob-aged-receivables.html` · `tags`: ["myob","unpaid-invoices","M32","receivables","aged-receivables","ageing"]
 
 ## QA test script (golden set)
 
@@ -161,7 +161,7 @@ Always as at today — MYOB's API gives today's open balances (the kit sets `as_
 
 ```js
 MK.app({
-  title: 'Unpaid Invoices', primary: 'bs', files: 'company_files',
+  title: 'Aged Receivables', primary: 'bs', files: 'company_files',
   // no as-at control: MYOB's API gives today's open balances, so the report is always as at today (as_at feeds the Balance Sheet tie)
   inputs: { companyFile: 'company_file', persona: 'persona', display: 'display' },
   defaults: { as_at: '2026-09-28', method: 'Invoice date', company_file: '', persona: 'Bookkeeper',

@@ -1,10 +1,10 @@
 ---
 name: MYOB Item Sales
-description: MYOB Item Sales (M39) as a live, validated report in MYOB styling. Use when the user asks for item sales, sales by item or product, units sold, best-selling items, or revenue per inventory item for a period.
+description: MYOB Item Sales (M39) as a live, validated report in MYOB styling. Use when the user asks for item sales, sales by item or product, units sold, best-selling items, revenue per item, item sales analysis or margin by item and month (M49), or customer sales detail — invoice lines by customer (M36).
 ---
 # Item Sales (M39)
 
-Use when the user asks for item sales, sales by item or product, units sold, best-selling items, or revenue per inventory item for a period. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Item Sales**. Template: `myob-reporting-studio` / `item-sales` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoice_lines`, `list_invoices`, `list_tax_codes`, `list_items`, `list_company_files`).
+Use when the user asks for item sales, sales by item or product, units sold, best-selling items, revenue per item, item sales analysis or margin by item and month (M49), or customer sales detail — invoice lines by customer (M36). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Item Sales**. Template: `myob-reporting-studio` / `item-sales` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoice_lines`, `list_invoices`, `list_tax_codes`, `list_items`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Sales → Item sales. Library: MYOB Reports Prompt Library v1.2 → Prompts → M39. Delivery: Wave 2 (P2).
 
@@ -21,8 +21,8 @@ Call `list_invoice_lines` once for the period (`status` = `All`) — one row per
 | Member / view | How |
 |---|---|
 | Item sales | Per item: units sold, sales ex tax, % of sales, average price; lines with no item grouped by account |
-| Item sales analysis | See MYOB Item Sales Analysis |
-| Customer sales (detail) | See MYOB Customer Sales (Detail) |
+| Item sales analysis (M49) | Report = Item sales analysis (by month): sales ex tax per month and in total, estimated cost (units × MYOB's current average cost), estimated gross margin and margin % |
+| Customer sales (detail) (M36) | Report = Customer sales (detail): every invoice line by customer — date, invoice, item or account, description, quantity, unit price, amount ex tax, tax code |
 
 ## Validation checks (shown in the banner)
 
@@ -32,7 +32,7 @@ Call `list_invoice_lines` once for the period (`status` = `All`) — one row per
 
 ## Save as
 
-`fileName`: `myob-item-sales.html` · `tags`: ["myob","item-sales","M39","sales"]
+`fileName`: `myob-item-sales.html` · `tags`: ["myob","item-sales","M39","sales","item-sales-analysis","M49","customer-sales-detail","M36","margin"]
 
 ## QA test script (golden set)
 
@@ -184,7 +184,7 @@ Call `list_invoice_lines` once for the period (`status` = `All`) — one row per
 ## Report config ({{CFG}})
 
 ```js
-// Invoice lines — Item Sales (M39), Item Sales Analysis (M49, variant ia) and Customer Sales (Detail) (M36, variant cd), from MYOB's
+// Invoice lines — Item Sales (M39), with the Item Sales Analysis (M49) and Customer Sales (Detail) (M36) views, from MYOB's
 // invoice layout lines (list_invoice_lines). Tie: each invoice's lines add up to its amount on MYOB's invoice list (two MYOB sources).
 MK.app({
   title: 'Item Sales', primary: 'lines', files: 'company_files', optional: ['tax_codes', 'items'],
