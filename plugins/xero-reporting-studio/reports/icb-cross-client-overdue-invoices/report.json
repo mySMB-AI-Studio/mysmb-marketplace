@@ -1,0 +1,69 @@
+{
+  "dataBindings": {
+    "bindings": [
+      {
+        "id": "xero_connections",
+        "params": {},
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_connections"
+        }
+      },
+      {
+        "id": "x_open",
+        "params": {
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCREC\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "x_org",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "get_organisation"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "",
+        "label": "Xero organisation (set by the report, one per call: leave empty)",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      }
+    ]
+  },
+  "description": "Every overdue sales invoice across every connected Xero organisation, grouped by client and debtor, with a one-click grouped email draft per debtor and a direct link from each invoice amount to that invoice in Xero. Decision support only.",
+  "tags": [
+    "xero",
+    "overdue",
+    "receivables",
+    "cross-client",
+    "practice",
+    "icb"
+  ],
+  "title": "ICB - Cross-Client Overdue Invoices"
+}
