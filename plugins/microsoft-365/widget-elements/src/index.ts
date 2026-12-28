@@ -442,11 +442,26 @@ const PINNED_FOLDER_ORDER = ['Inbox', 'Drafts', 'Sent Items'];
  * watch, so the badge counts are corrected here instead, and stay corrected
  * whenever the tree is rebuilt (expanding a folder, picking another one).
  *
+ * `rootPath`, when passed, limits the tree to that folder and its own
+ * descendants -- used by the Inbox Folders tile (`m365-outlook-mail-
+ * folders.json`, rootPath: "Inbox") to leave Drafts, Sent Items, Deleted
+ * Items, Junk Email, Archive and every other top-level folder out of the
+ * left rail. Omitted entirely by Hotmail Inbox, which still shows every
+ * folder -- this is a shared plugin function, so the scoping is opt-in per
+ * caller rather than hardcoded, or it would silently change both tiles.
+ *
  * Args: { items: array, selectedPath?: string, expandedPaths?: string[],
- * unreadAdjust?: Record<string, number> }
+ * unreadAdjust?: Record<string, number>, rootPath?: string }
  */
 const mail_folder_tree: ComputedFunction = (args) => {
-  const items = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+  const allItems = Array.isArray(args.items) ? (args.items as Record<string, unknown>[]) : [];
+  const rootPath = String(args.rootPath ?? '');
+  const items = rootPath
+    ? allItems.filter((it) => {
+        const path = String(it.path ?? '');
+        return path === rootPath || path.startsWith(`${rootPath}/`);
+      })
+    : allItems;
   const selectedPath = String(args.selectedPath ?? '');
   const expanded = new Set(Array.isArray(args.expandedPaths) ? (args.expandedPaths as unknown[]).map(String) : []);
   const unreadAdjust = isRecord(args.unreadAdjust) ? args.unreadAdjust : {};
@@ -493,7 +508,28 @@ const mail_folder_tree: ComputedFunction = (args) => {
         hasChildren,
         isExpanded,
         isSelected: path === selectedPath,
-        indentedName: `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+        // The depth-cue redesign below (real NBSP, the "nested under" arrow,
+        // and the icon-size/text-tone step-down) is opt-in via rootPath, same
+        // as the Inbox-only filter above -- Hotmail Inbox never sets rootPath
+        // and keeps its exact original rendering (plain-space indent, no
+        // glyph, uniform sub-folder icon) rather than silently picking up a
+        // visual change on a tile nobody asked to touch.
+        indentedName: rootPath
+          ? depth === 1
+            ? String(it.displayName ?? '')
+            : `${' '.repeat((depth - 1) * 3)}↳ ${String(it.displayName ?? '')}`
+          : `${'    '.repeat(depth - 1)}${String(it.displayName ?? '')}`,
+        // Depth 1 keeps the full-strength colored icon (folderIcon); depth 2
+        // and depth 3+ both use the muted folder icon (subFolderIcon), sized
+        // down a further step at depth 3+ so nesting reads as "smaller and
+        // quieter" the deeper it goes, not just more indented. Only applied
+        // under the same rootPath opt-in as indentedName above.
+        subIconSize: rootPath && depth >= 3 ? 'xs' : 'sm',
+        // Same logic for the name text: depth 1 and 2 stay full-strength,
+        // depth 3+ steps down to muted so the two visual cues (icon + text)
+        // always agree rather than one carrying the meaning alone. Also
+        // opt-in via rootPath so Hotmail Inbox's folder text stays untouched.
+        nameTone: rootPath && depth >= 3 ? 'muted' : 'default',
       });
       if (isExpanded) walk(path, depth + 1);
     }
@@ -652,14 +688,27 @@ const is_system_folder = (path: string): boolean =>
  * any sync history. Labeled by full path so a nested folder reads
  * unambiguously (e.g. "Inbox/Bills", not just "Bills"). `folders` is the
  * same list_mail_folders response mail_folder_tree also consumes.
- * Args: { folders: array, excludePath?: string }
+ *
+ * `rootPath`, when passed, further limits the options to that folder and
+ * its own descendants, matching mail_folder_tree's own scoping -- used by
+ * the Inbox Folders tile (rootPath: "Inbox") so a message is never offered
+ * a destination the tile's left rail doesn't display anywhere. Omitted
+ * entirely by Hotmail Inbox, which still offers every real folder.
+ *
+ * Args: { folders: array, excludePath?: string, rootPath?: string }
  */
 const move_destination_options: ComputedFunction = (args) => {
   const folders = Array.isArray(args.folders) ? (args.folders as Record<string, unknown>[]) : [];
   const excludePath = String(args.excludePath ?? '');
+  const rootPath = String(args.rootPath ?? '');
   return folders
     .filter((f) => String(f.path ?? '') !== excludePath)
     .filter((f) => !is_system_folder(String(f.path ?? '')))
+    .filter((f) => {
+      if (!rootPath) return true;
+      const path = String(f.path ?? '');
+      return path === rootPath || path.startsWith(`${rootPath}/`);
+    })
     .map((f) => ({ value: String(f.id ?? ''), label: String(f.path ?? '') }))
     .sort((a, b) => a.label.localeCompare(b.label));
 };
