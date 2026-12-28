@@ -1,0 +1,98 @@
+{
+  "contentHash": "d7af04ddba0a95d19da6537854094d225e7c164d9a5ba1d4caf289358c27c4d4",
+  "dependencies": [],
+  "document": {
+    "actions": [],
+    "bindings": [
+      {
+        "config": {
+          "limit": 100,
+          "typeSlug": "email_work_items"
+        },
+        "id": "itemsList",
+        "kind": "records.list"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "parentId": null,
+        "props": {},
+        "type": "section"
+      },
+      {
+        "id": "title",
+        "parentId": "root",
+        "props": {
+          "level": 1,
+          "text": "Email Work Items"
+        },
+        "type": "heading"
+      },
+      {
+        "id": "intro",
+        "parentId": "root",
+        "props": {
+          "text": "Everything Email Management is tracking from the Outlook mailbox.\n\n1. Ask Email Management in chat to sync now, assign an item, change its status, draft a reply or raise a WorkQ item — or edit a row's fields directly below.\n2. A sender that shouldn't show up again: tell Email Management to ignore it, or add a row to Ignore rules.\n3. Click a work item to see its full message history and activity log."
+        },
+        "type": "text"
+      },
+      {
+        "id": "divider1",
+        "parentId": "root",
+        "props": {},
+        "type": "divider"
+      },
+      {
+        "bindingIds": [
+          "itemsList"
+        ],
+        "id": "items",
+        "parentId": "root",
+        "props": {
+          "title": "Email work items (click one for its messages and history)"
+        },
+        "type": "records"
+      },
+      {
+        "id": "divider2",
+        "parentId": "root",
+        "props": {},
+        "type": "divider"
+      },
+      {
+        "id": "linksRow",
+        "parentId": "root",
+        "props": {
+          "columns": 2
+        },
+        "type": "columns"
+      },
+      {
+        "id": "ignoreLink",
+        "parentId": "linksRow",
+        "props": {
+          "href": "/records/email_ignore_rules",
+          "label": "Manage ignore rules"
+        },
+        "type": "button"
+      },
+      {
+        "id": "activityLink",
+        "parentId": "linksRow",
+        "props": {
+          "href": "/records/email_activity_log",
+          "label": "See the full activity log"
+        },
+        "type": "button"
+      }
+    ],
+    "rootId": "root",
+    "schemaVersion": 1
+  },
+  "icon": "Mail",
+  "kind": "page",
+  "originKey": "d568ee97-4f56-47da-b7b3-8414afaf08d1",
+  "slug": "email-management-work-items",
+  "title": "Email Work Items"
+}
