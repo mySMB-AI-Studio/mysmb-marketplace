@@ -1347,7 +1347,7 @@
       "displayName": "Simpro",
       "description": "Simpro job management — quotes, jobs, customers and invoices for field-service and trade contractors. Quotes originate from Ground Plan estimating software.",
       "category": "field-service",
-      "version": "0.1.0",
+      "version": "1.1.0",
       "author": {
         "name": "mySMB AI Studio"
       },
@@ -1362,6 +1362,40 @@
         "invoices",
         "ground-plan"
       ],
+      "welcome": {
+        "schema": 1,
+        "audience": {
+          "anchor": "industry",
+          "industries": [
+            "trades"
+          ],
+          "roles": [],
+          "requireRole": false,
+          "businessTypes": [],
+          "needs": [
+            "save_time"
+          ]
+        },
+        "install": "suggest_only",
+        "cost": "free",
+        "auth": "oauth",
+        "credentials": "per_user",
+        "dependencies": [],
+        "setup": {
+          "steps": [
+            {
+              "kind": "connect",
+              "title": "Connect Simpro",
+              "detail": "Click Connect and enter your Simpro Build URL, such as yourbuild.simprosuite.com. Sign in to Simpro to authorise, then choose a company if your Build has more than one."
+            },
+            {
+              "kind": "learn",
+              "title": "Open Today's Jobs",
+              "detail": "Add the Today's Jobs tile to see the active jobs for the day."
+            }
+          ]
+        }
+      },
       "source": "./plugins/simpro",
       "widgets": "widgets",
       "widgetElements": "widget-elements/dist/index.js",
