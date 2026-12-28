@@ -356,6 +356,40 @@
         "type": "Header"
       },
       "lineAccount": {
+        "on": {
+          "change": [
+            {
+              "action": "list_update_by_id",
+              "params": {
+                "changes": {
+                  "taxType": {
+                    "$computed": "xero-accounting_fee_reimbursement_account_tax_type",
+                    "args": {
+                      "accountCode": {
+                        "$bindItem": "accountCode"
+                      },
+                      "accounts": {
+                        "$state": "/xero-api/list_accounts/Accounts"
+                      },
+                      "current": {
+                        "$bindItem": "taxType"
+                      }
+                    }
+                  }
+                },
+                "id": {
+                  "$computed": "identity",
+                  "args": {
+                    "value": {
+                      "$item": "id"
+                    }
+                  }
+                },
+                "listPath": "/ui/lineItems"
+              }
+            }
+          ]
+        },
         "props": {
           "options": {
             "$state": "/ui/accountOptions"
