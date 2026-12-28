@@ -535,10 +535,53 @@ const group_opportunities = (args) => {
                 weighted: weightedValueOf(o),
                 recordUrl: o.record_url ?? '',
                 activities: Array.isArray(o.activities) ? o.activities : [],
+                notes: Array.isArray(o.notes) ? o.notes : [],
             });
         }
     }
     return out;
+};
+// ── notes_for_selected ───────────────────────────────────────────────
+//
+// Re-derive the selected opportunity's notes[] snapshot from the live
+// pipeline items after an add+refetch. Finds the opportunity whose
+// `opportunityid` equals `selectedId` and returns its `notes` array (the
+// server prefetches notes per opportunity, mirroring `activities`);
+// returns [] on no match or when the matched opportunity has no notes.
+//
+// Args: { value: Opportunity[] (items), selectedId: string }
+// Returns: Array<{ annotationid, subject, notetext, createdon }>
+//
+// Spec example (add-note chain step 6):
+//   { "$computed": "dataverse_notes_for_selected", "args": {
+//       "value":      { "$state": "/dataverse/list_opportunity_pipeline/items" },
+//       "selectedId": { "$state": "/ui/sel/id" } } }
+const notes_for_selected = (args) => {
+    const items = (Array.isArray(args.value) ? args.value : []);
+    const selectedId = typeof args.selectedId === 'string' ? args.selectedId : '';
+    if (!selectedId)
+        return [];
+    const match = items.find((o) => o.opportunityid === selectedId);
+    if (!match || !Array.isArray(match.notes))
+        return [];
+    return match.notes;
+};
+// ── prepend_note ─────────────────────────────────────────────────────
+//
+// Optimistically prepend a just-added note to the modal's `/ui/sel/notes`
+// snapshot so it appears instantly WITHOUT refetching the whole pipeline
+// (which reloads the entire tile). The authoritative annotation lands on
+// the next natural pipeline refresh; this is a display-only entry.
+//
+// Args: { notes: Note[], notetext: string }
+// Returns: [{ annotationid, subject, notetext, createdon }, ...notes]
+const prepend_note = (args) => {
+    const notes = Array.isArray(args.notes) ? args.notes : [];
+    const notetext = typeof args.notetext === 'string' ? args.notetext.trim() : '';
+    if (!notetext)
+        return notes;
+    const now = new Date().toISOString();
+    return [{ annotationid: `optimistic-${now}`, subject: null, notetext, createdon: now }, ...notes];
 };
 const elements = {
     slug: 'dataverse',
@@ -565,6 +608,8 @@ const elements = {
         mode_variant,
         toggle_in_set,
         group_opportunities,
+        notes_for_selected,
+        prepend_note,
     },
 };
 export default elements;
