@@ -1,0 +1,373 @@
+{
+  "contentHash": "538a6b66e16fd966bce51158e18fb934a3a1767f3fe2009012ab99fdfe168e62",
+  "definition": {
+    "color": null,
+    "description": "A time-bound push the Social Media Agent plans and drafts for: what is being promoted, when, for whom and on which channels. Each planned post becomes a Content piece.",
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "name",
+        "kind": "text",
+        "label": "Campaign",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "stages": [
+            {
+              "key": "planning",
+              "label": "Planning",
+              "state": "open"
+            },
+            {
+              "key": "awaiting_approval",
+              "label": "Plan awaiting approval",
+              "state": "open"
+            },
+            {
+              "key": "planned",
+              "label": "Planned",
+              "state": "open"
+            },
+            {
+              "key": "completed",
+              "label": "Completed",
+              "state": "closed"
+            },
+            {
+              "key": "cancelled",
+              "label": "Cancelled",
+              "state": "closed"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "status",
+        "kind": "pipeline",
+        "label": "Status",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "topic",
+        "kind": "long_text",
+        "label": "What is being promoted",
+        "position": 2,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "start_date",
+        "kind": "date",
+        "label": "Start date",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "end_date",
+        "kind": "date",
+        "label": "End date",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "key_date",
+        "kind": "date",
+        "label": "Key date",
+        "position": 5,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "key_date_label",
+        "kind": "text",
+        "label": "Key date label",
+        "position": 6,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "audience",
+        "kind": "long_text",
+        "label": "Audience",
+        "position": 7,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "awareness",
+              "label": "Awareness"
+            },
+            {
+              "key": "leads",
+              "label": "Leads"
+            },
+            {
+              "key": "promotion",
+              "label": "Promotion"
+            },
+            {
+              "key": "event",
+              "label": "Event"
+            },
+            {
+              "key": "announcement",
+              "label": "Announcement"
+            },
+            {
+              "key": "retention",
+              "label": "Retention"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "objective",
+        "kind": "select",
+        "label": "Objective",
+        "position": 8,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "instagram",
+              "label": "Instagram"
+            },
+            {
+              "key": "facebook",
+              "label": "Facebook"
+            },
+            {
+              "key": "linkedin",
+              "label": "LinkedIn"
+            },
+            {
+              "key": "google_business",
+              "label": "Google Business"
+            },
+            {
+              "key": "email",
+              "label": "Email"
+            },
+            {
+              "key": "website",
+              "label": "Website"
+            },
+            {
+              "key": "print",
+              "label": "Print"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "channels",
+        "kind": "multi_select",
+        "label": "Channels",
+        "position": 9,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "social_post",
+              "label": "Social media post"
+            },
+            {
+              "key": "article",
+              "label": "Article"
+            },
+            {
+              "key": "email",
+              "label": "Email"
+            },
+            {
+              "key": "announcement",
+              "label": "Announcement"
+            },
+            {
+              "key": "visual",
+              "label": "Visual"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "content_types",
+        "kind": "multi_select",
+        "label": "Content types",
+        "position": 10,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "posts_count",
+        "kind": "number",
+        "label": "Number of pieces",
+        "position": 11,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "frequency",
+        "kind": "text",
+        "label": "Frequency",
+        "position": 12,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "options": [
+            {
+              "key": "even",
+              "label": "Even"
+            },
+            {
+              "key": "countdown",
+              "label": "Countdown to key date"
+            },
+            {
+              "key": "front_loaded",
+              "label": "Front-loaded"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "cadence",
+        "kind": "select",
+        "label": "Cadence",
+        "position": 13,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "groupLabel": null,
+        "key": "cta",
+        "kind": "text",
+        "label": "Call to action",
+        "position": 14,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "cta_url",
+        "kind": "url",
+        "label": "Call-to-action link",
+        "position": 15,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "offer_details",
+        "kind": "long_text",
+        "label": "Offer details",
+        "position": 16,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "offer_terms",
+        "kind": "long_text",
+        "label": "Offer terms",
+        "position": 17,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "missing_info",
+        "kind": "long_text",
+        "label": "Missing information",
+        "position": 18,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "groupLabel": null,
+        "key": "brand_kit_version",
+        "kind": "number",
+        "label": "Brand Kit version used",
+        "position": 19,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      }
+    ],
+    "icon": "megaphone",
+    "labelPlural": "Campaigns",
+    "labelSingular": "Campaign",
+    "settings": {
+      "defaultSort": {
+        "dir": "desc",
+        "key": "start_date"
+      }
+    },
+    "slug": "social_campaigns",
+    "titleFieldKey": "name"
+  },
+  "kind": "record_type",
+  "name": "Campaigns",
+  "originKey": "711b8120-d6a9-5b22-b90c-4e99e5e1dbce"
+}

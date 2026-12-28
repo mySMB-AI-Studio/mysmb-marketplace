@@ -1,0 +1,62 @@
+{
+  "contentHash": "8eb50402d16362eb5c5c2252a96f70c1d3fdd54d3d0846dbdb93e8362ed37a59",
+  "definition": {
+    "connections": [],
+    "knowledge": [],
+    "lists": [],
+    "people": [],
+    "settings": {
+      "additionalProperties": false,
+      "properties": {
+        "default_cta": {
+          "description": "Used when a request and the Brand Kit give none, for example Book now.",
+          "maxLength": 80,
+          "title": "Default call to action",
+          "type": "string"
+        },
+        "posts_per_week": {
+          "description": "Optional. Every Monday the agent adds social posts to next week until it has this many, each built around one of your Brand Kit's key messages. Leave empty or 0 to plan everything yourself.",
+          "maximum": 14,
+          "minimum": 0,
+          "title": "Posts per week (rhythm top-up)",
+          "type": "integer"
+        },
+        "review_lead_days": {
+          "default": 2,
+          "description": "The reviewer is asked to approve a draft this many business days before its publish date.",
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Review lead time (business days before publishing)",
+          "type": "integer"
+        },
+        "time_zone": {
+          "default": "Australia/Sydney",
+          "description": "Review and publish dates and reminders use this time zone, whoever asks for the content.",
+          "enum": [
+            "Australia/Sydney",
+            "Australia/Melbourne",
+            "Australia/Brisbane",
+            "Australia/Adelaide",
+            "Australia/Darwin",
+            "Australia/Perth",
+            "Australia/Hobart"
+          ],
+          "title": "Time zone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time_zone",
+        "review_lead_days"
+      ],
+      "type": "object"
+    },
+    "tasks": [],
+    "tenantSettings": [],
+    "version": 2
+  },
+  "description": "The time zone the agent works in, how much review time to leave, a default call to action and an optional weekly rhythm. Drafts and images are saved in the agent's Files. People (manager, backup and reviewer) are set when you activate the agent.",
+  "kind": "setup",
+  "name": "Social Media Agent setup",
+  "originKey": "0af865eb-c81f-5d97-ac8c-465de1608841"
+}
