@@ -3521,6 +3521,129 @@
           "finance"
         ]
       }
+    },
+    {
+      "category": "Finance",
+      "content": {
+        "agents": [],
+        "automations": [
+          "content/automations/075ef547-1eb9-41cd-b66a-9065c9344b9c.json",
+          "content/automations/0c34cf36-5351-428a-8f67-583316a9f59c.json",
+          "content/automations/0b625181-60f3-4480-bc5e-94c8e520fcb8.json",
+          "content/automations/063a3033-810a-41a4-b3cd-9a03a12e66b0.json"
+        ],
+        "formTemplates": [],
+        "forms": [
+          "content/forms/c75e0baa-ae27-4f4d-b355-27326b9d1a71.json",
+          "content/forms/2022f316-2b92-4320-aee3-00652db377e8.json",
+          "content/forms/ef0b548d-3716-4743-b422-411cd92f0a8d.json"
+        ],
+        "workqTemplates": []
+      },
+      "description": "Overnight ledger checks on each client’s MYOB company file against the mySMB checks catalogue: duplicates, supplier risk, GST, reconciliation and housekeeping, followed up in one WorkQ item per client, with a weekly data quality report. Reads only. Built for bookkeeping practices.",
+      "icon": "receipt",
+      "keywords": [
+        "bookkeeping",
+        "myob",
+        "ledger checks",
+        "data quality",
+        "gst",
+        "automation",
+        "practice"
+      ],
+      "name": "bookkeeping-myob",
+      "tags": [],
+      "version": "1.0.2",
+      "displayName": "Bookkeeping checks for MYOB",
+      "welcome": {
+        "schema": 1,
+        "audience": {
+          "anchor": "tool",
+          "industries": [
+            "bookkeeping"
+          ],
+          "roles": [
+            "bookkeeper"
+          ],
+          "requireRole": false,
+          "businessTypes": [],
+          "needs": [
+            "save_time",
+            "reduce_errors"
+          ]
+        },
+        "provider": {
+          "group": "accounting",
+          "tool": "myob"
+        },
+        "install": "selected_tool",
+        "cost": "free",
+        "auth": "oauth",
+        "credentials": "per_user",
+        "dependencies": [],
+        "setup": {
+          "steps": [
+            {
+              "kind": "connect",
+              "title": "Connect MYOB",
+              "detail": "Use the MYOB Accounting extension, signing in as the person who will own the automations, with a login that can open every client's company file."
+            },
+            {
+              "kind": "configure",
+              "title": "Turn on Automations and publish the forms",
+              "detail": "Automations must be on for the workspace. Publish the three forms; they install as drafts."
+            },
+            {
+              "kind": "review_automations",
+              "title": "Publish the setup automations",
+              "detail": "Publish Start checks setup (MYOB) and Apply checks setup (MYOB). Publishing shows the permissions each one asks for."
+            },
+            {
+              "kind": "configure",
+              "title": "Run the checks setup",
+              "detail": "Fill in the setup form, then run it again with your client business names and complete each client's settings form, using the company file name exactly as it appears in MYOB."
+            },
+            {
+              "kind": "review_automations",
+              "title": "Publish the ledger checks",
+              "detail": "Publish Ledger checks (MYOB), and the ABR register lookup if the ABR Lookup extension is installed."
+            },
+            {
+              "kind": "learn",
+              "title": "Try it by hand",
+              "detail": "Run Ledger checks (MYOB) with a client's name."
+            }
+          ]
+        }
+      },
+      "source": "./plugins/bookkeeping-myob",
+      "branding": {
+        "logo": "assets/logo.svg",
+        "color": "#6100A5",
+        "tagline": "Overnight ledger checks on each client’s MYOB file, followed up in WorkQ."
+      },
+      "listing": {
+        "longDescription": "Every night, **Bookkeeping checks for MYOB** reads each client’s **own MYOB company file** and runs the mySMB checks catalogue on it, wherever the entries came from: duplicate bills and invoices, spend money that matches a bill and new suppliers paid fast (daily), and GST, unreconciled and unsent items, suspense balances, month-end journals and GST registration (weekly). With the ABR Lookup extension it also checks suppliers and customers against the Australian Business Register.\n\nEach client has one Checks item in WorkQ, rewritten each run with what’s open: tick a line to dismiss it, or snooze findings with the Check findings form. A weekly data quality report covers every client. Checks MYOB’s API can’t answer (attachments, supplier bank details, the lock period) are listed as not checked, never shown as clear. It only reads: nothing is changed in MYOB.",
+        "highlights": [
+          "Overnight checks on each client’s own MYOB company file",
+          "Duplicates, supplier risk, GST and housekeeping from the mySMB checks catalogue",
+          "One Checks item per client in WorkQ, with dismiss and snooze",
+          "Weekly data quality report across all clients"
+        ],
+        "publisher": {
+          "name": "mySMB AI Studio",
+          "url": "https://mysmb.com"
+        }
+      },
+      "onboarding": {
+        "pitch": "Catch duplicates, GST problems and supplier risk in every client’s MYOB file overnight.",
+        "firstStep": "Run the Bookkeeping: Start checks setup (MYOB) automation.",
+        "relevantTo": [
+          "bookkeeping",
+          "accounting",
+          "finance"
+        ]
+      }
     }
   ]
 }
