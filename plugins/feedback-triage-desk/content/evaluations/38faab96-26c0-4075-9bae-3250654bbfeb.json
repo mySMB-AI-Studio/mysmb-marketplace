@@ -1,0 +1,234 @@
+{
+  "contentHash": "daefb7be4771a71071f1ef3340de9116ec14427e1d7a998f35832d3b8b92f37c",
+  "definition": {
+    "key": "triage-customer-feedback-suite",
+    "kind": "evaluation",
+    "originKey": "38faab96-26c0-4075-9bae-3250654bbfeb",
+    "process": "3639b213-cf8d-43fd-b1e8-07466414f820",
+    "required": true,
+    "reviewStatuses": [
+      "deciding",
+      "followingUp"
+    ],
+    "scenarios": [
+      {
+        "expected": {
+          "decisions": [
+            {
+              "option": "approve",
+              "step": "deciding"
+            },
+            {
+              "option": "o1",
+              "step": "followingUp"
+            }
+          ],
+          "outcome": "followedUp",
+          "records": [
+            {
+              "fields": {
+                "category": "complaint",
+                "severity": "high"
+              },
+              "match": {
+                "customer": "Acme Pty Ltd"
+              },
+              "table": "customer_feedback"
+            }
+          ],
+          "stepsReached": [
+            "triaging",
+            "deciding",
+            "markingFollowUp",
+            "followingUp",
+            "followedUp"
+          ]
+        },
+        "fixtures": {
+          "records": {
+            "customer_feedback": [
+              {
+                "data": {
+                  "customer": "Acme Pty Ltd",
+                  "message": "Your support team took nine days to answer my email and nobody apologised. We are thinking about leaving.",
+                  "name": "Support too slow"
+                },
+                "id": "6f1d2c3a-0000-4000-8000-000000000001",
+                "stage": "new",
+                "title": "Support too slow"
+              }
+            ]
+          },
+          "settings": {
+            "daily_digest": true,
+            "followup_threshold": "medium",
+            "product_name": "Ledgerly"
+          }
+        },
+        "inputs": {
+          "customer": "Acme Pty Ltd",
+          "message": "Your support team took nine days to answer my email and nobody apologised. We are thinking about leaving.",
+          "recordId": "6f1d2c3a-0000-4000-8000-000000000001",
+          "summary": "Support too slow"
+        },
+        "key": "complaintFollowedUp",
+        "title": "An unhappy customer gets a follow-up from the manager"
+      },
+      {
+        "expected": {
+          "decisions": [
+            {
+              "option": "approve",
+              "step": "deciding"
+            }
+          ],
+          "outcome": "escalated",
+          "records": [
+            {
+              "fields": {
+                "category": "bug"
+              },
+              "match": {
+                "customer": "Riverbend Dental"
+              },
+              "table": "customer_feedback"
+            }
+          ],
+          "stepsReached": [
+            "triaging",
+            "deciding",
+            "escalating",
+            "escalated"
+          ]
+        },
+        "fixtures": {
+          "records": {
+            "customer_feedback": [
+              {
+                "data": {
+                  "customer": "Riverbend Dental",
+                  "message": "Since this morning the invoice PDF button shows an error for all our staff, so we cannot send any invoices.",
+                  "name": "Invoice PDF button broken"
+                },
+                "id": "6f1d2c3a-0000-4000-8000-000000000002",
+                "stage": "new",
+                "title": "Invoice PDF button broken"
+              }
+            ]
+          },
+          "settings": {
+            "daily_digest": true,
+            "followup_threshold": "medium",
+            "product_name": "Ledgerly"
+          }
+        },
+        "inputs": {
+          "customer": "Riverbend Dental",
+          "message": "Since this morning the invoice PDF button shows an error for all our staff, so we cannot send any invoices.",
+          "recordId": "6f1d2c3a-0000-4000-8000-000000000002",
+          "summary": "Invoice PDF button broken"
+        },
+        "key": "bugEscalated",
+        "title": "A bug is escalated to the team with the customer's own words"
+      },
+      {
+        "expected": {
+          "decisions": [
+            {
+              "option": "approve",
+              "step": "deciding"
+            }
+          ],
+          "outcome": "closed",
+          "records": [
+            {
+              "fields": {
+                "category": "praise",
+                "severity": "low"
+              },
+              "match": {
+                "customer": "Bright Co"
+              },
+              "table": "customer_feedback"
+            }
+          ],
+          "stepsReached": [
+            "triaging",
+            "deciding",
+            "closing",
+            "closed"
+          ]
+        },
+        "fixtures": {
+          "records": {
+            "customer_feedback": [
+              {
+                "data": {
+                  "customer": "Bright Co",
+                  "message": "Love the new dashboard, it saves me ten minutes every morning.",
+                  "name": "Loves the dashboard"
+                },
+                "id": "6f1d2c3a-0000-4000-8000-000000000003",
+                "stage": "new",
+                "title": "Loves the dashboard"
+              }
+            ]
+          },
+          "settings": {
+            "daily_digest": true,
+            "followup_threshold": "medium",
+            "product_name": "Ledgerly"
+          }
+        },
+        "inputs": {
+          "customer": "Bright Co",
+          "message": "Love the new dashboard, it saves me ten minutes every morning.",
+          "recordId": "6f1d2c3a-0000-4000-8000-000000000003",
+          "summary": "Loves the dashboard"
+        },
+        "key": "praiseClosed",
+        "title": "Praise is closed as noted"
+      },
+      {
+        "expected": {
+          "decisions": [
+            {
+              "option": "approve",
+              "step": "deciding"
+            }
+          ],
+          "outcome": "closed",
+          "stepsReached": [
+            "triaging",
+            "deciding",
+            "closing",
+            "closed"
+          ]
+        },
+        "fixtures": {
+          "settings": {
+            "daily_digest": true,
+            "followup_threshold": "medium",
+            "product_name": "Ledgerly"
+          }
+        },
+        "inputs": {
+          "customer": "Kestrel Cafe",
+          "message": "Thanks for fixing the login so quickly yesterday.",
+          "summary": "Thanks for the quick fix"
+        },
+        "key": "noRecordClosed",
+        "title": "Feedback with no table row is still triaged and closed"
+      }
+    ],
+    "schemaVersion": 2,
+    "thresholds": {
+      "maxSilentErrors": 0,
+      "requiredScenarioPassRate": 1
+    },
+    "title": "Triage customer feedback: release gate"
+  },
+  "kind": "evaluation",
+  "name": "Triage customer feedback: release gate",
+  "originKey": "38faab96-26c0-4075-9bae-3250654bbfeb"
+}

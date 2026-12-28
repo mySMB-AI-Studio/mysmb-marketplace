@@ -1,0 +1,168 @@
+{
+  "contentHash": "9d6d6f1eb5d92da7e79284399618c5212ded1fe343518da21a9443c7bb16e61a",
+  "declaredScopes": [
+    "records:customer_feedback:read",
+    "records:customer_feedback:write",
+    "workq:read",
+    "workq:write"
+  ],
+  "dependencies": [],
+  "description": "Creates one WorkQ item for the whole team with the customer's words exactly as logged, saves the agreed category and severity, and marks the row Follow-up raised. A tool of the Feedback Triage Desk agent; the manager approves each run.",
+  "flowIr": {
+    "description": "Creates one WorkQ item for the whole team with the customer’s words exactly as logged, saves the agreed category and severity, and marks the row Follow-up raised. The manager approves each run.",
+    "irVersion": 1,
+    "name": "Feedback: escalate to the team",
+    "nodes": [
+      {
+        "code": "from typing import Any\n\nCATEGORIES = (\"bug\", \"feature\", \"praise\", \"complaint\", \"other\")\nSEVERITIES = (\"low\", \"medium\", \"high\")\n\n\ndef ft_text(value: Any) -> str:\n    return str(value).strip() if value is not None else \"\"\n\n\ndef ft_record(record_id: str) -> tuple[dict[str, Any], str]:\n    try:\n        found = api.records.get(type_slug=\"customer_feedback\", record_id=record_id) or {}\n        return dict(found.get(\"record\") or {}), \"\"\n    except Exception as err:\n        return {}, str(err)[:300]\n\n\ndef ft_quote(text: str) -> str:\n    lines = text.splitlines()\n    return \"\\n\".join(\"> \" + line for line in lines) if lines else \"> (no message)\"\n\n\nrecord_id = ft_text(params.get(\"record_id\"))\ncategory = ft_text(params.get(\"category\")).lower()\nseverity = ft_text(params.get(\"severity\")).lower()\ncustomer = ft_text(params.get(\"customer\"))\nsummary = ft_text(params.get(\"summary\"))\nmessage = str(params.get(\"message\") or \"\")\ncreated = False\ntodo_id = \"\"\nresult = \"\"\nrecord: dict[str, Any] = {}\nproblem = \"\"\nif category not in CATEGORIES:\n    result = \"Nothing was done: the category must be bug, feature, praise, complaint or other.\"\nelif severity not in SEVERITIES:\n    result = \"Nothing was done: the severity must be low, medium or high.\"\nelse:\n    if record_id:\n        record, problem = ft_record(record_id)\n        if record:\n            data: dict[str, Any] = dict(record.get(\"data\") or {})\n            customer = ft_text(data.get(\"customer\")) or customer\n            summary = ft_text(data.get(\"name\")) or ft_text(record.get(\"title\")) or summary\n            message = str(data.get(\"message\") or \"\") or message\n    if record_id and not record:\n        result = \"Nothing was done: the feedback record could not be read.\" + (\" \" + problem if problem else \"\")\n    elif not customer:\n        result = \"Nothing was done: the customer is not known.\"\n    else:\n        title = (f\"Feedback from {customer}: {summary}\" if summary else f\"Feedback from {customer}\")[:200]\n        listed = api.workq.list(search=title) or []\n        rows = (listed.get(\"items\") or []) if isinstance(listed, dict) else listed\n        same = [i for i in rows if isinstance(i, dict) and i.get(\"title\") == title and i.get(\"status\") != \"done\"]\n        if same:\n            todo_id = ft_text(same[0].get(\"id\"))\n            result = \"already_escalated\"\n        else:\n            description = f\"{customer} said:\\n\\n{ft_quote(message)}\\n\\nTriaged as {category}, severity {severity}.\"\n            item = api.workq.create(\n                title=title,\n                scope=\"org\",\n                priority=\"high\" if severity == \"high\" else \"medium\",\n                description=description,\n                labels=[\"feedback-triage\"],\n            ) or {}\n            todo_id = ft_text(item.get(\"id\")) if isinstance(item, dict) else \"\"\n            created = True\n            result = \"escalated\"\n        if record:\n            api.records.update(type_slug=\"customer_feedback\", record_id=record_id, record={\"data\": {\"category\": category, \"severity\": severity}})\n            if ft_text(record.get(\"stage\")) not in (\"follow_up\", \"closed\"):\n                api.records.change_stage(type_slug=\"customer_feedback\", record_id=record_id, stage=\"follow_up\")\n",
+        "id": "escalate",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when a new WorkQ item was created",
+            "name": "created",
+            "type": "bool"
+          },
+          {
+            "description": "The team WorkQ item",
+            "name": "todo_id",
+            "type": "str"
+          },
+          {
+            "description": "escalated, already_escalated, or why nothing was done",
+            "name": "result",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.record_id }}",
+            "control": "hidden",
+            "name": "record_id",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.category }}",
+            "control": "hidden",
+            "name": "category",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.severity }}",
+            "control": "hidden",
+            "name": "severity",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.customer }}",
+            "control": "hidden",
+            "name": "customer",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.summary }}",
+            "control": "hidden",
+            "name": "summary",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.message }}",
+            "control": "hidden",
+            "name": "message",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.reason }}",
+            "control": "hidden",
+            "name": "reason",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Creates the team’s WorkQ item from the feedback row and marks the row Follow-up raised.",
+        "title": "Escalate to the team"
+      }
+    ],
+    "params": [
+      {
+        "control": "text",
+        "description": "The id of the row in Customer feedback. Leave it out when the feedback has no row.",
+        "label": "Feedback record",
+        "name": "record_id",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "bug, feature, praise, complaint or other",
+        "label": "Category",
+        "name": "category",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "low, medium or high",
+        "label": "Severity",
+        "name": "severity",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "Only when there is no feedback row: the customer, exactly as the job inputs hold it.",
+        "label": "Customer",
+        "name": "customer",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "Only when there is no feedback row: the summary, exactly as the job inputs hold it.",
+        "label": "Summary",
+        "name": "summary",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "Only when there is no feedback row: the message, exactly as the job inputs hold it.",
+        "label": "What they said",
+        "name": "message",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "The agent’s one-sentence reason, quoting the customer. Shown to the manager.",
+        "label": "Why",
+        "name": "reason",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "escalate"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Feedback: escalate to the team",
+  "originKey": "4d6c486d-159d-4540-829a-f2c24b941235",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}

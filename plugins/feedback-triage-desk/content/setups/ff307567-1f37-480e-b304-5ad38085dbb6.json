@@ -1,0 +1,52 @@
+{
+  "contentHash": "e95996424f4e1f34a9ef14d0b43add4d2ce4be0cfb53f82e713f42b73c93de90",
+  "definition": {
+    "connections": [],
+    "knowledge": [],
+    "lists": [],
+    "people": [
+      {
+        "label": "Manager (decides on follow-ups)",
+        "required": true,
+        "role": "manager"
+      }
+    ],
+    "settings": {
+      "properties": {
+        "daily_digest": {
+          "default": true,
+          "title": "Post a daily digest",
+          "type": "boolean"
+        },
+        "followup_threshold": {
+          "default": "medium",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Recommend a follow-up from",
+          "type": "string"
+        },
+        "product_name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Product or service",
+          "type": "string"
+        }
+      },
+      "required": [
+        "product_name",
+        "followup_threshold"
+      ],
+      "type": "object"
+    },
+    "tasks": [],
+    "tenantSettings": [],
+    "version": 2
+  },
+  "description": "The manager who owns follow-ups, the product the feedback is about, and when to recommend a follow-up.",
+  "kind": "setup",
+  "name": "Feedback Triage Desk setup",
+  "originKey": "ff307567-1f37-480e-b304-5ad38085dbb6"
+}
