@@ -1,10 +1,10 @@
 ---
 name: MYOB Trial Balance
-description: MYOB Trial Balance (M03) as a live, validated report in MYOB styling. Use when the user asks for a trial balance, TB, debits and credits by account, or every category's balance as at a date.
+description: MYOB Trial Balance (M03) as a live, validated report in MYOB styling. Use when the user asks for a trial balance, TB, debits and credits by account, every category's balance as at a date, or the categories list or chart of accounts with balances (M10).
 ---
 # Trial Balance (M03)
 
-Use when the user asks for a trial balance, TB, debits and credits by account, or every category's balance as at a date. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Trial Balance**. Template: `myob-reporting-studio` / `trial-balance` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_balance_sheet`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
+Use when the user asks for a trial balance, TB, debits and credits by account, every category's balance as at a date, or the categories list or chart of accounts with balances (M10). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Trial Balance**. Template: `myob-reporting-studio` / `trial-balance` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_balance_sheet`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Business → Trial balance. Library: MYOB Reports Prompt Library v1.2 → Prompts → M03. Delivery: Wave 1 (P1, delivery order 12).
 
@@ -14,7 +14,7 @@ Call `get_balance_sheet` once with `date` = today and `reporting_basis` = `Accru
 
 ## Date defaults
 
-`as_at` = the balance date (default `"today"`; display preset `a` = `today`, `end_last_month`, `end_last_quarter`, `end_last_fy` or `custom`). `fy_start` and `prev_fy_start` are derived by the kit — leave them. For a cash-basis request set `basis` to `Cash`. The view is display `v` (`tb` | `class` | `list`).
+`as_at` = the balance date (default `"today"`; display preset `a` = `today`, `end_last_month`, `end_last_quarter`, `end_last_fy` or `custom`). `fy_start` and `prev_fy_start` are derived by the kit — leave them. For a cash-basis request set `basis` to `Cash`. The view is display `v` (`tb` | `class` | `list`). For the categories list (M10) set `v` = `list` and `zeros` = 1.
 
 ## Members
 
@@ -22,7 +22,7 @@ Call `get_balance_sheet` once with `date` = today and `reporting_basis` = `Accru
 |---|---|
 | Trial balance | Every category with its debit or credit balance as at the date (balance-sheet categories at the date, income and expense year to date) |
 | By classification | Report = By classification (debit and credit totals per classification) |
-| Categories list | Report = Categories list (the whole chart of accounts — also its own template, MYOB Categories List) |
+| Categories list (M10) | Report = Categories list: every category in MYOB's order by classification, with account no., name, type, the balance at the date and today's balance (zero balances shown) |
 | Activity columns for a date range | See the General ledger (MYOB's trial balance activity detail is not in the API) |
 
 ## Validation checks (shown in the banner)
@@ -33,7 +33,7 @@ Call `get_balance_sheet` once with `date` = today and `reporting_basis` = `Accru
 
 ## Save as
 
-`fileName`: `myob-trial-balance.html` · `tags`: ["myob","trial-balance","M03","financial-statement"]
+`fileName`: `myob-trial-balance.html` · `tags`: ["myob","trial-balance","M03","financial-statement","categories-list","M10","chart-of-accounts"]
 
 ## QA test script (golden set)
 

@@ -1,10 +1,10 @@
 ---
 name: MYOB Job Transactions
-description: MYOB Job Transactions (M55) as a live, validated report in MYOB styling. Use when the user asks for job transactions, every transaction on a job, what was posted to a job, or job costing detail.
+description: MYOB Job Transactions (M55) as a live, validated report in MYOB styling. Use when the user asks for job transactions, every transaction on a job, what was posted to a job, job costing detail, job activity by category (M56), or job exceptions — lines with no job (M57, M58).
 ---
 # Job Transactions (M55)
 
-Use when the user asks for job transactions, every transaction on a job, what was posted to a job, or job costing detail. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Job Transactions**. Template: `myob-reporting-studio` / `job-transactions` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `list_job_register`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
+Use when the user asks for job transactions, every transaction on a job, what was posted to a job, job costing detail, job activity by category (M56), or job exceptions — lines with no job (M57, M58). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Job Transactions**. Template: `myob-reporting-studio` / `job-transactions` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_journal_transactions`, `list_job_register`, `get_profit_and_loss_3m`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Jobs → Job transactions (accrual). Library: MYOB Reports Prompt Library v1.2 → Prompts → M55. Delivery: Wave 3 (P3).
 
@@ -22,7 +22,8 @@ Call `list_journal_transactions` once for the period (no `job_uid`: every job at
 |---|---|
 | Job transactions | Per job: every transaction with a line coded to the job — date, ID, source, description and all its lines, the job's lines marked — and the job's debit and credit totals |
 | Job picker | Job select above the report |
-| Job activity, job exceptions | Report = Job activity by category, Job exceptions (each also its own template) |
+| Job activity by category (M56) | Report = Job activity by category: per job and category, only the lines coded to the job and the category's net activity; `x` = a job number |
+| Job exceptions (M57, M58) | Report = Job exceptions: cash (M57) and invoice (M58) lines on income and expense categories with no job; `x` = `cash` | `invoice` (empty = both) |
 
 ## Validation checks (shown in the banner)
 
@@ -32,7 +33,7 @@ Call `list_journal_transactions` once for the period (no `job_uid`: every job at
 
 ## Save as
 
-`fileName`: `myob-job-transactions.html` · `tags`: ["myob","jobs","M55","transactions"]
+`fileName`: `myob-job-transactions.html` · `tags`: ["myob","jobs","M55","transactions","job-activity","M56","job-exceptions","M57","M58"]
 
 ## QA test script (golden set)
 

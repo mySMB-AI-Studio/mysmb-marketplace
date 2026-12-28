@@ -1,10 +1,10 @@
 ---
 name: MYOB Stock on Hand
-description: MYOB Stock on Hand (M48) as a live, validated report in MYOB styling. Use when the user asks for stock on hand, stock levels, inventory quantities, committed or on-order stock, what is available, or out-of-stock items.
+description: MYOB Stock on Hand (M48) as a live, validated report in MYOB styling. Use when the user asks for stock on hand, stock levels, inventory quantities, committed or on-order stock, out-of-stock items, items to reorder (M47), the item list (M51), or reconciling inventory value to the balance sheet (M52).
 ---
 # Stock on Hand (M48)
 
-Use when the user asks for stock on hand, stock levels, inventory quantities, committed or on-order stock, what is available, or out-of-stock items. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Stock on Hand**. Template: `myob-reporting-studio` / `stock-on-hand` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_items`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for stock on hand, stock levels, inventory quantities, committed or on-order stock, out-of-stock items, items to reorder (M47), the item list (M51), or reconciling inventory value to the balance sheet (M52). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Stock on Hand**. Template: `myob-reporting-studio` / `stock-on-hand` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_items`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Inventory → Stock on hand. Library: MYOB Reports Prompt Library v1.2 → Prompts → M48. Delivery: Wave 3 (P3).
 
@@ -21,7 +21,9 @@ Call `list_items` once, `get_balance_sheet` once with `date` = today, and `list_
 | Member / view | How |
 |---|---|
 | Stock on hand | Active inventoried items: on hand, committed, on order, available, average cost, value; no stock highlighted |
-| Other inventory views | Report = Reorder, Item list, Inventory value reconciliation (each also its own template) |
+| Reorder (M47) | Report = Reorder: items at or below their minimum level with the order quantity, supplier and estimated cost; items without a minimum level are counted |
+| Item list (M51) | Report = Item list: every item with its type, selling price, standard and average cost, value and status; `x` = `active` for active items only |
+| Inventory value reconciliation (M52) | Report = Inventory value reconciliation: the items' value today against the inventory account(s) at the date, and the difference |
 
 ## Validation checks (shown in the banner)
 
@@ -30,7 +32,7 @@ Call `list_items` once, `get_balance_sheet` once with `date` = today, and `list_
 
 ## Save as
 
-`fileName`: `myob-stock-on-hand.html` · `tags`: ["myob","inventory","M48","stock"]
+`fileName`: `myob-stock-on-hand.html` · `tags`: ["myob","inventory","M48","stock","reorder","M47","item-list","M51","inventory-value-reconciliation","M52"]
 
 ## QA test script (golden set)
 
@@ -143,8 +145,8 @@ Call `list_items` once, `get_balance_sheet` once with `date` = today, and `list_
 ## Report config ({{CFG}})
 
 ```js
-// Inventory — Stock on Hand (M48), Reorder (M47, variant), Item List (M51, variant) and Inventory Value Reconciliation (M52,
-// variant), from MYOB's item list (list_items: today's quantities, average cost and value). Independent tie on every view: the items'
+// Inventory — Stock on Hand (M48), with the Reorder (M47), Item List (M51) and Inventory Value Reconciliation (M52) views,
+// from MYOB's item list (list_items: today's quantities, average cost and value). Independent tie on every view: the items'
 // value = the inventory account(s) on the Balance Sheet — exact only when the date is today (MYOB keeps today's item values only).
 MK.app({
   title: 'Stock on Hand', primary: 'items', files: 'company_files', kind: 'asat',

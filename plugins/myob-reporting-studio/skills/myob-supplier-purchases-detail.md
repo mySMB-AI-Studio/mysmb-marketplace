@@ -22,7 +22,7 @@ Call `list_bill_lines` once for the period (`status` = `All`) — one row per bi
 |---|---|
 | Supplier purchases (detail) | Every bill line by supplier: date, bill, item or account, description, quantity, unit price, amount ex tax, tax code |
 | Purchases by item / account | Report = Purchases by item / account |
-| Summary by supplier | See MYOB Supplier Purchases |
+| Summary by supplier | See MYOB Purchase Register (Report = Supplier purchases) |
 
 ## Validation checks (shown in the banner)
 

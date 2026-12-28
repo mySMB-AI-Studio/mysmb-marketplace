@@ -1,10 +1,10 @@
 ---
 name: MYOB Statement of Cash Flows
-description: MYOB Statement of Cash Flows (M19) as a live, validated report in MYOB styling. Use when the user asks for a statement of cash flows, a cash flow statement, operating / investing / financing cash flows, or how cash changed over a period (for a lender or the board).
+description: MYOB Statement of Cash Flows (M19) as a live, validated report in MYOB styling. Use when the user asks for a statement of cash flows, a cash flow statement, operating / investing / financing cash flows, how cash changed over a period (for a lender or the board), or cash movement — where the cash went or how the bank balance changed over a period (MYOB's Cash movement, M05).
 ---
 # Statement of Cash Flows (M19)
 
-Use when the user asks for a statement of cash flows, a cash flow statement, operating / investing / financing cash flows, or how cash changed over a period (for a lender or the board). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Statement of Cash Flows**. Template: `myob-reporting-studio` / `myob-statement-of-cash-flows` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_profit_and_loss_3m`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
+Use when the user asks for a statement of cash flows, a cash flow statement, operating / investing / financing cash flows, how cash changed over a period (for a lender or the board), or cash movement — where the cash went or how the bank balance changed over a period (MYOB's Cash movement, M05). Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Statement of Cash Flows**. Template: `myob-reporting-studio` / `myob-statement-of-cash-flows` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`get_profit_and_loss_3m`, `get_balance_sheet`, `list_accounts`, `list_company_files`).
 
 MYOB location: Reporting → Reports → Banking → Statement of cash flow. Library: MYOB Reports Prompt Library v1.2 → Prompts → M19. Delivery: Wave 1 (P1, delivery order 14).
 
@@ -22,6 +22,7 @@ Call `get_profit_and_loss_3m` once for the period (`reporting_basis` = `Accrual`
 |---|---|
 | Statement of cash flow | Classification | Net cash flow ($): operating, investing and financing activities (each expandable to its category lines), Net increase/decrease for the period, Cash at the beginning and at the end of the period, and a waterfall from opening to closing cash |
 | Collapsed | Report = Collapsed (the three activities only) |
+| Cash movement (M05) | The same movements, by activity; MYOB's Cash movement layout is a page of the MYOB Report Pack |
 | Each account's own cash-flow classification | N/A — MYOB's API does not expose it: activities follow the account type (stated in the report) |
 
 ## Validation checks (shown in the banner)
@@ -33,7 +34,7 @@ Call `get_profit_and_loss_3m` once for the period (`reporting_basis` = `Accrual`
 
 ## Save as
 
-`fileName`: `myob-statement-of-cash-flows.html` · `tags`: ["myob","statement-of-cash-flows","M19","cash"]
+`fileName`: `myob-statement-of-cash-flows.html` · `tags`: ["myob","statement-of-cash-flows","M19","cash","cash-movement","M05"]
 
 ## QA test script (golden set)
 

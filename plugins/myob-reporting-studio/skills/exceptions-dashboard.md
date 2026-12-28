@@ -1,10 +1,10 @@
 ---
 name: MYOB Exceptions Dashboard
-description: MYOB Exceptions Dashboard (M59) as a live, validated report in MYOB styling. Use when the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, future-dated or prepaid transactions, or tax code exceptions.
+description: MYOB Exceptions Dashboard (M59) as a live, validated report in MYOB styling. Use when the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, a receivables or payables reconciliation (with tax, or its exceptions — M33, M34, M41, M42), whether the customer or supplier balances match the control account, future-dated or prepaid transactions, or tax code exceptions.
 ---
 # Exceptions Dashboard (M59)
 
-Use when the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, future-dated or prepaid transactions, or tax code exceptions. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Exceptions Dashboard**. Template: `myob-reporting-studio` / `exceptions-dashboard` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `list_bills`, `get_balance_sheet`, `list_accounts`, `list_journal_transactions`, `list_tax_codes`, `list_company_files`).
+Use when the user asks for the exceptions dashboard, a review before BAS or month-end, data-quality checks, whether receivables or payables reconcile, a receivables or payables reconciliation (with tax, or its exceptions — M33, M34, M41, M42), whether the customer or supplier balances match the control account, future-dated or prepaid transactions, or tax code exceptions. Load `myob-report-foundation` first and follow its *Build a kit report* steps. Report title: **MYOB Exceptions Dashboard**. Template: `myob-reporting-studio` / `exceptions-dashboard` (for `artifact_from_template`); without that tool, copy the blocks below — do not rewrite them. This skill needs the `myob-accounting` connector (`list_invoices`, `list_bills`, `get_balance_sheet`, `list_accounts`, `list_journal_transactions`, `list_tax_codes`, `list_company_files`).
 
 MYOB location: Reporting → Exceptions dashboard. Library: MYOB Reports Prompt Library v1.2 → Prompts → M59. Delivery: Wave 1 (P1, delivery order 9).
 
@@ -14,7 +14,7 @@ Call `list_invoices` once with `status` = `Open`, and `list_company_files` once.
 
 ## Date defaults
 
-`from_date` / `to_date` = the review period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `as_at` and `day_after` are set by the kit — leave them (the reconciliations use today's open balances; future dated means dated after today).
+`from_date` / `to_date` = the review period (default: the financial year to date; display preset `p` = `this_fy_td`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `last_fy` or `custom`). `as_at` and `day_after` are set by the kit — leave them (the reconciliations use today's open balances; future dated means dated after today). The view is display `v`: `review` (default), `rec` (receivables reconciliation with tax, M33) or `pay` (payables reconciliation with tax, M41); the reconciliation exceptions (M34, M42) are checks in the review.
 
 ## Members
 
@@ -25,6 +25,10 @@ Call `list_invoices` once with `status` = `Open`, and `list_company_files` once.
 | Tax code exceptions (invoice transactions) | Lines whose tax code is not the account's default — when MYOB returns invoice lines; otherwise N/A |
 | Tax code exceptions (cash transactions) | N/A — the connector has no spend money / receive money list |
 | Readiness and dollarised risk | Checks passed ÷ 7, and Σ the exception amounts |
+| Receivables reconciliation with tax (M33) | Report = Receivables reconciliation with tax: Name | Amount outstanding | Tax outstanding per customer (tax pro rata to what is still owed); Total; Receivables account; Out of balance amount, with possible causes when it is out |
+| Payables reconciliation with tax (M41) | Report = Payables reconciliation with tax: the same per supplier against the payables account |
+| Reconciliation exceptions (M34, M42) | The Receivables and Payables reconciliation exceptions checks in the Transaction review |
+| A reconciliation as at an earlier date | N/A — MYOB's API gives today's open balances |
 
 ## Validation checks (shown in the banner)
 
@@ -32,10 +36,11 @@ Call `list_invoices` once with `status` = `Open`, and `list_company_files` once.
 - **Independent tie:** payables — open bills today = the payables account on the Balance Sheet
 - Future dated, prepaid and tax checks each list their exceptions with amounts
 - A check whose data the connector does not have shows N/A with the reason, never a pass
+- Reconciliation views: total outstanding − the control account = out of balance (0.00 expected), and each open invoice or bill adds up (subtotal + freight + tax = total; tax inclusive: subtotal + freight = total)
 
 ## Save as
 
-`fileName`: `myob-exceptions-dashboard.html` · `tags`: ["myob","exceptions-dashboard","M59","review"]
+`fileName`: `myob-exceptions-dashboard.html` · `tags`: ["myob","exceptions-dashboard","M59","review","receivables-reconciliation","M33","M34","payables-reconciliation","M41","M42","reconciliation"]
 
 ## QA test script (golden set)
 
@@ -279,6 +284,7 @@ MK.app({
   uses: { inv_open: ['company_file'], bills_open: ['company_file'], bs: ['as_at', 'company_file'], accounts: ['company_file'], inv_period: ['from_date', 'to_date', 'company_file'], bills_period: ['from_date', 'to_date', 'company_file'], journals_after: ['day_after', 'company_file'], tax_codes: ['company_file'], company_files: [] },
   tools: { inv_open: 'list_invoices (open sales invoices today — every page)', bills_open: 'list_bills (open purchase bills today — every page)', bs: 'get_balance_sheet (the receivables and payables accounts today)', accounts: 'list_accounts (account types and default tax codes)', inv_period: 'list_invoices (sales invoices dated in the period)', bills_period: 'list_bills (purchase bills dated in the period)', journals_after: 'list_journal_transactions (transactions dated after today)', tax_codes: 'list_tax_codes (tax rates)', company_files: 'list_company_files' },
   // the reconciliations use today's open balances (MYOB's API has no earlier ones); future dated = dated after today
+  views: [['review', 'Exceptions'], ['rec', 'Receivables reconciliation with tax'], ['pay', 'Payables reconciliation with tax']],
   roll: function () { return { as_at: MK.asAt('today') }; },
   derive: function (inp) { return { day_after: MK.iso(MK.addDays(MK.parse(inp.as_at), 1)) }; },
   render: function (c) {
@@ -286,6 +292,30 @@ MK.app({
     if (['inv_open', 'bills_open', 'bs', 'inv_period', 'bills_period', 'journals_after'].some(function (id) { return !c.data[id] && !c.errors[id]; })) return {};
     var idx = MK.accounts(c.data.accounts), num = function (v) { return MK.num(v) || 0; }, bsb = c.data.bs ? MK.breakdown([c.data.bs], idx, MK.BS_LAYOUT) : null;
     var ctl = function (type, re) { var l = bsb ? bsb.rows.filter(function (r) { return !r.header && (r.type === type || (!idx.loaded && re.test(r.name))); }) : []; return { rows: l, total: l.length ? MK.sum(l.map(function (r) { return r.values[0]; })) : null }; };
+    // Receivables / Payables reconciliation with tax (M33 / M41, once their own templates): open documents today by contact — amount
+    // and tax outstanding (tax pro rata to what is still owed) — against the control account. Their exceptions (M34 / M42) are the review.
+    if (c.view !== 'review') {
+      var AR = c.view === 'rec', id = AR ? 'inv_open' : 'bills_open', P = AR ? 'Customer' : 'Supplier', W = AR ? ['Receivables', 'receivables', 'invoice', 'customer', 'an invoice', 'credit'] : ['Payables', 'payables', 'bill', 'supplier', 'a bill', 'debit'];
+      if (c.errors[id]) { body.innerHTML = '<p class="mk-err">' + h(c.err(id)) + '</p>'; return { checks: [{ name: 'Open ' + W[2] + 's loaded', pass: false, detail: c.err(id) }] }; }
+      var D = MK.items(c.data[id]).filter(function (i) { return i && num(i.BalanceDueAmount); }).map(function (i) { var b = num(i.BalanceDueAmount), t = num(i.TotalAmount), p = i[P] || {};
+        return { no: i.Number || '', who: p.Name || '(no ' + W[3] + ')', k: p.UID || p.Name || '', tax: t ? r2(b * num(i.TotalTax) / t) : 0, bal: r2(b), total: t, tx: num(i.TotalTax), sub: MK.num(i.Subtotal), fr: num(i.Freight), incl: !!i.IsTaxInclusive }; });
+      var by = {}; D.forEach(function (x) { var y = by[x.k] = by[x.k] || { name: x.who, amount: 0, tax: 0 }; y.amount = r2(y.amount + x.bal); y.tax = r2(y.tax + x.tax); });
+      var G = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); }), tot = MK.sum(G.map(function (x) { return x.amount; })), tt = MK.sum(G.map(function (x) { return x.tax; }));
+      var cl = ctl(AR ? 'AccountReceivable' : 'AccountsPayable', AR ? /receivable|debtors/i : /payable|creditors/i), oob = cl.total == null ? null : r2(tot - cl.total), ok = oob != null && MK.near(oob, 0);
+      // a tax-inclusive document's subtotal (and freight) already include the tax (live QA, 4 Oct 2026: 9 tax-inclusive bills)
+      var xp = function (x) { return r2(x.sub + x.fr + (x.incl ? 0 : x.tx)); }, bad = D.filter(function (x) { return x.total && x.sub != null && !MK.near(xp(x), x.total); }), e = bad[0];
+      body.innerHTML = MK.kpis([{ label: 'Total outstanding', value: tot }, { label: 'Tax outstanding', value: tt }, { label: W[0] + ' account', value: cl.total }, { label: 'Out of balance', value: oob }], c) +
+        '<div class="mk-card" style="margin-top:16px"><h3>' + W[0] + ' reconciliation with tax — ' + h(MK.asOfLine(asAt).replace(/^As at /, '')) + '</h3><div id="ex-rg"></div><table class="mk-grid" style="margin-top:12px"><tbody>' +
+        [['Total outstanding', money(tot)], [W[0] + ' account' + (cl.rows.length ? ' (' + h(cl.rows.map(function (r) { return (r.code ? r.code + ' ' : '') + r.name; }).join(', ')) + ')' : ''), cl.total == null ? 'N/A — not in source' : money(cl.total)], ['Out of balance amount', oob == null ? 'N/A' : money(oob)]].map(function (r) { return '<tr class="k-total"><td>' + r[0] + '</td><td class="num">' + r[1] + '</td></tr>'; }).join('') +
+        '</tbody></table><p><span class="chip ' + (ok ? 'up' : 'down') + '">' + (oob == null ? 'Not checked' : ok ? 'In balance' : 'Out of balance') + '</span></p>' + (oob == null || ok ? '' : '<p class="muted">Possible causes (not checked): a general journal or bank transaction posted straight to the ' + W[1] + ' account; a ' + W[3] + ' payment or ' + W[5] + ' not applied to ' + W[4] + '; ' + W[4] + ' dated after today.</p>') + '</div>';
+      MK.grid(document.getElementById('ex-rg'), { rows: G, filter: true, columns: [{ key: 'name', title: 'Name' }, { key: 'amount', title: 'Amount outstanding ($)', money: true }, { key: 'tax', title: 'Tax outstanding ($)', money: true }], total: { name: 'Total', amount: tot, tax: tt }, empty: 'No outstanding ' + W[2] + 's.' }, c);
+      this._x = { rv: { G: G, tot: tot, tt: tt, cl: cl.total, oob: oob, W: W[0] } };
+      return { title: W[0] + ' Reconciliation', period: MK.asOfLine(asAt), checks: [cl.total == null ? { name: 'Total outstanding − ' + W[1] + ' account = out of balance (0.00 expected)', pass: null, detail: c.err('bs') || 'N/A — no ' + W[1] + ' account found in the chart of accounts' }
+        : { name: 'Total outstanding − ' + W[1] + ' account = out of balance (0.00 expected; the Balance Sheet is a separate MYOB report)', pass: ok, detail: money(tot) + ' − ' + money(cl.total) + ' = ' + money(oob) },
+        { name: 'Each ' + W[2] + ': subtotal + freight + tax = total (tax inclusive: subtotal + freight = total)', pass: !bad.length, detail: e ? bad.length + ' ' + W[2] + '(s) differ, e.g. ' + e.no + ' (' + (e.incl ? 'tax inclusive: ' : '') + money(e.sub) + (e.fr ? ' + freight ' + money(e.fr) : '') + (e.incl ? '' : ' + tax ' + money(e.tx)) + ' = ' + money(xp(e)) + ' vs total ' + money(e.total) + ')' : D.length + ' ' + W[2] + '(s)' }],
+        notes: ['Open ' + W[2] + 's with their balance due today, by ' + W[3] + '; tax outstanding is each ' + W[2] + '\'s tax in proportion to what is still owed. The control account is every account of its type on the Balance Sheet today. The Exceptions view has the reconciliation exceptions with the other checks.'],
+        na: ['A reconciliation as at an earlier date (MYOB\'s API gives today\'s open balances)'] };
+    }
     var rates = {}; MK.items(c.data.tax_codes).forEach(function (t) { if (t && t.Code) rates[t.Code] = { rate: (MK.num(t.Rate) || 0) / 100, uid: t.UID }; if (t && t.UID) rates[t.UID] = rates[t.Code]; });
     var gstRate = Math.max.apply(null, [0.1].concat(Object.keys(rates).map(function (k) { return rates[k].rate; }).filter(function (r) { return r <= 0.15; })));
     var src = function (id) { return c.errors[id] ? { na: c.err(id) } : null; };
@@ -345,6 +375,8 @@ MK.app({
   },
   excel: function (c) {
     var x = this._x; if (!x) return [];
+    if (x.rv) { var v = x.rv, mv = function (n) { return n == null ? 'N/A' : { v: n, s: 'money' }; }; return [{ name: v.W + ' reconciliation', widths: [36, 22, 20], rows: [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: v.W + ' reconciliation with tax', s: 'bold' }], [MK.asOfLine(c.inputs.as_at)], [], ['Name', 'Amount outstanding ($)', 'Tax outstanding ($)'].map(function (t) { return { v: t, s: 'bold' }; })]
+      .concat(v.G.map(function (r) { return [r.name, mv(r.amount), mv(r.tax)]; })).concat([[{ v: 'Total', s: 'bold' }, { v: v.tot, s: 'moneyBold' }, { v: v.tt, s: 'moneyBold' }], [{ v: v.W + ' account', s: 'bold' }, mv(v.cl)], [{ v: 'Out of balance amount', s: 'bold' }, mv(v.oob)]]) }]; }
     var rows = [[{ v: c.company || 'N/A — not in source', s: 'title' }], [{ v: 'Exceptions dashboard', s: 'bold' }], [MK.periodLine(c.inputs.from_date, c.inputs.to_date)], [], ['Check', 'Exceptions', 'Amount ($)', 'Result'].map(function (t) { return { v: t, s: 'bold' }; })]
       .concat(x.all.map(function (k) { return [k.name, k.r.na ? 'N/A' : k.r.n, k.r.na ? '' : { v: k.r.amt || 0, s: 'money' }, k.r.na ? k.r.na : k.r.n ? 'Exceptions' : 'Pass']; }))
       .concat([[], [{ v: 'Readiness', s: 'bold' }, x.passed + ' of ' + x.all.length], [{ v: 'Dollarised risk', s: 'bold' }, '', { v: x.risk, s: 'moneyBold' }]]);
