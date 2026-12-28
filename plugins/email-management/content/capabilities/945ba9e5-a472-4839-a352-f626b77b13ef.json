@@ -1,0 +1,89 @@
+{
+  "contentHash": "fc853e2da7b10c41749111027a0be5cf4a568d6e6f5923e70a0fbc2f174f6ac3",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "folder": "folder",
+          "includeJunk": "includeJunk",
+          "limit": "limit",
+          "mailbox": "mailbox",
+          "oldestFirst": "oldestFirst",
+          "receivedAfter": "receivedAfter",
+          "skip": "skip",
+          "unreadOnly": "unreadOnly"
+        },
+        "scopes": [
+          "Mail.Read"
+        ],
+        "server": "m365-mail-read",
+        "tool": "list_emails"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "folder": {
+          "description": "Mail folder: a well-known name (inbox, sentitems...), a folder id, or a display-name path.",
+          "type": "string"
+        },
+        "includeJunk": {
+          "description": "Include provider-designated Junk. Omit to exclude it.",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "Max messages to return.",
+          "type": "integer"
+        },
+        "mailbox": {
+          "description": "A shared mailbox to read instead of the signed-in user's own, if connected.",
+          "type": "string"
+        },
+        "oldestFirst": {
+          "description": "Return oldest first instead of newest first.",
+          "type": "boolean"
+        },
+        "receivedAfter": {
+          "description": "ISO date-time; only messages received after this.",
+          "type": "string"
+        },
+        "skip": {
+          "description": "Paging offset.",
+          "type": "integer"
+        },
+        "unreadOnly": {
+          "description": "Only unread messages.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "key": "m365.mail.list",
+    "kind": "capability",
+    "originKey": "945ba9e5-a472-4839-a352-f626b77b13ef",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "messages": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:m365-mail-read"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "List Outlook mail"
+  },
+  "kind": "capability",
+  "name": "List Outlook mail",
+  "originKey": "945ba9e5-a472-4839-a352-f626b77b13ef"
+}

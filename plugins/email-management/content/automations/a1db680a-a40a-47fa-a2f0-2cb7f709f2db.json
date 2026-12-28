@@ -1,0 +1,85 @@
+{
+  "contentHash": "aa550a2c59448937ed1b9445f700b1827b3e2b5b5032043e3cca8c95ad2c204e",
+  "declaredScopes": [
+    "records:email_activity_log:read",
+    "records:email_activity_log:write",
+    "records:email_work_items:read"
+  ],
+  "dependencies": [],
+  "description": "Writes one or more entries to the Activity log table: what changed on a work item, who did it and when, or that a sync run finished. Uses no AI.",
+  "flowIr": {
+    "description": "Writes one or more entries to the Activity log table: what changed on a work item, who did it and when, or that a sync run finished. Uses no AI.",
+    "irVersion": 1,
+    "name": "Email Management: log activity",
+    "nodes": [
+      {
+        "code": "import re\nfrom datetime import datetime, timezone\nfrom typing import Any\n\nEM_ISO = re.compile(r\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}\")\n\n\ndef em_text(value: Any, limit: int) -> str:\n    return str(value).strip()[:limit] if value is not None else \"\"\n\n\ndef em_items(value: Any, cap: int) -> list[Any]:\n    return list(value)[:cap] if isinstance(value, list) else []\n\n\nEM_ACTIONS = (\"status_change\", \"owner_change\", \"note_added\", \"draft_created\", \"workq_created\", \"snoozed\", \"ignored\", \"synced\")\n\nnow = datetime.now(timezone.utc).replace(microsecond=0).isoformat()\nlogged = 0\nskipped = 0\nproblems: list[str] = []\nfor entry in em_items(params.get(\"entries\"), 50):\n    if not isinstance(entry, dict):\n        skipped += 1\n        continue\n    title = em_text(entry.get(\"summary\"), 300)\n    action_type = em_text(entry.get(\"action_type\"), 40) or \"synced\"\n    if not title or action_type not in EM_ACTIONS:\n        skipped += 1\n        problems.append(\"an entry without a summary\" if not title else f\"unknown action_type {action_type}\")\n        continue\n    occurred_at = em_text(entry.get(\"occurred_at\"), 40)\n    data: dict[str, Any] = {\n        \"action_type\": action_type,\n        \"actor_label\": em_text(entry.get(\"actor_label\"), 120) or \"Email Management\",\n        \"occurred_at\": occurred_at if EM_ISO.match(occurred_at) else now,\n    }\n    details = em_text(entry.get(\"details\"), 2000)\n    if details:\n        data[\"details\"] = details\n    record: dict[str, Any] = {\"title\": title, \"data\": data}\n    work_item_id = em_text(entry.get(\"work_item_id\"), 80)\n    if work_item_id:\n        record[\"links\"] = {\"work_item\": [work_item_id]}\n    api.records.create(type_slug=\"email_activity_log\", record=record)\n    logged += 1\n\nsummary = f\"{logged} activity log entr{'y' if logged == 1 else 'ies'} written\"\nif skipped:\n    summary += f\", {skipped} skipped\" + (f\" ({'; '.join(problems[:3])})\" if problems else \"\")\n",
+        "id": "log_activity",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "How many entries were written",
+            "name": "logged",
+            "type": "int"
+          },
+          {
+            "description": "How many entries could not be written",
+            "name": "skipped",
+            "type": "int"
+          },
+          {
+            "description": "One line: written and skipped",
+            "name": "summary",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.entries }}",
+            "control": "hidden",
+            "description": "One entry per action: summary (required), action_type (status_change, owner_change, note_added, draft_created, workq_created, snoozed, ignored or synced), actor_label (a person's name, or Email Management), details, work_item_id, occurred_at (ISO date-time; empty = now).",
+            "label": "Entries",
+            "name": "entries",
+            "required": true,
+            "type": "list[dict]"
+          }
+        ],
+        "summary": "Writes one or more entries to the Activity log table: what changed on a work item, who did it and when, or that a sync run finished.",
+        "title": "Log activity"
+      }
+    ],
+    "params": [
+      {
+        "control": "hidden",
+        "description": "One entry per action: summary (required), action_type (status_change, owner_change, note_added, draft_created, workq_created, snoozed, ignored or synced), actor_label (a person's name, or Email Management), details, work_item_id, occurred_at (ISO date-time; empty = now).",
+        "label": "Entries",
+        "name": "entries",
+        "required": true,
+        "type": "list[dict]"
+      }
+    ],
+    "rootOrder": [
+      "log_activity"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Email Management: log activity",
+  "originKey": "a1db680a-a40a-47fa-a2f0-2cb7f709f2db",
+  "practiceRun": {
+    "intendedActions": [
+      {
+        "method": "create",
+        "ns": "records",
+        "summary": "records.create"
+      }
+    ],
+    "version": 2
+  },
+  "tags": []
+}
