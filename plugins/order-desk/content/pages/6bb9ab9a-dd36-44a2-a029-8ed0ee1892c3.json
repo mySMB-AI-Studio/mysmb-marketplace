@@ -1,0 +1,104 @@
+{
+  "contentHash": "6231dd3180ff8be59d75f8e9b70654b5d5b9e639ac3d3762c348c12f6ede6a4e",
+  "dependencies": [],
+  "document": {
+    "actions": [],
+    "bindings": [
+      {
+        "config": {
+          "limit": 50,
+          "status": "in_progress"
+        },
+        "id": "openWork",
+        "kind": "workq.list"
+      },
+      {
+        "config": {
+          "limit": 20,
+          "status": "done"
+        },
+        "id": "doneWork",
+        "kind": "workq.list"
+      },
+      {
+        "config": {
+          "limit": 50,
+          "typeSlug": "od_orders"
+        },
+        "id": "ordersList",
+        "kind": "records.list"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "root",
+        "parentId": null,
+        "props": {},
+        "type": "section"
+      },
+      {
+        "id": "title",
+        "parentId": "root",
+        "props": {
+          "level": 1,
+          "text": "Orders"
+        },
+        "type": "heading"
+      },
+      {
+        "id": "intro",
+        "parentId": "root",
+        "props": {
+          "text": "Everything Order Desk is working on, in one place.\n\n1. To add an order, drop the file into the Orders folder on Order Desk's Files tab.\n2. Click an order under \"In progress\". If it is waiting for you, you see what the customer wrote next to what will be sent.\n3. Choose Approve order, Fix a line or Reject order."
+        },
+        "type": "text"
+      },
+      {
+        "bindingIds": [
+          "openWork"
+        ],
+        "id": "todo",
+        "parentId": "root",
+        "props": {
+          "title": "In progress"
+        },
+        "type": "workq"
+      },
+      {
+        "bindingIds": [
+          "doneWork"
+        ],
+        "id": "doneWork",
+        "parentId": "root",
+        "props": {
+          "title": "Finished"
+        },
+        "type": "workq"
+      },
+      {
+        "id": "divider",
+        "parentId": "root",
+        "props": {},
+        "type": "divider"
+      },
+      {
+        "bindingIds": [
+          "ordersList"
+        ],
+        "id": "orders",
+        "parentId": "root",
+        "props": {
+          "title": "Every order (click one to see its lines)"
+        },
+        "type": "records"
+      }
+    ],
+    "rootId": "root",
+    "schemaVersion": 1
+  },
+  "icon": "ClipboardCheck",
+  "kind": "page",
+  "originKey": "6bb9ab9a-dd36-44a2-a029-8ed0ee1892c3",
+  "slug": "order-desk-review",
+  "title": "Orders"
+}
