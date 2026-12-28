@@ -5,7 +5,7 @@ description: QuickBooks Online Exchange gains and losses (multi-currency) (Q36) 
 
 # Exchange gains and losses (multi-currency) (Q36)
 
-Use when the user asks for exchange gains or losses, FX gains, realised or unrealised currency gains, or foreign-currency exposure on open bills and invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Exchange Gains and Losses**. Template: `quickbooks-reporting-studio` / `quickbooks-exchange-gains-losses` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_bill`, `list_invoice`, `list_exchange_rate`, `qbo_query`, `get_preferences`).
+Use when the user asks for exchange gains or losses, FX gains, realised or unrealised currency gains, or foreign-currency exposure on open bills and invoices. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Exchange Gains and Losses**. Template: `quickbooks-reporting-studio` / `quickbooks-exchange-gains-losses` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_profit_and_loss`, `list_bill`, `list_invoice`, `list_exchange_rate`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Business overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q36. Delivery: Wave 3 (Train 06).
 
@@ -75,6 +75,13 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -102,6 +109,10 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -123,6 +134,10 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -140,6 +155,10 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "name": "list_invoice"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -157,6 +176,10 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "name": "list_exchange_rate"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "maxResults": {
           "kind": "static",
           "value": 200
@@ -170,6 +193,10 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -182,6 +209,19 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -193,8 +233,8 @@ Preset `this_fy_td` for realised gains; unrealised is as of today.
 ```js
 QB.app({
   title: 'Realised Exchange Gains & Losses', token: 'REALISED_EXCHANGE_GAIN_LOSS', route: 'reportv2', primary: 'pnl', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":1,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"realised","x":""}' },
   uses: { pnl: ['start_date', 'end_date', 'basis'], open_bills: [], open_invoices: [], exchange_rates: [], company_info: [], prefs: [] },
   tools: { pnl: 'get_report_profit_and_loss (exchange gain/loss accounts)', open_bills: "list_bill (Balance > '0')", open_invoices: "list_invoice (Balance > '0')", exchange_rates: 'list_exchange_rate (current rates)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

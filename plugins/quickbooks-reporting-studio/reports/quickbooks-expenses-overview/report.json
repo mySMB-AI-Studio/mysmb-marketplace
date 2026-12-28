@@ -12,6 +12,10 @@
             "kind": "static",
             "value": "DueDate"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Balance > '0'"
@@ -32,6 +36,10 @@
           "orderBy": {
             "kind": "static",
             "value": "TxnDate DESC"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -41,7 +49,12 @@
       },
       {
         "id": "aged_payables",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_aged_payables"
@@ -56,6 +69,10 @@
           },
           "end_date": {
             "input": "q_end",
+            "kind": "input"
+          },
+          "qbo_realm_id": {
+            "input": "company",
             "kind": "input"
           },
           "start_date": {
@@ -83,6 +100,10 @@
             "input": "m_end",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "m_start",
             "kind": "input"
@@ -96,6 +117,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -108,10 +133,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -141,6 +179,13 @@
         "type": "date"
       },
       {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
+      {
         "default": "Bookkeeper",
         "label": "View as",
         "name": "persona",
@@ -167,7 +212,9 @@
     "quickbooks",
     "expenses",
     "bills",
-    "dashboard"
+    "dashboard",
+    "purchases",
+    "bookkeeping"
   ],
   "title": "QuickBooks Purchases Overview"
 }

@@ -5,7 +5,7 @@ description: QuickBooks Online Trial Balance family (Q22) as a live, validated r
 
 # Trial Balance family (Q22)
 
-Use when the user asks for a trial balance, TB, debits and credits by account, or to check the books balance. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Trial Balance**. Template: `quickbooks-reporting-studio` / `quickbooks-trial-balance` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_trial_balance`, `qbo_query`, `get_preferences`).
+Use when the user asks for a trial balance, TB, debits and credits by account, or to check the books balance. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Trial Balance**. Template: `quickbooks-reporting-studio` / `quickbooks-trial-balance` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_trial_balance`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › For my accountant › Trial Balance. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q22. Delivery: Wave 2 story (Train 02) — delivered early because it was already validated on 18 Sep.
 
@@ -75,6 +75,13 @@ As-of preset `today`: `as_at` = `"today"`; `fy_start` = FY start of `as_at`.
       "default": "2026-07-01"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -102,6 +109,10 @@ As-of preset `today`: `as_at` = `"today"`; `fy_start` = FY start of `as_at`.
         "name": "get_report_trial_balance"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "fy_start"
@@ -123,6 +134,10 @@ As-of preset `today`: `as_at` = `"today"`; `fy_start` = FY start of `as_at`.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -135,6 +150,19 @@ As-of preset `today`: `as_at` = `"today"`; `fy_start` = FY start of `as_at`.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -146,8 +174,8 @@ As-of preset `today`: `as_at` = `"today"`; `fy_start` = FY start of `as_at`.
 ```js
 QB.app({
   title: 'Trial Balance', token: 'TRIAL_BAL', route: 'report/builder', primary: 'trial_balance', company: 'company_info', prefs: 'prefs',
-  inputs: { asAt: 'as_at', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { as_at: '2026-09-25', basis: 'Accrual', fy_start: '2026-07-01', persona: 'Bookkeeper',
+  inputs: { company: 'company', asAt: 'as_at', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', as_at: '2026-09-25', basis: 'Accrual', fy_start: '2026-07-01', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"today","c":"none","v":""}' },
   uses: { trial_balance: ['fy_start', 'as_at', 'basis'], company_info: [], prefs: [] },
   tools: { trial_balance: 'get_report_trial_balance', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

@@ -1,35 +1,208 @@
 {
-  "title": "QuickBooks Unpaid & Aged Accounts",
-  "description": "Aged receivables and payables from QuickBooks, grouped by contact and aging bucket, with aging-bucket tiles, a chart and a review-only email draft per contact.",
-  "tags": ["quickbooks", "accounts-receivable", "accounts-payable", "ageing", "unpaid"],
-  "fileName": "unpaid-aged-accounts-quickbooks.html",
   "dataBindings": {
     "bindings": [
       {
+        "id": "open_invoices",
+        "params": {
+          "maxResults": {
+            "kind": "static",
+            "value": 1000
+          },
+          "orderBy": {
+            "kind": "static",
+            "value": "DueDate"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Balance > '0'"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_invoice"
+        }
+      },
+      {
+        "id": "open_bills",
+        "params": {
+          "maxResults": {
+            "kind": "static",
+            "value": 1000
+          },
+          "orderBy": {
+            "kind": "static",
+            "value": "DueDate"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Balance > '0'"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_bill"
+        }
+      },
+      {
+        "id": "ar_detail",
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "get_report_aged_receivable_detail"
+        }
+      },
+      {
+        "id": "ap_detail",
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "get_report_aged_payable_detail"
+        }
+      },
+      {
+        "id": "bs_today",
+        "params": {
+          "accounting_method": {
+            "kind": "static",
+            "value": "Accrual"
+          },
+          "end_date": {
+            "kind": "context",
+            "source": "now.date"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "get_report_balance_sheet"
+        }
+      },
+      {
         "id": "company_info",
-        "tool": { "mcp": "quickbooks-accounting", "name": "qbo_query" },
         "params": {
-          "query": { "kind": "static", "value": "SELECT * FROM CompanyInfo" }
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
+          "query": {
+            "kind": "static",
+            "value": "SELECT * FROM CompanyInfo"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "qbo_query"
         }
       },
       {
-        "id": "invoices",
-        "tool": { "mcp": "quickbooks-accounting", "name": "list_invoice" },
+        "id": "prefs",
         "params": {
-          "where": { "kind": "static", "value": "Balance > '0'" },
-          "orderBy": { "kind": "static", "value": "DueDate" },
-          "maxResults": { "kind": "static", "value": 1000 }
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "get_preferences"
         }
       },
       {
-        "id": "bills",
-        "tool": { "mcp": "quickbooks-accounting", "name": "list_bill" },
-        "params": {
-          "where": { "kind": "static", "value": "Balance > '0'" },
-          "orderBy": { "kind": "static", "value": "DueDate" },
-          "maxResults": { "kind": "static", "value": 1000 }
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
+    ],
+    "inputs": [
+      {
+        "default": "Receivables and payables",
+        "label": "Show",
+        "name": "show",
+        "options": [
+          "Receivables and payables",
+          "Receivables",
+          "Payables"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "Any date",
+        "label": "Issued",
+        "name": "issued",
+        "options": [
+          "Any date",
+          "This month",
+          "Last month",
+          "This quarter",
+          "Last quarter",
+          "This financial year",
+          "Last financial year"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
+      {
+        "default": "Bookkeeper",
+        "label": "View as",
+        "name": "persona",
+        "options": [
+          "Client",
+          "Bookkeeper",
+          "Practitioner",
+          "Executive"
+        ],
+        "type": "enum"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":1,\"neg\":\"minus\",\"red\":0,\"hdr\":1,\"ftr\":1,\"style\":\"qbo\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"custom\",\"c\":\"none\",\"v\":\"contacts\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
     ]
-  }
+  },
+  "description": "Live, validated QuickBooks Online Unpaid & Aged Accounts (Q24, Q26): Receivables and payables by contact, Invoices and bills, Email draft per contact.",
+  "fileName": "unpaid-aged-accounts-quickbooks.html",
+  "tags": [
+    "quickbooks",
+    "accounts-receivable",
+    "accounts-payable",
+    "ageing",
+    "unpaid",
+    "receivables",
+    "payables",
+    "bookkeeping"
+  ],
+  "title": "QuickBooks Unpaid & Aged Accounts"
 }

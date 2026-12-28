@@ -5,7 +5,7 @@ description: QuickBooks Online Expenses & Pay Bills overview (Q10) as a live, va
 
 # Expenses & Pay Bills overview (Q10)
 
-Use when the user asks for the expenses overview, bills to pay, unpaid or overdue bills, spend over time, spend by supplier this month, or days payable outstanding (DPO). Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Purchases Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-expenses-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_bill`, `list_bill_payment`, `get_report_aged_payables`, `get_report_profit_and_loss`, `get_report_vendor_expenses`, `qbo_query`, `get_preferences`).
+Use when the user asks for the expenses overview, bills to pay, unpaid or overdue bills, spend over time, spend by supplier this month, or days payable outstanding (DPO). Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Purchases Overview**. Template: `quickbooks-reporting-studio` / `quickbooks-expenses-overview` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_bill`, `list_bill_payment`, `get_report_aged_payables`, `get_report_profit_and_loss`, `get_report_vendor_expenses`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: All apps › Expenses & Pay Bills › Overview. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q10. Delivery: Wave 2 (Train 04).
 
@@ -79,6 +79,13 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
       "default": "2026-09-30"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -106,6 +113,10 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -127,6 +138,10 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "name": "list_bill_payment"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -143,7 +158,12 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "spend_monthly",
@@ -152,6 +172,10 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "q_start"
@@ -177,6 +201,10 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "name": "get_report_vendor_expenses"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "m_start"
@@ -198,6 +226,10 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -210,6 +242,19 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -221,8 +266,8 @@ No manual dates: last quarter + this quarter (spend chart) and this month (spend
 ```js
 QB.app({
   title: 'Purchases Overview', token: null, primary: 'spend_monthly', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { q_start: '2026-04-01', q_end: '2026-09-30', m_start: '2026-09-01', m_end: '2026-09-30', persona: 'Bookkeeper',
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', q_start: '2026-04-01', q_end: '2026-09-30', m_start: '2026-09-01', m_end: '2026-09-30', persona: 'Bookkeeper',
     display: '{"cents":0,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"","x":""}' },
   uses: { spend_monthly: ['q_start', 'q_end'], supplier_spend: ['m_start', 'm_end'], open_bills: [], bill_payments: [], aged_payables: [], company_info: [], prefs: [] },
   tools: { open_bills: "list_bill (Balance > '0')", bill_payments: 'list_bill_payment (latest 1,000)', aged_payables: 'get_report_aged_payables', spend_monthly: 'get_report_profit_and_loss (last quarter + this quarter, by month)', supplier_spend: 'get_report_vendor_expenses (this month)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

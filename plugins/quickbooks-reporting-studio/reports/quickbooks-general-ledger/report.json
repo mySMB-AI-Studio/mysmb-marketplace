@@ -12,6 +12,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "start_date",
             "kind": "input"
@@ -31,6 +35,10 @@
           },
           "end_date": {
             "input": "end_date",
+            "kind": "input"
+          },
+          "qbo_realm_id": {
+            "input": "company",
             "kind": "input"
           },
           "start_date": {
@@ -54,6 +62,10 @@
             "input": "end_date",
             "kind": "input"
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "start_date": {
             "input": "start_date",
             "kind": "input"
@@ -66,7 +78,12 @@
       },
       {
         "id": "account_list",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_report_account_list"
@@ -75,6 +92,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -87,10 +108,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -118,6 +152,13 @@
         "type": "enum"
       },
       {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
+      },
+      {
         "default": "Bookkeeper",
         "label": "View as",
         "name": "persona",
@@ -143,7 +184,9 @@
   "tags": [
     "quickbooks",
     "general-ledger",
-    "accountant"
+    "accountant",
+    "financials",
+    "bookkeeping"
   ],
   "title": "QuickBooks General Ledger"
 }
