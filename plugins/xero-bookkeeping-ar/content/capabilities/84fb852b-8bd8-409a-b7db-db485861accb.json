@@ -1,0 +1,65 @@
+{
+  "contentHash": "6fd411969e629a5bb64fe8e4523bb9582f35c3a85b4fd84f0a757f5a360b0fe5",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.settings.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_items"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "where": {
+          "description": "Xero filter, e.g. Code==\"CONSULT\".",
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.items.read",
+    "kind": "capability",
+    "originKey": "84fb852b-8bd8-409a-b7db-db485861accb",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Items": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read Xero items"
+  },
+  "kind": "capability",
+  "name": "Read Xero items",
+  "originKey": "84fb852b-8bd8-409a-b7db-db485861accb"
+}

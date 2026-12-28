@@ -1,0 +1,62 @@
+{
+  "contentHash": "131a275e1abc18cf4b8796ad7c2e77691b86c62bb6c706478dd6c7f9331a1380",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "invoiceId": "invoiceId",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.transactions.read"
+        ],
+        "server": "xero-api",
+        "tool": "get_invoice"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "invoiceId": {
+          "description": "The Xero InvoiceID.",
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "invoiceId"
+      ],
+      "type": "object"
+    },
+    "key": "xero.sales_invoice.get",
+    "kind": "capability",
+    "originKey": "ea7cbb4f-77f4-47c5-bc3c-b3ba4de3f517",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Invoices": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read one Xero sales invoice"
+  },
+  "kind": "capability",
+  "name": "Read one Xero sales invoice",
+  "originKey": "ea7cbb4f-77f4-47c5-bc3c-b3ba4de3f517"
+}
