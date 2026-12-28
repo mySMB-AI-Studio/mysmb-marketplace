@@ -1,0 +1,93 @@
+{
+  "contentHash": "9e6f9907f89ef8d39b146ecbbf68250c4c6ddcdda4b0faec5ceab7cab76cbc41",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "contact": "contact",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.contacts"
+        ],
+        "server": "xero-api",
+        "tool": "create_contact"
+      }
+    ],
+    "idempotency": {
+      "supported": false
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "contact": {
+          "additionalProperties": false,
+          "properties": {
+            "AccountNumber": {
+              "maxLength": 50,
+              "type": "string"
+            },
+            "EmailAddress": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "FirstName": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "LastName": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "Name": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "TaxNumber": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          "required": [
+            "Name"
+          ],
+          "type": "object"
+        },
+        "xero_tenant_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "contact"
+      ],
+      "type": "object"
+    },
+    "key": "xero.contact.create",
+    "kind": "capability",
+    "originKey": "1a37b541-5273-4017-98cd-4653a30fc147",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Contacts": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "write_external",
+    "title": "Add customer in Xero"
+  },
+  "kind": "capability",
+  "name": "Add customer in Xero",
+  "originKey": "1a37b541-5273-4017-98cd-4653a30fc147"
+}

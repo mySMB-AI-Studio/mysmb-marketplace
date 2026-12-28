@@ -1,0 +1,191 @@
+{
+  "contentHash": "3a7d143088446237a2715f632168a0228bd0cbf26737ee59e881caf9a8ecf74d",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "invoice": "invoice",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.transactions"
+        ],
+        "server": "xero-api",
+        "tool": "create_invoice"
+      }
+    ],
+    "idempotency": {
+      "supported": false
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "invoice": {
+          "additionalProperties": false,
+          "properties": {
+            "BrandingThemeID": {
+              "type": "string"
+            },
+            "Contact": {
+              "additionalProperties": false,
+              "properties": {
+                "ContactID": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ContactID"
+              ],
+              "type": "object"
+            },
+            "CurrencyCode": {
+              "type": "string"
+            },
+            "Date": {
+              "description": "Invoice date, YYYY-MM-DD.",
+              "type": "string"
+            },
+            "DueDate": {
+              "description": "Due date, YYYY-MM-DD.",
+              "type": "string"
+            },
+            "InvoiceNumber": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            },
+            "LineAmountTypes": {
+              "enum": [
+                "Exclusive",
+                "Inclusive",
+                "NoTax"
+              ]
+            },
+            "LineItems": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "AccountCode": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "Description": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "DiscountRate": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "ItemCode": {
+                    "type": "string"
+                  },
+                  "Quantity": {
+                    "type": "number"
+                  },
+                  "TaxType": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "Tracking": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "Name": {
+                          "type": "string"
+                        },
+                        "Option": {
+                          "type": "string"
+                        },
+                        "TrackingCategoryID": {
+                          "type": "string"
+                        },
+                        "TrackingOptionID": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "UnitAmount": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "Description",
+                  "Quantity",
+                  "UnitAmount",
+                  "AccountCode",
+                  "TaxType"
+                ],
+                "type": "object"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "Reference": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "Status": {
+              "enum": [
+                "DRAFT",
+                "AUTHORISED"
+              ]
+            },
+            "Type": {
+              "const": "ACCREC"
+            }
+          },
+          "required": [
+            "Type",
+            "Status",
+            "Contact",
+            "Date",
+            "DueDate",
+            "LineAmountTypes",
+            "LineItems"
+          ],
+          "type": "object"
+        },
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation ID.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "invoice"
+      ],
+      "type": "object"
+    },
+    "key": "xero.sales_invoice.create",
+    "kind": "capability",
+    "originKey": "6a619f9f-25bf-4e8b-9a2b-bff89222fd9a",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "Invoices": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "financial",
+    "title": "Create sales invoice in Xero"
+  },
+  "kind": "capability",
+  "name": "Create sales invoice in Xero",
+  "originKey": "6a619f9f-25bf-4e8b-9a2b-bff89222fd9a"
+}

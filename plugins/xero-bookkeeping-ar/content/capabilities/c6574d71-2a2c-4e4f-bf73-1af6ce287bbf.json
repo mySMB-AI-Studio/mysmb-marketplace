@@ -1,0 +1,56 @@
+{
+  "contentHash": "c7e4ca71e4a6bc0ac004545f063306613b60900da0e9203d1cbe8f28a8521398",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.settings.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_branding_themes"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.branding_themes.read",
+    "kind": "capability",
+    "originKey": "c6574d71-2a2c-4e4f-bf73-1af6ce287bbf",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "BrandingThemes": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read Xero invoice themes"
+  },
+  "kind": "capability",
+  "name": "Read Xero invoice themes",
+  "originKey": "c6574d71-2a2c-4e4f-bf73-1af6ce287bbf"
+}
