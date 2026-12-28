@@ -1219,12 +1219,57 @@
         "team": "Finance"
       },
       "category": "finance",
+      "connection": {
+        "authType": "oauth_client",
+        "docUrl": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+        "fields": [
+          {
+            "helpText": "From your Xero app in the Xero developer portal (My Apps).",
+            "label": "Client ID",
+            "name": "OAUTH_CLIENT_ID",
+            "required": true,
+            "role": "client_id",
+            "type": "text"
+          },
+          {
+            "helpText": "Generate one under your Xero app's configuration. Stored encrypted, per user.",
+            "label": "Client Secret",
+            "name": "OAUTH_CLIENT_SECRET",
+            "required": true,
+            "role": "client_secret",
+            "type": "password"
+          }
+        ],
+        "instructions": "Click Connect and sign in with your Xero login, then choose the organisations to share. If your workspace has not been set up with mySMB's Xero app yet, register an app in the Xero developer portal, add the redirect URL shown above, and paste its Client ID and Secret below.",
+        "scopes": [
+          "openid",
+          "profile",
+          "email",
+          "offline_access",
+          "accounting.settings",
+          "accounting.invoices.read",
+          "accounting.reports.aged.read",
+          "accounting.reports.balancesheet.read",
+          "accounting.reports.profitandloss.read",
+          "accounting.settings.read",
+          "accounting.contacts.read",
+          "accounting.banktransactions.read",
+          "accounting.payments.read",
+          "accounting.manualjournals.read",
+          "accounting.reports.trialbalance.read"
+        ],
+        "serverClientEnv": {
+          "clientId": "XERO_MCP_OAUTH_CLIENT_ID",
+          "clientSecret": "XERO_MCP_OAUTH_CLIENT_SECRET"
+        }
+      },
       "content": {
         "agents": [
           "content/agents/ab745e70-c75f-4bfd-9f76-b86688bffed9.json"
         ],
         "automations": [
-          "content/automations/a27d46e6-a8ca-412e-937a-dbf3fe90e04d.json"
+          "content/automations/a27d46e6-a8ca-412e-937a-dbf3fe90e04d.json",
+          "content/automations/fc84dc78-f10b-4345-8ffb-739318063c8c.json"
         ],
         "capabilities": [
           "content/capabilities/23012439-d315-451e-9123-d1e904f81091.json",
@@ -1240,7 +1285,17 @@
           "content/capabilities/54012779-38c8-4597-b0da-b789bb3c7fb6.json",
           "content/capabilities/1ed131cf-2f5e-4ae0-b3b6-188ab98ff5f0.json",
           "content/capabilities/c9b6f10d-2d8f-4dec-82fb-71422f7468fe.json",
-          "content/capabilities/dc5862c6-fabb-4653-8303-f98b1d8250b6.json"
+          "content/capabilities/26ed820b-ed3d-4eb2-b501-8565bac69ab9.json",
+          "content/capabilities/43b64418-d389-4c8f-a179-f5eebd803dd3.json",
+          "content/capabilities/519db59e-f112-41c7-9eb6-b78a81e48570.json",
+          "content/capabilities/609e79d3-75dd-4ae3-9f9a-5b8aa9582c57.json",
+          "content/capabilities/74cb839e-ae8f-495f-bfde-693b61573fed.json",
+          "content/capabilities/94287c09-23b3-4dd0-afd5-8b1eaf9d9f25.json",
+          "content/capabilities/983af7e8-d27b-4f54-bdab-e8146194f87d.json",
+          "content/capabilities/99263316-383e-4408-82e9-ea27fb661b00.json",
+          "content/capabilities/9b2fd9c7-98d7-4ccc-9b08-78bf476b48f4.json",
+          "content/capabilities/a9877011-98ba-4bc0-a7f7-ef123ca4ef0a.json",
+          "content/capabilities/f35d2ce4-e61d-4047-ae2f-b36f6d014d57.json"
         ],
         "formTemplates": [],
         "forms": [],
@@ -1274,16 +1329,14 @@
             "xero.credit_notes.read",
             "xero.bank_transactions.read",
             "xero.profit_and_loss.read",
-            "xero.trial_balance.read",
-            "xero.bas_checks.read"
+            "xero.trial_balance.read"
           ],
           "role": "Client reporting and review for a bookkeeping practice (Xero)",
           "setupEffort": "minutes"
         }
       },
       "name": "client-report-analytics-agent",
-      "reports": "reports",
-      "version": "2.0.18",
+      "version": "3.0.27",
       "displayName": "Client Reporting Agent",
       "source": "./plugins/client-report-analytics-agent"
     },

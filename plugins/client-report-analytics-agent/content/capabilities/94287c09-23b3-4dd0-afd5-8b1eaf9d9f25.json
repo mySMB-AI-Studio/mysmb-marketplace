@@ -1,0 +1,45 @@
+{
+  "contentHash": "a7cbee788496b9aec5b63e3728050352b7a2ba5299b849910317ec09269e161a",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "list_contacts"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.list_contacts",
+    "kind": "capability",
+    "originKey": "94287c09-23b3-4dd0-afd5-8b1eaf9d9f25",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read contacts (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read contacts (Xero API, BAS checks)",
+  "originKey": "94287c09-23b3-4dd0-afd5-8b1eaf9d9f25"
+}
