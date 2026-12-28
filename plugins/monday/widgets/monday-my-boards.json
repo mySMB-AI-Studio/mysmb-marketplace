@@ -1,204 +1,360 @@
 {
   "id": "monday-my-boards",
-  "title": "My Boards",
-  "description": "All monday.com boards in your workspace.",
+  "title": "Boards",
+  "description": "Your monday.com boards: Active/Archived breakdown, then a sortable table with name, type, status, and a one-click link to each.",
   "category": "work-management",
-  "tags": ["monday", "boards", "work-management", "tasks", "projects"],
-  "keywords": ["board", "boards", "workspace", "monday", "project", "task"],
-  "connectorsUsed": ["monday"],
+  "tags": [
+    "monday",
+    "boards",
+    "work-management",
+    "tasks",
+    "projects",
+    "table"
+  ],
+  "keywords": [
+    "board",
+    "boards",
+    "workspace",
+    "monday",
+    "project",
+    "task",
+    "overview",
+    "table"
+  ],
+  "connectorsUsed": [
+    "monday"
+  ],
   "popularity": 0,
   "sizing": {
-    "preferred": { "colSpan": 4, "rowSpan": 5 },
-    "min":       { "colSpan": 3, "rowSpan": 3 },
-    "max":       { "colSpan": 8, "rowSpan": 10 }
+    "preferred": {
+      "colSpan": 6,
+      "rowSpan": 4
+    },
+    "min": {
+      "colSpan": 4,
+      "rowSpan": 4
+    },
+    "max": {
+      "colSpan": 10,
+      "rowSpan": 10
+    }
   },
   "dataProvider": {
     "mcp": "monday",
     "tool": "get_board_info",
-    "params": {}
+    "params": {
+      "limit": 20
+    }
   },
   "spec": {
     "root": "card",
     "elements": {
-
       "card": {
         "type": "Card",
         "props": {},
-        "children": ["titleRow", "statSection", "loading", "empty", "list"]
-      },
-
-      "titleRow": {
-        "type": "Row",
-        "props": { "justify": "between", "align": "center" },
-        "children": ["titleGroup", "countBadge"]
-      },
-      "titleGroup": {
-        "type": "Row",
-        "props": { "gap": "sm", "align": "center" },
-        "children": ["titleIcon", "titleStack"]
-      },
-      "titleIcon": {
-        "type": "Icon",
-        "props": { "name": "Layout", "tone": "accent", "size": "sm" }
-      },
-      "titleStack": {
-        "type": "Stack",
-        "props": { "gap": "none" },
-        "children": ["title", "eyebrow"]
-      },
-      "title": {
-        "type": "Heading",
-        "props": { "text": "My Boards", "level": "h2" }
-      },
-      "eyebrow": {
-        "type": "Eyebrow",
-        "props": { "text": "monday.com" }
-      },
-      "countBadge": {
-        "type": "Badge",
-        "props": {
-          "text": {
-            "$computed": "fmt",
-            "args": {
-              "pattern": "{n} boards",
-              "n": { "$state": "/monday/get_board_info/count" }
+        "children": [
+          "titleRow",
+          "statSection",
+          "tableBody"
+        ],
+        "watch": {
+          "/monday/get_board_info/boards": [
+            {
+              "action": "setState",
+              "params": {
+                "statePath": "/ui/boards",
+                "value": {
+                  "$computed": "monday_boards_dashboard",
+                  "args": {
+                    "value": {
+                      "$state": "/monday/get_board_info/boards"
+                    }
+                  }
+                }
+              }
             }
-          },
-          "tone": "accent"
-        },
-        "visible": { "$state": "/monday/get_board_info/count" }
-      },
-
-      "statSection": {
-        "type": "Section",
-        "props": { "variant": "muted" },
-        "children": ["statRow"],
-        "visible": { "$state": "/_loading/monday.get_board_info", "not": true }
-      },
-      "statRow": {
-        "type": "Stack",
-        "props": { "gap": "none", "align": "center" },
-        "children": ["statVal", "statLabel"]
-      },
-      "statVal": {
-        "type": "Stat",
-        "props": {
-          "value": { "$state": "/monday/get_board_info/count" },
-          "tone": "accent"
-        }
-      },
-      "statLabel": {
-        "type": "Caption",
-        "props": { "text": "Total Boards" }
-      },
-
-      "loading": {
-        "type": "Stack",
-        "props": { "gap": "sm" },
-        "children": ["s1", "s2", "s3", "s4"],
-        "visible": { "$state": "/_loading/monday.get_board_info" }
-      },
-      "s1": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "s2": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "s3": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-      "s4": { "type": "Skeleton", "props": { "height": "2.5rem", "rounded": "md" } },
-
-      "empty": {
-        "type": "Empty",
-        "props": { "message": "No boards found." },
-        "visible": {
-          "$and": [
-            { "$state": "/_loading/monday.get_board_info", "not": true },
-            { "$state": "/monday/get_board_info/boards/0", "not": true }
           ]
         }
       },
-
-      "list": {
-        "type": "Stack",
-        "props": { "gap": "xs" },
-        "children": ["row"],
-        "repeat": {
-          "statePath": "/monday/get_board_info/boards",
-          "key": "id"
+      "titleRow": {
+        "type": "Row",
+        "props": {
+          "justify": "between",
+          "align": "center"
         },
-        "visible": { "$state": "/_loading/monday.get_board_info", "not": true }
+        "children": [
+          "titleGroup"
+        ]
       },
-
-      "row": {
+      "titleGroup": {
         "type": "Row",
-        "props": { "gap": "sm", "align": "center", "justify": "between", "hover": true, "clickable": true },
-        "children": ["rowLeft", "openBtn"],
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "fmt",
-                "args": {
-                  "pattern": "https://monday.com/boards/{id}",
-                  "id": { "$item": "id" }
-                }
-              }
-            }
-          }
-        }
-      },
-      "rowLeft": {
-        "type": "Stack",
-        "props": { "gap": "xs", "grow": true },
-        "children": ["rowName", "rowBadges"]
-      },
-      "rowName": {
-        "type": "Text",
         "props": {
-          "text": { "$item": "name" },
-          "size": "sm",
-          "weight": "medium",
-          "truncate": true
-        }
+          "gap": "sm",
+          "align": "center"
+        },
+        "children": [
+          "titleIcon",
+          "titleStack"
+        ]
       },
-      "rowBadges": {
-        "type": "Row",
-        "props": { "gap": "xs" },
-        "children": ["kindBadge", "stateBadge"]
-      },
-      "kindBadge": {
-        "type": "Badge",
+      "titleIcon": {
+        "type": "Icon",
         "props": {
-          "text": { "$item": "board_kind" },
+          "name": "LayoutGrid",
           "tone": "accent",
-          "variant": "soft"
+          "size": "sm"
         }
       },
-      "stateBadge": {
-        "type": "Badge",
+      "titleStack": {
+        "type": "Stack",
         "props": {
-          "text": { "$item": "state" },
-          "tone": "neutral",
-          "variant": "soft"
+          "gap": "none"
+        },
+        "children": [
+          "title",
+          "eyebrow"
+        ]
+      },
+      "title": {
+        "type": "Heading",
+        "props": {
+          "text": "Boards",
+          "level": "h2"
         }
       },
-      "openBtn": {
-        "type": "IconButton",
-        "props": { "icon": "ExternalLink", "tone": "muted", "ariaLabel": "Open in monday.com" },
-        "on": {
-          "click": {
-            "action": "open_url",
-            "params": {
-              "url": {
-                "$computed": "fmt",
-                "args": {
-                  "pattern": "https://monday.com/boards/{id}",
-                  "id": { "$item": "id" }
-                }
-              }
-            }
+      "eyebrow": {
+        "type": "Eyebrow",
+        "props": {
+          "text": {
+            "$state": "/ui/boards/scopeText"
           }
         }
+      },
+      "statSection": {
+        "type": "Section",
+        "props": {
+          "variant": "muted"
+        },
+        "children": [
+          "statRow"
+        ],
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/monday.get_board_info",
+              "not": true
+            },
+            {
+              "$state": "/ui/boards/hasData"
+            }
+          ]
+        }
+      },
+      "statRow": {
+        "type": "Grid",
+        "props": {
+          "cols": 2,
+          "gap": "sm"
+        },
+        "children": [
+          "activeCell",
+          "archivedCell"
+        ]
+      },
+      "activeCell": {
+        "type": "Stack",
+        "props": {
+          "gap": "xs"
+        },
+        "children": [
+          "activeTopRow",
+          "activeBarRow"
+        ]
+      },
+      "activeTopRow": {
+        "type": "Row",
+        "props": {
+          "justify": "between",
+          "align": "baseline"
+        },
+        "children": [
+          "activeLabel",
+          "activeStat"
+        ]
+      },
+      "activeLabel": {
+        "type": "Caption",
+        "props": {
+          "text": "Active",
+          "tone": "success"
+        }
+      },
+      "activeStat": {
+        "type": "Stat",
+        "props": {
+          "value": {
+            "$state": "/ui/boards/activeCount"
+          },
+          "size": "sm"
+        }
+      },
+      "activeBar": {
+        "type": "ProgressBar",
+        "props": {
+          "value": {
+            "$state": "/ui/boards/activePct"
+          },
+          "tone": "success"
+        }
+      },
+      "archivedCell": {
+        "type": "Stack",
+        "props": {
+          "gap": "xs"
+        },
+        "children": [
+          "archivedTopRow",
+          "archivedBarRow"
+        ]
+      },
+      "archivedTopRow": {
+        "type": "Row",
+        "props": {
+          "justify": "between",
+          "align": "baseline"
+        },
+        "children": [
+          "archivedLabel",
+          "archivedStat"
+        ]
+      },
+      "archivedLabel": {
+        "type": "Caption",
+        "props": {
+          "text": "Archived",
+          "tone": "muted"
+        }
+      },
+      "archivedStat": {
+        "type": "Stat",
+        "props": {
+          "value": {
+            "$state": "/ui/boards/archivedCount"
+          },
+          "size": "sm"
+        }
+      },
+      "archivedBar": {
+        "type": "ProgressBar",
+        "props": {
+          "value": {
+            "$state": "/ui/boards/archivedPct"
+          },
+          "tone": "muted"
+        }
+      },
+      "tableBody": {
+        "type": "Body",
+        "props": {},
+        "children": [
+          "table",
+          "empty"
+        ]
+      },
+      "table": {
+        "type": "Table",
+        "props": {
+          "columns": [
+            {
+              "id": "name",
+              "field": "name",
+              "header": "Board",
+              "priority": 1
+            },
+            {
+              "id": "board_kind",
+              "field": "board_kind",
+              "header": "Type",
+              "priority": 2,
+              "width": 90
+            },
+            {
+              "id": "state",
+              "field": "state",
+              "header": "State",
+              "priority": 2,
+              "width": 90
+            },
+            {
+              "id": "workspace",
+              "field": "workspace.name",
+              "header": "Workspace",
+              "priority": 2,
+              "width": 140
+            }
+          ],
+          "rows": {
+            "$state": "/monday/get_board_info/boards"
+          },
+          "rowAction": [
+            {
+              "action": "open_url",
+              "fromRow": {
+                "url": "url"
+              },
+              "params": {
+                "target": "_blank"
+              }
+            }
+          ],
+          "loading": {
+            "$state": "/_loading/monday.get_board_info"
+          },
+          "skeletonRows": 5
+        }
+      },
+      "empty": {
+        "type": "Empty",
+        "props": {
+          "message": "No boards found."
+        },
+        "visible": {
+          "$and": [
+            {
+              "$state": "/_loading/monday.get_board_info",
+              "not": true
+            },
+            {
+              "$state": "/monday/get_board_info/boards/0",
+              "not": true
+            }
+          ]
+        }
+      },
+      "activeBarRow": {
+        "type": "Row",
+        "props": {
+          "template": "minmax(0, 1fr)",
+          "align": "center"
+        },
+        "children": [
+          "activeBar"
+        ]
+      },
+      "archivedBarRow": {
+        "type": "Row",
+        "props": {
+          "template": "minmax(0, 1fr)",
+          "align": "center"
+        },
+        "children": [
+          "archivedBar"
+        ]
       }
-
     }
   },
-  "status": "published"
+  "status": "published",
+  "branding": {
+    "color": "#0073ea"
+  }
 }
