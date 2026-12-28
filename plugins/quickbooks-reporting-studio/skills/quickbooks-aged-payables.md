@@ -5,7 +5,7 @@ description: QuickBooks Online Accounts payable family (Q26) as a live, validate
 
 # Accounts payable family (Q26)
 
-Use when the user asks for aged payables, A/P ageing (aging), who we owe, creditors, unpaid bills, bills due, a payment schedule or supplier balances. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Aged Payables**. Template: `quickbooks-reporting-studio` / `quickbooks-aged-payables` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_aged_payables`, `get_report_aged_payable_detail`, `list_bill`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`).
+Use when the user asks for aged payables, A/P ageing (aging), who we owe, creditors, unpaid bills, bills due, a payment schedule or supplier balances. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Aged Payables**. Template: `quickbooks-reporting-studio` / `quickbooks-aged-payables` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_aged_payables`, `get_report_aged_payable_detail`, `list_bill`, `get_report_balance_sheet`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › What you owe. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q26. Delivery: Wave 1.
 
@@ -57,6 +57,13 @@ No date inputs: QuickBooks ages as of today.
 {
   "inputs": [
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -83,7 +90,12 @@ No date inputs: QuickBooks ages as of today.
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payables"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "aged_payable_detail",
@@ -91,7 +103,12 @@ No date inputs: QuickBooks ages as of today.
         "mcp": "quickbooks-accounting",
         "name": "get_report_aged_payable_detail"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "open_bills",
@@ -100,6 +117,10 @@ No date inputs: QuickBooks ages as of today.
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Balance > '0'"
@@ -121,6 +142,10 @@ No date inputs: QuickBooks ages as of today.
         "name": "get_report_balance_sheet"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "end_date": {
           "kind": "context",
           "source": "now.date"
@@ -138,6 +163,10 @@ No date inputs: QuickBooks ages as of today.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -149,6 +178,19 @@ No date inputs: QuickBooks ages as of today.
       "tool": {
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
+      },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
       },
       "params": {}
     }
@@ -163,8 +205,8 @@ var P = { kind: 'AP', title: 'A/P Ageing Summary', family: 'Accounts payable', t
   views: [['summary', 'A/P ageing summary'], ['detail', 'A/P ageing detail'], ['open', 'Unpaid bills'], ['balance', 'Supplier balance summary']] };
 QB.app({
   title: P.title, token: P.token, route: 'reportv2', primary: P.ageing, company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"summary"}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"summary"}' },
   uses: {},
   tools: P.kind === 'AR' ? { aged_receivables: 'get_report_aged_receivables', aged_receivable_detail: 'get_report_aged_receivable_detail', open_invoices: "list_invoice (Balance > '0')", bs_today: 'get_report_balance_sheet (today, for the A/R tie)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' }
     : { aged_payables: 'get_report_aged_payables', aged_payable_detail: 'get_report_aged_payable_detail', open_bills: "list_bill (Balance > '0')", bs_today: 'get_report_balance_sheet (today, for the A/P tie)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

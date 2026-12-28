@@ -49,36 +49,31 @@ Use when the user asks a plain-English question about their QuickBooks figures, 
 | Q19 Statement of Cash Flows | `quickbooks-reporting-studio:quickbooks-statement-of-cash-flows` |
 | Q24 Accounts receivable family | `quickbooks-reporting-studio:quickbooks-aged-receivables` |
 | Q26 Accounts payable family | `quickbooks-reporting-studio:quickbooks-aged-payables` |
+| Q24, Q26 Unpaid & Aged Accounts | `quickbooks-reporting-studio:unpaid-aged-accounts-quickbooks` |
 | Q22 Trial Balance family | `quickbooks-reporting-studio:quickbooks-trial-balance` |
 | Q28 GST and PAYG family (BAS) | `quickbooks-reporting-studio:quickbooks-gst-bas` |
-| Q15 GST overview (BAS centre) | `quickbooks-reporting-studio:quickbooks-gst-overview` |
-| Q20 Business Snapshot | `quickbooks-reporting-studio:quickbooks-business-snapshot` |
 | Q00 Homepage — Business at a glance | `quickbooks-reporting-studio:quickbooks-homepage` |
-| Q07 Cash flow overview | `quickbooks-reporting-studio:quickbooks-cash-flow-overview` |
+| Q07 Cash flow forecast | `quickbooks-reporting-studio:quickbooks-cash-flow-overview` |
 | Q06 Performance centre (KPI charts) | `quickbooks-reporting-studio:quickbooks-performance-centre` |
 | Q04 Management reports (report packs) | `quickbooks-reporting-studio:quickbooks-management-reports` |
 | Q16 Client overview (accountant-only) | `quickbooks-reporting-studio:quickbooks-client-overview` |
 | Q23 General Ledger and transaction-list family | `quickbooks-reporting-studio:quickbooks-general-ledger` |
 | Q25 Sales and customers family | `quickbooks-reporting-studio:quickbooks-sales-and-customers` |
 | Q27 Expenses and suppliers family | `quickbooks-reporting-studio:quickbooks-expenses-and-suppliers` |
-| Q01 Business feed | `quickbooks-reporting-studio:quickbooks-business-feed` |
 | Q08 Budgets (Budget vs Actuals) | `quickbooks-reporting-studio:quickbooks-budgets` |
 | Q10 Expenses & Pay Bills overview | `quickbooks-reporting-studio:quickbooks-expenses-overview` |
 | Q11 Sales & Get Paid overview | `quickbooks-reporting-studio:quickbooks-sales-overview` |
 | Q02 Reports catalogue | `quickbooks-reporting-studio:quickbooks-reports-catalogue` |
-| Q14 Inventory overview | `quickbooks-reporting-studio:quickbooks-inventory-overview` |
 | Q30 Inventory family | `quickbooks-reporting-studio:quickbooks-inventory` |
-| Q12 Customer Hub overview | `quickbooks-reporting-studio:quickbooks-customer-hub` |
-| Q13 Projects overview | `quickbooks-reporting-studio:quickbooks-projects-overview` |
 | Q29 Projects family | `quickbooks-reporting-studio:quickbooks-projects` |
 | Q36 Exchange gains and losses (multi-currency) | `quickbooks-reporting-studio:quickbooks-exchange-gains-losses` |
 | Q35 Custom report builder | `quickbooks-reporting-studio:quickbooks-custom-report-builder` |
 | Q09 Forecasts | `quickbooks-reporting-studio:quickbooks-forecasts` |
-| Q31 Employees and time family | `quickbooks-reporting-studio:quickbooks-employees-and-time` |
+| Q31 Timesheets family | `quickbooks-reporting-studio:quickbooks-employees-and-time` |
 
 ## QA test script
 
 1. Ask five questions covering profit, a supplier, who owes the most, the bank balance and GST. Each answer states the figure, the exact period, the basis and the source line, and matches the same QuickBooks report.
 2. Example: 'What was net profit in August?' → Net Earnings −A$175,286.75 (Profit and Loss, August 2026, accrual).
 3. Ask an ambiguous question ("how did we do?") — mySidekick asks one short clarifying question or picks a stated default period.
-4. Cross-client isolation (LIB-002): every answer comes from the one company this QuickBooks connection is authorised for, and names it. For another company, the user connects that company first.
+4. Cross-client isolation (LIB-002): every answer comes from one QuickBooks company, and names it. With several companies on the connection, switch company in the Client box: every figure, the name and the financial year change to that company's, and nothing from the first company remains.

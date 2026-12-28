@@ -5,7 +5,7 @@ description: QuickBooks Online Expenses and suppliers family (Q27) as a live, va
 
 # Expenses and suppliers family (Q27)
 
-Use when the user asks for expenses by supplier, top suppliers, supplier concentration, a purchase list, cheque detail or the supplier contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Supplier Purchases**. Template: `quickbooks-reporting-studio` / `quickbooks-expenses-and-suppliers` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_vendor_expenses`, `get_report_profit_and_loss`, `list_purchase`, `list_bill`, `list_vendor`, `qbo_query`, `get_preferences`).
+Use when the user asks for expenses by supplier, top suppliers, supplier concentration, a purchase list, cheque detail or the supplier contact list. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Supplier Purchases**. Template: `quickbooks-reporting-studio` / `quickbooks-expenses-and-suppliers` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_vendor_expenses`, `get_report_profit_and_loss`, `list_purchase`, `list_bill`, `list_vendor`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Expenses and suppliers. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q27. Delivery: Wave 2 (Train 03).
 
@@ -76,6 +76,13 @@ Preset `this_fy_td`.
       "default": "Accrual"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -103,6 +110,10 @@ Preset `this_fy_td`.
         "name": "get_report_vendor_expenses"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -124,6 +135,10 @@ Preset `this_fy_td`.
         "name": "get_report_profit_and_loss"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -145,6 +160,10 @@ Preset `this_fy_td`.
         "name": "list_purchase"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -162,6 +181,10 @@ Preset `this_fy_td`.
         "name": "list_bill"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -179,6 +202,10 @@ Preset `this_fy_td`.
         "name": "list_vendor"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Active = true"
@@ -196,6 +223,10 @@ Preset `this_fy_td`.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -208,6 +239,19 @@ Preset `this_fy_td`.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -219,8 +263,8 @@ Preset `this_fy_td`.
 ```js
 QB.app({
   title: 'Expenses by Supplier Summary', token: 'VENDOR_EXPENSES', route: 'reportv2', primary: 'vendor_expenses', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"suppliers","x":""}' },
   uses: { vendor_expenses: ['start_date', 'end_date', 'basis'], pnl: ['start_date', 'end_date', 'basis'], purchases: [], bills: [], suppliers: [], company_info: [], prefs: [] },
   tools: { vendor_expenses: 'get_report_vendor_expenses', pnl: 'get_report_profit_and_loss (expense tie)', purchases: 'list_purchase (latest 1,000)', bills: 'list_bill (latest 1,000)', suppliers: 'list_vendor', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

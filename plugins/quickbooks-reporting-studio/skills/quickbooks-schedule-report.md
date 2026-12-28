@@ -1,6 +1,6 @@
 ---
 name: quickbooks-schedule-report
-description: Set up a QuickBooks Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays".
+description: Set up a QuickBooks Reporting Studio report to be made again on a schedule (daily, weekly, monthly or once) and to tell the user when it's ready. Use when the user asks to "send me the P&L every Monday", "schedule a monthly report pack", "refresh this report each week" or "give me the aged receivables on Fridays", or when a scheduled report's template is not found (retired templates).
 ---
 # Schedule a QuickBooks report
 
@@ -21,3 +21,14 @@ Each run saves a new copy of the report (the workspace keeps no versions of a re
 Never put passwords, bank details, tax file numbers or anyone's pay in the instruction. Schedule a payroll report only for the payroll officer, at the Summary detail level unless they ask for Detail.
 
 Example: "Send me the aged receivables every Friday at 4pm" → slug `quickbooks-aged-receivables`, weekly, weekday 5, 16:00 → `schedule_task_create` → "Scheduled: QuickBooks Aged Receivables, every Friday at 16:00; the next run is on <date>."
+
+**A retired template.** These templates were retired and another template now covers each one. If a request or a scheduled run names a retired slug, `artifact_from_template` can't find it: create the replacement instead, with the same client input and the replacement's name in the title, then tell the user the schedule names a retired report and offer to update it with `schedule_task_update` (new slug in the instruction).
+
+| Retired slug | Was | Use slug | What to pick |
+|---|---|---|---|
+| `quickbooks-inventory-overview` | QuickBooks Inventory Overview (Q14) | `quickbooks-inventory` | Report = Inventory overview (`display` `v` = `overview`) |
+| `quickbooks-projects-overview` | QuickBooks Projects Overview (Q13) | `quickbooks-projects` | Report = Projects overview (`display` `v` = `overview`) |
+| `quickbooks-business-feed` | QuickBooks Business Feed (Q01) | `quickbooks-homepage` | The Profit & Loss widget on Last month. Month-on-month trends: QuickBooks Performance Overview (`quickbooks-performance-centre`) |
+| `quickbooks-business-snapshot` | QuickBooks Business Snapshot (Q20) | `quickbooks-homepage` | The Profit & Loss and Expenses widgets. Against last year, and who owes you / who you owe: QuickBooks Performance Overview (`quickbooks-performance-centre`, Compare to = Previous year) |
+| `quickbooks-gst-overview` | QuickBooks GST Overview (Q15) | `quickbooks-gst-bas` | The same period (1A collected, 1B paid, 9 refund or payable). For the previous period, run it again with that period |
+| `quickbooks-customer-hub` | QuickBooks Customer Hub (Q12) | `quickbooks-sales-overview` | The invoices funnel (unpaid and overdue). Open quotes: QuickBooks Customer Sales (`quickbooks-sales-and-customers`, Report = Quotes by Customer) |

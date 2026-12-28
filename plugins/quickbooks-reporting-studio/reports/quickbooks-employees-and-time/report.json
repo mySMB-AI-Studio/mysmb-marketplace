@@ -11,6 +11,10 @@
           "orderBy": {
             "kind": "static",
             "value": "TxnDate DESC"
+          },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
           }
         },
         "tool": {
@@ -25,6 +29,10 @@
             "kind": "static",
             "value": 1000
           },
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "where": {
             "kind": "static",
             "value": "Active = true"
@@ -38,6 +46,10 @@
       {
         "id": "company_info",
         "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          },
           "query": {
             "kind": "static",
             "value": "SELECT * FROM CompanyInfo"
@@ -50,10 +62,23 @@
       },
       {
         "id": "prefs",
-        "params": {},
+        "params": {
+          "qbo_realm_id": {
+            "input": "company",
+            "kind": "input"
+          }
+        },
         "tool": {
           "mcp": "quickbooks-accounting",
           "name": "get_preferences"
+        }
+      },
+      {
+        "id": "companies",
+        "params": {},
+        "tool": {
+          "mcp": "quickbooks-accounting",
+          "name": "list_companies"
         }
       }
     ],
@@ -69,6 +94,13 @@
         "label": "To",
         "name": "end_date",
         "type": "date"
+      },
+      {
+        "default": "",
+        "label": "Company",
+        "maxLength": 64,
+        "name": "company",
+        "type": "string"
       },
       {
         "default": "Bookkeeper",
@@ -91,12 +123,16 @@
       }
     ]
   },
-  "description": "Live, validated QuickBooks Online Employees and Time (Q31): Time Activities by Employee Detail, Timesheet Detail, Recent/Edited Time Activities, Time Summary by Pay Type, Employee Contact List, Employee filter.",
-  "fileName": "quickbooks-time-activities.html",
+  "description": "Live, validated QuickBooks Online Timesheets (Q31): Time Activities by Employee Detail, Timesheet Detail, Recent/Edited Time Activities, Time Summary by Pay Type, Employee Contact List, Employee filter.",
+  "fileName": "quickbooks-timesheets.html",
   "tags": [
     "quickbooks",
     "time",
-    "employees"
+    "employees",
+    "timesheets",
+    "employees-and-time",
+    "payroll",
+    "bookkeeping"
   ],
-  "title": "QuickBooks Employees and Time"
+  "title": "QuickBooks Timesheets"
 }

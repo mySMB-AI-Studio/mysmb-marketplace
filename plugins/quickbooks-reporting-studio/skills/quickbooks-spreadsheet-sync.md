@@ -25,7 +25,7 @@ QuickBooks **Spreadsheet Sync** is an Excel add-in for QuickBooks Online Advance
 | Run report in Google Sheets | Download Excel, then in Google Sheets use File › Import (or upload the file to Google Drive and open it with Google Sheets) |
 | Refresh the spreadsheet | Open the live report (it refetches on open) and Download Excel again |
 | 2-way sync and bulk edits | N/A — QuickBooks Reporting Studio only reads QuickBooks; it never writes to it. Make edits in QuickBooks |
-| Multi-company groups (consolidation) | N/A — one QuickBooks company per connection, and a report never mixes companies (LIB-002). Build the report for each company on its own connection and combine the Excel files outside the workspace |
+| Multi-company groups (consolidation) | N/A — a report never mixes companies (LIB-002). Build the report for each company (switch company in the Client box) and combine the Excel files outside the workspace |
 
 ## Members
 

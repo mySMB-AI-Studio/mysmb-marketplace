@@ -5,7 +5,7 @@ description: QuickBooks Online Custom report builder (Q35) as a live, validated 
 
 # Custom report builder (Q35)
 
-Use when the user asks for a QuickBooks report that no other skill covers, a custom report, or a specific QuickBooks standard report by name (for example Sales by Class, Sales by Location, Customer Balance Detail, Supplier Balance Detail, Transaction List, Profit and Loss Detail). Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Custom Report**. No template: you choose the QuickBooks report tool, so always use the copy path with the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_class_sales`, `qbo_query`, `get_preferences`).
+Use when the user asks for a QuickBooks report that no other skill covers, a custom report, or a specific QuickBooks standard report by name (for example Sales by Class, Sales by Location, Customer Balance Detail, Supplier Balance Detail, Transaction List, Profit and Loss Detail). Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Custom Report**. No template: you choose the QuickBooks report tool, so always use the copy path with the blocks below. This skill needs the `quickbooks-accounting` connector (`get_report_class_sales`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Custom report builder. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q35. Delivery: Wave 3 (Train 06).
 
@@ -95,6 +95,13 @@ Preset `this_fy_td` unless the user names a period.
       "default": "Total"
     },
     {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
+    {
       "name": "persona",
       "label": "View as",
       "type": "enum",
@@ -122,6 +129,10 @@ Preset `this_fy_td` unless the user names a period.
         "name": "get_report_class_sales"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "start_date": {
           "kind": "input",
           "input": "start_date"
@@ -147,6 +158,10 @@ Preset `this_fy_td` unless the user names a period.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -159,6 +174,19 @@ Preset `this_fy_td` unless the user names a period.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -170,8 +198,8 @@ Preset `this_fy_td` unless the user names a period.
 ```js
 QB.app({
   title: 'Sales by Class Summary', token: null, primary: 'custom_report', company: 'company_info', prefs: 'prefs',
-  inputs: { start: 'start_date', end: 'end_date', basis: 'basis', columnsBy: 'columns_by', persona: 'persona', display: 'display' },
-  defaults: { start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', columns_by: 'Total', persona: 'Bookkeeper',
+  inputs: { company: 'company', start: 'start_date', end: 'end_date', basis: 'basis', columnsBy: 'columns_by', persona: 'persona', display: 'display' },
+  defaults: { company: '', start_date: '2026-07-01', end_date: '2026-09-25', basis: 'Accrual', columns_by: 'Total', persona: 'Bookkeeper',
     display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"this_fy_td","a":"custom","c":"none","v":"","x":""}' },
   uses: { custom_report: ['start_date', 'end_date', 'basis', 'columns_by'], company_info: [], prefs: [] },
   tools: { custom_report: 'get_report_class_sales', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },

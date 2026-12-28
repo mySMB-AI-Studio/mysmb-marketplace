@@ -1,11 +1,11 @@
 ---
 name: quickbooks-inventory
-description: QuickBooks Online Inventory family (Q30) as a live, validated report in QuickBooks styling. Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders or a stocktake worksheet.
+description: QuickBooks Online Inventory family (Q30) as a live, validated report in QuickBooks styling. Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders, a stocktake worksheet, the inventory overview, what is low on stock or out of stock, what to reorder, or stock levels against reorder points.
 ---
 
 # Inventory family (Q30)
 
-Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders or a stocktake worksheet. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Inventory Valuation**. Template: `quickbooks-reporting-studio` / `quickbooks-inventory` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_item`, `get_report_inventory_valuation_summary`, `list_account`, `list_purchase_order`, `qbo_query`, `get_preferences`).
+Use when the user asks for inventory valuation, stock on hand value, inventory status, open purchase orders, a stocktake worksheet, the inventory overview, what is low on stock or out of stock, what to reorder, or stock levels against reorder points. Load `quickbooks-report-foundation` first and follow its *Build a report* steps. Report title: **QuickBooks Inventory Valuation**. Template: `quickbooks-reporting-studio` / `quickbooks-inventory` (for `artifact_from_template`); without that tool, use the blocks below. This skill needs the `quickbooks-accounting` connector (`list_item`, `get_report_inventory_valuation_summary`, `list_account`, `list_purchase_order`, `qbo_query`, `get_preferences`, `list_companies`).
 
 QuickBooks location: Reports › Standard reports › Inventory. Library: QuickBooks Reports Prompt Library v1.1 → Prompts → Q30. Delivery: Wave 3 (Train 05).
 
@@ -21,6 +21,7 @@ No dates: as of today.
 
 | Member / view | How |
 |---|---|
+| Inventory overview | Report = Inventory overview (Q14): products low on stock or out of stock, with quantities on order |
 | Inventory Valuation Summary | Report = Inventory Valuation Summary |
 | Inventory Status | Report = Inventory Status (on hand, reorder point, on PO) |
 | Open Purchase Order List | Report = Open Purchase Order List |
@@ -32,6 +33,7 @@ No dates: as of today.
 - Σ asset value = Inventory Asset account
 - Inventory Valuation quantity = Σ item quantity on hand
 - Inventory Valuation TOTAL = Σ products
+- Out-of-stock and low-stock counts equal the item query (information)
 
 ## Save as
 
@@ -54,6 +56,13 @@ No dates: as of today.
 ```json
 {
   "inputs": [
+    {
+      "name": "company",
+      "label": "Company",
+      "type": "string",
+      "maxLength": 64,
+      "default": ""
+    },
     {
       "name": "persona",
       "label": "View as",
@@ -82,6 +91,10 @@ No dates: as of today.
         "name": "list_item"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "Type = 'Inventory' AND Active = true"
@@ -98,7 +111,12 @@ No dates: as of today.
         "mcp": "quickbooks-accounting",
         "name": "get_report_inventory_valuation_summary"
       },
-      "params": {}
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
     },
     {
       "id": "inventory_asset_accounts",
@@ -107,6 +125,10 @@ No dates: as of today.
         "name": "list_account"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "where": {
           "kind": "static",
           "value": "AccountSubType = 'Inventory'"
@@ -124,6 +146,10 @@ No dates: as of today.
         "name": "list_purchase_order"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "orderBy": {
           "kind": "static",
           "value": "TxnDate DESC"
@@ -141,6 +167,10 @@ No dates: as of today.
         "name": "qbo_query"
       },
       "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        },
         "query": {
           "kind": "static",
           "value": "SELECT * FROM CompanyInfo"
@@ -153,6 +183,19 @@ No dates: as of today.
         "mcp": "quickbooks-accounting",
         "name": "get_preferences"
       },
+      "params": {
+        "qbo_realm_id": {
+          "kind": "input",
+          "input": "company"
+        }
+      }
+    },
+    {
+      "id": "companies",
+      "tool": {
+        "mcp": "quickbooks-accounting",
+        "name": "list_companies"
+      },
       "params": {}
     }
   ]
@@ -164,8 +207,8 @@ No dates: as of today.
 ```js
 QB.app({
   title: 'Inventory Valuation Summary', token: 'INVENTORY_VALUATION_SUMMARY', route: 'reportv2', primary: 'inventory_valuation', company: 'company_info', prefs: 'prefs',
-  inputs: { persona: 'persona', display: 'display' },
-  defaults: { persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"valuation","x":""}' },
+  inputs: { company: 'company', persona: 'persona', display: 'display' },
+  defaults: { company: '', persona: 'Bookkeeper', display: '{"cents":1,"k":0,"zeros":1,"neg":"minus","red":0,"hdr":1,"ftr":1,"style":"qbo","dens":"100","p":"custom","a":"custom","c":"none","v":"valuation","x":""}' },
   uses: {},
   tools: { inventory_items: "list_item (Type = 'Inventory')", inventory_valuation: 'get_report_inventory_valuation_summary', inventory_asset_accounts: "list_account (AccountSubType = 'Inventory')", purchase_orders: 'list_purchase_order (latest 500)', company_info: 'qbo_query (CompanyInfo)', prefs: 'get_preferences' },
   views: [['overview', 'Inventory overview'], ['valuation', 'Inventory Valuation Summary'], ['status', 'Inventory Status'], ['pos', 'Open Purchase Order List'], ['stocktake', 'Stocktake Worksheet']],
