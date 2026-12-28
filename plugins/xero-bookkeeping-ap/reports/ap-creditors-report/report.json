@@ -1,0 +1,259 @@
+{
+  "dataBindings": {
+    "bindings": [
+      {
+        "id": "bills",
+        "params": {
+          "order": {
+            "kind": "static",
+            "value": "DueDate ASC"
+          },
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "statuses": {
+            "kind": "static",
+            "value": "SUBMITTED,AUTHORISED"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCPAY\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "credit_notes",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"ACCPAYCREDIT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_credit_notes"
+        }
+      },
+      {
+        "id": "overpayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"SPEND-OVERPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_overpayments"
+        }
+      },
+      {
+        "id": "prepayments",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "kind": "static",
+            "value": "Type==\"SPEND-PREPAYMENT\" AND Status==\"AUTHORISED\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_prepayments"
+        }
+      },
+      {
+        "id": "paid_after",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "statuses": {
+            "kind": "static",
+            "value": "PAID"
+          },
+          "where": {
+            "input": "paid_where",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_invoices"
+        }
+      },
+      {
+        "id": "pays_after",
+        "params": {
+          "page": {
+            "input": "page",
+            "kind": "input"
+          },
+          "where": {
+            "input": "pay_where",
+            "kind": "input"
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_payments"
+        }
+      },
+      {
+        "id": "tb",
+        "params": {
+          "date": {
+            "input": "as_at",
+            "kind": "input"
+          },
+          "paymentsOnly": {
+            "kind": "static",
+            "value": false
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "get_trial_balance"
+        }
+      },
+      {
+        "id": "ap_account",
+        "params": {
+          "where": {
+            "kind": "static",
+            "value": "SystemAccount==\"CREDITORS\""
+          },
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_accounts"
+        }
+      },
+      {
+        "id": "org",
+        "params": {
+          "xero_tenant_id": {
+            "input": "org",
+            "kind": "input"
+          }
+        },
+        "tool": {
+          "mcp": "xero-api",
+          "name": "get_organisation"
+        }
+      },
+      {
+        "id": "connections",
+        "params": {},
+        "tool": {
+          "mcp": "xero-api",
+          "name": "list_connections"
+        }
+      }
+    ],
+    "inputs": [
+      {
+        "default": "today",
+        "label": "As at",
+        "name": "as_at",
+        "type": "date"
+      },
+      {
+        "default": "Type==\"ACCPAY\" AND FullyPaidOnDate>DateTime(2099,12,31)",
+        "label": "Paid after (filter)",
+        "maxLength": 120,
+        "name": "paid_where",
+        "type": "string"
+      },
+      {
+        "default": "PaymentType==\"ACCPAYPAYMENT\" AND Date>DateTime(2099,12,31)",
+        "label": "Payments after (filter)",
+        "maxLength": 120,
+        "name": "pay_where",
+        "type": "string"
+      },
+      {
+        "default": "",
+        "label": "Organisation",
+        "maxLength": 64,
+        "name": "org",
+        "type": "string"
+      },
+      {
+        "default": 1,
+        "label": "Page",
+        "max": 20,
+        "min": 1,
+        "name": "page",
+        "type": "number"
+      },
+      {
+        "default": "{\"cents\":1,\"k\":0,\"zeros\":0,\"neg\":\"minus\",\"red\":1,\"hdr\":1,\"ftr\":1,\"style\":\"xero\",\"dens\":\"100\",\"p\":\"custom\",\"a\":\"today\",\"c\":\"none\",\"v\":\"\",\"o\":\"w=7;s=due\"}",
+        "label": "Display settings",
+        "maxLength": 300,
+        "name": "display",
+        "type": "string"
+      }
+    ]
+  },
+  "description": "Bills to pay for one client’s Xero organisation, laid out as a creditors report or payment proposal: overdue, due this week, due next week and not yet due, counted from today or a later pay-run date. Bills awaiting approval in Xero and unused supplier credits are listed separately. Totals per currency, a check against the accounts payable balance in Xero, and an Excel download with Client Response columns that total themselves, ready to send to the client for approval.",
+  "fileName": "creditors-report.html",
+  "tags": [
+    "creditors",
+    "payables",
+    "payment proposal",
+    "bills to pay",
+    "accounts payable",
+    "xero",
+    "bookkeeping"
+  ],
+  "title": "Creditors Report"
+}

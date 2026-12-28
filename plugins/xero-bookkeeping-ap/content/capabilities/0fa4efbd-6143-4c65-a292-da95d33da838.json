@@ -1,0 +1,68 @@
+{
+  "contentHash": "715b235a5d9bb1f50b565b9a38872cff18438115c3866b22e9eea80a597ffaa6",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "includeArchived": "includeArchived",
+          "order": "order",
+          "where": "where",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.settings.read"
+        ],
+        "server": "xero-api",
+        "tool": "list_tracking_categories"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "includeArchived": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "string"
+        },
+        "where": {
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id"
+      ],
+      "type": "object"
+    },
+    "key": "xero.tracking.read",
+    "kind": "capability",
+    "originKey": "0fa4efbd-6143-4c65-a292-da95d33da838",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "TrackingCategories": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read Xero tracking categories"
+  },
+  "kind": "capability",
+  "name": "Read Xero tracking categories",
+  "originKey": "0fa4efbd-6143-4c65-a292-da95d33da838"
+}

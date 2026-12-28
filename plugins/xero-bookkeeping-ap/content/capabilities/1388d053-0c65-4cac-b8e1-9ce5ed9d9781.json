@@ -1,0 +1,79 @@
+{
+  "contentHash": "e25a65b80a730067f871aa7a7c161d204fb654863dbe955a6a87f41325e3a6c8",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "fileName": "fileName",
+          "hostId": "hostId",
+          "hostType": "hostType",
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "scopes": [
+          "accounting.attachments"
+        ],
+        "server": "xero-api",
+        "tool": "get_attachment"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "fileName": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostId": {
+          "description": "The Xero InvoiceID of the bill.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "hostType": {
+          "enum": [
+            "Invoices"
+          ],
+          "type": "string"
+        },
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation ID.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "xero_tenant_id",
+        "hostType",
+        "hostId",
+        "fileName"
+      ],
+      "type": "object"
+    },
+    "key": "xero.bill.attachment.get",
+    "kind": "capability",
+    "originKey": "1388d053-0c65-4cac-b8e1-9ce5ed9d9781",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "base64": {
+          "type": "string"
+        },
+        "contentType": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read a Xero bill's attachment"
+  },
+  "kind": "capability",
+  "name": "Read a Xero bill's attachment",
+  "originKey": "1388d053-0c65-4cac-b8e1-9ce5ed9d9781"
+}
