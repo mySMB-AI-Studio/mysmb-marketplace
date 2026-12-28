@@ -1,0 +1,72 @@
+{
+  "contentHash": "2057b77f878cbcf8f08f6da75877c9c2d8c3654fcac1164b1efb157759de9627",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "filter": "filter",
+          "onPage": "onPage",
+          "page": "page"
+        },
+        "server": "simplybook",
+        "tool": "get_bookings"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "filter": {
+          "properties": {
+            "booking_type": {
+              "enum": [
+                "cancelled",
+                "non_cancelled"
+              ],
+              "type": "string"
+            },
+            "client_email": {
+              "type": "string"
+            },
+            "client_phone": {
+              "type": "string"
+            },
+            "date_from": {
+              "type": "string"
+            },
+            "date_to": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "onPage": {
+          "type": "number"
+        },
+        "page": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "simplybook.bookings.read",
+    "kind": "capability",
+    "originKey": "2ce13969-5f7a-412b-bc9d-4bf14f91dac7",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:simplybook"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read SimplyBook bookings"
+  },
+  "kind": "capability",
+  "name": "Read SimplyBook bookings",
+  "originKey": "2ce13969-5f7a-412b-bc9d-4bf14f91dac7"
+}
