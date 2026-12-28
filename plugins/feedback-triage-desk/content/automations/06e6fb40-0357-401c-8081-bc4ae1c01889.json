@@ -1,0 +1,116 @@
+{
+  "contentHash": "47424b0d4c341e1ffb336bc649103507871b27f57811a5a836dc2ad2d82a352a",
+  "declaredScopes": [
+    "records:customer_feedback:read",
+    "records:customer_feedback:write"
+  ],
+  "dependencies": [],
+  "description": "Saves the agreed category and severity on a Customer feedback row and marks it Closed. A tool of the Feedback Triage Desk agent; the manager approves each run.",
+  "flowIr": {
+    "description": "Saves the agreed category and severity on a Customer feedback row and marks it Closed. The manager approves each run.",
+    "irVersion": 1,
+    "name": "Feedback: close as noted",
+    "nodes": [
+      {
+        "code": "from typing import Any\n\nCATEGORIES = (\"bug\", \"feature\", \"praise\", \"complaint\", \"other\")\nSEVERITIES = (\"low\", \"medium\", \"high\")\n\n\ndef ft_text(value: Any) -> str:\n    return str(value).strip() if value is not None else \"\"\n\n\ndef ft_record(record_id: str) -> tuple[dict[str, Any], str]:\n    try:\n        found = api.records.get(type_slug=\"customer_feedback\", record_id=record_id) or {}\n        return dict(found.get(\"record\") or {}), \"\"\n    except Exception as err:\n        return {}, str(err)[:300]\n\n\nrecord_id = ft_text(params.get(\"record_id\"))\ncategory = ft_text(params.get(\"category\")).lower()\nseverity = ft_text(params.get(\"severity\")).lower()\nchanged = False\nresult = \"\"\nif category not in CATEGORIES:\n    result = \"Nothing was changed: the category must be bug, feature, praise, complaint or other.\"\nelif severity not in SEVERITIES:\n    result = \"Nothing was changed: the severity must be low, medium or high.\"\nelif not record_id:\n    result = \"no_record: this feedback has no row in the Customer feedback table, so there is nothing to change.\"\nelse:\n    record, problem = ft_record(record_id)\n    if not record:\n        result = \"Nothing was changed: the feedback record could not be read.\" + (\" \" + problem if problem else \"\")\n    else:\n        api.records.update(type_slug=\"customer_feedback\", record_id=record_id, record={\"data\": {\"category\": category, \"severity\": severity}})\n        if ft_text(record.get(\"stage\")) != \"closed\":\n            api.records.change_stage(type_slug=\"customer_feedback\", record_id=record_id, stage=\"closed\")\n        changed = True\n        result = \"closed\"\n",
+        "id": "close",
+        "kind": "python",
+        "outputs": [
+          {
+            "description": "True when the feedback row was changed",
+            "name": "changed",
+            "type": "bool"
+          },
+          {
+            "description": "What was done, or why nothing was changed, in plain words",
+            "name": "result",
+            "type": "str"
+          }
+        ],
+        "params": [
+          {
+            "binding": "{{ params.record_id }}",
+            "control": "hidden",
+            "name": "record_id",
+            "required": false,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.category }}",
+            "control": "hidden",
+            "name": "category",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.severity }}",
+            "control": "hidden",
+            "name": "severity",
+            "required": true,
+            "type": "str"
+          },
+          {
+            "binding": "{{ params.reason }}",
+            "control": "hidden",
+            "name": "reason",
+            "required": false,
+            "type": "str"
+          }
+        ],
+        "summary": "Saves category and severity and moves the row to Closed.",
+        "title": "Close the feedback"
+      }
+    ],
+    "params": [
+      {
+        "control": "text",
+        "description": "The id of the row in Customer feedback. Leave it out when the feedback has no row.",
+        "label": "Feedback record",
+        "name": "record_id",
+        "required": false,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "bug, feature, praise, complaint or other",
+        "label": "Category",
+        "name": "category",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "low, medium or high",
+        "label": "Severity",
+        "name": "severity",
+        "required": true,
+        "type": "str"
+      },
+      {
+        "control": "text",
+        "description": "The agent’s one-sentence reason, quoting the customer. Shown to the manager.",
+        "label": "Why",
+        "name": "reason",
+        "required": false,
+        "type": "str"
+      }
+    ],
+    "rootOrder": [
+      "close"
+    ],
+    "triggers": [
+      {
+        "kind": "manual"
+      }
+    ]
+  },
+  "kind": "automation",
+  "level": "org",
+  "name": "Feedback: close as noted",
+  "originKey": "06e6fb40-0357-401c-8081-bc4ae1c01889",
+  "practiceRun": {
+    "intendedActions": [],
+    "version": 3
+  },
+  "tags": []
+}
