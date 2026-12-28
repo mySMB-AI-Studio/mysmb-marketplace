@@ -1,0 +1,45 @@
+{
+  "contentHash": "12a1da1e2fda39ac368877aff65152c8ee7da9409ff13b30bc7f19282d0a9f23",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "xero_tenant_id": "xero_tenant_id"
+        },
+        "server": "xero-api",
+        "tool": "get_trial_balance"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "xero_tenant_id": {
+          "description": "The client's Xero organisation id (tenantId from get_connected_tenants).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "key": "xero-api.get_trial_balance",
+    "kind": "capability",
+    "originKey": "43b64418-d389-4c8f-a179-f5eebd803dd3",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {},
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:xero-api"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "read",
+    "title": "Read the Trial Balance (Xero API, BAS checks)"
+  },
+  "kind": "capability",
+  "name": "Read the Trial Balance (Xero API, BAS checks)",
+  "originKey": "43b64418-d389-4c8f-a179-f5eebd803dd3"
+}
