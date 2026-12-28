@@ -1,0 +1,150 @@
+{
+  "contentHash": "5c406eb964130cd7abb4f85b402a9d2c03016017041342b85e36780e09f4e2d8",
+  "definition": {
+    "color": null,
+    "description": "What Order Desk has learned about each customer: other names they sign with, handling notes, rules that must be followed, and the product names it has been taught. Everything else about a customer comes from Pronto.",
+    "fields": [
+      {
+        "groupLabel": null,
+        "key": "name",
+        "kind": "text",
+        "label": "Customer name",
+        "position": 0,
+        "promoted": "title",
+        "required": true,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "The customer record this memory belongs to.",
+          "many": false,
+          "onTargetDelete": "unlink",
+          "target": "client"
+        },
+        "groupLabel": null,
+        "key": "client",
+        "kind": "relation",
+        "label": "Customer",
+        "position": 1,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "The customer's account number in Pronto. No two customers share one.",
+          "maxLength": 80
+        },
+        "groupLabel": null,
+        "key": "account_code",
+        "kind": "text",
+        "label": "Account code",
+        "position": 2,
+        "required": true,
+        "rules": [
+          {
+            "kind": "unique_within_type"
+          }
+        ],
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "Trading names or abbreviations this customer signs orders with.",
+          "maxLength": 500
+        },
+        "groupLabel": null,
+        "key": "other_names",
+        "kind": "text",
+        "label": "Other names",
+        "position": 3,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Helpful context for reading this customer's orders. Notes guide; they never override the order.",
+          "maxLength": 5000
+        },
+        "groupLabel": null,
+        "key": "order_notes",
+        "kind": "long_text",
+        "label": "Order handling notes",
+        "position": 4,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Rules that must be followed on every order, one per line, most important first.",
+          "maxLength": 5000
+        },
+        "groupLabel": null,
+        "key": "order_rules",
+        "kind": "long_text",
+        "label": "Order rules",
+        "position": 5,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": false
+      },
+      {
+        "config": {
+          "helpText": "Whether clean orders from this customer may go through without a person, when How careful allows it.",
+          "options": [
+            {
+              "key": "follow_default",
+              "label": "Follow How careful"
+            },
+            {
+              "key": "never",
+              "label": "Never: a person approves every order"
+            }
+          ]
+        },
+        "groupLabel": null,
+        "key": "auto_confirm",
+        "kind": "select",
+        "label": "Clean orders without a person",
+        "position": 6,
+        "required": false,
+        "searchable": true,
+        "showInDetail": true,
+        "showInList": true
+      },
+      {
+        "config": {
+          "helpText": "What this customer calls your products, as Order Desk was taught when a person fixed a line. Kept by Order Desk.",
+          "maxLength": 20000
+        },
+        "groupLabel": null,
+        "key": "learned_products",
+        "kind": "long_text",
+        "label": "Learned product names",
+        "position": 7,
+        "required": false,
+        "searchable": false,
+        "showInDetail": true,
+        "showInList": false
+      }
+    ],
+    "icon": null,
+    "labelPlural": "Customer memory",
+    "labelSingular": "Customer memory",
+    "slug": "od_customer_profiles",
+    "titleFieldKey": "name"
+  },
+  "kind": "record_type",
+  "name": "Customer memory",
+  "originKey": "9cea3b82-6dde-44f1-8425-fc762643099d"
+}

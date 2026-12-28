@@ -1,0 +1,78 @@
+{
+  "pages": [
+    {
+      "builtin": [
+        "process"
+      ],
+      "id": "how-it-works",
+      "intro": "Order Desk takes in customer orders for you:\n\n1. **Reads the order** (email, PDF, spreadsheet or scan).\n2. **Finds the customer and products** in Pronto.\n3. **Applies the customer's rules.**\n4. **Flags anything unsure.**\n5. **Asks a person** to approve, fix or reject.\n6. **Sends it to Pronto** as a draft sales order.\n\nHere is the path every order takes.",
+      "process": "order-intake",
+      "title": "Meet Order Desk"
+    },
+    {
+      "builtin": [
+        "connections"
+      ],
+      "description": "Needed before it can take orders.",
+      "id": "connect-pronto",
+      "intro": "Order Desk reads customers and products from Pronto and sends approved orders back. Nothing to upload.\n\nYou will need the Pronto address and key.",
+      "title": "Connect Pronto"
+    },
+    {
+      "builtin": [
+        "settings"
+      ],
+      "description": "You can change this later.",
+      "id": "how-careful",
+      "intro": "Most teams start with **Check everything**.\n\nThe limits below always send some orders to a person.\n\nTo let clean orders go to Pronto on their own, a manager also sets that on the **Policies** tab.",
+      "keys": [
+        "care",
+        "order_size_limit",
+        "new_customer_orders",
+        "spot_check_every"
+      ],
+      "title": "How careful should it be?"
+    },
+    {
+      "builtin": [
+        "settings"
+      ],
+      "description": "Safe choices are filled in. Change them later if needed.",
+      "id": "order-rules",
+      "keys": [
+        "time_zone",
+        "cutoff_time",
+        "delivery_days",
+        "missing_po",
+        "guessed_products"
+      ],
+      "title": "How should it handle orders?"
+    },
+    {
+      "builtin": [],
+      "id": "your-part",
+      "intro": "**Send orders in.** Orders come through the **Orders door**, or drop a file into the **Orders** folder on the **Files** tab.\n\n**Answer when asked.** Orders that need you show under *Waiting for you*:\n\n- **Approve** sends it to Pronto.\n- **Fix a line** to correct it. Order Desk remembers the fix.\n- **Reject** sends nothing.\n\n**Keep Pronto current.** Order Desk reads it fresh each time.",
+      "title": "What your team does"
+    },
+    {
+      "builtin": [
+        "settings",
+        "budget",
+        "quietHours"
+      ],
+      "description": "Safe choices are filled in. Most teams leave these.",
+      "id": "advanced",
+      "intro": "Extra checks, spending limits and quiet hours.",
+      "keys": [
+        "unusual_quantity_factor",
+        "duplicate_window_days",
+        "substitutions",
+        "missing_unit"
+      ],
+      "title": "Advanced (optional)",
+      "wizard": false
+    }
+  ],
+  "review": true,
+  "version": 2
+}

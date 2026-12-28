@@ -1,0 +1,95 @@
+{
+  "contentHash": "a2451e49edef914eb4441dece61bc9ca2b88e1969e1e8cbcfcc1307ffcd45780",
+  "definition": {
+    "bindings": [
+      {
+        "argMap": {
+          "order": "order"
+        },
+        "scopes": [],
+        "server": "pronto",
+        "tool": "create_sales_order_draft"
+      },
+      {
+        "argMap": {
+          "order_number": "order_number"
+        },
+        "scopes": [],
+        "server": "pronto",
+        "tool": "enter_sales_order"
+      }
+    ],
+    "idempotency": {
+      "supported": true
+    },
+    "inputsSchema": {
+      "properties": {
+        "order": {
+          "properties": {
+            "account_code": {
+              "type": "string"
+            },
+            "customer_reference": {
+              "type": "string"
+            },
+            "delivery_address": {
+              "type": "string"
+            },
+            "delivery_address_code": {
+              "type": "string"
+            },
+            "delivery_date": {
+              "type": "string"
+            },
+            "external_reference": {
+              "type": "string"
+            },
+            "lines": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "external_reference",
+            "account_code",
+            "lines"
+          ],
+          "type": "object"
+        },
+        "order_number": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "key": "pronto.sales-order.create",
+    "kind": "capability",
+    "originKey": "c62205ed-25d4-4dd8-b5fb-922d5822bb8f",
+    "outputsSchema": {
+      "additionalProperties": true,
+      "properties": {
+        "order_number": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "permissionRequirements": [
+      "connectors:pronto"
+    ],
+    "schemaVersion": 1,
+    "sideEffectClass": "write_external",
+    "title": "Create order in Pronto"
+  },
+  "kind": "capability",
+  "name": "Create order in Pronto",
+  "originKey": "c62205ed-25d4-4dd8-b5fb-922d5822bb8f"
+}

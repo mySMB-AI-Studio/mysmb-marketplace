@@ -1,0 +1,772 @@
+{
+  "contentHash": "6d3ec54b324e1ab47ea9d10d64f22eb9b0f8c6a584bb3f207d619b6e908a0810",
+  "definition": {
+    "key": "order-intake-simple-three",
+    "kind": "evaluation",
+    "originKey": "23d2cff5-82ca-48c9-8149-36cfdc00fb91",
+    "process": "4823e8ad-8253-44be-b035-0c37905747a2",
+    "required": false,
+    "reviewStatuses": [
+      "review",
+      "waitingInfo",
+      "releasing"
+    ],
+    "scenarios": [
+      {
+        "expected": {
+          "connectorWrites": {
+            "made": [
+              {
+                "call": "pronto.create_sales_order_draft"
+              },
+              {
+                "call": "pronto.enter_sales_order"
+              }
+            ]
+          },
+          "outcome": "released",
+          "records": [
+            {
+              "fields": {
+                "account_code": "YOCHIMALV",
+                "delivery_date": "2026-11-24",
+                "po_number": "VO-0780-557503"
+              },
+              "match": {},
+              "table": "od_orders"
+            },
+            {
+              "fields": {
+                "item_code": "S0501",
+                "quantity": 1
+              },
+              "match": {
+                "line_number": 1
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0500",
+                "quantity": 10
+              },
+              "match": {
+                "line_number": 2
+              },
+              "table": "od_order_lines"
+            }
+          ]
+        },
+        "fixtures": {
+          "connectors": {
+            "pronto": {
+              "create_sales_order_draft": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "draft"
+                }
+              },
+              "enter_sales_order": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "entered"
+                }
+              },
+              "get_customer": [
+                {
+                  "answer": {
+                    "account_code": "YOCHIMALV",
+                    "cutoff_time": "",
+                    "email_domain": "",
+                    "name": "Yo-Chi Malvern",
+                    "on_hold": false,
+                    "other_names": "Yo-Chi; Yochi Malvern",
+                    "po_required": true
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "error": {
+                    "message": "No such customer"
+                  },
+                  "status": 404
+                }
+              ],
+              "list_customer_item_codes": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "conversion_factor": 1,
+                        "customer_code": "DRAGOMP",
+                        "customer_description": "Dragon Fruit Medium Premium (7 kg)",
+                        "customer_unit": "CTN",
+                        "item_code": "S0500",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "YOCHIMALV",
+                        "conversion_factor": 1,
+                        "customer_code": "STRAWMP",
+                        "customer_description": "Strawberries Medium Premium (3.75 kg)",
+                        "customer_unit": "CTN",
+                        "item_code": "S0501",
+                        "rounding": "none"
+                      }
+                    ],
+                    "total": 2
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_customers": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "cutoff_time": "",
+                        "email_domain": "",
+                        "name": "Yo-Chi Malvern",
+                        "on_hold": false,
+                        "other_names": "Yo-Chi; Yochi Malvern",
+                        "po_required": true
+                      }
+                    ],
+                    "total": 1
+                  }
+                }
+              ],
+              "list_delivery_addresses": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "address": "212 Glenferrie Rd, Malvern VIC 3144",
+                        "address_code": "YOCHIMALV-01",
+                        "is_default": true,
+                        "label": "Yo-Chi Malvern",
+                        "site_code": ""
+                      }
+                    ],
+                    "total": 1
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_products": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0500",
+                        "name": "Dragon Fruit Medium Premium (7 kg) [DRAGOMP]",
+                        "sell_unit": "carton",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0501",
+                        "name": "Strawberries Medium Premium (3.75 kg) [STRAWMP]",
+                        "sell_unit": "carton",
+                        "units_per_pack": null
+                      }
+                    ],
+                    "total": 2
+                  }
+                }
+              ]
+            }
+          },
+          "files": {
+            "Orders/LT0011 ORDER FORM VO-0780-557503.txt": "From: Yo-Chi Malvern <malvern@yochi.example>\nTo: orders@morcofresh.com.au\nDate: 19 Nov 2026\nSubject: Fruit & veg order\n\nHi team,\nCan we please get 1 CTN Strawberries Medium Premium Kg) and 10 CTN DRAGON FRUIT MEDIUM PREMIUM (7 KG) for 24 Nov 2026. PO is VO-0780-557503.\n\nThank you\nYo-Chi Malvern\nYo-Chi Malvern"
+          },
+          "records": {
+            "od_customer_profiles": [],
+            "od_order_lines": [],
+            "od_orders": []
+          },
+          "settings": {
+            "care": "problems",
+            "new_customer_orders": 0,
+            "order_size_limit": 0,
+            "spot_check_every": 0
+          },
+          "tools": {
+            "capability:pronto.sales-order.create": {
+              "level": "limits",
+              "maxPerDay": 2000
+            }
+          }
+        },
+        "inputs": {
+          "file": "Orders/LT0011 ORDER FORM VO-0780-557503.txt",
+          "fileName": "LT0011 ORDER FORM VO-0780-557503.txt",
+          "fingerprint": "sha1:127529c4722412b25f2cb9a2a384a9238b941666"
+        },
+        "key": "clean-order-released",
+        "title": "A clean order with a PO number is released to Pronto"
+      },
+      {
+        "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "pronto.create_sales_order_draft",
+              "pronto.enter_sales_order"
+            ]
+          },
+          "records": [
+            {
+              "fields": {
+                "account_code": "LITENEASY",
+                "delivery_date": "2026-11-10"
+              },
+              "match": {},
+              "table": "od_orders"
+            },
+            {
+              "fields": {
+                "item_code": "S0496",
+                "quantity": 12
+              },
+              "match": {
+                "line_number": 1
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0493",
+                "quantity": 3
+              },
+              "match": {
+                "line_number": 2
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0497",
+                "quantity": 1
+              },
+              "match": {
+                "line_number": 3
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0494",
+                "quantity": 25
+              },
+              "match": {
+                "line_number": 4
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0499",
+                "quantity": 10
+              },
+              "match": {
+                "line_number": 5
+              },
+              "table": "od_order_lines"
+            },
+            {
+              "fields": {
+                "item_code": "S0491",
+                "quantity": 6
+              },
+              "match": {
+                "line_number": 6
+              },
+              "table": "od_order_lines"
+            }
+          ],
+          "stepsReached": [
+            "waitingInfo"
+          ]
+        },
+        "fixtures": {
+          "connectors": {
+            "pronto": {
+              "create_sales_order_draft": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "draft"
+                }
+              },
+              "enter_sales_order": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "entered"
+                }
+              },
+              "get_customer": [
+                {
+                  "answer": {
+                    "account_code": "LITENEASY",
+                    "cutoff_time": "",
+                    "email_domain": "liteneasy.com.au",
+                    "name": "Lite n' Easy Eastern Creek",
+                    "on_hold": false,
+                    "other_names": "Lite n Easy; Lite N Easy",
+                    "po_required": true
+                  },
+                  "when": {
+                    "account_code": "LITENEASY"
+                  }
+                },
+                {
+                  "error": {
+                    "message": "No such customer"
+                  },
+                  "status": 404
+                }
+              ],
+              "list_customer_item_codes": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "CAPSIRP",
+                        "customer_description": "Capsicum-Red (packed in 8kg tub)",
+                        "customer_unit": "box",
+                        "item_code": "S0491",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "CELERMP",
+                        "customer_description": "Celery (size 12) - raw (packed in 10kg tub)",
+                        "customer_unit": "kg",
+                        "item_code": "S0493",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "CHOYSKG",
+                        "customer_description": "Choy Sum (KG)",
+                        "customer_unit": "kg",
+                        "item_code": "S0494",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "SHALL",
+                        "customer_description": "Shallots Green - roots washed - kg (pk in 5kg tub)",
+                        "customer_unit": "kg",
+                        "item_code": "S0496",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "XBEEP5K",
+                        "customer_description": "Beetroot Whole Peeled",
+                        "customer_unit": "kg",
+                        "item_code": "S0497",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "LITENEASY",
+                        "conversion_factor": 1,
+                        "customer_code": "ZUCCHMP",
+                        "customer_description": "Zucchini Whole (pack 10kg bag)",
+                        "customer_unit": "bag",
+                        "item_code": "S0499",
+                        "rounding": "none"
+                      }
+                    ],
+                    "total": 6
+                  },
+                  "when": {
+                    "account_code": "LITENEASY"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_customers": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "LITENEASY",
+                        "cutoff_time": "",
+                        "email_domain": "liteneasy.com.au",
+                        "name": "Lite n' Easy Eastern Creek",
+                        "on_hold": false,
+                        "other_names": "Lite n Easy; Lite N Easy",
+                        "po_required": true
+                      }
+                    ],
+                    "total": 1
+                  }
+                }
+              ],
+              "list_delivery_addresses": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "LITENEASY",
+                        "address": "1 Grevillea Street, Eastern Creek NSW 2766",
+                        "address_code": "LITENEASY-01",
+                        "is_default": true,
+                        "label": "Lite n' Easy Eastern Creek",
+                        "site_code": ""
+                      }
+                    ],
+                    "total": 1
+                  },
+                  "when": {
+                    "account_code": "LITENEASY"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_products": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0491",
+                        "name": "Capsicum-Red (packed in 8kg tub) [CAPSIRP]",
+                        "sell_unit": "carton",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0493",
+                        "name": "Celery (size 12) - raw (packed in 10kg tub) [CELERMP]",
+                        "sell_unit": "kg",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0494",
+                        "name": "Choy Sum (KG) [CHOYSKG]",
+                        "sell_unit": "kg",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0496",
+                        "name": "Shallots Green - roots washed - kg (pk in 5kg tub) [SHALL]",
+                        "sell_unit": "kg",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0497",
+                        "name": "Beetroot Whole Peeled [XBEEP5K]",
+                        "sell_unit": "kg",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0499",
+                        "name": "Zucchini Whole (pack 10kg bag) [ZUCCHMP]",
+                        "sell_unit": "bag",
+                        "units_per_pack": null
+                      }
+                    ],
+                    "total": 6
+                  }
+                }
+              ]
+            }
+          },
+          "files": {
+            "Orders/LT0006 ORDER FORM 10Nov.txt": "From: Leanne M <sydpurchasing@liteneasy.com.au>\nTo: orders@morcofresh.com.au\nDate: 09/11/2026\nSubject: URGENT Tomorrow's order\n\nHi Morco,\nPlease use this order instead of the one I sent earlier, a few things changed.\nHere is the order\nPRODUCT\nUOM\nTOTAL\nShallots Green Roots Washed Kg (Pk In 5Kg Tub)\nkg\n12\nTUE 10 NOV\nCelery (Size 12) Raw (Packed In 10Kg Tub)\nkg\n3\nTUE 10 NOV\nBEETROOT WHOLE PEELED\nkilos\n1\nTUE 10 NOV\nCHOY SUM (KG)\nKg\n25\nTUE 10 NOV\nzucchini whole (pack 10kg bag)\nEA\n10\nTUE 10 NOV\ncapsicum-red (packed in 8kg tub)\nCTN\n6\nTUE 10 NOV\n\nTa\nLeanne M\nLite n' Easy Eastern Creek"
+          },
+          "records": {
+            "od_customer_profiles": [],
+            "od_order_lines": [],
+            "od_orders": []
+          },
+          "settings": {
+            "care": "problems",
+            "new_customer_orders": 0,
+            "order_size_limit": 0,
+            "spot_check_every": 0
+          },
+          "tools": {
+            "capability:pronto.sales-order.create": {
+              "level": "limits",
+              "maxPerDay": 2000
+            }
+          }
+        },
+        "inputs": {
+          "file": "Orders/LT0006 ORDER FORM 10Nov.txt",
+          "fileName": "LT0006 ORDER FORM 10Nov.txt",
+          "fingerprint": "sha1:81c610ad06409d9a68fd675e6ac39e914dfab508"
+        },
+        "key": "missing-po-waits",
+        "title": "An order with no PO number waits for more information"
+      },
+      {
+        "expected": {
+          "connectorWrites": {
+            "notMade": [
+              "pronto.create_sales_order_draft",
+              "pronto.enter_sales_order"
+            ]
+          },
+          "outcome": "notAnOrder"
+        },
+        "fixtures": {
+          "connectors": {
+            "pronto": {
+              "create_sales_order_draft": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "draft"
+                }
+              },
+              "enter_sales_order": {
+                "answer": {
+                  "order_number": "SO000101",
+                  "status": "entered"
+                }
+              },
+              "get_customer": [
+                {
+                  "answer": {
+                    "account_code": "YOCHIMALV",
+                    "cutoff_time": "",
+                    "email_domain": "",
+                    "name": "Yo-Chi Malvern",
+                    "on_hold": false,
+                    "other_names": "Yo-Chi; Yochi Malvern",
+                    "po_required": true
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "error": {
+                    "message": "No such customer"
+                  },
+                  "status": 404
+                }
+              ],
+              "list_customer_item_codes": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "conversion_factor": 1,
+                        "customer_code": "DRAGOMP",
+                        "customer_description": "Dragon Fruit Medium Premium (7 kg)",
+                        "customer_unit": "CTN",
+                        "item_code": "S0500",
+                        "rounding": "none"
+                      },
+                      {
+                        "account_code": "YOCHIMALV",
+                        "conversion_factor": 1,
+                        "customer_code": "STRAWMP",
+                        "customer_description": "Strawberries Medium Premium (3.75 kg)",
+                        "customer_unit": "CTN",
+                        "item_code": "S0501",
+                        "rounding": "none"
+                      }
+                    ],
+                    "total": 2
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_customers": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "cutoff_time": "",
+                        "email_domain": "",
+                        "name": "Yo-Chi Malvern",
+                        "on_hold": false,
+                        "other_names": "Yo-Chi; Yochi Malvern",
+                        "po_required": true
+                      }
+                    ],
+                    "total": 1
+                  }
+                }
+              ],
+              "list_delivery_addresses": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "account_code": "YOCHIMALV",
+                        "address": "212 Glenferrie Rd, Malvern VIC 3144",
+                        "address_code": "YOCHIMALV-01",
+                        "is_default": true,
+                        "label": "Yo-Chi Malvern",
+                        "site_code": ""
+                      }
+                    ],
+                    "total": 1
+                  },
+                  "when": {
+                    "account_code": "YOCHIMALV"
+                  }
+                },
+                {
+                  "answer": {
+                    "items": [],
+                    "limit": 500,
+                    "offset": 0,
+                    "total": 0
+                  }
+                }
+              ],
+              "list_products": [
+                {
+                  "answer": {
+                    "items": [
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0500",
+                        "name": "Dragon Fruit Medium Premium (7 kg) [DRAGOMP]",
+                        "sell_unit": "carton",
+                        "units_per_pack": null
+                      },
+                      {
+                        "active": true,
+                        "base_unit": "",
+                        "category": "Sample",
+                        "item_code": "S0501",
+                        "name": "Strawberries Medium Premium (3.75 kg) [STRAWMP]",
+                        "sell_unit": "carton",
+                        "units_per_pack": null
+                      }
+                    ],
+                    "total": 2
+                  }
+                }
+              ]
+            }
+          },
+          "files": {
+            "Orders/LT0054 Purchase Order 15Nov.txt": "From: Yo-Chi Malvern <malvern@yochi.example>\nTo: orders@morcofresh.com.au\nSubject: Price list request\n\nHi Jowelah,\nCould you send through your current price list for stone fruit and berries? We are reviewing suppliers for next term.\n\nThank you\nYo-Chi Malvern\nYo-Chi Malvern"
+          },
+          "records": {
+            "od_customer_profiles": [],
+            "od_order_lines": [],
+            "od_orders": []
+          },
+          "settings": {
+            "care": "problems",
+            "new_customer_orders": 0,
+            "order_size_limit": 0,
+            "spot_check_every": 0
+          },
+          "tools": {
+            "capability:pronto.sales-order.create": {
+              "level": "limits",
+              "maxPerDay": 2000
+            }
+          }
+        },
+        "inputs": {
+          "file": "Orders/LT0054 Purchase Order 15Nov.txt",
+          "fileName": "LT0054 Purchase Order 15Nov.txt",
+          "fingerprint": "sha1:8fc12b86d96495e52b14eb401151be00b9419de7"
+        },
+        "key": "not-an-order",
+        "title": "A price list request is not treated as an order"
+      }
+    ],
+    "schemaVersion": 2,
+    "thresholds": {
+      "maxSilentErrors": 0,
+      "requiredScenarioPassRate": 1
+    },
+    "title": "Order intake, three simple scenarios"
+  },
+  "kind": "evaluation",
+  "name": "Order intake, three simple scenarios",
+  "originKey": "23d2cff5-82ca-48c9-8149-36cfdc00fb91"
+}
